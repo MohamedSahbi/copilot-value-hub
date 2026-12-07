@@ -36,3 +36,19 @@ describe("test-data/numbers-and-privacy", () => {
     expect(res.profiles[0].handle).toBeUndefined();
   });
 });
+
+// The hand-check files in test-data/landing-and-demo/ read as their README says.
+describe("test-data/landing-and-demo", () => {
+  const demoDir = new URL("../../test-data/landing-and-demo/", import.meta.url);
+  const read = (f: string) => readFileSync(new URL(f, demoDir), "utf8");
+  it("has three Team Heron profiles and usage for the same three handles", () => {
+    const handles = ["kite-dev-sample", "wren-dev-sample", "lark-lead-sample"];
+    for (const h of handles) {
+      const res = parseHubJson(JSON.parse(read(`profile-${h}.json`)) as unknown, "t");
+      expect(res.error).toBeUndefined();
+      expect(res.profiles.map((p) => [p.handle, p.team])).toEqual([[h, "Team Heron"]]);
+    }
+    const rows = summarizeMetrics(parseNdjson(read("usage-team-heron.ndjson")).lines);
+    expect(rows.map((r) => r.login).sort()).toEqual([...handles].sort());
+  });
+});

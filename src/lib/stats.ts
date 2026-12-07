@@ -10,6 +10,7 @@ import { cleanStatsCode } from "@/lib/stats-code";
 
 /** Fixed page names, one per tab. Never built from the address. */
 export const PAGES = {
+  start: "/start",
   board: "/team-board",
   invest: "/investment",
   fill: "/self-assessment",
@@ -33,6 +34,7 @@ export const EVENTS = [
   "invite-link-copied",
   "invite-opened",
   "metrics-slice-downloaded",
+  "demo-opened",
 ] as const;
 export type EventName = (typeof EVENTS)[number];
 

@@ -1,0 +1,6 @@
+{"user_login": "kite-dev-sample", "day": "2026-11-03", "user_initiated_interaction_count": 3, "code_acceptance_activity_count": 1, "used_chat": true, "used_agent": true, "loc_added_sum": 30, "code_generation_activity_count": 4}
+{"user_login": "wren-dev-sample", "day": "2026-11-03", "user_initiated_interaction_count": 3, "code_acceptance_activity_count": 1, "used_chat": true, "used_agent": false, "loc_added_sum": 30, "code_generation_activity_count": 4}
+{"user_login": "lark-lead-sample", "day": "2026-11-03", "user_initiated_interaction_count": 3, "code_acceptance_activity_count": 1, "used_chat": true, "used_agent": true, "loc_added_sum": 30, "code_generation_activity_count": 4}
+{"user_login": "kite-dev-sample", "day": "2026-11-04", "user_initiated_interaction_count": 3, "code_acceptance_activity_count": 1, "used_chat": true, "used_agent": true, "loc_added_sum": 30, "code_generation_activity_count": 4}
+{"user_login": "wren-dev-sample", "day": "2026-11-04", "user_initiated_interaction_count": 3, "code_acceptance_activity_count": 1, "used_chat": true, "used_agent": false, "loc_added_sum": 30, "code_generation_activity_count": 4}
+{"user_login": "lark-lead-sample", "day": "2026-11-04", "user_initiated_interaction_count": 3, "code_acceptance_activity_count": 1, "used_chat": true, "used_agent": true, "loc_added_sum": 30, "code_generation_activity_count": 4}

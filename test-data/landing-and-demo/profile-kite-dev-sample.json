@@ -1,0 +1,22 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-05T10:00:00Z",
+  "profile": {
+    "id": "r-kite-dev-sample",
+    "handle": "kite-dev-sample",
+    "submittedAt": "2026-12-05T10:00:00Z",
+    "name": "Kai Example",
+    "role": "Developer",
+    "department": "Example Dept",
+    "team": "Team Heron",
+    "seniority": "Senior",
+    "environment": "VS Code",
+    "answers": {
+      "u1": "daily",
+      "u2": "4",
+      "x1": "4",
+      "x2": "3",
+      "x3": "2"
+    }
+  }
+}

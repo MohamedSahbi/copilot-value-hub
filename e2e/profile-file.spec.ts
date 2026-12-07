@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openDemo } from "./demo";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 async function noSeriousIssues(page: Page, selector?: string) {
@@ -30,6 +31,7 @@ test.beforeEach(async ({ page }) => {
 test("a developer opens their own file at team level, ticks a tip, adds a note and sees everything before downloading (ADR-0018, ADR-0022)", async ({ page }) => {
   await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", oldProfile));
   // No handle saved in this browser: it asks whose file this is before opening it (PR #19 re-review).
@@ -64,6 +66,7 @@ test("a developer opens their own file at team level, ticks a tip, adds a note a
 test("the invite is taken out of the address once it is read", async ({ page }) => {
   await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team&min=1");
+  await openDemo(page);
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("You're sharing with Platform.");
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByText("Circle: Platform")).toBeVisible();
@@ -71,6 +74,7 @@ test("the invite is taken out of the address once it is read", async ({ page }) 
 
 test("switching the view after people shared their profiles asks first (ADR-0010)", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", { ...oldProfile, schema: "cvh.profile/2", circle: { name: "Platform", visibility: "team", minTeam: 1 } }));
   await expect(page.getByText("Loaded 1 profiles").first()).toBeVisible();
@@ -93,6 +97,7 @@ test("switching the view after people shared their profiles asks first (ADR-0010
 
 test("a team pack that would change the view asks first, and Keep leaves it as it is (ADR-0010)", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   const pack = { schema: "cvh.teampack/2", settings: { circleName: "Platform", visibility: "person" }, profiles: [oldProfile.profile], metrics: [] };
   await page.locator('input[type="file"]').setInputFiles(asFile("team-pack.json", pack));
@@ -106,19 +111,22 @@ test("a team pack that would change the view asks first, and Keep leaves it as i
 test("forget me clears what this browser keeps and everything loaded (ADR-0022)", async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("cvh:handle", "samx"); sessionStorage.setItem("seeded", "1"); } });
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Forget me on this device" }).click();
   const confirm = page.getByRole("alertdialog", { name: "Forget me on this device?" });
   await noSeriousIssues(page, '[role="alertdialog"]');
   await confirm.getByRole("button", { name: "Forget me" }).click();
   await page.waitForLoadState("load");
-  await expect(page.getByRole("tab", { name: "Team board" })).toBeVisible();
+  // Nothing is left, so the page starts again from the landing page.
+  await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
   const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("cvh:") && k !== "cvh:leader-check-seen"));
   expect(kept).toEqual([]);
 });
 
 test("settings are remembered after a refresh, and the invite carries switched-off sections (decision 54, ADR-0015)", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("switch", { name: /Model choice/ }).click();
   await page.getByLabel("Circle name").fill("Platform");
@@ -126,6 +134,8 @@ test("settings are remembered after a refresh, and the invite carries switched-o
   await expect(page.getByLabel("Invite link")).toHaveValue(/&off=models$/);
 
   await page.reload();
+
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await expect(page.getByRole("switch", { name: /Model choice/ })).not.toBeChecked();
   await expect(page.getByLabel("Circle name")).toHaveValue("Platform");
@@ -134,9 +144,12 @@ test("settings are remembered after a refresh, and the invite carries switched-o
 test("a member who refreshes after opening an invite keeps the Circle text", async ({ page }) => {
   await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team&min=1&off=models");
+  await openDemo(page);
   await expect(page).toHaveURL(/#\/$/);
   await page.reload();
-  await page.getByRole("tab", { name: "Self-assessment" }).click();
+  // The invite is gone from the address, so the landing page shows, with the Circle the browser kept.
+  await expect(page.getByRole("main")).toContainText("This browser is set up for the Circle Platform.");
+  await page.getByRole("button", { name: "Start the self-assessment" }).click();
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("You're sharing with Platform.");
   await page.getByRole("tab", { name: "Settings" }).click();
   await expect(page.getByRole("switch", { name: /Model choice/ })).not.toBeChecked();
@@ -144,6 +157,7 @@ test("a member who refreshes after opening an invite keeps the Circle text", asy
 
 test("the lead's team name travels in the invite and is filled in for members", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByLabel("Circle name").fill("Platform");
   await page.getByLabel("Circle name").blur();
@@ -154,12 +168,14 @@ test("the lead's team name travels in the invite and is filled in for members", 
 
   await page.goto("about:blank");
   await page.goto(link.replace(/^https?:\/\/[^/]+/, ""));
+  await openDemo(page);
   await expect(page.getByLabel("Team *")).toHaveValue("Payments");
 });
 
 test("at team level, a member's shared profile can't be opened as your own (ADR-0010)", async ({ page }) => {
   await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team");
+  await openDemo(page);
   // The lead loads the member's file in Files & data, as shared.
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles(asFile("profile-samx.json", oldProfile));
@@ -174,6 +190,7 @@ test("at team level, a member's shared profile can't be opened as your own (ADR-
 test("a profile with another handle than this browser's is refused on Profile & tips", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:handle", "lea"));
   await page.goto("/#/?circle=Platform&view=team");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", oldProfile));
   await expect(page.getByText("This profile belongs to samx, not to you (lea).")).toBeVisible();
@@ -182,6 +199,7 @@ test("a profile with another handle than this browser's is refused on Profile & 
 test("a lead whose own profile is in the loaded team pack can still open their own file", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:handle", "SamX"));
   await page.goto("/#/?circle=Platform&view=team");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles(asFile("profile-samx.json", oldProfile));
   await expect(page.getByRole("rowheader", { name: /Sam Example/ })).toBeVisible();
@@ -192,6 +210,7 @@ test("a lead whose own profile is in the loaded team pack can still open their o
 
 test("without a saved handle, \"No, don't open it\" leaves someone else's profile file closed (PR #19 re-review)", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", oldProfile));
   await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "No, don't open it" }).click();
@@ -201,6 +220,7 @@ test("without a saved handle, \"No, don't open it\" leaves someone else's profil
 test("an invite to another Circle asks before it replaces this browser's Circle (PR #19 review)", async ({ page }) => {
   // This browser already belongs to the Circle "Rainbow Otters".
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByLabel("Circle name").fill("Rainbow Otters");
   await page.getByLabel("Circle name").blur();

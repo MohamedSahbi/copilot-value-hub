@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openDemo } from "./demo";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 async function noIssues(page: Page, selector?: string) {
@@ -15,6 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test("Investment says what to do once per group, with its teams, and keeps the numbers in a table below", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const next = page.getByRole("region", { name: "What to do next" });
   const scale = next.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Scale" }) });
@@ -30,6 +32,7 @@ test("Investment says what to do once per group, with its teams, and keeps the n
 
 test("costs per team can be switched off in Settings: no inputs, and the charts that need costs say so", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByText("Costs per team, this month")).toBeVisible();
 
@@ -45,6 +48,7 @@ test("costs per team can be switched off in Settings: no inputs, and the charts 
 
   // A preference of the Circle: kept after a reload.
   await page.reload();
+  await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByText("Costs per team, this month")).toHaveCount(0);
 });
@@ -52,6 +56,7 @@ test("costs per team can be switched off in Settings: no inputs, and the charts 
 test("'On this page' lists the sections of the open tab and moves focus to the one picked", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   await page.getByRole("button", { name: "On this page" }).click();
   const nav = page.getByRole("navigation", { name: "On this page" });
@@ -70,6 +75,7 @@ test("'On this page' lists the sections of the open tab and moves focus to the o
 test("on a very wide screen the list stays open in the right margin", async ({ page }) => {
   await page.setViewportSize({ width: 1800, height: 900 });
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const nav = page.getByRole("navigation", { name: "On this page" });
   await expect(nav).toBeVisible();

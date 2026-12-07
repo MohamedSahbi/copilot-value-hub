@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { openDemo } from "./demo";
 
 const TABS = ["Team board", "Investment", "Self-assessment", "Profile & tips", "Split metrics", "Settings", "Files & data"];
 
@@ -13,6 +14,7 @@ for (const name of TABS) {
     await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
     // Team level (the default) shows no one else's profile, so open Profile & tips as "each person" to check a full profile.
     await page.goto(name === "Profile & tips" ? "/#/?circle=Sample&view=person" : "/");
+    await openDemo(page);
     await page.getByRole("tab", { name }).click();
     await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel")).toBeVisible();
@@ -27,6 +29,7 @@ for (const name of TABS) {
 test("leader guide dialog has no moderate, serious or critical accessibility issues and returns focus when closed", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/");
+  await openDemo(page);
   const opener = page.getByRole("button", { name: "Before you read this board" });
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "Before you read this board" });
@@ -43,6 +46,9 @@ test("leader guide dialog has no moderate, serious or critical accessibility iss
 
 test("leader guide opens by itself on the first visit and returns focus when closed", async ({ page }) => {
   await page.goto("/");
+  // Not on the landing page: it opens once there is a board to read.
+  await expect(page.getByRole("dialog", { name: "Before you read this board" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Try the demo" }).click();
   const dialog = page.getByRole("dialog", { name: "Before you read this board" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Skip for now" }).click();
@@ -57,6 +63,7 @@ test.describe("Circle and visibility", () => {
 
   test("Settings sets up a Circle at team level by default, with the coaching note and an invite link", async ({ page }) => {
     await page.goto("/");
+    await openDemo(page);
     await page.getByRole("tab", { name: "Settings" }).click();
     const circle = page.getByRole("region", { name: "Your Circle" });
     await expect(circle.getByRole("radio", { name: /Team level/ })).toBeChecked();
@@ -72,6 +79,7 @@ test.describe("Circle and visibility", () => {
 
   test("an invite link opens the Self-assessment and says who sees the answers, before anything is shared", async ({ page }) => {
     await page.goto("/#/?circle=Platform&view=team");
+    await openDemo(page);
     await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
     const notice = page.getByRole("region", { name: "Who sees your answers" });
     await expect(notice).toContainText("You're sharing with Platform. Your lead chose team level");
@@ -81,11 +89,13 @@ test.describe("Circle and visibility", () => {
     // A fresh page load, so the app reads the new invite.
     await page.goto("about:blank");
     await page.goto("/#/?circle=Platform&view=person");
+    await openDemo(page);
     await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("they'll see your name and your answers");
   });
 
   test("an invite link that names a view the app doesn't know is ignored", async ({ page }) => {
     await page.goto("/#/?circle=Platform&view=everyone");
+    await openDemo(page);
     await expect(page.getByRole("tab", { name: "Team board" })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "Self-assessment" }).click();
     await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("Only you, until you send your profile file to someone.");
@@ -93,6 +103,7 @@ test.describe("Circle and visibility", () => {
 
   test("team level hides names and single profiles; each person shows them", async ({ page }) => {
     await page.goto("/");
+    await openDemo(page);
     const people = page.getByRole("region", { name: /Respondents/ });
     await expect(people).toContainText("names and single profiles are not shown");
     await expect(people.getByRole("button")).toHaveCount(0);
@@ -117,6 +128,7 @@ test.describe("Circle and visibility", () => {
 test("section links on the Self-assessment move to the section, not to 'Page not found'", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Self-assessment" }).click();
   const nav = page.getByRole("navigation", { name: "Assessment sections" });
   await nav.getByRole("link").nth(2).click();
@@ -136,6 +148,7 @@ test("section links on the Self-assessment move to the section, not to 'Page not
 test("a Self-assessment section link opened in a new tab lands on that section, not on 'Page not found' (PR #20 review)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Self-assessment" }).click();
   const href = await page.getByRole("navigation", { name: "Assessment sections" }).getByRole("link").nth(2).getAttribute("href");
   expect(href).toMatch(/^#sec-/);

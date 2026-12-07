@@ -20,8 +20,9 @@ import { ALL } from "@/features/util";
 import { TeamFluencyPanel } from "@/features/fluency-view";
 
 /** `reports`: how many of the lead's direct reports shared, when the lead listed them (ADR-0033). `leadLeftOut`: the lead's own profile is not counted. */
-export function Board({ records, metrics, settings, onOpenProfile, reports, leadLeftOut = false }: {
-  records: Response[]; metrics: UserMetric[]; settings: HubSettings; onOpenProfile: (id: string) => void;
+/** `onDemo`: offered on the empty board, so anyone can see a filled one first (left out while the demo is on). */
+export function Board({ records, metrics, settings, onOpenProfile, reports, leadLeftOut = false, onDemo }: {
+  records: Response[]; metrics: UserMetric[]; settings: HubSettings; onOpenProfile: (id: string) => void; onDemo?: () => void;
   reports?: { shared: number; total: number }; leadLeftOut?: boolean;
 }) {
   const [dept, setDept] = useState(ALL);
@@ -87,7 +88,8 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
   );
 
   if (records.length === 0) {
-    return <div className="space-y-3">{circleNote}<EmptyState icon={UserRound} title="No self-assessments yet" description="Fill in the assessment or load profile files to see the board." /></div>;
+    return <div className="space-y-3">{circleNote}<EmptyState icon={UserRound} title="No self-assessments yet" description="Fill in the assessment or load profile files to see the board. Or try the demo to see a filled board with invented teams."
+      action={onDemo && <Button variant="secondary" onClick={onDemo}>Try the demo</Button>} /></div>;
   }
 
   return (
