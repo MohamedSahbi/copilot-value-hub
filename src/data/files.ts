@@ -2,7 +2,7 @@
 import { isCliFluency, parseCliFluency } from "@/data/fluency";
 import { fromRow, normalizeSettings, type CircleSnapshot, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
 import { handleKey, withoutMatchKey, type HandleLink } from "@/data/matching";
-import type { Costs } from "@/data/costs";
+import { stampTime, type Costs } from "@/data/costs";
 import {
   HandleLinkSchema, NdjsonLineSchema, ProfileFileSchema, CURRENT_MAJOR, OLDEST_MAJOR, TeamPackSchema, UserMetricSchema,
   addSkip, majorOf, ndjsonLogin, parseCosts, parseResponse, type Skipped,
@@ -286,7 +286,7 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
     const raw = pack.data.settings && typeof pack.data.settings === "object" ? pack.data.settings as Record<string, unknown> : {};
     const missingSettings = KEEP_IF_MISSING.filter((k) => !(k in raw));
     const costs = pack.data.costs === undefined ? undefined : parseCosts(pack.data.costs);
-    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), missingSettings, handleLinks, ...(costs ? { costs } : {}), ...(pack.data.createdAt ? { createdAt: pack.data.createdAt } : {}), skipped };
+    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), missingSettings, handleLinks, ...(costs ? { costs } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];

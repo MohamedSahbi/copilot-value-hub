@@ -78,3 +78,24 @@ test("training hours vs change in Fluency stage shows once people have two asses
   await expect(table.getByRole("row", { name: /Example Team/ })).toContainText("3 with two assessments");
   await noSeriousIssues(page);
 });
+
+test("loading an older team pack keeps the newer costs typed here and says so", async ({ page }) => {
+  await page.goto("/#/?circle=Sample&view=team");
+  await page.getByRole("tab", { name: "Investment" }).click();
+  const team = page.getByRole("group", { name: /Customer Portal/ });
+  await team.getByLabel("Paid seats", { exact: true }).fill("6");
+  await team.getByLabel("Paid seats", { exact: true }).blur();
+
+  const pack = {
+    schema: "cvh.teampack/2", createdAt: "2026-01-01T00:00:00Z",
+    profiles: [{ id: "ex1-1", submittedAt: "2026-01-01T09:00:00Z", name: "Example One", handle: "ex1", role: "Developer",
+      department: "Example Dept", team: "Example Team", seniority: "Senior", environment: "VS Code", answers: { f1: "explorer" } }],
+    costs: { currency: "EUR", teams: { "Customer Portal": { paidSeats: 99 }, "Example Team": { paidSeats: 3 } } },
+  };
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "pack.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
+  await expect(page.getByText(/costs for Example Team, newer costs already on this page kept for Customer Portal/).first()).toBeAttached();
+
+  await page.getByRole("tab", { name: "Investment" }).click();
+  await expect(page.getByRole("group", { name: /Customer Portal/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("6");
+});

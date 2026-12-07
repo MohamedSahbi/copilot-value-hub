@@ -46,8 +46,13 @@ function useHubState(invite: CircleInvite | null) {
     first.current = false;
     if (!skip) saveSettings(state.settings);
   }, [state.settings, invite]);
+  // The latest state, so a change and what it reports (for example "costs for …" after loading packs) are worked out
+  // at once, not later when React runs a deferred updater.
+  const latest = useRef(state);
   const commit: Commit = (change) => {
-    setState((cur) => change(cur));
+    const next = change(latest.current);
+    latest.current = next;
+    setState(next);
     return true;
   };
   return { state, commit };

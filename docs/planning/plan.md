@@ -79,3 +79,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Flag a usage export covering much more or less than a month next to the value chain (decision 58) | PR #22 review | 5 |
 | Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead | PR #22 re-review | 5 |
 | Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | 5 |
+| The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs | PR #22 third review | 5 |
+| A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too | PR #22 third review | 5 |
+| When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total | PR #22 third review | 5 |

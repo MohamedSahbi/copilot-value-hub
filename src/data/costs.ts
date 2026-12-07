@@ -23,6 +23,12 @@ export interface Costs { currency: string; teams: Record<string, TeamCosts>; upd
 export const EMPTY_COSTS: Costs = { currency: "", teams: {} };
 export const COST_KEYS = ["paidSeats", "licencePrice", "creditPrice", "creditTotal", "trainingHours", "practiceHours", "hourlyCost"] as const satisfies readonly (keyof TeamCosts)[];
 
+/** A stamp as a time, or undefined when it is missing or not a date: a bad stamp counts as missing. */
+export const stampTime = (s: string | undefined): number | undefined => {
+  const n = s ? Date.parse(s) : NaN;
+  return Number.isFinite(n) ? n : undefined;
+};
+
 const own = <T,>(o: Record<string, T> | undefined, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 
 /**
@@ -37,9 +43,14 @@ export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""):
   const stamps = new Map(Object.entries(current.updated ?? {}));
   for (const [t, v] of Object.entries(incoming.teams)) {
     if (!filled(v)) continue;
-    const inAt = own(incoming.updated, t) ?? packCreatedAt;
-    const curAt = stamps.get(t) ?? "";
-    if (!filled(teams.get(t)) || inAt > curAt) { teams.set(t, v); stamps.set(t, inAt); updated.push(t); }
+    const ownStamp = own(incoming.updated, t);
+    const inStamp = stampTime(ownStamp) !== undefined ? ownStamp : stampTime(packCreatedAt) !== undefined ? packCreatedAt : undefined;
+    const inAt = stampTime(inStamp) ?? -Infinity, curAt = stampTime(stamps.get(t)) ?? -Infinity;
+    if (!filled(teams.get(t)) || inAt > curAt) {
+      teams.set(t, v);
+      if (inStamp) stamps.set(t, inStamp); else stamps.delete(t);
+      updated.push(t);
+    }
     else kept.push(t);
   }
   // Maps, then Object.fromEntries: a team called "__proto__" stays an ordinary key (ADR-0027).

@@ -139,4 +139,31 @@ describe("PR #22 review", () => {
     expect(Object.getPrototypeOf(r.costs.teams)).toBe(Object.prototype);
     expect(Object.hasOwn(r.costs.teams, "__proto__")).toBe(true);
   });
+  it("stamps are compared as times, not as text", async () => {
+    const { mergeCosts } = await import("@/data/costs");
+    const typed = { currency: "", teams: { A: { paidSeats: 5 } }, updated: { A: "2026-12-07T10:00:00Z" } };
+    // 11:00 at +02:00 is 09:00 UTC: older than the page's costs, though it sorts later as text.
+    const r = mergeCosts(typed, { currency: "", teams: { A: { paidSeats: 9 } }, updated: { A: "2026-12-07T11:00:00+02:00" } });
+    expect(r.kept).toEqual(["A"]);
+  });
+  it("a bad stamp counts as missing", async () => {
+    const { mergeCosts, stampTime } = await import("@/data/costs");
+    expect(stampTime("zzz")).toBeUndefined();
+    expect(stampTime("2026-11-30")).toBeTypeOf("number");
+    const typed = { currency: "", teams: { A: { paidSeats: 5 } }, updated: { A: "2026-12-07T10:00:00Z" } };
+    // "zzz" sorts after any date as text; as a missing stamp it never beats a real one.
+    const bad = mergeCosts(typed, { currency: "", teams: { A: { paidSeats: 9 } }, updated: { A: "zzz" } }, "zzz");
+    expect(bad.kept).toEqual(["A"]);
+    // A bad team stamp falls back to the pack's createdAt, and no bad stamp is stored.
+    const fallback = mergeCosts(typed, { currency: "", teams: { A: { paidSeats: 9 } }, updated: { A: "zzz" } }, "2026-12-08T00:00:00Z");
+    expect(fallback.updated).toEqual(["A"]);
+    expect(fallback.costs.updated).toEqual({ A: "2026-12-08T00:00:00Z" });
+  });
+  it("a team pack drops bad stamps and a bad createdAt", async () => {
+    const { parseHubJson } = await import("@/data/files");
+    const res = parseHubJson({ schema: "cvh.teampack/2", createdAt: "not a date", profiles: [],
+      costs: { currency: "EUR", teams: { A: { paidSeats: 2 }, B: { paidSeats: 3 } }, updated: { A: "nope", B: "2026-11-30T00:00:00Z" } } }, "t");
+    expect(res.createdAt).toBeUndefined();
+    expect(res.costs?.updated).toEqual({ B: "2026-11-30T00:00:00Z" });
+  });
 });

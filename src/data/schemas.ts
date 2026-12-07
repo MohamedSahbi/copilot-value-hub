@@ -5,7 +5,7 @@ import { z } from "zod";
 import { NOTE_MAX, ROLES, type Response } from "@/data/assessment";
 import { isFloor, type Floor } from "@/data/floors";
 import type { FluencySummary } from "@/data/fluency";
-import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
+import { COST_KEYS, stampTime, type Costs, type TeamCosts } from "@/data/costs";
 
 /** What a parser left out, and why. Shown to the person who loaded the file. */
 export type Skipped = Record<string, number>;
@@ -259,7 +259,7 @@ export function parseCosts(x: unknown): Costs {
   const updated: [string, string][] = [];
   if (o.updated && typeof o.updated === "object" && !Array.isArray(o.updated)) {
     for (const [team, at] of Object.entries(o.updated as Record<string, unknown>).slice(0, 100)) {
-      if (typeof at === "string" && at.length <= 40 && entries.some(([t]) => t === team)) updated.push([team, at]);
+      if (typeof at === "string" && at.length <= 40 && stampTime(at) !== undefined && entries.some(([t]) => t === team)) updated.push([team, at]);
     }
   }
   return { currency, teams: Object.fromEntries(entries), ...(updated.length ? { updated: Object.fromEntries(updated) } : {}) };
