@@ -136,9 +136,19 @@ export function HomePage() {
   const showGuide = !landing && records.length > 0 && settings.leaderCheck && onBoardTab && (guideOpen || !seen);
   const closeGuide = () => { markGuideSeen(); setSeen(true); setGuideOpen(false); };
 
-  const start = (to: StartTab) => { setEntered(true); setTab(to); };
+  // Switching between the landing page and the tabs removes the button that had focus: move focus to the
+  // open tab, or to the landing page's heading, so keyboard and screen reader users keep their place.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    const target = landing ? document.getElementById("landing-h") : pageRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    target?.focus();
+  }, [landing, tab]);
+  const start = (to: StartTab) => { refocus.current = true; setEntered(true); setTab(to); };
   const startDemo = () => {
     commit((cur) => ({ ...cur, records: withDemo(cur.records) }));
+    refocus.current = true;
     setEntered(true); setTab("board");
     track("demo-opened");
   };
@@ -152,9 +162,10 @@ export function HomePage() {
     setOwnIds((cur) => new Set([...cur].filter((id) => id !== DEMO_PROFILE_ID)));
     if (profileId && isSample({ id: profileId })) setProfileId(null);
     // Back to the landing page when nothing of the person's own is left.
+    refocus.current = true;
     setEntered(false); setTab("board");
   };
-  const loadFromLanding = (files: File[]) => { setIncoming(files); setEntered(true); setTab("data"); };
+  const loadFromLanding = (files: File[]) => { refocus.current = true; setIncoming(files); setEntered(true); setTab("data"); };
 
   if (landing) return <Landing circleName={settings.circleName} onStart={start} onFiles={loadFromLanding} onDemo={startDemo} />;
 

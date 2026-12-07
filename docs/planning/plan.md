@@ -109,3 +109,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR | PR #27 review | after v1 |
 | With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path | PR #27 re-review | after v1 |
 | The three-label currency warning shows before the load is committed: show it only once the load succeeds | PR #27 re-review | after v1 |
+| Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn | PR #28 review | after v1 |

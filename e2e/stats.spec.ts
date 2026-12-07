@@ -65,3 +65,14 @@ test("the default (self-hosted) build sends nothing outside its own server", asy
   await expect(page.getByRole("contentinfo")).not.toContainText("counts page views");
   expect(sent).toEqual([]);
 });
+
+test("the landing page and the demo send only their fixed names to GoatCounter", async ({ page }) => {
+  const sent = await outside(page, PUBLIC);
+  await page.goto(`${PUBLIC}/`);
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+  await expect.poll(() => sent.length).toBeGreaterThanOrEqual(3);
+  const names = sent.map((s) => new URL(s).searchParams).map((q) => `${q.get("e")}:${q.get("p")}`);
+  expect(names).toEqual(expect.arrayContaining(["false:/start", "true:demo-opened", "false:/team-board"]));
+  for (const url of sent) expect(new URL(url).origin).toBe("https://e2e-stats.goatcounter.com");
+});

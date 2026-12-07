@@ -29,6 +29,8 @@ test("the demo fills the board, opens a sample profile at team level, and can be
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo" }).click();
   const bar = page.getByRole("region", { name: "Demo" });
+  // The button that had focus is gone: focus moves to the open tab.
+  await expect(page.getByRole("tab", { name: "Team board" })).toBeFocused();
   await expect(bar).toContainText("These teams and people are invented.");
   await expect(page.getByRole("tab", { name: "Team board" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Customer Portal");
@@ -45,6 +47,7 @@ test("the demo fills the board, opens a sample profile at team level, and can be
   await bar.getByRole("button", { name: "Leave the demo" }).click();
   await expect(bar).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("What is GitHub Copilot worth");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
 test("files picked on the landing page load straight into Files & data, without the demo", async ({ page }) => {
@@ -52,6 +55,7 @@ test("files picked on the landing page load straight into Files & data, without 
   await page.goto("/");
   await page.locator('input[type="file"]').setInputFiles(FILES);
   await expect(page.getByRole("tab", { name: "Files & data" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Files & data" })).toBeFocused();
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(3)");
   await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Team board" }).click();
@@ -63,6 +67,7 @@ test("the landing page's choices open the Self-assessment and the Circle setup",
   await page.goto("/");
   await page.getByRole("button", { name: "Start the self-assessment" }).click();
   await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Self-assessment" })).toBeFocused();
 
   await page.reload();
   await page.getByRole("button", { name: "Set up your Circle" }).click();

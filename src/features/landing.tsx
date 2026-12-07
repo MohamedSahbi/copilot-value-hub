@@ -26,7 +26,7 @@ export function Landing({ circleName, onStart, onFiles, onDemo }: {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-10 sm:px-6">
       <div className="space-y-3 text-center">
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">What is GitHub Copilot worth to you and your team?</h1>
+        <h1 id="landing-h" tabIndex={-1} className="outline-none text-3xl font-semibold tracking-tight text-balance">What is GitHub Copilot worth to you and your team?</h1>
         <p className="mx-auto max-w-2xl text-muted-foreground text-pretty">
           Assess how you use Copilot and get tips, or bring your team's answers, usage data and costs together to see where the investment pays off.
           {circleName && <> This browser is set up for the Circle <span className="font-medium text-foreground">{circleName}</span>.</>}
@@ -52,7 +52,7 @@ export function Landing({ circleName, onStart, onFiles, onDemo }: {
       </section>
 
       <section aria-labelledby="load-h"
-        onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }} onDrop={onDrop}
         className={cn("space-y-3 rounded-lg border-2 border-dashed p-6 text-center transition-colors", over && "border-primary bg-accent")}>
         <FileUp className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
         <h2 id="load-h" className="font-semibold">Load your team's files</h2>
