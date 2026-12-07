@@ -57,6 +57,17 @@ test("a pack with costs only loads them, and a pack in another currency asks whi
   await expect(page.getByLabel("Currency label")).toHaveValue("EUR");
 });
 
+test("two packs in different currencies loaded together on a fresh page also ask (PR #27 review)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').setInputFiles([fileOf("team-pack-costs-only-eur.json"), fileOf("team-pack-costs-only-usd.json")]);
+  const ask = page.getByRole("alertdialog", { name: "Costs in EUR and USD. Which label should this page use?" });
+  await expect(ask).toBeVisible();
+  await ask.getByRole("button", { name: "Use USD" }).click();
+  await page.getByRole("tab", { name: "Investment" }).click();
+  await expect(page.getByLabel("Currency label")).toHaveValue("USD");
+});
+
 test("usage without credits: gaps are named, never shown as 0, idle seats or a silent fallback", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("tab", { name: "Files & data" }).click();

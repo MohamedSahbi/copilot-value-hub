@@ -8,6 +8,7 @@
       document.documentElement.style.colorScheme = t;
     } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
       document.documentElement.classList.add("dark");
+      document.documentElement.style.colorScheme = "dark";
     }
   } catch (e) { /* the app sets the theme when it starts */ }
 })();

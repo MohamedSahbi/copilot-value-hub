@@ -212,7 +212,7 @@ function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) =>
       } else if (sharedId(p.id)) { toast.error("This profile was shared with you by someone else. Only its owner can open it here."); return; }
       else {
         // No handle to compare (none saved here, or none in the file): ask before opening someone's answers (PR #19 re-review).
-        const who = [p.name?.trim() || "No name", p.handle?.trim() && `@${p.handle.trim()}`, `${p.role} in ${p.team}`].filter(Boolean).join(", ");
+        const who = [p.name?.trim() || "No name", p.handle?.trim() && `@${p.handle.trim()}`, [p.role, p.team && `in ${p.team}`].filter(Boolean).join(" ")].filter(Boolean).join(", ");
         const yes = await confirm({
           title: "Is this you?",
           description: `This profile file belongs to: ${who}. Open it only if it is your own. Someone else's profile file stays theirs: send it back or load it in Files & data if they shared it with your Circle.`,

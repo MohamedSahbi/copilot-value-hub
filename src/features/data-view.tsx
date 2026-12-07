@@ -1,4 +1,4 @@
-import { EMPTY_COSTS, hasCosts, mergeCosts, sameCurrency, type Costs } from "@/data/costs";
+import { EMPTY_COSTS, currencyChoices, hasCosts, mergeCosts, type Costs } from "@/data/costs";
 import { useMemo, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
@@ -132,16 +132,21 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
     // Costs are typed in one currency and never converted: when a pack's label differs from this page's, show both and ask.
     let currency: string | undefined;
     const pageCurrency = state.costs.currency;
-    const otherCurrencies = [...packCurrencies].filter((c) => !sameCurrency(c, pageCurrency));
-    if (newCosts && otherCurrencies.length && (pageCurrency || otherCurrencies.length > 1)) {
-      const choices = [...new Set([pageCurrency, ...otherCurrencies].filter(Boolean))];
-      const [first, second] = pageCurrency ? [pageCurrency, otherCurrencies[0]] : [otherCurrencies[0], otherCurrencies[1]];
+    // Compared with each other too, so two packs loaded together on a fresh page also ask.
+    const choices = newCosts ? currencyChoices(pageCurrency, packCurrencies) : [];
+    const notConverted = "Costs are not converted, so teams in another currency give wrong totals: check the numbers per team after loading.";
+    if (choices.length === 2) {
+      const [first, second] = choices;
       const useSecond = await confirm({
-        title: `Costs in ${choices.join(" and ")}. Which label should this page use?`,
-        description: `${pageCurrency ? `This page's costs are in ${pageCurrency}` : `One pack's costs are in ${first}`}; ${choices.length > 2 ? "the packs are in " + otherCurrencies.join(", ") : `the pack's are in ${second}`}. Costs are not converted, so teams in another currency give wrong totals: check the numbers per team after loading.`,
+        title: `Costs in ${first} and ${second}. Which label should this page use?`,
+        description: `${pageCurrency.trim() ? `This page's costs are in ${first}` : `One pack's costs are in ${first}`}; the other's are in ${second}. ${notConverted}`,
         confirmLabel: `Use ${second}`, cancelLabel: `Keep ${first}`,
       });
       currency = useSecond ? second : first;
+    } else if (choices.length > 2) {
+      // More labels than a yes/no question can offer: keep the first, say so, and point to where it can change.
+      currency = choices[0];
+      toast.warning(`Costs in ${choices.slice(0, -1).join(", ")} and ${choices[choices.length - 1]}. This page keeps ${choices[0]}; change the currency label on Investment if needed. ${notConverted}`);
     }
     let merged: ReturnType<typeof mergeCosts> | undefined;
     const ok = commit((cur) => {

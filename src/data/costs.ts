@@ -66,6 +66,19 @@ export function hasCosts(c: Costs): boolean {
   return Object.values(c.teams).some((t) => Object.keys(t).length > 0);
 }
 
+/**
+ * The different currency labels among this page's and the loaded packs', page first, each once ("eur" and "EUR" are one).
+ * Two or more means the page must ask: costs are never converted (PR #27 review).
+ */
+export function currencyChoices(page: string, packs: Iterable<string>): string[] {
+  const out: string[] = [];
+  for (const c of [page, ...packs]) {
+    const t = c.trim();
+    if (t && !out.some((o) => sameCurrency(o, t))) out.push(t);
+  }
+  return out;
+}
+
 /** Two currency labels name the same currency ("eur" and " EUR "). An empty label matches anything. */
 export function sameCurrency(a: string, b: string): boolean {
   const x = a.trim().toUpperCase(), y = b.trim().toUpperCase();

@@ -178,6 +178,14 @@ describe("costs from packs (step 5b)", () => {
     expect(hasCosts({ currency: "EUR", teams: { A: {} } })).toBe(false);
     expect(hasCosts({ currency: "", teams: { A: { paidSeats: 3 } } })).toBe(true);
   });
+  it("currencyChoices lists each label once, page first, comparing packs with each other too (PR #27 review)", async () => {
+    const { currencyChoices } = await import("@/data/costs");
+    expect(currencyChoices("", ["EUR", "USD"])).toEqual(["EUR", "USD"]);
+    expect(currencyChoices("eur", ["EUR", " usd "])).toEqual(["eur", "usd"]);
+    expect(currencyChoices("", ["EUR", "eur"])).toEqual(["EUR"]);
+    expect(currencyChoices("EUR", ["USD", "CZK"])).toEqual(["EUR", "USD", "CZK"]);
+    expect(currencyChoices("", [])).toEqual([]);
+  });
   it("sameCurrency ignores case and spaces, and an empty label matches", async () => {
     const { sameCurrency } = await import("@/data/costs");
     expect(sameCurrency("eur", " EUR ")).toBe(true);
