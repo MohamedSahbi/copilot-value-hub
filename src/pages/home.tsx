@@ -111,7 +111,7 @@ export function HomePage() {
           </div>
         </div>
         <TabsContent value="board" className="pt-3"><Board records={counted} metrics={metrics} settings={settings} onOpenProfile={openProfile} reports={reports} leadLeftOut={counted.length < records.length} /></TabsContent>
-        <TabsContent value="invest" className="pt-3"><Investment records={counted} metrics={metrics} settings={settings} /></TabsContent>
+        <TabsContent value="invest" className="pt-3"><Investment records={counted} metrics={metrics} settings={settings} costs={state.costs} onCosts={(costs) => commit((cur) => ({ ...cur, costs }))} /></TabsContent>
         <TabsContent value="fill" className="pt-3"><Assessment records={records} settings={settings} onSubmit={submit} /></TabsContent>
         <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
           onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))}

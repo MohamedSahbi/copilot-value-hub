@@ -44,6 +44,21 @@ export const DEF = {
   teamStages: "Counts people per stage as scored by the extension, only for those who attached a file. People without a file are not counted as low.",
   reposWithInstructions: "Repos with instructions adds up each person's \"x of y repos\"; the same repo can be counted by two people.",
   fluencyWindow: "The file covers the last 30 days on one machine. A light month or work on another machine shows up as lower stages; read it next to the work-context panel.",
+
+  // Value chain (step 4b)
+  people: "People are counted once, with their latest assessment.",
+  monthlyCost: "Monthly cost: paid seats times the licence price, plus AI credits times the credit price (or the typed credit total), plus training and practice hours times the hourly cost.",
+  seatsActive: "Active seats: people in the usage export with at least one active day. With one team, every login in the export counts; with several teams, only logins matched to a profile can be placed in a team.",
+  seatsIdle: "Idle seats: paid seats minus active seats, never below 0. Idle seat cost: idle seats times the licence price.",
+  stageChange: "Change in Fluency stage: latest minus previous assessment under the same GitHub handle, on a 1 to 4 scale. It uses the Fluency file's overall stage when both have one, else the average of the six self-rated stages; a file is never compared with a self-rating.",
+  trainingVsStage: "Training vs Fluency: one dot per team; across, training hours per person this month; up, the average change in Fluency stage of the people with two assessments.",
+  creditsVsOutput: "Credits vs output: one dot per team; across, AI credits per matched person; up, lines added per matched person.",
+  creditsPer100: "Credits per 100 lines: the team's AI credits divided by its lines added, times 100, over people who have both numbers.",
+  hoursSaved: "Hours saved per week, as a range: under 1 hour counts 0 to 1, 1–2 hours 1 to 2, 2–4 hours 2 to 4, 4–8 hours 4 to 8, more than 8 hours 8 to 12, or the person's own number with 25% either side.",
+  roi: "ROI range: value minus cost, divided by cost, for the low, expected and high hours saved. Value is hours saved times 4.33 weeks times the hourly cost. Only people who answered count; nobody is extrapolated.",
+  breakEven: "Break-even: the hours each person must save per week to cover the monthly cost.",
+  roiEstimated: "Estimated: time saved is each person's own estimate. Read the ROI next to the solid numbers beside it, never alone.",
+  lens: "Experience lens: answers counted as disagree (1–2), neutral (3) or agree (4–5). Counts, never averages. Teams under the smallest group are left out.",
 } as const;
 
 export type DefId = keyof typeof DEF;

@@ -18,7 +18,8 @@ Done in step 3b (Dec 2026): profile file and team pack version 2 (decision 50). 
 
 Done in step 4a (Dec 2026): `docs/metric-definitions.md` defines every number the app shows (inputs, formula, source, confidence) and the agreed value chain, Experience lens and ROI rules. Every "How this is calculated" panel takes its sentences from `src/data/definitions.ts`, and a unit test checks each one is in the doc word for word (ADR-0029). The usage export reader now keeps credits, lines added and suggested, agent days, CLI, cloud agent and code review use, and distinct skills, MCP servers and custom agents; a missing field is left out, never read as 0. Active days now count CLI, Copilot app and cloud agent days too. The radar chart has a hidden table as its text alternative.
 
+Done in step 4b (Dec 2026): Investment has a "Value chain" section: costs typed per team for one month (with hourly cost and a currency label, kept in memory and the team pack only), paid vs active seats, training hours vs change in Fluency stage, AI credits vs lines added and ROI as a range labelled Estimated, with cost, break-even hours and idle seat cost beside it. Each chart says what unlocks it, has a hidden table as its text alternative, and has the Experience lens (counted answers) beside it; the ROI card also shows people's own wins and frustrations under the same floors. Question bank 2 adds "About how many?" above 8 hours and three unscored lens statements. PRODUCT.md written with Impeccable init.
+
 Still to do (each against its ADR):
-- Experience lens and value chain charts (ADR-0003); ROI ranges (ADR-0004): step 4b.
 - Release-please (ADR-0030), GoatCounter on the public build (ADR-0024).
 - Code-split the 970 kB bundle.

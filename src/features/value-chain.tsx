@@ -1,0 +1,346 @@
+// Value chain on the Investment tab (ADR-0003, ADR-0004, step 4b): typed costs, three combined charts,
+// the Experience lens beside each, and ROI as a range. Every number's wording comes from DEF (ADR-0029).
+import { useState, type ReactNode } from "react";
+import { MessageSquareQuote } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/assessment";
+import type { UserMetric } from "@/data/files";
+import { DEF } from "@/data/definitions";
+import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
+import { teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
+import { ConfidenceBadge, HowCalculated } from "@/features/shared";
+
+const COST_LABEL: Record<keyof TeamCosts, { label: string; unit: string }> = {
+  paidSeats: { label: "Paid seats", unit: "seats" },
+  licencePrice: { label: "Licence price", unit: "per seat per month" },
+  creditPrice: { label: "Price per AI credit", unit: "used with the usage export" },
+  creditTotal: { label: "AI credits this month", unit: "total, without the usage export" },
+  trainingHours: { label: "Training hours", unit: "this month, whole team" },
+  practiceHours: { label: "Practice hours", unit: "this month, whole team" },
+  hourlyCost: { label: "Hourly cost", unit: "per person hour" },
+};
+
+const LENS_LABEL: Record<Lens, string> = { confidence: "Confidence", trust: "Trust in output", frustration: "Frustration", flow: "Flow" };
+
+const num = (n: number, digits = 0) => n.toLocaleString("en", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+const pct = (r: number) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${num(Math.abs(r) * 100)}%`;
+
+export function ValueChain({ records, metrics, settings, costs, onCosts }: {
+  records: Response[]; metrics: UserMetric[]; settings: HubSettings; costs: Costs; onCosts: (c: Costs) => void;
+}) {
+  const { rows, floor, hidden } = teamValues(records, metrics, costs, settings);
+  // Whole amounts from 100 up, cents below: a range of 1,667 to 3,572 reads better than 1,667.05.
+  const money = (n: number) => `${n >= 100 ? num(Math.round(n)) : n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${costs.currency ? ` ${costs.currency}` : ""}`;
+  const useMetrics = settings.enabled.metrics && metrics.length > 0;
+  // The lens counts people in the teams shown only, so a hidden team's answers never appear here either.
+  const shownTeams = new Set(rows.map((r) => r.team));
+  const shownPeople = records.filter((r) => shownTeams.has(r.team));
+  const lensAll = sumLens(rows.map((r) => r.lens));
+  const wins = voicesFor(shownPeople, settings, "Win");
+  const pains = voicesFor(shownPeople, settings, "Frustration");
+
+  if (rows.length === 0) return null;
+  return (
+    <section aria-labelledby="chain-h" className="space-y-4">
+      <div>
+        <h2 id="chain-h" className="font-semibold">Value chain</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">Investment → Adoption → Depth → Output → Outcome. Each chart says which file or number unlocks it. Beside each one: how people feel, in their own answers.</p>
+        {hidden > 0 && <p className="text-xs text-muted-foreground">Left out: {hidden} team{hidden > 1 ? "s" : ""} where fewer than {floor} people shared.</p>}
+      </div>
+
+      <CostInputs rows={rows} costs={costs} onCosts={onCosts} />
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <ChartCard id="seats" step="Adoption" title="Paid vs active seats"
+          locked={!useMetrics ? "Add the usage export (Files & data) to see paid vs active seats." : rows.every((r) => !r.seats) ? "Type paid seats above to see paid vs active seats." : undefined}
+          lens={<LensStrip counts={lensAll} only={["confidence"]} />}
+          how={[DEF.seatsActive, DEF.seatsIdle, DEF.activeDays, DEF.people]}>
+          <SeatBars rows={rows.filter((r) => r.seats)} money={money} />
+        </ChartCard>
+
+        <ChartCard id="train" step="Depth" title="Training hours vs change in Fluency stage"
+          locked={rows.every((r) => r.trainingPerPerson === undefined) ? "Type training hours above to see whether training moved Fluency." : rows.every((r) => !r.stageChange) ? "Load the previous team pack too (Files & data): a change needs two assessments per person." : undefined}
+          lens={<LensStrip counts={lensAll} only={["confidence", "flow"]} />}
+          how={[DEF.trainingVsStage, DEF.stageChange, DEF.people]}>
+          <Scatter label="Training hours vs change in Fluency stage" xLabel="Training hours per person" yLabel="Change in stage"
+            points={rows.filter((r) => r.trainingPerPerson !== undefined && r.stageChange).map((r) => ({ id: r.team, x: r.trainingPerPerson!, y: r.stageChange!.mean, note: `${r.stageChange!.people} with two assessments` }))}
+            fmtX={(v) => num(v, 1)} fmtY={(v) => `${v > 0 ? "+" : ""}${num(v, 2)}`} zeroY />
+        </ChartCard>
+
+        <ChartCard id="output" step="Output" title="AI credits vs output"
+          locked={!useMetrics ? "Add the usage export (Files & data) to see credits vs output." : rows.every((r) => r.credits === undefined || r.linesAdded === undefined) ? "This usage export has no credits or lines added. Use GitHub's per-user report." : undefined}
+          lens={<LensStrip counts={lensAll} only={["trust"]} />}
+          how={[DEF.creditsVsOutput, DEF.credits, DEF.linesAdded, DEF.creditsPer100]}>
+          <Scatter label="AI credits vs lines added" xLabel="AI credits per person" yLabel="Lines added per person"
+            points={rows.filter((r) => r.matched > 0 && r.credits !== undefined && r.linesAdded !== undefined).map((r) => ({ id: r.team, x: r.credits! / r.matched, y: r.linesAdded! / r.matched, note: r.creditsPer100 !== null ? `${num(r.creditsPer100, 2)} credits per 100 lines` : "" }))}
+            fmtX={(v) => num(v, 1)} fmtY={(v) => num(v)} />
+        </ChartCard>
+
+        <ChartCard id="roi" step="Outcome" title="Return on investment, as a range"
+          locked={rows.every((r) => !r.roi) ? `Type every cost above to see the ROI range. Missing for ${rows[0].team}: ${rows[0].missing.join(", ") || "time saved answers"}.` : undefined}
+          lens={<><LensStrip counts={lensAll} only={["frustration"]} /><Voices wins={wins} pains={pains} /></>}
+          how={[DEF.monthlyCost, DEF.hoursSaved, DEF.roi, DEF.breakEven, DEF.roiEstimated]}>
+          <RoiRanges rows={rows.filter((r) => r.roi && r.cost)} money={money} />
+        </ChartCard>
+      </div>
+    </section>
+  );
+}
+
+function sumLens(list: LensCount[][]): LensCount[] {
+  const out = new Map<string, LensCount>();
+  for (const l of list) for (const c of l) {
+    const cur = out.get(c.questionId) ?? { ...c, disagree: 0, neutral: 0, agree: 0 };
+    out.set(c.questionId, { ...cur, disagree: cur.disagree + c.disagree, neutral: cur.neutral + c.neutral, agree: cur.agree + c.agree });
+  }
+  return [...out.values()];
+}
+
+// ---------- Inputs ----------
+function CostInputs({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs; onCosts: (c: Costs) => void }) {
+  const [open, setOpen] = useState(() => rows.every((r) => !r.cost));
+  const set = (team: string, key: keyof TeamCosts, raw: string) => {
+    const n = raw.trim() === "" ? undefined : Number(raw);
+    const cur = { ...(costs.teams[team] ?? {}) };
+    if (n === undefined || !Number.isFinite(n) || n < 0) delete cur[key]; else cur[key] = n;
+    onCosts({ ...costs, teams: { ...costs.teams, [team]: cur } });
+  };
+  return (
+    // Open at first when nothing is typed yet; after that the lead decides. Not tied to the data, so it never closes while typing.
+    <details className="rounded-lg border bg-card p-4" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer font-medium">Costs per team, this month</summary>
+      <p className="mt-2 max-w-prose text-sm text-muted-foreground">Typed in by you. They stay on this page and in your team pack, never in this browser's storage. Leave a box empty if you don't know it: the charts that need it say so.</p>
+      <div className="mt-3 grid gap-1.5 sm:w-48">
+        <Label htmlFor="cost-currency">Currency label</Label>
+        <Input id="cost-currency" value={costs.currency} maxLength={8} placeholder="for example EUR" onChange={(e) => onCosts({ ...costs, currency: e.target.value.slice(0, 8) })} />
+      </div>
+      <div className="mt-4 space-y-4">
+        {rows.map((r) => (
+          <fieldset key={r.team} className="rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">{r.team} <span className="font-normal text-muted-foreground">· {r.n} {r.n === 1 ? "person" : "people"}</span></legend>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {COST_KEYS.map((k) => {
+                const id = `cost-${slug(r.team)}-${k}`;
+                return (
+                  <div key={k} className="grid gap-1">
+                    <Label htmlFor={id} className="text-xs">{COST_LABEL[k].label}</Label>
+                    <CostInput id={id} value={r.costs[k]} hint={COST_LABEL[k].unit} onCommit={(v) => set(r.team, k, v)} />
+                  </div>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** Keeps the typed text while editing and saves on blur, so "1." or an empty box doesn't jump around. */
+function CostInput({ id, value, hint, onCommit }: { id: string; value?: number; hint: string; onCommit: (v: string) => void }) {
+  const [text, setText] = useState(value === undefined ? "" : String(value));
+  const [shown, setShown] = useState(value);
+  if (shown !== value) { setShown(value); setText(value === undefined ? "" : String(value)); }
+  return (
+    <>
+      <Input id={id} type="number" inputMode="decimal" min={0} step="any" value={text} aria-describedby={`${id}-hint`}
+        onChange={(e) => setText(e.target.value)} onBlur={() => onCommit(text)} />
+      <span id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</span>
+    </>
+  );
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "team";
+
+// ---------- Card ----------
+function ChartCard({ id, step, title, locked, lens, how, children }: {
+  id: string; step: string; title: string; locked?: string; lens: ReactNode; how: string[]; children: ReactNode;
+}) {
+  return (
+    <figure aria-labelledby={`${id}-t`} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+      <div>
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{step}</p>
+        <figcaption id={`${id}-t`} className="font-medium">{title}</figcaption>
+      </div>
+      {locked ? <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{locked}</p> : children}
+      <div className="border-t pt-3">{lens}</div>
+      <HowCalculated><ul className="space-y-1.5">{how.map((h) => <li key={h}>{h}</li>)}</ul></HowCalculated>
+    </figure>
+  );
+}
+
+// ---------- Experience lens ----------
+function LensStrip({ counts, only }: { counts: LensCount[]; only: Lens[] }) {
+  const list = counts.filter((c) => only.includes(c.lens) && c.disagree + c.neutral + c.agree > 0);
+  if (!list.length) return <p className="text-xs text-muted-foreground">How people feel: no answers to these statements yet (question bank 2).</p>;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium">How people feel</p>
+      {list.map((c) => {
+        const total = c.disagree + c.neutral + c.agree;
+        const prompt = QUESTIONS.find((q) => q.id === c.questionId)?.prompt ?? "";
+        const parts = [["disagree", c.disagree, "bg-[var(--viz-neg)]"], ["neutral", c.neutral, "bg-[var(--viz-mid)]"], ["agree", c.agree, "bg-[var(--viz-1)]"]] as const;
+        return (
+          <div key={c.questionId} className="space-y-1">
+            <p className="text-xs"><span className="font-medium">{LENS_LABEL[c.lens]}:</span> <span className="text-muted-foreground">"{prompt}"</span></p>
+            <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true">
+              {parts.map(([k, n, tone]) => n > 0 && <div key={k} className={tone} style={{ width: `${(n / total) * 100}%` }} title={`${n} ${k}`} />)}
+            </div>
+            <p className="text-xs text-muted-foreground tabular-nums">{c.agree} agree · {c.neutral} neutral · {c.disagree} disagree</p>
+          </div>
+        );
+      })}
+      <HowCalculated label="How feelings are counted"><p>{DEF.lens}</p></HowCalculated>
+    </div>
+  );
+}
+
+function Voices({ wins, pains }: { wins: { text: string; who: string }[]; pains: { text: string; who: string }[] }) {
+  if (!wins.length && !pains.length) return null;
+  return (
+    <ul className="mt-3 space-y-2" aria-label="In their words">
+      {[...wins.map((v) => ({ ...v, kind: "Win" })), ...pains.map((v) => ({ ...v, kind: "Frustration" }))].map((v, i) => (
+        <li key={i} className="flex gap-2 text-sm">
+          <MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span><span className="font-medium">{v.kind}:</span> "{v.text}" <span className="text-xs text-muted-foreground">({v.who})</span></span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ---------- Charts ----------
+function SeatBars({ rows, money }: { rows: TeamValue[]; money: (n: number) => string }) {
+  const max = Math.max(1, ...rows.map((r) => Math.max(r.seats!.paid, r.seats!.active)));
+  return (
+    <div className="space-y-3">
+      <ul className="space-y-3" aria-hidden="true">
+        {rows.map((r) => {
+          const s = r.seats!;
+          return (
+            <li key={r.team} className="space-y-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span className="font-medium">{r.team}</span>
+                <span className="tabular-nums text-muted-foreground">{s.active} of {s.paid} active{s.idle ? ` · ${s.idle} idle${s.idleCost !== undefined ? ` (${money(s.idleCost)})` : ""}` : ""}</span>
+              </div>
+              <div className="relative h-3 rounded-sm bg-[var(--viz-mid)]" style={{ width: `${(s.paid / max) * 100}%` }} title={`${s.paid} paid seats`}>
+                <div className="absolute inset-y-0 left-0 rounded-sm bg-[var(--viz-1)]" style={{ width: `${(Math.min(s.active, s.paid) / Math.max(1, s.paid)) * 100}%` }} title={`${s.active} active`} />
+              </div>
+              {s.moreActiveThanPaid && <p className="text-xs text-muted-foreground">More active people than paid seats: the export holds people outside this team's seats.</p>}
+            </li>
+          );
+        })}
+      </ul>
+      <ul className="flex gap-4 text-xs" aria-hidden="true">
+        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--viz-1)]" />Active</li>
+        <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--viz-mid)]" />Paid, not active</li>
+      </ul>
+      <table className="sr-only">
+        <caption>Paid vs active seats per team</caption>
+        <thead><tr><th scope="col">Team</th><th scope="col">Paid</th><th scope="col">Active</th><th scope="col">Idle</th><th scope="col">Idle cost</th></tr></thead>
+        <tbody>{rows.map((r) => <tr key={r.team}><th scope="row">{r.team}</th><td>{r.seats!.paid}</td><td>{r.seats!.active}</td><td>{r.seats!.idle}</td><td>{r.seats!.idleCost !== undefined ? money(r.seats!.idleCost) : "Licence price not typed"}</td></tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+interface Point { id: string; x: number; y: number; note: string }
+
+function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
+  label: string; xLabel: string; yLabel: string; points: Point[]; fmtX: (v: number) => string; fmtY: (v: number) => string; zeroY?: boolean;
+}) {
+  if (!points.length) return <p className="text-sm text-muted-foreground">No team has both numbers yet.</p>;
+  const W = 440, H = 260, L = 48, R = 16, T = 16, B = 40;
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+  const xMax = Math.max(...xs) * 1.15 || 1;
+  let yMin = Math.min(0, ...ys), yMax = Math.max(0, ...ys);
+  if (yMin === yMax) yMax = yMin + 1;
+  const pad = (yMax - yMin) * 0.15; yMax += pad; if (yMin < 0) yMin -= pad;
+  const x = (v: number) => L + (v / xMax) * (W - L - R);
+  const y = (v: number) => T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B);
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-hidden="true">
+        <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="stroke-border" />
+        <line x1={L} x2={L} y1={T} y2={H - B} className="stroke-border" />
+        {zeroY && yMin < 0 && <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="stroke-muted-foreground" strokeDasharray="4 4" />}
+        <text x={L} y={H - B + 14} textAnchor="middle" className="fill-muted-foreground text-[10px]">0</text>
+        <text x={W - R} y={H - B + 14} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtX(xMax)}</text>
+        <text x={L - 6} y={y(yMax) + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtY(yMax)}</text>
+        <text x={L - 6} y={y(yMin) + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtY(yMin)}</text>
+        <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" className="fill-foreground text-[11px]">{xLabel} →</text>
+        <text x={12} y={(T + H - B) / 2} textAnchor="middle" transform={`rotate(-90 12 ${(T + H - B) / 2})`} className="fill-foreground text-[11px]">{yLabel} →</text>
+        {placeLabels(points, x, y, W).map(({ p, tx, ty, anchor }) => (
+          <g key={p.id}>
+            <circle cx={x(p.x)} cy={y(p.y)} r={12} fill="transparent"><title>{`${p.id}: ${xLabel} ${fmtX(p.x)}, ${yLabel} ${fmtY(p.y)}${p.note ? `, ${p.note}` : ""}`}</title></circle>
+            <circle cx={x(p.x)} cy={y(p.y)} r={6} fill="var(--viz-1)" className="pointer-events-none stroke-card" strokeWidth={2} />
+            <text x={tx} y={ty} textAnchor={anchor} className="pointer-events-none fill-foreground text-[11px] font-medium">{p.id}</text>
+          </g>
+        ))}
+      </svg>
+      <table className="sr-only">
+        <caption>{label}</caption>
+        <thead><tr><th scope="col">Team</th><th scope="col">{xLabel}</th><th scope="col">{yLabel}</th><th scope="col">Note</th></tr></thead>
+        <tbody>{points.map((p) => <tr key={p.id}><th scope="row">{p.id}</th><td>{fmtX(p.x)}</td><td>{fmtY(p.y)}</td><td>{p.note}</td></tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Picks a label spot per dot (right, left, above, below) that doesn't overlap a label already placed or leave the plot. */
+function placeLabels(points: Point[], x: (v: number) => number, y: (v: number) => number, width: number) {
+  type Box = { x1: number; x2: number; y1: number; y2: number };
+  const boxes: Box[] = [];
+  const hit = (b: Box) => b.x1 < 0 || b.x2 > width || boxes.some((o) => b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
+  return points.map((p) => {
+    const cx = x(p.x), cy = y(p.y), w = p.id.length * 6.5;
+    const spots = [
+      { tx: cx + 10, ty: cy + 4, anchor: "start" as const, box: { x1: cx + 10, x2: cx + 10 + w, y1: cy - 8, y2: cy + 6 } },
+      { tx: cx - 10, ty: cy + 4, anchor: "end" as const, box: { x1: cx - 10 - w, x2: cx - 10, y1: cy - 8, y2: cy + 6 } },
+      { tx: cx, ty: cy - 10, anchor: "middle" as const, box: { x1: cx - w / 2, x2: cx + w / 2, y1: cy - 22, y2: cy - 8 } },
+      { tx: cx, ty: cy + 20, anchor: "middle" as const, box: { x1: cx - w / 2, x2: cx + w / 2, y1: cy + 8, y2: cy + 22 } },
+    ];
+    const spot = spots.find((sp) => !hit(sp.box)) ?? spots[0];
+    boxes.push(spot.box);
+    return { p, ...spot };
+  });
+}
+
+function RoiRanges({ rows, money }: { rows: TeamValue[]; money: (n: number) => string }) {
+  const lo = Math.min(-1, ...rows.map((r) => r.roi!.roi[0]));
+  const hi = Math.max(1, ...rows.map((r) => r.roi!.roi[2]));
+  const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
+  return (
+    <div className="space-y-4">
+      <Badge variant="outline" className="border-amber-700 text-amber-900 dark:text-amber-200">Estimated</Badge>
+      <ul className="space-y-4">
+        {rows.map((r) => {
+          const roi = r.roi!, cost = r.cost!;
+          return (
+            <li key={r.team} className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="flex items-center gap-2 font-medium">{r.team}<ConfidenceBadge n={roi.people} /></span>
+                <span className="tabular-nums">{pct(roi.roi[0])} to {pct(roi.roi[2])}, expected {pct(roi.roi[1])}</span>
+              </div>
+              <div className="relative h-4" aria-hidden="true">
+                <div className="absolute inset-y-[7px] right-0 left-0 rounded bg-[var(--viz-mid)]" />
+                <div className="absolute inset-y-0 w-px bg-foreground" style={{ left: at(0) }} title="Break-even (0%)" />
+                <div className="absolute inset-y-[5px] rounded bg-[var(--viz-1)] opacity-60" style={{ left: at(roi.roi[0]), width: `calc(${at(roi.roi[2])} - ${at(roi.roi[0])})` }} />
+                <div className="absolute top-0 size-4 -translate-x-1/2 rounded-full border-2 border-card bg-[var(--viz-1)]" style={{ left: at(roi.roi[1]) }} title={`Expected ${pct(roi.roi[1])}`} />
+              </div>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground sm:grid-cols-3">
+                <div><dt className="inline">Cost: </dt><dd className="inline tabular-nums text-foreground">{money(cost.total)}</dd></div>
+                <div><dt className="inline">Value: </dt><dd className="inline tabular-nums text-foreground">{money(roi.value[0])} to {money(roi.value[2])}</dd></div>
+                <div><dt className="inline">Break-even: </dt><dd className="inline tabular-nums text-foreground">{num(roi.breakEven, 1)} h a week each; {roi.aboveBreakEven} of {roi.people} say they save more</dd></div>
+                {r.seats && r.seats.idleCost !== undefined && <div><dt className="inline">Idle seats: </dt><dd className="inline tabular-nums text-foreground">{money(r.seats.idleCost)}</dd></div>}
+              </dl>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs text-muted-foreground">The line at 0% is where value equals cost. Solid numbers (cost, break-even, idle seats) sit beside every range: the range itself rests on people's own estimates.</p>
+    </div>
+  );
+}

@@ -134,7 +134,7 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
 
 | Metric | Formula | Source | Confidence | Unlocked by |
 |---|---|---|---|---|
-| Active seats | Distinct matched logins with 1+ active day | Usage export | Measured | Usage export |
+| Active seats | Logins with 1+ active day: every login in the export when the Circle is one team, else only logins matched to a profile in that team | Usage export | Measured | Usage export |
 | Idle seats | max(0, paid seats − active seats) | Typed + export | Solid | Usage export and paid seats |
 | Idle seat cost | Idle seats × licence price | Typed + export | Solid | Same |
 | Features used | Share of people per feature: export flags (`used_agent`, `used_chat`, `used_cli`, `used_copilot_app`, `used_copilot_cloud_agent`, `used_copilot_code_review_active`) when loaded, else the a1 checklist | Export or self-reported | Measured or Estimated | Works with the assessment alone |
@@ -196,6 +196,27 @@ New questions in the Experience section, **unscored**: they don't change the Exp
 Each chain chart has an Experience strip beside it (share agree / neutral / disagree for the lens that fits that step) and up to two Voices from the same selection, under the same floors. Counts, not averages.
 
 ---
+
+
+### In the app (step 4b)
+
+The panels beside the value chain charts use these sentences.
+
+| Metric | Definition (as shown in the app) | Source | Confidence |
+|---|---|---|---|
+| People | People are counted once, with their latest assessment. | Loaded files | Solid |
+| Monthly cost | Monthly cost: paid seats times the licence price, plus AI credits times the credit price (or the typed credit total), plus training and practice hours times the hourly cost. | Typed in, usage export | Solid |
+| Active seats | Active seats: people in the usage export with at least one active day. With one team, every login in the export counts; with several teams, only logins matched to a profile can be placed in a team. | Usage export | Measured |
+| Idle seats and their cost | Idle seats: paid seats minus active seats, never below 0. Idle seat cost: idle seats times the licence price. | Typed in, usage export | Solid |
+| Change in Fluency stage | Change in Fluency stage: latest minus previous assessment under the same GitHub handle, on a 1 to 4 scale. It uses the Fluency file's overall stage when both have one, else the average of the six self-rated stages; a file is never compared with a self-rating. | Fluency or self-reported | Measured or Estimated |
+| Training vs Fluency chart | Training vs Fluency: one dot per team; across, training hours per person this month; up, the average change in Fluency stage of the people with two assessments. | Typed in, Fluency or self-reported | Weakest input |
+| Credits vs output chart | Credits vs output: one dot per team; across, AI credits per matched person; up, lines added per matched person. | Usage export | Measured |
+| Credits per 100 lines | Credits per 100 lines: the team's AI credits divided by its lines added, times 100, over people who have both numbers. | Usage export | Measured |
+| Hours saved | Hours saved per week, as a range: under 1 hour counts 0 to 1, 1–2 hours 1 to 2, 2–4 hours 2 to 4, 4–8 hours 4 to 8, more than 8 hours 8 to 12, or the person's own number with 25% either side. | Self-reported | Estimated |
+| ROI range | ROI range: value minus cost, divided by cost, for the low, expected and high hours saved. Value is hours saved times 4.33 weeks times the hourly cost. Only people who answered count; nobody is extrapolated. | Self-reported, typed in | Estimated |
+| Break-even hours | Break-even: the hours each person must save per week to cover the monthly cost. | Typed in | Solid |
+| ROI confidence | Estimated: time saved is each person's own estimate. Read the ROI next to the solid numbers beside it, never alone. | Self-reported | Estimated |
+| Experience lens | Experience lens: answers counted as disagree (1–2), neutral (3) or agree (4–5). Counts, never averages. Teams under the smallest group are left out. | Self-reported | Estimated |
 
 ## Out of this document
 - Tips selection: see `src/data/tips.ts` and the "How tips are picked" panel (not a computed number).

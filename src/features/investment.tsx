@@ -1,4 +1,6 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { Costs } from "@/data/costs";
+import { ValueChain } from "@/features/value-chain";
 import { DEF } from "@/data/definitions";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/states";
@@ -25,7 +27,12 @@ const QUAD: Record<Quadrant, { tone: string; dot: string; advice: string }> = {
 const avgOf = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 const rangeOf = (xs: number[]) => (xs.length ? [Math.min(...xs), Math.max(...xs)] as const : null);
 
-export function Investment({ records, metrics, settings }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings }) {
+export function Investment({ records, metrics, settings, costs, onCosts }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings; costs: Costs; onCosts: (c: Costs) => void }) {
+  const chain = <ValueChain records={records} metrics={metrics} settings={settings} costs={costs} onCosts={onCosts} />;
+  return <div className="space-y-8"><Quadrants records={records} metrics={metrics} settings={settings} />{chain}</div>;
+}
+
+function Quadrants({ records, metrics, settings }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings }) {
   const pillars = enabledPillars(settings);
   const useMetrics = settings.enabled.metrics && metrics.length > 0;
   const teams = [...new Set(records.map((r) => r.team))].sort();
