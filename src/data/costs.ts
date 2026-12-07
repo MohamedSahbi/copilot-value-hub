@@ -1,0 +1,58 @@
+// Typed costs (step 4b, decisions 57 and 58). No imports, so schemas.ts can use it without an import cycle.
+
+/** What the lead types per team, for one month (decisions 57, 58). Undefined = not typed in. */
+export interface TeamCosts {
+  paidSeats?: number;
+  licencePrice?: number;
+  /** Price per AI credit; used with credits from the usage export. */
+  creditPrice?: number;
+  /** The month's credit cost as one amount, when there is no usage export. */
+  creditTotal?: number;
+  trainingHours?: number;
+  practiceHours?: number;
+  hourlyCost?: number;
+}
+
+/** All typed costs of a Circle: one currency label and one set of inputs per team. In memory and the team pack only (ADR-0022). */
+/**
+ * All typed costs of a Circle: one currency label and one set of inputs per team.
+ * `updated` holds when each team's costs were last typed (ISO time), so the newest costs win when packs are loaded.
+ * In memory and the team pack only (ADR-0022).
+ */
+export interface Costs { currency: string; teams: Record<string, TeamCosts>; updated?: Record<string, string> }
+export const EMPTY_COSTS: Costs = { currency: "", teams: {} };
+export const COST_KEYS = ["paidSeats", "licencePrice", "creditPrice", "creditTotal", "trainingHours", "practiceHours", "hourlyCost"] as const satisfies readonly (keyof TeamCosts)[];
+
+/** A stamp as a time, or undefined when it is missing or not a date: a bad stamp counts as missing. */
+export const stampTime = (s: string | undefined): number | undefined => {
+  const n = s ? Date.parse(s) : NaN;
+  return Number.isFinite(n) ? n : undefined;
+};
+
+const own = <T,>(o: Record<string, T> | undefined, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+
+/**
+ * Costs after loading a team pack. Per team, the costs typed most recently win: costs typed on this page
+ * are stamped when typed, a pack's by its own stamp or else the pack's `createdAt`. Loading last month's
+ * pack for history (ADR-0012) never replaces this month's numbers, and loading packs in any order gives the same result.
+ */
+export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""): { costs: Costs; updated: string[]; kept: string[] } {
+  const filled = (c: TeamCosts | undefined) => !!c && Object.keys(c).length > 0;
+  const updated: string[] = [], kept: string[] = [];
+  const teams = new Map(Object.entries(current.teams));
+  const stamps = new Map(Object.entries(current.updated ?? {}));
+  for (const [t, v] of Object.entries(incoming.teams)) {
+    if (!filled(v)) continue;
+    const ownStamp = own(incoming.updated, t);
+    const inStamp = stampTime(ownStamp) !== undefined ? ownStamp : stampTime(packCreatedAt) !== undefined ? packCreatedAt : undefined;
+    const inAt = stampTime(inStamp) ?? -Infinity, curAt = stampTime(stamps.get(t)) ?? -Infinity;
+    if (!filled(teams.get(t)) || inAt > curAt) {
+      teams.set(t, v);
+      if (inStamp) stamps.set(t, inStamp); else stamps.delete(t);
+      updated.push(t);
+    }
+    else kept.push(t);
+  }
+  // Maps, then Object.fromEntries: a team called "__proto__" stays an ordinary key (ADR-0027).
+  return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps) }, updated, kept };
+}

@@ -7,6 +7,7 @@ import { readSavedSettings, saveSettings } from "@/lib/device";
 import { readInvite, type CircleInvite } from "@/data/circle";
 import { matchUsage } from "@/data/matching";
 import { countedRecords, roster } from "@/data/roster";
+import { EMPTY_COSTS } from "@/data/costs";
 import { Board } from "@/features/board";
 import { Investment } from "@/features/investment";
 import { Assessment } from "@/features/assessment-form";
@@ -34,7 +35,7 @@ function useHubState(invite: CircleInvite | null) {
           enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
         })
       : base;
-    return { records: SAMPLE_RESPONSES, metrics: [], settings, handleLinks: [] };
+    return { records: SAMPLE_RESPONSES, metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS };
   });
   // Saved after every change, so a refresh keeps them. "Forget me" removes them.
   // Not on the first render, unless an invite was opened: opening the page alone writes nothing
@@ -45,8 +46,13 @@ function useHubState(invite: CircleInvite | null) {
     first.current = false;
     if (!skip) saveSettings(state.settings);
   }, [state.settings, invite]);
+  // The latest state, so a change and what it reports (for example "costs for …" after loading packs) are worked out
+  // at once, not later when React runs a deferred updater.
+  const latest = useRef(state);
   const commit: Commit = (change) => {
-    setState((cur) => change(cur));
+    const next = change(latest.current);
+    latest.current = next;
+    setState(next);
     return true;
   };
   return { state, commit };
@@ -110,7 +116,7 @@ export function HomePage() {
           </div>
         </div>
         <TabsContent value="board" className="pt-3"><Board records={counted} metrics={metrics} settings={settings} onOpenProfile={openProfile} reports={reports} leadLeftOut={counted.length < records.length} /></TabsContent>
-        <TabsContent value="invest" className="pt-3"><Investment records={counted} metrics={metrics} settings={settings} /></TabsContent>
+        <TabsContent value="invest" className="pt-3"><Investment records={counted} metrics={metrics} settings={settings} costs={state.costs} onCosts={(costs) => commit((cur) => ({ ...cur, costs }))} /></TabsContent>
         <TabsContent value="fill" className="pt-3"><Assessment records={records} settings={settings} onSubmit={submit} /></TabsContent>
         <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
           onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))}
