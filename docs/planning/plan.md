@@ -58,3 +58,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5 |
 | The Fluency context note callout shows even with no Fluency file attached: show it only with a file | PR #19 review | 4 |
 | Drop `tipMarks` when reading a hand-made team pack (they are never written out, but are read into memory) | PR #19 review | 4 |
+| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 4 |
+| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 4 |

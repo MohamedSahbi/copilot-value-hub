@@ -19,11 +19,9 @@ import { mergeFluency, readTextFile, sameExport, stageAnswers } from "@/data/flu
 import { MAX_MACHINES } from "@/data/schemas";
 import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
 import { FileButton } from "@/features/shared";
+import { readSavedHandle, saveHandle } from "@/lib/device";
 
-const HANDLE_KEY = "cvh:handle";
 const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,38})$/;
-function readHandle(): string { try { return localStorage.getItem(HANDLE_KEY) ?? ""; } catch { return ""; } }
-function saveHandle(h: string) { try { if (h) localStorage.setItem(HANDLE_KEY, h); } catch { /* handle is a convenience only */ } }
 
 /** One AI Fluency export per machine (ADR-0005). The developer can leave Fluency out, but not edit it. */
 function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[]; onChange: (v: FluencySummary[]) => void; onStages: (a: Record<string, string>) => void }) {
@@ -126,7 +124,7 @@ function QuestionInput({ q, value, onChange }: { q: Question; value: string | st
 }
 
 export function Assessment({ records, settings, onSubmit }: { records: Response[]; settings: HubSettings; onSubmit: (r: Response) => boolean }) {
-  const [profile, setProfile] = useState(() => ({ name: "", handle: readHandle(), role: "" as Role | "", department: "", team: settings.circleTeam, seniority: "", environment: "" }));
+  const [profile, setProfile] = useState(() => ({ name: "", handle: readSavedHandle(), role: "" as Role | "", department: "", team: settings.circleTeam, seniority: "", environment: "" }));
   const [answers, setAnswers] = useState<Answers>({});
   const [fluency, setFluency] = useState<FluencySummary[]>([]);
   const pillars = enabledPillars(settings);

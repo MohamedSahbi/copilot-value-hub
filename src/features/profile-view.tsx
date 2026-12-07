@@ -32,7 +32,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
       {teamLevel
         ? <EmptyState icon={UserRound} title="No profile of yours yet" description="This Circle is set to team level, so this tab shows only your own profile. Fill in the assessment, or open the profile file you saved last time to get back to your tips." />
         : <EmptyState icon={UserRound} title="No profile yet" description="Fill in the assessment, or open the profile file you saved last time." />}
-      <div className="flex justify-center"><OpenOwnProfile onOpen={onOpenOwn} sharedId={sharedId} /></div>
+      <div className="flex justify-center"><OpenOwnProfile onOpen={onOpenOwn} sharedId={sharedId} suffix={settings.handleSuffix} /></div>
     </div>
   );
   const pillars = enabledPillars(settings);
@@ -64,7 +64,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <LevelBadge score={overall(s)} />
-          <OpenOwnProfile onOpen={onOpenOwn} sharedId={sharedId} />
+          <OpenOwnProfile onOpen={onOpenOwn} sharedId={sharedId} suffix={settings.handleSuffix} />
           <ProfileFileDialog key={r.id} r={r} settings={settings} canEdit={ownIds.has(r.id)} onUpdate={onUpdate} />
           {openable.length > 1 && (
             <div className="grid gap-1">
@@ -186,7 +186,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
 
 /** Opens the developer's own saved profile file, to get back to their tips (ADR-0022). */
 /** `sharedId`: true for a profile someone else shared with this page, which only its owner may open here (ADR-0010). */
-function OpenOwnProfile({ onOpen, sharedId }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean }) {
+function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string }) {
   const open = async (file: File) => {
     if (tooBig(file)) { toast.error(`This file is larger than ${MAX_FILE_MB} MB. A profile file is much smaller: check that you picked the right one.`); return; }
     try {
@@ -194,10 +194,12 @@ function OpenOwnProfile({ onOpen, sharedId }: { onOpen: (r: Response) => void; s
       if (res.error) { toast.error(res.error); return; }
       if (res.settings || res.profiles.length !== 1) { toast.error("Open your own profile file here. Team packs and other files go in Files & data."); return; }
       const p = res.profiles[0];
-      // Not someone else's file: one already shared with this page, or one with another handle than yours.
-      if (sharedId(p.id)) { toast.error("This profile was shared with you by someone else. Only its owner can open it here."); return; }
+      // Only your own file (ADR-0010). With a saved handle the handles must match (your own profile in a
+      // loaded team pack still opens). Without one, a profile someone shared with this page is refused.
       const mine = savedHandle();
-      if (mine && p.handle && handleKey(p.handle) !== handleKey(mine)) { toast.error(`This profile belongs to ${p.handle}, not to you (${mine}). Open your own profile file here.`); return; }
+      if (mine && p.handle) {
+        if (handleKey(p.handle, suffix) !== handleKey(mine, suffix)) { toast.error(`This profile belongs to ${p.handle}, not to you (${mine}). Open your own profile file here.`); return; }
+      } else if (sharedId(p.id)) { toast.error("This profile was shared with you by someone else. Only its owner can open it here."); return; }
       onOpen(p);
       toast.success("Your profile is open. Download it again after you tick tips, to keep them.");
     } catch {

@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/states";
 import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
 import { enabledPillars, overall, scoreResponse, toRow, type HubSettings, type Response } from "@/data/assessment";
-import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, parseHubJson, teamPack, type UserMetric } from "@/data/files";
+import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
 import { cleanSuffix, handleKey, matchUsage, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
 import { describeSkipped, skippedCount } from "@/data/schemas";
@@ -25,8 +25,6 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
   const keys = new Set(add.map((m) => m.login.toLowerCase()));
   return [...cur.filter((m) => !keys.has(m.login.toLowerCase())), ...add];
 }
-
-/** Largest JSON or CSV file read whole; usage NDJSON is streamed and may be larger. */
 
 /** `realProfiles`: profiles people shared (not the sample); a view change from a team pack then needs a confirm (ADR-0010). */
 export function DataView({ state, commit, onOpenProfile, realProfiles }: { state: HubState; commit: Commit; onOpenProfile: (id: string) => void; realProfiles: number }) {
@@ -70,7 +68,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
       try {
         const usageFile = lower.endsWith(".ndjson") || lower.endsWith(".jsonl");
         const limit = usageFile ? MAX_USAGE_MB : MAX_FILE_MB;
-        if (file.size > limit * 1024 * 1024) { problems.push(`${file.name}: larger than ${limit} MB, not loaded`); continue; }
+        if (tooBig(file, limit)) { problems.push(`${file.name}: larger than ${limit} MB, not loaded`); continue; }
         if (usageFile) {
           const res = await readUsageFile(file);
           if (!res.rows) problems.push(`${file.name}: no user rows`);

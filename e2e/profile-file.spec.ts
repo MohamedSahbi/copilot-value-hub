@@ -170,3 +170,14 @@ test("a profile with another handle than this browser's is refused on Profile & 
   await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", oldProfile));
   await expect(page.getByText("This profile belongs to samx, not to you (lea).")).toBeVisible();
 });
+
+test("a lead whose own profile is in the loaded team pack can still open their own file", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:handle", "SamX"));
+  await page.goto("/#/?circle=Platform&view=team");
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles(asFile("profile-samx.json", oldProfile));
+  await expect(page.getByRole("rowheader", { name: /Sam Example/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Profile & tips" }).click();
+  await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", oldProfile));
+  await expect(page.getByRole("heading", { name: "Sam Example" })).toBeVisible();
+});

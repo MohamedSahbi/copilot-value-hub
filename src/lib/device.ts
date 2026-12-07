@@ -4,8 +4,12 @@ import { normalizeSettings, type HubSettings } from "@/data/assessment";
 export const STORAGE_PREFIX = "cvh:";
 
 /** The GitHub handle this browser remembers for its own user (ADR-0022). Empty when none. */
+export const HANDLE_KEY = "cvh:handle";
 export function readSavedHandle(storage?: Storage): string {
-  try { return (storage ?? localStorage).getItem("cvh:handle") ?? ""; } catch { return ""; }
+  try { return (storage ?? localStorage).getItem(HANDLE_KEY) ?? ""; } catch { return ""; }
+}
+export function saveHandle(h: string, storage?: Storage): void {
+  try { if (h) (storage ?? localStorage).setItem(HANDLE_KEY, h); } catch { /* the handle is a convenience only */ }
 }
 
 /** Removes every `cvh:` key from this browser's local storage. Returns how many were removed. */
