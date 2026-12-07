@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Eye, FileUp, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,13 +21,24 @@ import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
 import { FileButton } from "@/features/shared";
 import { readSavedHandle, saveHandle } from "@/lib/device";
 import { track } from "@/lib/stats";
+import { showPendingAnchor } from "@/lib/anchor";
 
 /** The id of a section's fieldset, used by the section list. */
 const sectionId = (section: string) => `sec-${section.replace(/\W+/g, "-")}`;
 const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,38})$/;
 
 /** One AI Fluency export per machine (ADR-0005). The developer can leave Fluency out, but not edit it. */
-function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[]; onChange: (v: FluencySummary[]) => void; onStages: (a: Record<string, string>) => void }) {
+function FluencyAttach({ value, onChange, onStages, onClearStages }: {
+  value: FluencySummary[]; onChange: (v: FluencySummary[]) => void; onStages: (a: Record<string, string>) => void; onClearStages: (qids: string[]) => void;
+}) {
+  // Stages the last removed file filled in: they stay as answers unless the developer clears them (PR #19 re-review).
+  const [leftStages, setLeftStages] = useState<string[]>([]);
+  const remove = (i: number) => {
+    const rest = value.filter((_, k) => k !== i);
+    onChange(rest);
+    if (rest.length) onStages(stageAnswers(mergeFluency(rest)));
+    else setLeftStages(Object.keys(stageAnswers(mergeFluency(value))));
+  };
   const onFile = async (file: File) => {
     if (tooBig(file)) { toast.error(`${file.name} is larger than ${MAX_FILE_MB} MB. A Fluency export is much smaller: check that you picked the right file.`); return; }
     try {
@@ -40,6 +51,7 @@ function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[];
       const next = [...value, summary];
       onChange(next);
       onStages(stageAnswers(mergeFluency(next)));
+      setLeftStages([]);
       track("fluency-attached");
       toast.success(summary.categories?.length
         ? `Read ${summary.categories.length} categories from ${file.name}. Ratings below are pre-filled; change any you disagree with.`
@@ -59,7 +71,7 @@ function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[];
               <Label htmlFor={`machine-${i}`} className="text-xs text-muted-foreground">Which machine? (optional)</Label>
               <Input id={`machine-${i}`} value={f.machine ?? ""} maxLength={40} placeholder="Work laptop" className="h-8 w-56" onChange={(e) => setMachine(i, e.target.value)} />
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => { const rest = value.filter((_, k) => k !== i); onChange(rest); if (rest.length) onStages(stageAnswers(mergeFluency(rest))); }}><X aria-hidden="true" />Remove<span className="sr-only"> {f.fileName}</span></Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)}><X aria-hidden="true" />Remove<span className="sr-only"> {f.fileName}</span></Button>
           </div>
           <FluencyFileSummary f={f} />
         </div>
@@ -69,6 +81,12 @@ function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[];
         <FileButton label={value.length ? "Add a file from another machine" : "Attach AI Fluency file (optional)"} accept=".json,application/json" variant="outline" icon={FileUp} onFiles={(f) => void onFile(f[0])} />
         <span className="text-xs text-muted-foreground">One file per machine. Kept: stages, tips and counts. Dropped: prompts, paths, repo names.</span>
       </div>
+      {!value.length && leftStages.length > 0 && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-muted p-2 text-sm">
+          <span>The file is removed. The stages it filled in below stay as your answers: change any you disagree with, or clear them.</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => { onClearStages(leftStages); setLeftStages([]); }}>Clear those stages</Button>
+        </div>
+      )}
       {!value.length && <FluencyCommandTip />}
     </div>
   );
@@ -139,6 +157,8 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
   const [profile, setProfile] = useState(() => ({ name: "", handle: readSavedHandle(), role: "" as Role | "", department: "", team: settings.circleTeam, seniority: "", environment: "" }));
   const [answers, setAnswers] = useState<Answers>({});
   const [fluency, setFluency] = useState<FluencySummary[]>([]);
+  // A section link opened in a new tab: scroll to it once the form is drawn.
+  useEffect(() => { showPendingAnchor((id) => id.startsWith("sec-")); }, []);
   const pillars = enabledPillars(settings);
   const qs = questionsFor(profile.role || "Developer", pillars, settings.mindsetQuestions);
   const sections = SECTIONS.filter((s) => qs.some((q) => q.section === s));
@@ -209,7 +229,8 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
             <fieldset key={s} id={sectionId(s)} tabIndex={-1} className="scroll-mt-20 outline-none space-y-5 rounded-lg border bg-card p-4">
               <legend className="px-1 font-semibold">{s}</legend>
               {s === "AI fluency" && <p className="text-sm text-muted-foreground">Rate yourself per category, or attach your AI Fluency file to pre-fill the same four stages.</p>}
-              {s === "AI fluency" && <FluencyAttach value={fluency} onChange={setFluency} onStages={(st) => setAnswers((a) => ({ ...a, ...st, f7: a.f7 ?? "regular" }))} />}
+              {s === "AI fluency" && <FluencyAttach value={fluency} onChange={setFluency} onStages={(st) => setAnswers((a) => ({ ...a, ...st, f7: a.f7 ?? "regular" }))}
+                onClearStages={(qids) => setAnswers((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !qids.includes(k))))} />}
               {sq.filter((q) => shownFor(q, answers)).map((q) => (
                 <div key={q.id} className={cn("space-y-2", q.when && "ml-4 border-l pl-4")}>
                   <p id={`q-${q.id}-label`} className="text-sm font-medium">{q.prompt}{q.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}</p>

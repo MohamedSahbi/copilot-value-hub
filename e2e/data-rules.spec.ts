@@ -137,3 +137,21 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   expect(await page.evaluate(() => localStorage.getItem("cvh:settings"))).not.toContain("lvesela");
   expect(errors).toEqual([]);
 });
+
+test("the lead's handle and the Self-assessment handle prefill each other (PR #20 review)", async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("cvh:handle", "ana-dev"); sessionStorage.setItem("seeded", "1"); } });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const circle = page.getByRole("region", { name: "Your Circle" });
+  await circle.getByRole("button", { name: "Use ana-dev, the handle from your Self-assessment" }).click();
+  await expect(circle.getByLabel("You (the lead)")).toHaveValue("ana-dev");
+  await noSeriousIssues(page, "#circle-h");
+
+  // The other way: a browser with no saved handle remembers the lead's for the Self-assessment.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await circle.getByLabel("You (the lead)").fill("lee-lead");
+  await circle.getByLabel("You (the lead)").blur();
+  expect(await page.evaluate(() => localStorage.getItem("cvh:handle"))).toBe("lee-lead");
+});

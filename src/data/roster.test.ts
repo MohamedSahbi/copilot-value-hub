@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, normalizeSettings, type Response } from "@/data/assessment";
-import { MEMBERS_MAX, addMember, cleanHandle, cleanMembers, countedRecords, leadInList, rejectedMembers, roster } from "@/data/roster";
+import { MEMBERS_MAX, addMember, hasRoom, cleanHandle, cleanMembers, countedRecords, leadInList, rejectedMembers, roster } from "@/data/roster";
 
 const person = (id: string, handle?: string): Response => ({ ...SAMPLE_RESPONSES[0], id, handle });
 const settings = (over: Partial<typeof DEFAULT_SETTINGS>) => ({ ...DEFAULT_SETTINGS, ...over });
@@ -69,5 +69,15 @@ describe("the lead on their own list (PR #20 review)", () => {
     expect(r.leadIds.has("1")).toBe(true);
     expect(leadInList(s)).toBe(true);
     expect(leadInList(settings({ lead: "lee", members: ["ana"] }))).toBe(false);
+  });
+});
+
+describe("room on the list for Add to Circle (PR #21 review)", () => {
+  it("counts the lead's handle when it is on the list, so the button never shows without room", () => {
+    const many = Array.from({ length: MEMBERS_MAX - 1 }, (_, i) => `dev-${i}`);
+    expect(hasRoom(many)).toBe(true);
+    const full = [...many, "lee"];
+    expect(hasRoom(full)).toBe(false);
+    expect(addMember(full, "one-more")).toEqual(full);
   });
 });

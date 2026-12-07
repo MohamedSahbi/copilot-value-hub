@@ -20,9 +20,12 @@ export function latestPerPerson(records: Response[]): Response[] {
 
 export interface LensCount { lens: Lens; questionId: string; disagree: number; neutral: number; agree: number }
 
-/** Answers to the lens statements, counted: 1–2 disagree, 3 neutral, 4–5 agree. Counts, never averages. */
-export function lensCounts(people: Response[]): LensCount[] {
-  return QUESTIONS.filter((q) => q.lens).map((q) => {
+/**
+ * Answers to the lens statements, counted: 1–2 disagree, 3 neutral, 4–5 agree. Counts, never averages.
+ * With `enabled`, statements in a section switched off for the Circle are left out (ADR-0015).
+ */
+export function lensCounts(people: Response[], enabled?: HubSettings["enabled"]): LensCount[] {
+  return QUESTIONS.filter((q) => q.lens && (!enabled || enabled[(q.pillar ?? q.gate)!] !== false)).map((q) => {
     const c = { lens: q.lens!, questionId: q.id, disagree: 0, neutral: 0, agree: 0 };
     for (const r of people) {
       const n = Number(r.answers[q.id]);
@@ -55,6 +58,10 @@ export interface TeamValue {
   lens: LensCount[];
   /** Values held back because their own group is under the floor (ADR-0032), as short notes. */
   held: { seats?: string; output?: string; stage?: string; roi?: string };
+  /** With several teams and the usage export loaded, no one in this team is matched to it: active seats can't be counted. */
+  noneMatched: boolean;
+  /** Why "credit price or total" is missing when a price alone can't work: the export has no credits, or they are held back. */
+  creditWhy?: "no credits in export" | "held back";
 }
 
 const sumOf = (ms: UserMetric[], k: "credits" | "locAdded") => {
@@ -66,7 +73,8 @@ export function teamValues(records: Response[], metrics: UserMetric[], costs: Co
   const people = latestPerPerson(records);
   const floor = groupFloor(settings, people);
   const useMetrics = settings.enabled.metrics && metrics.length > 0;
-  const changes = stageChanges(records);
+  // A section switched off for the Circle drops what depends on it (ADR-0015): Fluency off, no stage change.
+  const changes = settings.enabled.fluency ? stageChanges(records) : [];
   const teams = [...new Set(people.map((r) => r.team))].sort();
   const all = teams.map((team): TeamValue => {
     const members = people.filter((r) => r.team === team);
@@ -74,7 +82,8 @@ export function teamValues(records: Response[], metrics: UserMetric[], costs: Co
     const c = (Object.hasOwn(costs.teams, team) ? costs.teams[team] : undefined) ?? {};
     // With too few matched people the credits stay hidden, so they don't go into the cost either:
     // otherwise they could be worked out from the total (ADR-0032). The typed credit total is used instead.
-    const res = monthlyCost(c, ms.length > 0 && ms.length < floor ? undefined : sumOf(ms, "credits"));
+    const creditsHeld = ms.length > 0 && ms.length < floor && sumOf(ms, "credits") !== undefined;
+    const res = monthlyCost(c, creditsHeld ? undefined : sumOf(ms, "credits"));
     const cost = "cost" in res ? res.cost : null;
     const ch = changes.filter((x) => x.team === team);
     // Each value comes from its own group (matched people, people who reassessed, people who answered).
@@ -82,7 +91,9 @@ export function teamValues(records: Response[], metrics: UserMetric[], costs: Co
     const under = (n: number) => n > 0 && n < floor;
     const held: TeamValue["held"] = {};
     const seatGroup = teams.length === 1 ? floor : ms.length; // one team: the export is the team's, not a subgroup
-    let seatRow = useMetrics && c.paidSeats !== undefined ? seats(c.paidSeats, teams.length === 1 ? metrics : ms, c.licencePrice) : null;
+    // Several teams and no one here matched: every paid seat would look idle. Say "no one matched" instead.
+    const noneMatched = useMetrics && teams.length > 1 && ms.length === 0;
+    let seatRow = useMetrics && c.paidSeats !== undefined && !noneMatched ? seats(c.paidSeats, teams.length === 1 ? metrics : ms, c.licencePrice) : null;
     if (seatRow && under(seatGroup)) { seatRow = null; held.seats = `Fewer than ${floor} people in ${team} are matched to the usage export.`; }
     let credits = sumOf(ms, "credits"), linesAdded = sumOf(ms, "locAdded"), per100 = creditsPer100Lines(ms);
     if (under(ms.length)) { credits = undefined; linesAdded = undefined; per100 = null; held.output = `Fewer than ${floor} people in ${team} are matched to the usage export.`; }
@@ -90,15 +101,31 @@ export function teamValues(records: Response[], metrics: UserMetric[], costs: Co
     if (stageChange && under(stageChange.people)) { stageChange = null; held.stage = `Fewer than ${floor} people in ${team} have two assessments.`; }
     let roi = cost && (c.hourlyCost ?? 0) > 0 ? roiRange(members, cost.total, c.hourlyCost!) : null;
     if (roi && under(roi.people)) { roi = null; held.roi = `Fewer than ${floor} people in ${team} answered how much time they save.`; }
+    const missing = "missing" in res ? res.missing : [];
+    let creditWhy: TeamValue["creditWhy"];
+    if (missing.includes("credit price or total") && c.creditTotal === undefined) {
+      if (creditsHeld) creditWhy = "held back";
+      else if (ms.length > 0 && sumOf(ms, "credits") === undefined && c.creditPrice !== undefined) creditWhy = "no credits in export";
+    }
     return {
-      team, department: members[0].department, n: members.length, costs: c, cost, missing: "missing" in res ? res.missing : [],
+      team, department: members[0].department, n: members.length, costs: c, cost, missing, noneMatched, creditWhy,
       matched: ms.length, seats: seatRow, credits, linesAdded, creditsPer100: per100,
       trainingPerPerson: c.trainingHours !== undefined ? c.trainingHours / members.length : undefined,
-      stageChange, roi, lens: lensCounts(members), held,
+      stageChange, roi, lens: lensCounts(members, settings.enabled), held,
     };
   });
   const rows = all.filter((r) => r.n >= floor);
   return { rows, floor, hidden: all.length - rows.length };
+}
+
+/** What a team still needs for its ROI, in words. A credit price alone can't work when the credits are missing or held back. */
+export function missingText(r: Pick<TeamValue, "missing" | "creditWhy">): string {
+  return r.missing.map((m) => {
+    if (m !== "credit price or total") return m;
+    if (r.creditWhy === "no credits in export") return "the month's credit total (this usage export has no AI credits, so the credit price can't be used)";
+    if (r.creditWhy === "held back") return "the month's credit total (the team's credits are held back because fewer people than the smallest group are matched)";
+    return m;
+  }).join(", ");
 }
 
 export interface Voice { kind: "Win" | "Frustration"; text: string; who: string }

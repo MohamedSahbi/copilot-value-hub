@@ -27,7 +27,7 @@ export const DEF = {
   usageMissing: "People without a usage line are left out of these numbers; they never count as zero.",
 
   // Investment quadrants
-  quadDot: "One dot is one team. A bigger dot means more responses.",
+  quadDot: "One dot is one team. A bigger dot means more people.",
   quadUsageExport: "Usage (across): share of the team's matched people who used Copilot on at least one day in the report period. It counts whether people use it, not how much.",
   quadUsageSelf: "Usage (across): team average of the self-reported Credits & usage score. Load the usage export to use real activity instead.",
   quadValue: "Value (up): each person's average of Delivery value and Experience, then averaged over the team. Self-reported.",

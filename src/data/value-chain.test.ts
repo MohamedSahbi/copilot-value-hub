@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import type { UserMetric } from "@/data/files";
-import { latestPerPerson, lensCounts, teamValues, voicesFor } from "@/data/value-chain";
+import { latestPerPerson, lensCounts, missingText, teamValues, voicesFor } from "@/data/value-chain";
 
 const p = (id: string, team: string, handle: string | undefined, answers: Response["answers"], at = "2026-11-01"): Response =>
   ({ ...SAMPLE_RESPONSES[0], id, team, handle, answers, submittedAt: `${at}T09:00:00Z`, fluency: undefined });
@@ -91,5 +91,56 @@ describe("PR #22 review: floors from every loaded person (ADR-0032)", () => {
     // The hidden credits (4) are not in the cost: the typed credit total (10) is used instead.
     expect(a.cost?.credits).toBe(10);
     expect(a.held.roi).toMatch(/answered how much time they save/);
+  });
+});
+
+describe("step 5b: honest gaps in the value chain", () => {
+  const three = (team: string, prefix: string, answers: Response["answers"] = {}) => [1, 2, 3].map((i) => p(`${prefix}${i}`, team, `${prefix}${i}`, answers));
+
+  it("several teams with no one matched: no seats drawn, and the team is named", () => {
+    const records = [...three("Kestrel", "k"), ...three("Otter", "o")];
+    const costs = { currency: "", teams: { Kestrel: { paidSeats: 4 }, Otter: { paidSeats: 6 } } };
+    const { rows } = teamValues(records, [m("k1"), m("k2"), m("k3")], costs, settings);
+    const otter = rows.find((r) => r.team === "Otter")!;
+    expect(otter.noneMatched).toBe(true);
+    expect(otter.seats).toBeNull(); // not 6 idle seats
+    const kestrel = rows.find((r) => r.team === "Kestrel")!;
+    expect(kestrel.noneMatched).toBe(false);
+    expect(kestrel.seats).toMatchObject({ paid: 4, active: 3 });
+  });
+
+  it("a credit price with an export that has no credits asks for the month's total", () => {
+    const records = three("Kestrel", "k");
+    const costs = { currency: "", teams: { Kestrel: { paidSeats: 4, licencePrice: 19, creditPrice: 0.04 } } };
+    const { rows } = teamValues(records, [m("k1"), m("k2"), m("k3")], costs, settings);
+    expect(rows[0].missing).toContain("credit price or total");
+    expect(rows[0].creditWhy).toBe("no credits in export");
+    expect(missingText(rows[0])).toMatch(/month's credit total \(this usage export has no AI credits/);
+  });
+
+  it("credits held back by the floor ask for the month's total, not a price", () => {
+    const records = [...three("Kestrel", "k"), ...three("Otter", "o")];
+    const costs = { currency: "", teams: { Kestrel: { paidSeats: 4, licencePrice: 19, creditPrice: 0.04 } } };
+    const { rows } = teamValues(records, [m("k1", { credits: 5 })], costs, settings);
+    expect(rows.find((r) => r.team === "Kestrel")!.creditWhy).toBe("held back");
+    expect(missingText(rows.find((r) => r.team === "Kestrel")!)).toMatch(/held back/);
+  });
+
+  it("a typed credit total needs no reason", () => {
+    expect(missingText({ missing: ["hourly cost"], creditWhy: undefined })).toBe("hourly cost");
+  });
+
+  it("follows sections switched off (ADR-0015): no stage change without Fluency, no Experience lens without Experience", () => {
+    const records = [
+      ...[1, 2, 3].map((i) => p(`a${i}`, "Kestrel", `k${i}`, { f1: "explorer", x1: "4", e2: "4", d3: "4" }, "2026-10-01")),
+      ...[1, 2, 3].map((i) => p(`b${i}`, "Kestrel", `k${i}`, { f1: "strategist", x1: "4", e2: "4", d3: "4" }, "2026-11-01")),
+    ];
+    const on = teamValues(records, [], { currency: "", teams: {} }, settings).rows[0];
+    expect(on.stageChange?.people).toBe(3);
+    expect(on.lens.map((l) => l.lens).sort()).toEqual(["confidence", "flow", "frustration", "trust", "trust"]);
+    const off = { ...settings, enabled: { ...settings.enabled, fluency: false, experience: false } };
+    const row = teamValues(records, [], { currency: "", teams: {} }, off).rows[0];
+    expect(row.stageChange).toBeNull();
+    expect(row.lens.map((l) => l.questionId)).toEqual(["d3"]); // Delivery value is still on
   });
 });

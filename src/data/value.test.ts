@@ -150,6 +150,9 @@ describe("PR #22 review", () => {
     const { mergeCosts, stampTime } = await import("@/data/costs");
     expect(stampTime("zzz")).toBeUndefined();
     expect(stampTime("2026-11-30")).toBeTypeOf("number");
+    // Only ISO 8601 with a zone: "1" and a time with no zone would parse leniently, or in the browser's time zone.
+    for (const lenient of ["1", "2026", "2026-12-07T10:00:00", "Dec 7 2026", "2026-12-07 10:00Z", "2026-13-45"]) expect(stampTime(lenient), lenient).toBeUndefined();
+    for (const ok of ["2026-12-07T10:00Z", "2026-12-07T10:00:00.123Z", "2026-12-07T11:00:00+02:00"]) expect(stampTime(ok), ok).toBeTypeOf("number");
     const typed = { currency: "", teams: { A: { paidSeats: 5 } }, updated: { A: "2026-12-07T10:00:00Z" } };
     // "zzz" sorts after any date as text; as a missing stamp it never beats a real one.
     const bad = mergeCosts(typed, { currency: "", teams: { A: { paidSeats: 9 } }, updated: { A: "zzz" } }, "zzz");
@@ -165,5 +168,28 @@ describe("PR #22 review", () => {
       costs: { currency: "EUR", teams: { A: { paidSeats: 2 }, B: { paidSeats: 3 } }, updated: { A: "nope", B: "2026-11-30T00:00:00Z" } } }, "t");
     expect(res.createdAt).toBeUndefined();
     expect(res.costs?.updated).toEqual({ B: "2026-11-30T00:00:00Z" });
+  });
+});
+
+describe("costs from packs (step 5b)", () => {
+  it("hasCosts is true only with a typed cost", async () => {
+    const { hasCosts } = await import("@/data/costs");
+    expect(hasCosts({ currency: "EUR", teams: {} })).toBe(false);
+    expect(hasCosts({ currency: "EUR", teams: { A: {} } })).toBe(false);
+    expect(hasCosts({ currency: "", teams: { A: { paidSeats: 3 } } })).toBe(true);
+  });
+  it("sameCurrency ignores case and spaces, and an empty label matches", async () => {
+    const { sameCurrency } = await import("@/data/costs");
+    expect(sameCurrency("eur", " EUR ")).toBe(true);
+    expect(sameCurrency("", "USD")).toBe(true);
+    expect(sameCurrency("EUR", "USD")).toBe(false);
+  });
+  it("a team pack with costs but no profiles or usage keeps its costs", async () => {
+    const { parseHubJson } = await import("@/data/files");
+    const res = parseHubJson({ schema: "cvh.teampack/2", createdAt: "2026-12-01T00:00:00Z", profiles: [], metrics: [],
+      costs: { currency: "EUR", teams: { Kestrel: { paidSeats: 4, licencePrice: 19 } } } }, "t");
+    expect(res.error).toBeUndefined();
+    expect(res.profiles).toEqual([]);
+    expect(res.costs?.teams.Kestrel).toEqual({ paidSeats: 4, licencePrice: 19 });
   });
 });

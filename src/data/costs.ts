@@ -23,9 +23,13 @@ export interface Costs { currency: string; teams: Record<string, TeamCosts>; upd
 export const EMPTY_COSTS: Costs = { currency: "", teams: {} };
 export const COST_KEYS = ["paidSeats", "licencePrice", "creditPrice", "creditTotal", "trainingHours", "practiceHours", "hourlyCost"] as const satisfies readonly (keyof TeamCosts)[];
 
-/** A stamp as a time, or undefined when it is missing or not a date: a bad stamp counts as missing. */
+// ISO 8601 only: a date (read as UTC) or a date and time with Z or an offset. A time with no zone would be read
+// in the browser's own time zone, so two leads in different places would order the same stamps differently.
+const STAMP_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+
+/** A stamp as a time, or undefined when it is missing or not an ISO 8601 date: a bad stamp counts as missing. */
 export const stampTime = (s: string | undefined): number | undefined => {
-  const n = s ? Date.parse(s) : NaN;
+  const n = s && STAMP_RE.test(s) ? Date.parse(s) : NaN;
   return Number.isFinite(n) ? n : undefined;
 };
 
@@ -55,4 +59,15 @@ export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""):
   }
   // Maps, then Object.fromEntries: a team called "__proto__" stays an ordinary key (ADR-0027).
   return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps) }, updated, kept };
+}
+
+/** True when at least one team has a typed cost. */
+export function hasCosts(c: Costs): boolean {
+  return Object.values(c.teams).some((t) => Object.keys(t).length > 0);
+}
+
+/** Two currency labels name the same currency ("eur" and " EUR "). An empty label matches anything. */
+export function sameCurrency(a: string, b: string): boolean {
+  const x = a.trim().toUpperCase(), y = b.trim().toUpperCase();
+  return !x || !y || x === y;
 }

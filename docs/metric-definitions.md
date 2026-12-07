@@ -67,7 +67,7 @@ Also per person: days in report (distinct days with a line), interactions, code 
 
 | Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|---|
-| Dot | Team, number of responses | One dot is one team. A bigger dot means more responses. | Loaded files | Solid |
+| Dot | Team, number of people (each once, latest assessment) | One dot is one team. A bigger dot means more people. | Loaded files | Solid |
 | Usage, with the usage export | Matched people's active days | Usage (across): share of the team's matched people who used Copilot on at least one day in the report period. It counts whether people use it, not how much. | Usage export | Measured |
 | Usage, without it | Credits & usage scores | Usage (across): team average of the self-reported Credits & usage score. Load the usage export to use real activity instead. | Self-reported | Estimated |
 | Value | Delivery value and Experience scores | Value (up): each person's average of Delivery value and Experience, then averaged over the team. Self-reported. | Self-reported | Estimated |

@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
 import { readSavedSettings, saveSettings } from "@/lib/device";
-import { readInvite, type CircleInvite } from "@/data/circle";
+import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
+import { useConfirm } from "@/hooks/use-confirm";
 import { matchUsage } from "@/data/matching";
 import { countedRecords, roster } from "@/data/roster";
 import { EMPTY_COSTS } from "@/data/costs";
@@ -14,6 +15,7 @@ import { LoadingState } from "@/components/states";
 import { LeaderCheck } from "@/features/leader-check";
 import { Button } from "@/components/ui/button";
 import { countPage, track, type PageId } from "@/lib/stats";
+import { pendingAnchor } from "@/lib/anchor";
 
 // Every tab but the Team board loads on first open, so the first screen does not wait for the
 // file readers (zod), the value chain charts or the forms (step 5 bundle split).
@@ -36,15 +38,21 @@ function markGuideSeen() { try { localStorage.setItem(GUIDE_KEY, "1"); } catch {
 // Data lives in memory only and is gone when the tab closes (ADR-0022).
 // Only preferences use localStorage: the handle, "guide seen" and the Circle settings.
 // An invite link sets the Circle name, view, smallest group and sections (ADR-0008, ADR-0010, ADR-0015, ADR-0032).
+/** The settings an invite sets: the Circle name, team, view, smallest group and sections. */
+function withInvite(base: HubSettings, invite: CircleInvite): HubSettings {
+  return normalizeSettings({
+    ...base, circleName: invite.name, circleTeam: invite.team, visibility: invite.visibility, minTeam: invite.minTeam,
+    enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
+  });
+}
+
 function useHubState(invite: CircleInvite | null) {
+  // An invite to another Circle than the one this browser kept is not applied at once: HomePage asks first.
+  const [saved] = useState(readSavedSettings);
+  const otherCircle = !!invite && !!saved?.circleName && !sameCircle(saved.circleName, invite.name) ? saved.circleName : undefined;
   const [state, setState] = useState<HubState>(() => {
-    const base = readSavedSettings() ?? DEFAULT_SETTINGS;
-    const settings: HubSettings = invite
-      ? normalizeSettings({
-          ...base, circleName: invite.name, circleTeam: invite.team, visibility: invite.visibility, minTeam: invite.minTeam,
-          enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
-        })
-      : base;
+    const base = saved ?? DEFAULT_SETTINGS;
+    const settings: HubSettings = invite && !otherCircle ? withInvite(base, invite) : base;
     return { records: SAMPLE_RESPONSES, metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS };
   });
   // Saved after every change, so a refresh keeps them. "Forget me" removes them.
@@ -65,7 +73,7 @@ function useHubState(invite: CircleInvite | null) {
     setState(next);
     return true;
   };
-  return { state, commit };
+  return { state, commit, otherCircle };
 }
 
 export function HomePage() {
@@ -76,7 +84,21 @@ export function HomePage() {
   useEffect(() => {
     if (search) navigate(pathname, { replace: true });
   }, [search, pathname, navigate]);
-  const { state, commit } = useHubState(invite);
+  const { state, commit, otherCircle } = useHubState(invite);
+  const confirm = useConfirm();
+  // Another Circle's invite would replace this browser's Circle settings: ask first (PR #19 review).
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!invite || !otherCircle || asked.current) return;
+    asked.current = true;
+    void confirm({
+      title: `Join the Circle "${invite.name}"?`,
+      description: `This browser is set up for the Circle "${otherCircle}". Joining replaces its name, team, view, smallest group and sections on this device. No answers or files change.`,
+      confirmLabel: `Join ${invite.name}`, cancelLabel: `Keep ${otherCircle}`,
+    }).then((join) => {
+      if (join) commit((cur) => ({ ...cur, settings: withInvite(cur.settings, invite) }));
+    });
+  }, [invite, otherCircle, confirm, commit]);
   const { records, settings } = state;
   // Profiles people shared, not the built-in sample: a view switch after these are loaded needs a confirm (ADR-0010).
   const realProfiles = records.filter((r) => !SAMPLE_IDS.has(r.id)).length;
@@ -87,7 +109,8 @@ export function HomePage() {
   const counted = useMemo(() => countedRecords(records, settings), [records, settings]);
   const reports = circle.active ? { shared: circle.shared.length, total: circle.shared.length + circle.waiting.length } : undefined;
   // Someone who opens an invite link came to fill in the assessment.
-  const [tab, setTab] = useState(invite ? "fill" : "board");
+  // A Self-assessment section link opened in a new tab lands on that tab too.
+  const [tab, setTab] = useState(invite || pendingAnchor()?.startsWith("sec-") ? "fill" : "board");
   // A fixed page name per tab, never the address: an invite in it names a Circle (ADR-0024).
   useEffect(() => { countPage(tab as PageId); }, [tab]);
   useEffect(() => { if (invite) track("invite-opened"); }, [invite]);

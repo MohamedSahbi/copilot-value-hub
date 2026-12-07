@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Costs } from "@/data/costs";
 import { ValueChain } from "@/features/value-chain";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { contextKnown, enabledPillars, lowContext, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/usage";
 import { groupFloor } from "@/data/floors";
+import { latestPerPerson } from "@/data/value-chain";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
 /** Split point between low and high on both axes, matching the "below 60" line used elsewhere. Not a benchmark. */
@@ -29,7 +31,10 @@ const rangeOf = (xs: number[]) => (xs.length ? [Math.min(...xs), Math.max(...xs)
 
 export function Investment({ records, metrics, settings, costs, onCosts }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings; costs: Costs; onCosts: (c: Costs) => void }) {
   const chain = <ValueChain records={records} metrics={metrics} settings={settings} costs={costs} onCosts={onCosts} />;
-  return <div className="space-y-8"><Quadrants records={records} metrics={metrics} settings={settings} />{chain}</div>;
+  // One head count on this page: each person once, with their latest assessment (as the value chain counts).
+  // The value chain gets every assessment, since a change in Fluency stage needs the earlier one too.
+  const people = useMemo(() => latestPerPerson(records), [records]);
+  return <div className="space-y-8"><Quadrants records={people} metrics={metrics} settings={settings} />{chain}</div>;
 }
 
 function Quadrants({ records, metrics, settings }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings }) {
@@ -55,7 +60,8 @@ function Quadrants({ records, metrics, settings }: { records: Response[]; metric
       const u = scores.map((s) => s.usage).filter((x): x is number => x !== undefined);
       usage = avgOf(u);
       usageRange = rangeOf(u);
-      usageSource = u.length ? "Self-reported" : "";
+      // With the usage export loaded, say why this team still uses self-reported usage.
+      usageSource = !u.length ? "" : useMetrics ? "Self-reported: no one in this team is matched to the usage export" : "Self-reported";
     }
     const value = avgOf(personValue);
     const known = members.filter(contextKnown);
@@ -66,7 +72,8 @@ function Quadrants({ records, metrics, settings }: { records: Response[]; metric
       quad = usage >= CUT ? (value >= CUT ? "Scale" : "Coach") : value >= CUT ? "Unblock" : "Check in";
       if (usage < CUT && contextShare >= CONTEXT_SHARE) quad = "Context first";
     }
-    return { team: t, dept: members[0].department, n: members.length, usage, usageRange, usageSource, value, valueRange: rangeOf(personValue), low, known: known.length, quad };
+    const fromExport = useMetrics && matched.length > 0;
+    return { team: t, dept: members[0].department, n: members.length, usage, usageRange, usageSource, fromExport, value, valueRange: rangeOf(personValue), low, known: known.length, quad };
   }).filter((r) => r.n >= floor);
   const placed = rows.filter((r) => r.quad);
 
@@ -111,7 +118,13 @@ function Quadrants({ records, metrics, settings }: { records: Response[]; metric
           <HowCalculated>
             <ul className="space-y-1.5">
               <li>{DEF.quadDot}</li>
-              <li>{useMetrics ? <>{DEF.quadUsageExport} {DEF.activeDays}</> : DEF.quadUsageSelf}</li>
+              {rows.some((r) => r.fromExport) && <li>{DEF.quadUsageExport} {DEF.activeDays}</li>}
+              {rows.some((r) => !r.fromExport) && <li>{DEF.quadUsageSelf}</li>}
+              {useMetrics && rows.some((r) => !r.fromExport) && rows.some((r) => r.fromExport) && (
+                <li>Usage export: {rows.filter((r) => r.fromExport).map((r) => r.team).join(", ")}. Self-reported, because no one is matched: {rows.filter((r) => !r.fromExport).map((r) => r.team).join(", ")}.</li>
+              )}
+              {useMetrics && rows.every((r) => !r.fromExport) && <li>No one in these teams is matched to the usage export, so usage is self-reported for every team. Pair usage logins with profiles in Files &amp; data.</li>}
+              <li>{DEF.people}</li>
               <li>{DEF.quadValue}</li>
               <li>{DEF.quadSpread}</li>
               <li>{DEF.quadCut}</li>

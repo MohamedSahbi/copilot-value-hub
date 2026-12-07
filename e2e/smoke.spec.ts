@@ -132,3 +132,18 @@ test("section links on the Self-assessment move to the section, not to 'Page not
   await expect(page.getByText("Page not found")).toHaveCount(0);
   await expect(page.locator("#work")).toBeFocused();
 });
+
+test("a Self-assessment section link opened in a new tab lands on that section, not on 'Page not found' (PR #20 review)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Self-assessment" }).click();
+  const href = await page.getByRole("navigation", { name: "Assessment sections" }).getByRole("link").nth(2).getAttribute("href");
+  expect(href).toMatch(/^#sec-/);
+  // What "Open in new tab" does: load the page with the link's address.
+  const fresh = await page.context().newPage();
+  await fresh.goto(`/${href}`);
+  await expect(fresh.getByText("Page not found")).toHaveCount(0);
+  await expect(fresh.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
+  await expect(fresh.locator(href!)).toBeFocused();
+  expect(new URL(fresh.url()).hash).toBe("#/");
+});

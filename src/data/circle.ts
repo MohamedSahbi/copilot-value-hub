@@ -77,3 +77,9 @@ export function smallTeamText(minTeam: Floor): string {
 
 export const COACHING_NOTE =
   "This is a coaching tool, not an audit tool. Use it to find where people need time, training or setup. Never use it to rate, rank or appraise people. The answers show how people experience Copilot today, not how well they do their job.";
+
+/** Two Circle names name the same Circle when they match without case or extra spaces. */
+export function sameCircle(a: string, b: string): boolean {
+  const k = (x: string) => x.trim().replace(/\s+/g, " ").toLowerCase();
+  return k(a) === k(b);
+}

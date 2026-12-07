@@ -1,0 +1,29 @@
+{
+  "schema": "cvh.teampack/2",
+  "createdAt": "2026-12-01T09:00:00Z",
+  "settings": {},
+  "profiles": [],
+  "metrics": [],
+  "handleLinks": [],
+  "costs": {
+    "currency": "EUR",
+    "teams": {
+      "Customer Portal": {
+        "paidSeats": 5,
+        "licencePrice": 19,
+        "creditPrice": 0.04,
+        "trainingHours": 8,
+        "practiceHours": 10,
+        "hourlyCost": 55
+      },
+      "Fleet Insights": {
+        "paidSeats": 4,
+        "licencePrice": 19,
+        "creditTotal": 30,
+        "trainingHours": 4,
+        "practiceHours": 6,
+        "hourlyCost": 55
+      }
+    }
+  }
+}

@@ -13,9 +13,12 @@ export interface UserMetric {
   login: string;
   days: number;
   activeDays: number;
-  interactions: number;
-  generations: number;
-  acceptances: number;
+  /** Sum of `user_initiated_interaction_count`. Left out when the export has no such field: missing is never 0. */
+  interactions?: number;
+  /** Sum of `code_generation_activity_count`. Left out when missing. */
+  generations?: number;
+  /** Sum of `code_acceptance_activity_count`. Left out when missing. */
+  acceptances?: number;
   usedAgent: boolean;
   usedChat: boolean;
   lastDay: string;

@@ -9,7 +9,7 @@ import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/as
 import type { UserMetric } from "@/data/usage";
 import { DEF } from "@/data/definitions";
 import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
-import { teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
+import { missingText, teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
 const COST_LABEL: Record<keyof TeamCosts, { label: string; unit: string }> = {
@@ -64,10 +64,11 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
           how={[DEF.seatsActive, DEF.seatsIdle, DEF.activeDays, DEF.people]}>
           <SeatBars rows={rows.filter((r) => r.seats)} money={money} />
           <Held notes={heldNotes("seats")} />
+          <NoneMatched teams={rows.filter((r) => r.noneMatched && r.costs.paidSeats !== undefined).map((r) => r.team)} />
         </ChartCard>
 
         <ChartCard id="train" step="Depth" title="Training hours vs change in Fluency stage"
-          locked={rows.every((r) => r.trainingPerPerson === undefined) ? "Type training hours above to see whether training moved Fluency." : rows.every((r) => !r.stageChange) ? "Load the previous team pack too (Files & data): a change needs two assessments per person." : undefined}
+          locked={!settings.enabled.fluency ? "AI fluency is switched off for this Circle (Settings), so there is no change in stage to show." : rows.every((r) => r.trainingPerPerson === undefined) ? "Type training hours above to see whether training moved Fluency." : rows.every((r) => !r.stageChange) ? "Load the previous team pack too (Files & data): a change needs two assessments per person." : undefined}
           lens={<><LensStrip counts={lensAll} only={["confidence", "flow"]} />{voicesAt(1)}</>}
           how={[DEF.trainingVsStage, DEF.stageChange, DEF.people]}>
           <Scatter label="Training hours vs change in Fluency stage" xLabel="Training hours per person" yLabel="Change in stage"
@@ -187,11 +188,21 @@ function Held({ notes }: { notes: string[] }) {
   return <ul className="space-y-1 text-xs text-muted-foreground">{notes.map((n) => <li key={n}>{n} Hidden, so no one's own numbers show.</li>)}</ul>;
 }
 
+/** Teams where no one is matched to the usage export: their seats are not drawn as all idle. */
+function NoneMatched({ teams }: { teams: string[] }) {
+  if (!teams.length) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      No one in {teams.join(", ")} is matched to the usage export, so active seats can't be counted. Pair usage logins with profiles in Files &amp; data.
+    </p>
+  );
+}
+
 /** Each team without an ROI, and what it still needs. */
 function RoiMissing({ rows }: { rows: TeamValue[] }) {
   if (!rows.length) return null;
   const why = (r: TeamValue) =>
-    r.missing.length ? `type ${r.missing.join(", ")}` : r.held.roi ? r.held.roi.replace(/\.$/, "") : "no one in this team answered how much time they save";
+    r.missing.length ? `type ${missingText(r)}` : r.held.roi ? r.held.roi.replace(/\.$/, "") : "no one in this team answered how much time they save";
   return (
     <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
       <p className="mb-1">No ROI range yet for:</p>
