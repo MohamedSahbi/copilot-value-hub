@@ -16,3 +16,13 @@ Last updated: 2026-12-07
 
 ## Repo name
 `copilot-value-hub` (recommended, not yet confirmed as created). README must say it is community-built, not an official GitHub tool.
+
+## Backlog
+Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a step when it is planned.
+
+| Item | From | Suggested step |
+|---|---|---|
+| Give e2e its own tsconfig instead of adding the DOM lib to tsconfig.node.json | PR #10 review | 5 |
+| Radar chart is aria-hidden with no text alternative: show scores as text or a hidden table | PR #10 review | 4 |
+| `parseCsv` keeps the `'` that `csvCell` adds, so "-2" round-trips as "'-2": decide and test | PR #10 review | 3 |
+| Fail e2e on axe "moderate" findings once current ones are fixed | PR #10 review | 5 |
