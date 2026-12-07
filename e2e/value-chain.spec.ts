@@ -95,6 +95,8 @@ test("loading an older team pack keeps the newer costs typed here and says so", 
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: "pack.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
   await expect(page.getByText(/costs for Example Team, newer costs already on this page kept for Customer Portal/).first()).toBeAttached();
+  // Let the toast finish fading in, so axe checks its real colours.
+  await expect(page.locator("[data-sonner-toast]").first()).toHaveCSS("opacity", "1");
   await noSeriousIssues(page);
 
   await page.getByRole("tab", { name: "Investment" }).click();
