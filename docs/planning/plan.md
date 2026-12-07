@@ -21,8 +21,9 @@ One thread and one PR per step. Each thread ends with a handover prompt for the 
 | 2 | Circle wording ("room/solo" to Circle) and the visibility choice on the upload page. Install Impeccable first. Done: "Your Circle" in Settings (name, team level or each person, coaching note, invite link), "Who sees your answers" on the Self-assessment, team level hides names on the Team board | 0008, 0010, 0019 | Done (PR #12) |
 | 3a | Read files safely: zod schemas and tolerant parsers for every file (skipped items reported), NDJSON streamed in a web worker, CSV formula-guard round-trip, handle matching (suffix setting, unmatched list, manual pairs in the team pack), group floors as a Circle setting | 0027, 0021, 0032 | Done (PR #13) |
 | 3b | Profile file v2 and team pack v2: Fluency per machine (added together), context notes, Circle name and view in the file, tip ticks in the file (not in team packs), "Open your profile file", "forget me on this device", confirm a view switch, clear `?circle=` from the address, file size limits, "Your team" in the invite (prefills the team) | 0022, 0005, 0018, 0010, 0027 | Done (PR #19) |
-| 3c | The Circle knows its lead and direct reports: the lead's handle, up to 50 reports, "count my own answers" (default on), "N of M shared" on the board, "Waiting for" and "Not in your Circle" with "Add to Circle" in Files & data. The list is never in the invite and not kept by the browser | 0033 | In review |
-| 4 | Metric definitions doc first, then value chain charts, Experience lens and ROI ranges | 0029, 0003, 0004 | |
+| 3c | The Circle knows its lead and direct reports: the lead's handle, up to 50 reports, "count my own answers" (default on), "N of M shared" on the board, "Waiting for" and "Not in your Circle" with "Add to Circle" in Files & data. The list is never in the invite and not kept by the browser | 0033 | Done (PR #20) |
+| 4a | `docs/metric-definitions.md` (every formula, source, confidence), every "How this is calculated" panel in its wording, credits, lines and agent days read from the usage export, radar text alternative, small step 4 Backlog fixes (decisions 57–62) | 0029, 0005 | In review (PR #21) |
+| 4b | Typed costs per team (with hourly cost), question bank v2 with three unscored Experience questions, value chain charts (training vs Fluency change, credits vs output, paid vs active seats), Experience lens, ROI range. Impeccable init with Mohamed first | 0003, 0004, 0016 | |
 | 5 | Ship: code-split the bundle, GoatCounter on the public build, release-please | 0024, 0030 | |
 
 Not in v1: Vite 8 upgrade (needed for `@vitejs/plugin-react` 6; Dependabot PR closed). Self-hosted storage layout and a tool-neutral rename stay in "Later" (open-questions.md).
@@ -38,11 +39,11 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Item | From | Suggested step |
 |---|---|---|
 | Give e2e its own tsconfig instead of adding the DOM lib to tsconfig.node.json | PR #10 review | 5 |
-| Radar chart is aria-hidden with no text alternative: show scores as text or a hidden table | PR #10 review | 4 |
+| ~~Radar chart is aria-hidden with no text alternative~~ Done in 4a: a visually hidden table of the same scores | PR #10 review | 4a |
 | ~~`parseCsv` keeps the `'` that `csvCell` adds, so "-2" round-trips as "'-2": decide and test~~ Done in 3a: the guard is removed on read | PR #10 review | 3 |
 | Fail e2e on axe "moderate" findings once current ones are fixed | PR #10 review | 5 |
 | ~~e2e first-visit test: also close the auto-opened guide and check focus lands on "Before you read this board"~~ Done in step 2 | PR #10 re-review | 2 |
-| Run `/impeccable init` with Mohamed to write PRODUCT.md (and DESIGN.md from the current look), then install Impeccable in the repo from his laptop: the cloud session could not download it | Step 2 | 4 |
+| Run `/impeccable init` with Mohamed to write PRODUCT.md (and DESIGN.md from the current look), then install Impeccable in the repo from his laptop: the cloud session could not download it. Before the 4b charts; Mohamed says when he has time | Step 2 | 4b |
 | ~~Files & data still lists names and handles in a team-level Circle~~ Closed in 3a: kept, the lead needs them to manage files and pair usage rows (decision 49) | Step 2 | 3 |
 | ~~Ask to confirm when the view is switched after profiles are loaded, or changed by loading a team pack~~ Done in 3b | PR #12 review | 3b |
 | ~~axe-scan the team-level "No profile of yours yet" state on Profile & tips~~ Done in 3a (`e2e/data-rules.spec.ts`) | PR #12 re-review | 3 |
@@ -55,13 +56,18 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Two usage logins that match one profile: show the duplicate~~ Done in 3b | PR #13 review | 3b |
 | ~~`uncsvCell` and hand-typed CSVs~~ Done in 3b: documented and accepted in `src/lib/csv.ts` | PR #13 review | 3b |
 | zod adds about 108 kB (31 kB gzip) to the main bundle; the NDJSON worker is 108 kB on its own. Lazy-load the file readers with the bundle split, or move to `zod/mini` | Step 3a | 5 |
-| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 4 |
+| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 4b |
 | Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5 |
-| The Fluency context note callout shows even with no Fluency file attached: show it only with a file | PR #19 review | 4 |
-| Drop `tipMarks` when reading a hand-made team pack (they are never written out, but are read into memory) | PR #19 review | 4 |
-| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 4 |
-| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 4 |
-| Loading an older team pack without `lead` or `countLead` clears the lead's handle and turns "count my own answers" back on. Keep the current values when the pack lacks them | PR #20 review | 4 |
-| A lead who adds their own handle to the reports list counts as both Lead and a report. Leave the lead out of the list, or warn | PR #20 review | 4 |
-| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 4 |
+| ~~The Fluency context note callout shows even with no Fluency file attached~~ Done in 4a | PR #19 review | 4a |
+| ~~Drop `tipMarks` when reading a hand-made team pack~~ Done in 4a | PR #19 review | 4a |
+| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 4b |
+| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 4b |
+| ~~Loading an older team pack without `lead` or `countLead` clears them~~ Done in 4a: the current values are kept | PR #20 review | 4a |
+| ~~A lead who adds their own handle to the reports list counts as both~~ Done in 4a: counted as Lead only, and Settings says so | PR #20 review | 4a |
+| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 4b |
 | "Open in new tab" on a Self-assessment section link opens `#sec-…` as a route ("Page not found"). Have the router treat `#sec-*` and `#work` as in-page anchors | PR #20 review | 5 |
+| Interactions, code generations and acceptances still read a missing field as 0 (`num()`, `.catch(0)`): leave them out like credits | PR #21 review | 4b |
+| Investment: with the usage export loaded, a team with no matched people falls back to self-reported usage silently. Say per team which source was used, in the panel | PR #21 review | 4b |
+| "Add to Circle" room check leaves the lead out while `settings.members` may still hold the lead's handle: drop the lead from `members` on save, or count it | PR #21 review | 5 |
+| `packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy | PR #21 review | 5 |
+| `definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check | PR #21 review | 4b |

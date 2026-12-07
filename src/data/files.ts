@@ -29,6 +29,24 @@ export interface UserMetric {
   usedAgent: boolean;
   usedChat: boolean;
   lastDay: string;
+  /** Sum of `ai_credits_used`. */
+  credits?: number;
+  /** Sum of `loc_added_sum`: lines added in the editor, agent edits included. */
+  locAdded?: number;
+  /** Sum of `loc_suggested_to_add_sum`. */
+  locSuggested?: number;
+  /** Days with `used_agent` or `used_copilot_cloud_agent` (or the older `used_copilot_coding_agent`). */
+  agentDays?: number;
+  usedCli?: boolean;
+  usedCloudAgent?: boolean;
+  /** `used_copilot_code_review_active` on any day. */
+  usedCodeReview?: boolean;
+  /** Highest daily `distinct_skill_use_count`: a lower bound for the period. */
+  skills?: number;
+  /** Highest daily `distinct_mcp_use_count`. */
+  mcpServers?: number;
+  /** Highest daily `distinct_custom_agent_use_count`. */
+  customAgents?: number;
   /** Set by `matchUsage`: the profile handle this row belongs to. Never saved. */
   matchKey?: string;
 }
@@ -91,30 +109,49 @@ export async function parseNdjsonStream(stream: ReadableStream<Uint8Array>): Pro
 }
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const has = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 
+type Acc = UserMetric & { dayset: Set<string>; activeSet: Set<string>; agentSet: Set<string>; agentKnown: boolean };
+const SUMS = [["credits", "ai_credits_used"], ["locAdded", "loc_added_sum"], ["locSuggested", "loc_suggested_to_add_sum"]] as const;
+const MAXES = [["skills", "distinct_skill_use_count"], ["mcpServers", "distinct_mcp_use_count"], ["customAgents", "distinct_custom_agent_use_count"]] as const;
+const FLAGS = [["usedCli", ["used_cli"]], ["usedCloudAgent", ["used_copilot_cloud_agent", "used_copilot_coding_agent"]], ["usedCodeReview", ["used_copilot_code_review_active"]]] as const;
+
+/** One row per person from daily lines. Definitions: docs/metric-definitions.md, "Usage export". */
 export function summarizeMetrics(lines: NdjsonLine[]): UserMetric[] {
-  const map = new Map<string, UserMetric & { dayset: Set<string>; activeSet: Set<string> }>();
+  const map = new Map<string, Acc>();
   lines.forEach((l, i) => {
     const key = l.login.toLowerCase();
     let m = map.get(key);
     if (!m) {
-      m = { login: l.login, days: 0, activeDays: 0, interactions: 0, generations: 0, acceptances: 0, usedAgent: false, usedChat: false, lastDay: "", dayset: new Set(), activeSet: new Set() };
+      m = { login: l.login, days: 0, activeDays: 0, interactions: 0, generations: 0, acceptances: 0, usedAgent: false, usedChat: false, lastDay: "", dayset: new Set(), activeSet: new Set(), agentSet: new Set(), agentKnown: false };
       map.set(key, m);
     }
-    const day = typeof l.obj.day === "string" ? l.obj.day : `row-${i}`;
-    const interactions = num(l.obj.user_initiated_interaction_count);
-    const generations = num(l.obj.code_generation_activity_count);
-    const acceptances = num(l.obj.code_acceptance_activity_count);
+    const o = l.obj;
+    const day = typeof o.day === "string" ? o.day : `row-${i}`;
+    const interactions = num(o.user_initiated_interaction_count);
+    const generations = num(o.code_generation_activity_count);
+    const acceptances = num(o.code_acceptance_activity_count);
     m.dayset.add(day);
     m.interactions += interactions;
     m.generations += generations;
     m.acceptances += acceptances;
-    if (l.obj.used_agent === true) m.usedAgent = true;
-    if (l.obj.used_chat === true) m.usedChat = true;
-    if (interactions + generations + acceptances > 0 || l.obj.used_agent === true || l.obj.used_chat === true) m.activeSet.add(day);
-    if (typeof l.obj.day === "string" && l.obj.day > m.lastDay) m.lastDay = l.obj.day;
+    if (o.used_agent === true) m.usedAgent = true;
+    if (o.used_chat === true) m.usedChat = true;
+    for (const [k, f] of SUMS) if (has(o[f])) m[k] = (m[k] ?? 0) + Math.max(0, o[f] as number);
+    for (const [k, f] of MAXES) if (has(o[f])) m[k] = Math.max(m[k] ?? 0, o[f] as number);
+    for (const [k, fs] of FLAGS) for (const f of fs) if (typeof o[f] === "boolean") m[k] = m[k] === true || o[f] === true;
+    const agent = o.used_agent === true || o.used_copilot_cloud_agent === true || o.used_copilot_coding_agent === true;
+    if (agent) m.agentSet.add(day);
+    if (["used_agent", "used_copilot_cloud_agent", "used_copilot_coding_agent"].some((f) => typeof o[f] === "boolean")) m.agentKnown = true;
+    if (interactions + generations + acceptances > 0 || agent || o.used_chat === true || o.used_cli === true || o.used_copilot_app === true) m.activeSet.add(day);
+    if (typeof o.day === "string" && o.day > m.lastDay) m.lastDay = o.day;
   });
-  return [...map.values()].map(({ dayset, activeSet, ...m }) => ({ ...m, days: dayset.size, activeDays: activeSet.size }));
+  return [...map.values()].map(({ dayset, activeSet, agentSet, agentKnown, ...m }) => {
+    const out: UserMetric = { ...m, days: dayset.size, activeDays: activeSet.size };
+    if (out.credits !== undefined) out.credits = Math.round(out.credits * 100) / 100;
+    if (agentKnown) out.agentDays = agentSet.size;
+    return out;
+  });
 }
 
 /**
@@ -186,6 +223,8 @@ export interface ParsedImport {
   metrics?: UserMetric[];
   settings?: HubSettings;
   handleLinks?: HandleLink[];
+  /** Settings an older team pack does not hold. The current values are kept for these. */
+  missingSettings?: (keyof HubSettings)[];
   /** Items left out, by reason. */
   skipped: Skipped;
   error?: string;
@@ -197,6 +236,16 @@ function versionError(schema: string, kind: string): string | null {
   return major > CURRENT_MAJOR
     ? `This ${kind} was made by a newer version (${schema}). Update the hub to open it.`
     : `This ${kind} has a version this hub doesn't know (${schema}).`;
+}
+
+/** Circle settings that an older team pack may lack; loading it keeps the current values (ADR-0033). */
+const KEEP_IF_MISSING = ["lead", "countLead"] as const satisfies readonly (keyof HubSettings)[];
+
+/** The settings to use after loading a team pack: the pack's, but the current value for each key it lacks. */
+export function packSettings(pack: HubSettings, current: HubSettings, missing: readonly (keyof HubSettings)[] = []): HubSettings {
+  const out: HubSettings = { ...pack };
+  for (const k of missing) (out as unknown as Record<string, unknown>)[k] = current[k];
+  return out;
 }
 
 export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
@@ -219,7 +268,8 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
     const profiles: Response[] = [];
     for (const p of pack.data.profiles) {
       const r = parseResponse(p);
-      if (r.ok) profiles.push(r.value); else addSkip(skipped, `profile: ${r.reason}`);
+      // Tip ticks are never part of a team pack (decision 51): drop them from hand-made ones too.
+      if (r.ok) profiles.push(forTeamPack(r.value)); else addSkip(skipped, `profile: ${r.reason}`);
     }
     const metrics: UserMetric[] = [];
     for (const m of pack.data.metrics) {
@@ -227,7 +277,9 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
       if (r.success) metrics.push(r.data); else addSkip(skipped, "usage row without a login or day counts");
     }
     const handleLinks = pack.data.handleLinks.flatMap((l) => { const r = HandleLinkSchema.safeParse(l); return r.success ? [r.data] : []; });
-    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), handleLinks, skipped };
+    const raw = pack.data.settings && typeof pack.data.settings === "object" ? pack.data.settings as Record<string, unknown> : {};
+    const missingSettings = KEEP_IF_MISSING.filter((k) => !(k in raw));
+    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), missingSettings, handleLinks, skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];

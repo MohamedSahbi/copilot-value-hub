@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
 import { Copy, ExternalLink, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,9 @@ export function FluencyFileSummary({ f }: { f: FluencySummary }) {
 
 function StageBar({ stage, label = true }: { stage?: number; label?: boolean }) {
   return (
-    <span className="flex items-center gap-1" aria-label={stage ? STAGE_LABELS[stage - 1] : "Not available"}>
+    <span className="flex items-center gap-1">
+      {/* A span can't carry aria-label (axe aria-prohibited-attr): the stage is given as hidden text instead. */}
+      <span className="sr-only">{stage ? STAGE_LABELS[stage - 1] : "Not available"}</span>
       {[1, 2, 3, 4].map((i) => <span key={i} className={cn("h-2 w-5 rounded-sm", stage && i <= stage ? "bg-primary" : "bg-muted")} aria-hidden="true" />)}
       {label && <span className="ml-1 w-20 text-xs" aria-hidden="true">{stage ? STAGE_LABELS[stage - 1] : "–"}</span>}
     </span>
@@ -210,11 +213,11 @@ export function FluencyDetail({ r }: { r: Response }) {
       )}
       <HowCalculated>
         <ul className="space-y-1.5">
-          <li>Stages and tips are the extension's own scoring from your local Copilot session logs, last 30 days, one file per machine. Work outside Copilot, or on a machine with no file, is not included.</li>
-          {(r.fluency?.length ?? 0) > 1 && <li>Files from {r.fluency!.map((f) => f.machine || f.fileName).join(", ")} are added together: counts add up, rates are weighted by sessions, and each category shows the highest stage. The files cover the same days, so they can't be split by day.</li>}
-          <li>Model behaviour: model loyalist when one model or fewer than 15% of sessions switch; model explorer when 40% or more switch or 6+ models are used; otherwise Mixed. None of these is better; they suit different work.</li>
-          <li>Edits right first time = edit turns needing no retry or self-correction, divided by all edit turns.</li>
-          <li>Kept from the file: stages, evidence lines, tips and counts. Dropped: prompts, file paths, repo names, timings per tool.</li>
+          <li>{DEF.fluencySource}</li>
+          {(r.fluency?.length ?? 0) > 1 && <li>Files: {r.fluency!.map((f) => f.machine || f.fileName).join(", ")}. {DEF.fluencyMerge}</li>}
+          <li>{DEF.modelStyle}</li>
+          <li>{DEF.rightFirstTime}</li>
+          <li>{DEF.fluencyKept}</li>
         </ul>
       </HowCalculated>
     </section>
@@ -266,9 +269,9 @@ export function TeamFluencyPanel({ records, floor }: { records: Response[]; floo
       </dl>
       <HowCalculated>
         <ul className="space-y-1.5">
-          <li>Counts people per stage as scored by the extension, only for those who attached a file. People without a file are not counted as low.</li>
-          <li>Repos with instructions adds up each person's "x of y repos"; the same repo can be counted by two people.</li>
-          <li>The file covers the last 30 days on one machine. A light month or work on another machine shows up as lower stages; read it next to the work-context panel.</li>
+          <li>{DEF.teamStages}</li>
+          <li>{DEF.reposWithInstructions}</li>
+          <li>{DEF.fluencyWindow}</li>
         </ul>
       </HowCalculated>
     </section>

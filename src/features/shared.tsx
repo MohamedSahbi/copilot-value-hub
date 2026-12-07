@@ -65,7 +65,7 @@ export function PillarRadar({ series, title, pillars }: { series: { key: keyof t
     return row;
   });
   return (
-    <figure className="space-y-2" aria-label={title}>
+    <figure className="space-y-2">
       <figcaption className="text-sm font-medium">{title}</figcaption>
       <ChartContainer config={radarConfig} className="mx-auto aspect-square max-h-80" aria-hidden="true">
         <RadarChart data={data} outerRadius="72%" accessibilityLayer={false}>
@@ -79,6 +79,17 @@ export function PillarRadar({ series, title, pillars }: { series: { key: keyof t
           {series.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
         </RadarChart>
       </ChartContainer>
+      <table className="sr-only">
+        <caption>{title}, scores 0 to 100</caption>
+        <thead>
+          <tr><th scope="col">Perspective</th>{series.map((s) => <th key={s.key} scope="col">{radarConfig[s.key].label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {shown.map((p) => (
+            <tr key={p.id}><th scope="row">{p.label}</th>{series.map((s) => <td key={s.key}>{s.scores[p.id] ?? "No score"}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
     </figure>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, normalizeSettings, type Response } from "@/data/assessment";
-import { MEMBERS_MAX, addMember, cleanHandle, cleanMembers, countedRecords, rejectedMembers, roster } from "@/data/roster";
+import { MEMBERS_MAX, addMember, cleanHandle, cleanMembers, countedRecords, leadInList, rejectedMembers, roster } from "@/data/roster";
 
 const person = (id: string, handle?: string): Response => ({ ...SAMPLE_RESPONSES[0], id, handle });
 const settings = (over: Partial<typeof DEFAULT_SETTINGS>) => ({ ...DEFAULT_SETTINGS, ...over });
@@ -57,5 +57,17 @@ describe("who shared (ADR-0033)", () => {
     expect(countedRecords(records, settings({ lead: "lea" }))).toHaveLength(4);
     expect(countedRecords(records, settings({ lead: "lea", countLead: false })).map((x) => x.id)).toEqual(["1", "3", "4"]);
     expect(countedRecords(records, settings({ countLead: false }))).toHaveLength(4);
+  });
+});
+
+describe("the lead on their own list (PR #20 review)", () => {
+  it("is not counted as a report, and the list says so", () => {
+    const s = settings({ lead: "lee", members: ["lee", "ana"] });
+    const r = roster([person("1", "lee"), person("2", "ana")], s);
+    expect(r.shared).toEqual(["ana"]);
+    expect(r.waiting).toEqual([]);
+    expect(r.leadIds.has("1")).toBe(true);
+    expect(leadInList(s)).toBe(true);
+    expect(leadInList(settings({ lead: "lee", members: ["ana"] }))).toBe(false);
   });
 });

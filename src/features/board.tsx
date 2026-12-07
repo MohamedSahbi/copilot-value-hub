@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { DEF } from "@/data/definitions";
 import { Lightbulb, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import {
   type Audience, type HubSettings, type Response,
 } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/files";
-import { LOW_CONFIDENCE_BELOW, boardFloor, isDepartmentView, voiceAuthor, voiceVisible } from "@/data/floors";
+import { boardFloor, isDepartmentView, voiceAuthor, voiceVisible } from "@/data/floors";
 import { ConfidenceBadge, FilterSelect, HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { ALL } from "@/features/util";
 import { TeamFluencyPanel } from "@/features/fluency-view";
@@ -170,12 +171,12 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
               </div>
               <HowCalculated>
                 <ul className="space-y-1.5">
-                  <li>Every answer becomes 0–100. Agree scales: Strongly disagree 0, Disagree 25, Neutral 50, Agree 75, Strongly agree 100. Stars work the same way. Choice questions have fixed points per option; tool checklists add points up to 100.</li>
-                  <li>A person's score for a perspective is the average of their answers in it. A team cell is the average of its people.</li>
-                  <li>Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80+ Great. Fixed lines chosen for this tool, not a benchmark.</li>
-                  <li>Self-reported. It shows how a team experiences Copilot today, not how well people perform.</li>
+                  <li>{DEF.answerScore}</li>
+                  <li>{DEF.pillarScore} {DEF.teamScore} {DEF.rounding}</li>
+                  <li>{DEF.level}</li>
+                  <li>{DEF.selfReported}</li>
                   <li>{floor === 1 ? "Every team is shown, even if 1 person shared." : `Teams where fewer than ${floor} people shared are hidden.`} {deptView ? "The profiles are from several teams, so that setting applies." : "The profiles are from one team."}{teamLevel && role !== ALL ? " A role filter at team level needs at least 2 people." : ""} Change it in Settings, under Your Circle.</li>
-                  <li>Teams under {LOW_CONFIDENCE_BELOW} people are marked low confidence: one person's week moves the average a lot. The label never hides anything.</li>
+                  <li>{DEF.lowConfidence}</li>
                 </ul>
               </HowCalculated>
             </section>
@@ -209,9 +210,9 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
               )}
               <HowCalculated>
                 <ul className="space-y-1.5">
-                  <li>The three perspectives with the lowest average in the current selection.</li>
-                  <li>"Below 60" counts people whose own score is under 60, so you see if it is a few people or most of the team.</li>
-                  <li>Most requested support counts the "What would help most?" answers.</li>
+                  <li>{DEF.priorities}</li>
+                  <li>{DEF.below60}</li>
+                  <li>{DEF.needs}</li>
                 </ul>
               </HowCalculated>
             </section>
@@ -251,7 +252,7 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
                   {shownPillars.map((p) => <li key={p.id} className="flex justify-between"><span>{p.label}</span><span className="tabular-nums">{avg[p.id] ?? "–"} / {orgAvg[p.id] ?? "–"}</span></li>)}
                 </ul>
                 <HowCalculated>
-                  <p>Average per perspective for the current selection, against everyone loaded in this board. Numbers: selection / everyone.</p>
+                  <p>{DEF.selectionVsAll}</p>
                 </HowCalculated>
               </section>
             )}
@@ -276,7 +277,7 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
                   {["Skeptic", "Explorer", "Collaborator", "Strategist"].map((s, i) => <li key={s} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-sm", stageTone[i])} aria-hidden="true" />{s}</li>)}
                 </ul>
                 <HowCalculated>
-                  <p>How many people rate themselves at each stage, per category (pre-filled from their AI Fluency file when attached, then confirmed by them). Counted only, no score. Every stage is a normal place to be; the bar shows where pairing and coaching help most.</p>
+                  <p>{DEF.stageCounts} The bar shows where pairing and coaching help most.</p>
                 </HowCalculated>
               </section>
             )}
@@ -297,7 +298,7 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
                   })}
                 </ul>
                 <HowCalculated>
-                  <p>Each person's own estimate, counted. Not turned into hours or money: estimates vary with the kind of work and the week.</p>
+                  <p>{DEF.timeSavedCounts}</p>
                 </HowCalculated>
               </section>
             )}

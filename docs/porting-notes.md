@@ -16,7 +16,9 @@ Done in step 3a (Dec 2026): zod schemas for every file in `src/data/schemas.ts` 
 
 Done in step 3b (Dec 2026): profile file and team pack version 2 (decision 50). Tip ticks live in the profile file; the old `cvh:tip-status` key is moved into the profile and removed. "Open your profile file" on Profile & tips, a "What your profile file holds" preview with context notes before download, several Fluency files per person, "Forget me on this device", confirmations before a view switch, and the invite taken out of the address. The browser now keeps only `cvh:handle`, `cvh:leader-check-seen` and `cvh:settings` (decision 54). The invite link carries switched-off sections (ADR-0015).
 
+Done in step 4a (Dec 2026): `docs/metric-definitions.md` defines every number the app shows (inputs, formula, source, confidence) and the agreed value chain, Experience lens and ROI rules. Every "How this is calculated" panel takes its sentences from `src/data/definitions.ts`, and a unit test checks each one is in the doc word for word (ADR-0029). The usage export reader now keeps credits, lines added and suggested, agent days, CLI, cloud agent and code review use, and distinct skills, MCP servers and custom agents; a missing field is left out, never read as 0. Active days now count CLI, Copilot app and cloud agent days too. The radar chart has a hidden table as its text alternative.
+
 Still to do (each against its ADR):
-- Experience lens and value chain charts (ADR-0003); ROI ranges (ADR-0004); metric definitions doc (ADR-0029).
+- Experience lens and value chain charts (ADR-0003); ROI ranges (ADR-0004): step 4b.
 - Release-please (ADR-0030), GoatCounter on the public build (ADR-0024).
 - Code-split the 970 kB bundle.
