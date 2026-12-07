@@ -6,4 +6,5 @@
 - Render user text as text, never HTML (ADR-0028). CSV exports go through `src/lib/csv.ts`.
 - No employer names or real people's data in the repo; sample data is synthetic (ADR-0025).
 - Load skills only when the task needs them.
-- Before finishing: `npm run lint` and `npm run build` must pass.
+- Before finishing: `npm run lint`, `npm test` and `npm run build` must pass. For UI changes also run `npm run test:e2e` (Playwright with axe-core; set `PW_CHROMIUM_PATH` to use a Chromium that is already installed).
+- Unit tests sit next to the code as `*.test.ts`; browser tests live in `e2e/`.

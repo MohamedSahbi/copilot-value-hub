@@ -64,7 +64,7 @@ function FluencyAttach({ value, onChange, onStages }: { value?: FluencySummary; 
 function QuestionInput({ q, value, onChange }: { q: Question; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
   const id = `q-${q.id}`;
   if (q.kind === "text") {
-    return <Textarea id={id} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} rows={2} />;
+    return <Textarea id={id} aria-labelledby={`${id}-label`} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} rows={2} />;
   }
   if (q.kind === "stars") {
     const n = Number(value ?? 0);
