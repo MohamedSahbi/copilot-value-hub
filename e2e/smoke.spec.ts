@@ -11,7 +11,8 @@ for (const name of TABS) {
 
     // Skip the one-time leader guide so it doesn't cover the page.
     await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-    await page.goto("/");
+    // Team level (the default) shows no one else's profile, so open Profile & tips as "each person" to check a full profile.
+    await page.goto(name === "Profile & tips" ? "/#/?circle=Sample&view=person" : "/");
     await page.getByRole("tab", { name }).click();
     await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel")).toBeVisible();
@@ -40,7 +41,74 @@ test("leader guide dialog has no serious accessibility issues and returns focus 
   await expect(opener).toBeFocused();
 });
 
-test("leader guide opens by itself on the first visit", async ({ page }) => {
+test("leader guide opens by itself on the first visit and returns focus when closed", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("dialog", { name: "Before you read this board" })).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Before you read this board" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Skip for now" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Before you read this board" })).toBeFocused();
+});
+
+test.describe("Circle and visibility", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  });
+
+  test("Settings sets up a Circle at team level by default, with the coaching note and an invite link", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Settings" }).click();
+    const circle = page.getByRole("region", { name: "Your Circle" });
+    await expect(circle.getByRole("radio", { name: /Team level/ })).toBeChecked();
+    await expect(circle).toContainText("This is a coaching tool, not an audit tool.");
+    await expect(circle.getByRole("button", { name: "Copy" })).toBeDisabled();
+
+    await circle.getByLabel("Circle name").fill("Platform");
+    await circle.getByLabel("Circle name").blur();
+    await circle.getByRole("radio", { name: /Each person/ }).click();
+    await expect(circle.getByLabel("Invite link")).toHaveValue(/#\/\?circle=Platform&view=person$/);
+    await expect(circle.getByRole("button", { name: "Copy" })).toBeEnabled();
+  });
+
+  test("an invite link opens the Self-assessment and says who sees the answers, before anything is shared", async ({ page }) => {
+    await page.goto("/#/?circle=Platform&view=team");
+    await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
+    const notice = page.getByRole("region", { name: "Who sees your answers" });
+    await expect(notice).toContainText("You're sharing with Platform. Your lead chose team level");
+    await expect(notice).toContainText("not your own answers");
+    await expect(notice).toContainText("The profile file you send still holds your answers and any name you enter.");
+
+    await page.goto("/#/?circle=Platform&view=person");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("they'll see your name and your answers");
+  });
+
+  test("an invite link that names a view the app doesn't know is ignored", async ({ page }) => {
+    await page.goto("/#/?circle=Platform&view=everyone");
+    await expect(page.getByRole("tab", { name: "Team board" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "Self-assessment" }).click();
+    await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("Only you, until you send your profile file to someone.");
+  });
+
+  test("team level hides names and single profiles; each person shows them", async ({ page }) => {
+    await page.goto("/");
+    const people = page.getByRole("region", { name: /Respondents/ });
+    await expect(people).toContainText("names and single profiles are not shown");
+    await expect(people.getByRole("button")).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Profile & tips" }).click();
+    await expect(page.getByText("No profile of yours yet")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Respondent" })).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Files & data" }).click();
+    await expect(page.getByRole("button", { name: "Profile", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("columnheader", { name: "Overall" })).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Settings" }).click();
+    await page.getByRole("radio", { name: /Each person/ }).click();
+    await page.getByRole("tab", { name: "Team board" }).click();
+    await expect(people.getByRole("button").first()).toBeVisible();
+    await page.getByRole("tab", { name: "Profile & tips" }).click();
+    await expect(page.getByRole("combobox", { name: "Respondent" })).toBeVisible();
+  });
 });

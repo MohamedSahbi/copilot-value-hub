@@ -299,14 +299,18 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
           </section>
 
           <section aria-labelledby="people-h" className="space-y-2">
-            <h2 id="people-h" className="font-semibold">Respondents</h2>
-            <div className="flex flex-wrap gap-2">
-              {[...scored].sort((a, b) => (a.r.name || "").localeCompare(b.r.name || "")).map(({ r }) => (
-                <Button key={r.id} variant="outline" size="sm" onClick={() => onOpenProfile(r.id)}>
-                  {r.name || r.handle || "Anonymous"} · {r.role}
-                </Button>
-              ))}
-            </div>
+            <h2 id="people-h" className="font-semibold">Respondents <span className="font-normal text-muted-foreground tabular-nums">({scored.length})</span></h2>
+            {settings.visibility === "team" ? (
+              <p className="max-w-prose text-sm text-muted-foreground">This Circle is set to team level, so names and single profiles are not shown. To change it, go to Settings, and tell your Circle first.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {[...scored].sort((a, b) => (a.r.name || "").localeCompare(b.r.name || "")).map(({ r }) => (
+                  <Button key={r.id} variant="outline" size="sm" onClick={() => onOpenProfile(r.id)}>
+                    {r.name || r.handle || "Anonymous"} · {r.role}
+                  </Button>
+                ))}
+              </div>
+            )}
           </section>
         </>
       )}
