@@ -9,7 +9,7 @@ Combines the author's `spec-reviewer` and `security-reviewer` agents (metrics po
 
 ## Inputs
 
-- PR number. Read it with `gh api repos/MohamedSahbi/copilot-value-hub/pulls/<n>` (title, body, base, head) and `.../pulls/<n>/files` (diff), or `git diff origin/main...HEAD` when run inside the PR branch.
+- PR number. Read it with `gh api repos/MohamedSahbi/copilot-value-hub/pulls/<n>` (title, body, base, head) and `.../pulls/<n>/files` (diff), or, inside the PR branch, `git fetch origin <base>` first and then `git diff <base sha from the PR>...HEAD` (a stale local `main` gives a wrong diff).
 - The task: the handover prompt or issue the PR names (its scope list and "Out of scope"). If the PR names no task, review against its own description and say so.
 - Fresh command output, if the author supplied it. Never trust claims you cannot see.
 
