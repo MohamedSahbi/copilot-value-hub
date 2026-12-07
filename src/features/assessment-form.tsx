@@ -125,7 +125,7 @@ function QuestionInput({ q, value, onChange }: { q: Question; value: string | st
 }
 
 export function Assessment({ records, settings, onSubmit }: { records: Response[]; settings: HubSettings; onSubmit: (r: Response) => boolean }) {
-  const [profile, setProfile] = useState(() => ({ name: "", handle: readHandle(), role: "" as Role | "", department: "", team: "", seniority: "", environment: "" }));
+  const [profile, setProfile] = useState(() => ({ name: "", handle: readHandle(), role: "" as Role | "", department: "", team: settings.circleTeam, seniority: "", environment: "" }));
   const [answers, setAnswers] = useState<Answers>({});
   const [fluency, setFluency] = useState<FluencySummary[]>([]);
   const pillars = enabledPillars(settings);

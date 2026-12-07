@@ -42,7 +42,13 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
   const confirm = useConfirm();
   const [name, setName] = useState(settings.circleName);
   const clean = cleanCircleName(name);
-  const link = clean ? inviteLink(window.location.href, { name: clean, visibility: settings.visibility, minTeam: settings.minTeam, off: (Object.keys(settings.enabled) as (keyof typeof settings.enabled)[]).filter((k) => !settings.enabled[k]) }) : "";
+  const [team, setTeam] = useState(settings.circleTeam);
+  const saveTeam = () => {
+    const t = cleanCircleName(team);
+    if (t !== settings.circleTeam && onChange({ ...settings, circleTeam: t })) onStatus(t ? "Team name saved." : "Team name removed.");
+    setTeam(t);
+  };
+  const link = clean ? inviteLink(window.location.href, { name: clean, team: settings.circleTeam, visibility: settings.visibility, minTeam: settings.minTeam, off: (Object.keys(settings.enabled) as (keyof typeof settings.enabled)[]).filter((k) => !settings.enabled[k]) }) : "";
 
   const saveName = () => {
     if (clean !== settings.circleName && onChange({ ...settings, circleName: clean })) onStatus(clean ? "Circle name saved." : "Circle name removed.");
@@ -70,6 +76,12 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
             <Input id="circle-name" value={name} maxLength={CIRCLE_NAME_MAX} aria-describedby="circle-name-hint"
               onChange={(e) => setName(e.target.value)} onBlur={saveName} />
             <p id="circle-name-hint" className="text-xs text-muted-foreground">Everyone who joins sees this name. It's also used in file names.</p>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="circle-team">Your team</Label>
+            <Input id="circle-team" value={team} maxLength={CIRCLE_NAME_MAX} placeholder="For example Payments" aria-describedby="circle-team-hint"
+              onChange={(e) => setTeam(e.target.value)} onBlur={saveTeam} />
+            <p id="circle-team-hint" className="text-xs text-muted-foreground">You and your direct reports. The invite fills this in on the Self-assessment, so everyone uses the same team name and your team isn't split by a typo.</p>
           </div>
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">What will you see?</legend>

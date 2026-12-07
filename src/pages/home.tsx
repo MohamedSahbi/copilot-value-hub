@@ -29,7 +29,7 @@ function useHubState(invite: CircleInvite | null) {
     const base = readSavedSettings() ?? DEFAULT_SETTINGS;
     const settings: HubSettings = invite
       ? normalizeSettings({
-          ...base, circleName: invite.name, visibility: invite.visibility, minTeam: invite.minTeam,
+          ...base, circleName: invite.name, circleTeam: invite.team, visibility: invite.visibility, minTeam: invite.minTeam,
           enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
         })
       : base;

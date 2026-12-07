@@ -133,3 +133,18 @@ test("a member who refreshes after opening an invite keeps the Circle text", asy
   await page.getByRole("tab", { name: "Settings" }).click();
   await expect(page.getByRole("switch", { name: /Model choice/ })).not.toBeChecked();
 });
+
+test("the lead's team name travels in the invite and is filled in for members", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByLabel("Circle name").fill("Platform");
+  await page.getByLabel("Circle name").blur();
+  await page.getByLabel("Your team").fill("Payments");
+  await page.getByLabel("Your team").blur();
+  const link = await page.getByLabel("Invite link").inputValue();
+  expect(link).toContain("team=Payments");
+
+  await page.goto("about:blank");
+  await page.goto(link.replace(/^https?:\/\/[^/]+/, ""));
+  await expect(page.getByLabel("Team *")).toHaveValue("Payments");
+});
