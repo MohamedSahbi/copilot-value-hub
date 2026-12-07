@@ -9,7 +9,7 @@ Last updated: 2026-12-07
 | 1 | Add skills: find existing ones first, write only what's missing | Done (see skills.md) |
 | 2 | Grill every decision, including all v2.5 plan decisions | Done: 42 decisions |
 | 3 | Write ADRs (one file each + index) in `docs/adr/` from the decision log | Done: 30 ADRs, all accepted |
-| 4 | Set up the repo `copilot-value-hub` (personal, MIT, no employer names) and move in the demo, docs, ADRs | Done: private repo MohamedSahbi/copilot-value-hub, CI green |
+| 4 | Set up the repo `copilot-value-hub` (personal, MIT) and move in the demo, docs, ADRs | Done: private repo MohamedSahbi/copilot-value-hub, CI green |
 
 ## Build v1 (agreed 7 Dec 2026)
 
@@ -57,6 +57,10 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~`uncsvCell` and hand-typed CSVs~~ Done in 3b: documented and accepted in `src/lib/csv.ts` | PR #13 review | 3b |
 | zod adds about 108 kB (31 kB gzip) to the main bundle; the NDJSON worker is 108 kB on its own. Lazy-load the file readers with the bundle split, or move to `zod/mini` | Step 3a | 5 |
 | Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 5 |
+| Reviewer round count in `pr-review` step 7 reads only the first 100 comments and counts any comment starting `## PR review`: paginate, or count only comments with the reviewer footer | PR #24 review | 5 |
+| The test-data rule is only in decision log 67: fold it into ADR-0031 when that is accepted, or write a small ADR | PR #24 review | 5 |
+| Light CI check that the PR body has a filled "How to test" or a "No test data:" line | PR #24 review | after v1 |
+| Add a rule to `decision-check` or the ADR README: a wording-only edit of an accepted ADR, approved by the owner and logged in the decision log, is allowed in place | PR #24 review | 5 |
 | Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5 |
 | ~~The Fluency context note callout shows even with no Fluency file attached~~ Done in 4a | PR #19 review | 4a |
 | ~~Drop `tipMarks` when reading a hand-made team pack~~ Done in 4a | PR #19 review | 4a |
