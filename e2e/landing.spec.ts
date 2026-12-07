@@ -79,9 +79,26 @@ test("the landing page's choices open the Self-assessment and the Circle setup",
   await expect(page.getByRole("button", { name: "Open your Circle" })).toBeVisible();
 });
 
-test("an invite skips the landing page and opens the Self-assessment", async ({ page }) => {
+test("an invite skips the landing page and opens the Self-assessment; its empty board offers the demo", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/?circle=Heron&view=team");
   await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("tab", { name: "Team board" }).click();
-  await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Team board" })).toBeFocused();
+});
+
+test("leaving the demo keeps your own files and the tabs, with focus on the open tab", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').setInputFiles(FILES[0]);
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText(/\(17\)/);
+  await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
+  await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Team board" })).toBeFocused();
+  await expect(page.getByRole("tabpanel")).toContainText("Team Heron");
+  await expect(page.getByRole("tabpanel")).not.toContainText("Customer Portal");
 });

@@ -144,7 +144,7 @@ export function HomePage() {
     refocus.current = false;
     const target = landing ? document.getElementById("landing-h") : pageRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     target?.focus();
-  }, [landing, tab]);
+  }, [landing, tab, demo]);
   const start = (to: StartTab) => { refocus.current = true; setEntered(true); setTab(to); };
   const startDemo = () => {
     commit((cur) => ({ ...cur, records: withDemo(cur.records) }));
