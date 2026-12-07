@@ -80,3 +80,16 @@ test("a Fluency context note shows only when a Fluency file is attached", async 
   await expect(page.getByText("My second laptop has no export.")).toBeVisible();
   await noSeriousIssues(page);
 });
+
+test("'About how many hours a week?' appears only under 'More than 8 hours' (decision 59)", async ({ page }) => {
+  await page.goto("/#/?circle=Sample&view=team");
+  await expect(page.getByRole("spinbutton", { name: "About how many hours a week?" })).toHaveCount(0);
+  await page.getByText("More than 8 hours", { exact: true }).click();
+  const box = page.getByRole("spinbutton", { name: "About how many hours a week?" });
+  await expect(box).toBeVisible();
+  await box.fill("20");
+  await expect(page.getByText("I feel confident using Copilot in my everyday work.")).toBeVisible();
+  await noSeriousIssues(page);
+  await page.getByText("4–8 hours", { exact: true }).click();
+  await expect(box).toHaveCount(0);
+});

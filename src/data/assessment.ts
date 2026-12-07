@@ -40,7 +40,7 @@ export function audienceOf(role: string): Audience {
   return "dev";
 }
 
-export type QuestionKind = "single" | "multi" | "scale" | "stars" | "text";
+export type QuestionKind = "single" | "multi" | "scale" | "stars" | "text" | "number";
 export interface Option {
   value: string;
   label: string;
@@ -64,7 +64,22 @@ export interface Question {
   mindset?: boolean;
   /** Multi-choice: maximum number of options a person can pick. */
   maxPick?: number;
+  /** Shown and kept only when another answer has this value, for example "About how many?" under "More than 8 hours". */
+  when?: { id: string; value: string };
+  /** Number questions: the allowed range. */
+  min?: number;
+  max?: number;
+  /** Experience lens (ADR-0003): which part of the lens an agree statement feeds. Unscored unless it has a pillar. */
+  lens?: Lens;
 }
+
+export type Lens = "confidence" | "trust" | "frustration" | "flow";
+/**
+ * Version of this question bank (ADR-0016). Each new profile records it.
+ * 2 (step 4b): adds "About how many?" (d1x) and the unscored Experience lens statements x1-x3; scores are unchanged,
+ * so version 1 and 2 profiles compare directly. Profiles without a version are version 1.
+ */
+export const QUESTION_BANK_VERSION = 2;
 
 export const AGREE = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
 
@@ -215,6 +230,10 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    id: "d1x", section: "Delivery value", gate: "delivery", kind: "number", optional: true, when: { id: "d1", value: "8+" }, min: 8, max: 40,
+    prompt: "About how many hours a week?",
+  },
+  {
     id: "d2", section: "Delivery value", gate: "delivery", kind: "multi", optional: true,
     prompt: "Where does the saved time go?",
     options: [
@@ -226,7 +245,7 @@ export const QUESTIONS: Question[] = [
       { value: "absorbed", label: "Not sure / absorbed by other work" },
     ],
   },
-  { id: "d3", section: "Delivery value", pillar: "delivery", kind: "scale", prompt: "AI-assisted pull requests usually pass review without major rework." },
+  { id: "d3", section: "Delivery value", pillar: "delivery", kind: "scale", lens: "trust", prompt: "AI-assisted pull requests usually pass review without major rework." },
   { id: "d4", section: "Delivery value", pillar: "delivery", kind: "scale", reverse: true, prompt: "Waiting for PR review or approval slows down our delivery." },
   {
     id: "r1", section: "Repo readiness", pillar: "readiness", kind: "single",
@@ -252,7 +271,10 @@ export const QUESTIONS: Question[] = [
   },
   { id: "r3", section: "Repo readiness", pillar: "readiness", kind: "scale", prompt: "Copilot follows our current conventions and tooling." },
   { id: "e1", section: "Experience", pillar: "experience", kind: "stars", prompt: "Overall, how much value does Copilot add to your work?" },
-  { id: "e2", section: "Experience", pillar: "experience", kind: "scale", prompt: "Copilot helps me stay in the flow." },
+  { id: "e2", section: "Experience", pillar: "experience", kind: "scale", lens: "flow", prompt: "Copilot helps me stay in the flow." },
+  { id: "x1", section: "Experience", gate: "experience", kind: "scale", lens: "confidence", prompt: "I feel confident using Copilot in my everyday work." },
+  { id: "x2", section: "Experience", gate: "experience", kind: "scale", lens: "trust", prompt: "I trust Copilot's output enough to build on it after a normal review." },
+  { id: "x3", section: "Experience", gate: "experience", kind: "scale", lens: "frustration", prompt: "Copilot often frustrates me (wrong answers, slow, gets in the way)." },
   { id: "n1", section: "Time & enablement", pillar: "enablement", kind: "scale", prompt: "I have enough time to learn and practise AI tools." },
   { id: "n2", section: "Time & enablement", pillar: "enablement", kind: "scale", prompt: "I received training that helped me use Copilot better." },
   { id: "l1", section: "Time & enablement", pillar: "enablement", kind: "scale", leadersOnly: true, prompt: "My teams have protected time to practise AI each sprint." },
@@ -329,6 +351,8 @@ export interface Response {
   tipMarks?: Record<string, TipMark>;
   /** The Circle and view the member saw when they saved the file. */
   sharedWith?: CircleSnapshot;
+  /** Question bank version the answers were given against (ADR-0016). Missing means 1. */
+  bank?: number;
   role: Role;
   department: string;
   team: string;
@@ -430,6 +454,26 @@ export function questionsFor(role: string, pillars: PillarId[] = PILLARS.map((p)
     const owner = q.pillar ?? q.gate;
     return !owner || pillars.includes(owner);
   });
+}
+
+/** True when a question with a `when` condition should be shown for these answers. */
+export function shownFor(q: Question, answers: Answers): boolean {
+  return !q.when || answers[q.when.id] === q.when.value;
+}
+
+/** Answers as saved: conditional answers whose condition no longer holds are dropped, numbers outside their range too. */
+export function cleanAnswers(answers: Answers): Answers {
+  const out: Answers = {};
+  for (const [k, v] of Object.entries(answers)) {
+    const q = QUESTIONS.find((x) => x.id === k);
+    if (q && !shownFor(q, answers)) continue;
+    if (q?.kind === "number") {
+      const n = Number(v);
+      if (typeof v !== "string" || v.trim() === "" || !Number.isFinite(n) || (q.min !== undefined && n < q.min) || (q.max !== undefined && n > q.max)) continue;
+    }
+    out[k] = v;
+  }
+  return out;
 }
 
 export function questionScore(q: Question, a: string | string[] | undefined): number | null {
@@ -677,6 +721,11 @@ const GROWTH: Record<number, [string[], string]> = {
   0: [["automate", "customise"], "60"], 1: [["credits", "ship"], "30"], 3: [["agents", "repo"], "60"], 4: [["repo"], "120"],
   9: [["repo", "customise"], "60"], 10: [["credits", "agents"], "30"], 13: [["agents"], "60"], 15: [["agents"], "30"],
 };
+// Experience lens statements x1 (confidence), x2 (trust), x3 (frustration), question bank 2. Synthetic.
+const LENS: [string, string, string][] = [
+  ["5", "4", "2"], ["3", "3", "4"], ["4", "4", "2"], ["4", "3", "3"], ["2", "2", "4"], ["4", "4", "2"], ["3", "2", "5"], ["5", "4", "1"],
+  ["4", "3", "2"], ["3", "3", "3"], ["2", "3", "4"], ["4", "4", "3"], ["5", "5", "1"], ["3", "2", "4"], ["4", "3", "2"], ["2", "2", "5"],
+];
 const MINDSET: Record<number, [string, string]> = { 2: ["3", "2"], 5: ["2", "2"], 8: ["5", "4"], 11: ["3", "3"] };
 
 export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
@@ -684,5 +733,6 @@ export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   handle: HANDLES[i],
   name: s[0], role: s[1], department: s[2], team: s[3], seniority: s[4], environment: s[5],
   submittedAt: `${s[6]}T09:00:00.000Z`,
-  answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
+  bank: QUESTION_BANK_VERSION,
+  answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
 }));

@@ -10,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn, jumpTo } from "@/lib/utils";
 import {
-  AGREE, ENVIRONMENTS, ROLES, SECTIONS, SENIORITY, enabledPillars, questionsFor,
+  AGREE, ENVIRONMENTS, QUESTION_BANK_VERSION, ROLES, SECTIONS, SENIORITY, cleanAnswers, enabledPillars, questionsFor, shownFor,
   type Answers, type FluencySummary, type HubSettings, type Question, type Response, type Role,
 } from "@/data/assessment";
 import { audienceText } from "@/data/circle";
@@ -72,6 +72,12 @@ function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[];
 
 function QuestionInput({ q, value, onChange }: { q: Question; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
   const id = `q-${q.id}`;
+  if (q.kind === "number") {
+    return (
+      <Input id={id} type="number" inputMode="decimal" min={q.min} max={q.max} step={1} className="w-28" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`}
+        value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} />
+    );
+  }
   if (q.kind === "text") {
     return <Textarea id={id} aria-labelledby={`${id}-label`} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} rows={2} />;
   }
@@ -147,7 +153,7 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
       id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: profile.name.trim(),
       handle: profile.handle.trim() || undefined, fluency: settings.enabled.fluency && fluency.length ? fluency : undefined,
       role: profile.role as Role, department: profile.department.trim(), team: profile.team.trim(),
-      seniority: profile.seniority, environment: profile.environment, answers,
+      seniority: profile.seniority, environment: profile.environment, answers: cleanAnswers(answers), bank: QUESTION_BANK_VERSION,
     };
     saveHandle(profile.handle.trim());
     if (onSubmit(r)) { setAnswers({}); setFluency([]); }
@@ -200,10 +206,11 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
               <legend className="px-1 font-semibold">{s}</legend>
               {s === "AI fluency" && <p className="text-sm text-muted-foreground">Rate yourself per category, or attach your AI Fluency file to pre-fill the same four stages.</p>}
               {s === "AI fluency" && <FluencyAttach value={fluency} onChange={setFluency} onStages={(st) => setAnswers((a) => ({ ...a, ...st, f7: a.f7 ?? "regular" }))} />}
-              {sq.map((q) => (
-                <div key={q.id} className="space-y-2">
+              {sq.filter((q) => shownFor(q, answers)).map((q) => (
+                <div key={q.id} className={cn("space-y-2", q.when && "ml-4 border-l pl-4")}>
                   <p id={`q-${q.id}-label`} className="text-sm font-medium">{q.prompt}{q.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}</p>
                   <QuestionInput q={q} value={answers[q.id]} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
+                  {q.kind === "number" && <p id={`q-${q.id}-hint`} className="text-xs text-muted-foreground">{`Between ${q.min} and ${q.max}. Leave it empty if you're not sure; the range then counts 8 to 12 hours.`}</p>}
                 </div>
               ))}
             </fieldset>

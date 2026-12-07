@@ -125,6 +125,7 @@ export const ResponseSchema = z.object({
     return Object.keys(out).length ? out : undefined;
   }),
   sharedWith: CircleSnapshotSchema.optional().catch(undefined),
+  bank: z.number().int().min(1).max(99).optional().catch(undefined),
 });
 
 // Build-time check: what the schemas return must fit the app's types, so a field added to one fails the build.
