@@ -99,3 +99,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner | PR #27 review | after v1 |
 | New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | after v1 |
 | Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR | PR #27 review | after v1 |
+| With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path | PR #27 re-review | after v1 |
+| The three-label currency warning shows before the load is committed: show it only once the load succeeds | PR #27 re-review | after v1 |

@@ -19,6 +19,7 @@
 
 1. Reload. **Files & data** › load `team-pack-costs-only-eur.json`. You should see "Loaded costs for Customer Portal, Fleet Insights" and not "no profiles found". Your Circle name in Settings does not change.
 2. Load `team-pack-costs-only-usd.json`. A dialog asks "Costs in EUR and USD. Which label should this page use?" and says costs are not converted. Pick **Keep EUR**: Investment › Currency label shows EUR.
+3. Reload. Load `team-pack-costs-only-eur.json` and `team-pack-costs-only-usd.json` together. The same dialog asks; pick **Use USD**: Investment › Currency label shows USD.
 
 ## 3. Usage without credits
 
