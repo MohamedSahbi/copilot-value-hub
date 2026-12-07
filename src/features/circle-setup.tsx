@@ -5,10 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useConfirm, type ConfirmOptions } from "@/hooks/use-confirm";
 import type { HubSettings } from "@/data/assessment";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText } from "@/data/circle";
+import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
 import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, floorLabel, isFloor, type Floor } from "@/data/floors";
+
+/** The confirm shown when the view changes after people shared their profiles: no hidden switch (ADR-0010). */
+export function switchViewText(from: Visibility, to: Visibility, n: number): ConfirmOptions {
+  const label = (v: Visibility) => VISIBILITY_OPTIONS.find((o) => o.value === v)?.label.toLowerCase();
+  return {
+    title: `Switch to ${label(to)}?`,
+    description: `${n} ${n === 1 ? "person" : "people"} shared their profile expecting ${label(from)}. Tell your Circle before you switch, and send them the new invite link.`,
+    confirmLabel: "Switch",
+  };
+}
 
 function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: string; hint: string; value: Floor; onChange: (f: Floor) => void }) {
   return (
@@ -26,10 +37,18 @@ function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: 
 }
 
 /** Circle name, the open visibility choice (ADR-0010) and the invite link (ADR-0008). */
-export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSettings; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
+/** `profileCount`: profiles people have shared (not the sample). Switching the view after that needs a confirm (ADR-0010). */
+export function CircleSetup({ settings, profileCount, onChange, onStatus }: { settings: HubSettings; profileCount: number; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
+  const confirm = useConfirm();
   const [name, setName] = useState(settings.circleName);
   const clean = cleanCircleName(name);
-  const link = clean ? inviteLink(window.location.href, { name: clean, visibility: settings.visibility, minTeam: settings.minTeam }) : "";
+  const [team, setTeam] = useState(settings.circleTeam);
+  const saveTeam = () => {
+    const t = cleanCircleName(team);
+    if (t !== settings.circleTeam && onChange({ ...settings, circleTeam: t })) onStatus(t ? "Team name saved." : "Team name removed.");
+    setTeam(t);
+  };
+  const link = clean ? inviteLink(window.location.href, { name: clean, team: settings.circleTeam, visibility: settings.visibility, minTeam: settings.minTeam, off: (Object.keys(settings.enabled) as (keyof typeof settings.enabled)[]).filter((k) => !settings.enabled[k]) }) : "";
 
   const saveName = () => {
     if (clean !== settings.circleName && onChange({ ...settings, circleName: clean })) onStatus(clean ? "Circle name saved." : "Circle name removed.");
@@ -58,12 +77,19 @@ export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSet
               onChange={(e) => setName(e.target.value)} onBlur={saveName} />
             <p id="circle-name-hint" className="text-xs text-muted-foreground">Everyone who joins sees this name. It's also used in file names.</p>
           </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="circle-team">Your team</Label>
+            <Input id="circle-team" value={team} maxLength={CIRCLE_NAME_MAX} placeholder="For example Payments" aria-describedby="circle-team-hint"
+              onChange={(e) => setTeam(e.target.value)} onBlur={saveTeam} />
+            <p id="circle-team-hint" className="text-xs text-muted-foreground">You and your direct reports. The invite fills this in on the Self-assessment, so everyone uses the same team name and your team isn't split by a typo.</p>
+          </div>
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">What will you see?</legend>
             <RadioGroup value={settings.visibility} aria-describedby="visibility-hint"
-              onValueChange={(v) => {
-                if (!isVisibility(v)) return;
+              onValueChange={async (v) => {
+                if (!isVisibility(v) || v === settings.visibility) return;
                 const label = VISIBILITY_OPTIONS.find((o) => o.value === v)?.label;
+                if (profileCount > 0 && !(await confirm(switchViewText(settings.visibility, v, profileCount)))) return;
                 if (onChange({ ...settings, visibility: v })) onStatus(`${label} chosen.`);
               }}>
               {VISIBILITY_OPTIONS.map((o) => (
@@ -79,13 +105,13 @@ export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSet
             <p id="visibility-hint" className="text-xs text-muted-foreground">Your Circle sees this before they share anything. If you change it later, tell them first.</p>
           </fieldset>
           <fieldset className="space-y-3">
-            <legend className="mb-1 text-sm font-medium">Smallest group shown</legend>
-            <p className="max-w-prose text-sm text-muted-foreground">Your call, not ours. A team of one is still a team, and one person can lift a whole team. Groups under {LOW_CONFIDENCE_BELOW} people get a "low confidence" label; nothing is hidden by the label.</p>
-            <FloorSelect id="floor-team" label="Your own team" value={settings.minTeam}
+            <legend className="mb-1 text-sm font-medium">Small teams</legend>
+            <p className="max-w-prose text-sm text-muted-foreground">A team's scores and comments come from the people in it who shared their profile. If only 1 person shared, the team's average is that person's own answers. Choose when a team's results are hidden. Your call, not ours: one person can lift a whole team. Teams where fewer than {LOW_CONFIDENCE_BELOW} people shared also get a "low confidence" label, which hides nothing.</p>
+            <FloorSelect id="floor-team" label="When all profiles are from one team" value={settings.minTeam}
               hint={`Members see this before they share: "${smallTeamText(settings.minTeam)}"`}
-              onChange={(f) => { if (onChange({ ...settings, minTeam: f })) onStatus(`Own team: ${floorLabel(f).toLowerCase()}.`); }} />
-            <FloorSelect id="floor-dept" label="Views across several teams" value={settings.minDepartment}
-              hint="Used when the board shows more than one team, for example a department."
+              onChange={(f) => { if (onChange({ ...settings, minTeam: f })) onStatus(`One team: ${floorLabel(f).toLowerCase()}.`); }} />
+            <FloorSelect id="floor-dept" label="When profiles are from several teams" value={settings.minDepartment}
+              hint="For example a department: each team's numbers are hidden when that team is too small."
               onChange={(f) => { if (onChange({ ...settings, minDepartment: f })) onStatus(`Several teams: ${floorLabel(f).toLowerCase()}.`); }} />
           </fieldset>
         </div>
@@ -100,7 +126,7 @@ export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSet
               <Input id="circle-link" readOnly value={link} placeholder="Add a Circle name first" aria-describedby="circle-link-hint" onFocus={(e) => e.currentTarget.select()} />
               <Button type="button" variant="outline" disabled={!link} onClick={() => void copy()}><Copy aria-hidden="true" />Copy</Button>
             </div>
-            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, what you will see and the smallest group shown. Members fill in the assessment and send you their profile file.</p>
+            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, your team name, what you will see, the smallest group shown and the sections you switched off. Members fill in the assessment and send you their profile file.</p>
           </div>
         </div>
       </div>

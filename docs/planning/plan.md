@@ -19,8 +19,8 @@ One thread and one PR per step. Each thread ends with a handover prompt for the 
 |---|---|---|---|
 | 1 | Clean base: Dependabot PRs merged (#1, #6, #9), done in PR #10 and closed (#2, #4, #5, #7) or closed for Vite 8 (#8); Vitest unit tests, Playwright + axe-core smoke test in CI | 0026 | Done (PR #10) |
 | 2 | Circle wording ("room/solo" to Circle) and the visibility choice on the upload page. Install Impeccable first. Done: "Your Circle" in Settings (name, team level or each person, coaching note, invite link), "Who sees your answers" on the Self-assessment, team level hides names on the Team board | 0008, 0010, 0019 | Done (PR #12) |
-| 3a | Read files safely: zod schemas and tolerant parsers for every file (skipped items reported), NDJSON streamed in a web worker, CSV formula-guard round-trip, handle matching (suffix setting, unmatched list, manual pairs in the team pack), group floors as a Circle setting | 0027, 0021, 0032 | In review |
-| 3b | Profile file v2 and team pack v2: Fluency per machine (added together), context notes, Circle name and view in the file, tip ticks in the file (not in team packs), "forget me on this device", confirm a view switch, clear `?circle=` from the address | 0022, 0005, 0018, 0010 | Next |
+| 3a | Read files safely: zod schemas and tolerant parsers for every file (skipped items reported), NDJSON streamed in a web worker, CSV formula-guard round-trip, handle matching (suffix setting, unmatched list, manual pairs in the team pack), group floors as a Circle setting | 0027, 0021, 0032 | Done (PR #13) |
+| 3b | Profile file v2 and team pack v2: Fluency per machine (added together), context notes, Circle name and view in the file, tip ticks in the file (not in team packs), "Open your profile file", "forget me on this device", confirm a view switch, clear `?circle=` from the address, file size limits, "Your team" in the invite (prefills the team) | 0022, 0005, 0018, 0010, 0027 | In review |
 | 4 | Metric definitions doc first, then value chain charts, Experience lens and ROI ranges | 0029, 0003, 0004 | |
 | 5 | Ship: code-split the bundle, GoatCounter on the public build, release-please | 0024, 0030 | |
 
@@ -43,14 +43,20 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~e2e first-visit test: also close the auto-opened guide and check focus lands on "Before you read this board"~~ Done in step 2 | PR #10 re-review | 2 |
 | Run `/impeccable init` with Mohamed to write PRODUCT.md (and DESIGN.md from the current look), then install Impeccable in the repo from his laptop: the cloud session could not download it | Step 2 | 4 |
 | ~~Files & data still lists names and handles in a team-level Circle~~ Closed in 3a: kept, the lead needs them to manage files and pair usage rows (decision 49) | Step 2 | 3 |
-| Ask to confirm, and tell the lead to inform the Circle, when the view is switched after profiles are loaded, or changed by loading a team pack (ADR-0010 "no hidden switch") | PR #12 review | 3b |
+| ~~Ask to confirm when the view is switched after profiles are loaded, or changed by loading a team pack~~ Done in 3b | PR #12 review | 3b |
 | ~~axe-scan the team-level "No profile of yours yet" state on Profile & tips~~ Done in 3a (`e2e/data-rules.spec.ts`) | PR #12 re-review | 3 |
 | ~~Team level: Board team rows and Voices can point to one person~~ Done in 3a: floors are a Circle setting, rows show the head count and members are told (ADR-0032) | PR #12 re-review | 3 |
-| Show the Circle name and view in the profile file preview, and record the view the member saw in the file | PR #12 review | 3b |
+| ~~Show the Circle name and view in the profile file preview, and record the view the member saw in the file~~ Done in 3b | PR #12 review | 3b |
 | GoatCounter must never send the invite hash (`#/?circle=…`) as the page path: Circle names can identify a team | PR #12 review | 5 |
-| Remove `?circle=…&view=…&min=…` from the address after it is read, so a reload or screenshot doesn't show it | PR #12 review | 3b |
-| Unit test that a `__proto__` key in profile answers or in Fluency `surfaces`/`workMix` maps changes no prototype (safe today, untested) | PR #13 review | 3b |
-| Size limit for loaded JSON/CSV files (read whole with `file.text()`): refuse files over a set size with a message | PR #13 review | 3b |
-| Two usage logins that match one profile (for example `foo` and `foo_acme`): `metricFor` uses the first silently; show the duplicate in the matching section | PR #13 review | 3b |
-| `uncsvCell` also strips a leading `'` before `- + = @` in CSVs the hub did not write (hand-typed `'-foo` reads as `-foo`): document it or limit it to hub-written CSVs | PR #13 review | 3b |
+| ~~Remove `?circle=…&view=…&min=…` from the address after it is read~~ Done in 3b | PR #12 review | 3b |
+| ~~Unit test that a `__proto__` key changes no prototype~~ Done in 3b | PR #13 review | 3b |
+| ~~Size limit for loaded files~~ Done in 3b: 20 MB for JSON/CSV, 500 MB for streamed usage NDJSON | PR #13 review | 3b |
+| ~~Two usage logins that match one profile: show the duplicate~~ Done in 3b | PR #13 review | 3b |
+| ~~`uncsvCell` and hand-typed CSVs~~ Done in 3b: documented and accepted in `src/lib/csv.ts` | PR #13 review | 3b |
 | zod adds about 108 kB (31 kB gzip) to the main bundle; the NDJSON worker is 108 kB on its own. Lazy-load the file readers with the bundle split, or move to `zod/mini` | Step 3a | 5 |
+| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 4 |
+| Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5 |
+| The Fluency context note callout shows even with no Fluency file attached: show it only with a file | PR #19 review | 4 |
+| Drop `tipMarks` when reading a hand-made team pack (they are never written out, but are read into memory) | PR #19 review | 4 |
+| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 4 |
+| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 4 |

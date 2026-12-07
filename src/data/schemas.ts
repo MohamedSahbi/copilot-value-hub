@@ -2,7 +2,8 @@
 // Parsers are tolerant: unknown fields are dropped, bad items are skipped and counted with a reason,
 // and only an unknown major version of our own files is refused.
 import { z } from "zod";
-import { ROLES, type Response } from "@/data/assessment";
+import { NOTE_MAX, ROLES, type Response } from "@/data/assessment";
+import { isFloor, type Floor } from "@/data/floors";
 import type { FluencySummary } from "@/data/fluency";
 
 /** What a parser left out, and why. Shown to the person who loaded the file. */
@@ -72,6 +73,7 @@ const fluencySignals = z.object({
 });
 export const FluencySummarySchema = z.object({
   fileName: text(120),
+  machine: z.string().transform((s) => s.trim().slice(0, 40)).optional().catch(undefined).transform((m) => m || undefined),
   importedAt: text(40),
   format: z.literal("cli-fluency").optional().catch(undefined),
   generatedAt: optText(40),
@@ -83,6 +85,16 @@ export const FluencySummarySchema = z.object({
 }).refine((f) => !!f.categories || !!f.values, "no fluency data");
 
 // ---------- Profile (one person's self-assessment) ----------
+export const MAX_MACHINES = 5;
+export const ContextNoteSchema = z.object({
+  about: z.enum(["self-assessment", "fluency", "usage"]),
+  text: z.string().transform((s) => s.trim().slice(0, NOTE_MAX)),
+});
+export const CircleSnapshotSchema = z.object({
+  name: z.string().transform((s) => s.trim().slice(0, 60)).pipe(z.string().min(1)),
+  visibility: z.enum(["team", "person"]),
+  minTeam: z.number().refine(isFloor).transform((n) => n as Floor).catch(1 as Floor),
+});
 export const ResponseSchema = z.object({
   id: z.string().min(1).max(80),
   submittedAt: z.string().max(40),
@@ -94,7 +106,25 @@ export const ResponseSchema = z.object({
   seniority: text(40).catch(""),
   environment: text(60).catch(""),
   answers,
-  fluency: FluencySummarySchema.optional().catch(undefined),
+  // Version 1 files hold one export; version 2 a list, one per machine (ADR-0005).
+  fluency: z.unknown().optional().transform((x) => {
+    if (x === undefined || x === null) return undefined;
+    const list = (Array.isArray(x) ? x : [x]).slice(0, MAX_MACHINES).flatMap((f) => { const r = FluencySummarySchema.safeParse(f); return r.success ? [r.data] : []; });
+    return list.length ? list : undefined;
+  }),
+  notes: z.array(z.unknown()).optional().catch(undefined).transform((l) => {
+    const notes = (l ?? []).flatMap((n) => { const r = ContextNoteSchema.safeParse(n); return r.success && r.data.text ? [r.data] : []; });
+    // One note per subject: the last one wins.
+    const one = [...new Map(notes.map((n) => [n.about, n])).values()];
+    return one.length ? one : undefined;
+  }),
+  tipMarks: z.record(z.string(), z.unknown()).optional().catch(undefined).transform((m) => {
+    if (!m) return undefined;
+    const out: Record<string, "done" | "skip"> = {};
+    for (const [k, v] of Object.entries(m).slice(0, 200)) if (k.length <= 60 && (v === "done" || v === "skip")) out[k] = v;
+    return Object.keys(out).length ? out : undefined;
+  }),
+  sharedWith: CircleSnapshotSchema.optional().catch(undefined),
 });
 
 // Build-time check: what the schemas return must fit the app's types, so a field added to one fails the build.
@@ -167,12 +197,16 @@ export const CliFluencyCategorySchema = z.looseObject({
 });
 
 // ---------- Our own files: profile file and team pack ----------
-export const SUPPORTED_MAJOR = 1;
+/** The version this hub writes, and the oldest it still reads. */
+export const CURRENT_MAJOR = 2;
+export const OLDEST_MAJOR = 1;
 const schemaTag = (kind: "profile" | "teampack") => z.string().regex(new RegExp(`^cvh\\.${kind}/\\d+(\\.\\d+)?$`));
 
 export const ProfileFileSchema = z.looseObject({
   schema: schemaTag("profile"),
   exportedAt: z.string().optional().catch(undefined),
+  /** Version 2: the Circle and view the member saw when they saved the file. */
+  circle: CircleSnapshotSchema.optional().catch(undefined),
   profile: z.unknown().optional(),
 });
 

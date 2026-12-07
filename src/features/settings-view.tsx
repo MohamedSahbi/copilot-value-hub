@@ -1,11 +1,15 @@
 import { useState } from "react";
+import { Eraser } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/hooks/use-confirm";
+import { forgetThisDevice } from "@/lib/device";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CircleSetup } from "@/features/circle-setup";
 import { LiveStatus } from "@/components/live-status";
 import { PILLARS, QUESTIONS, SECTION_TOGGLES, questionsFor, type HubSettings, type SectionKey } from "@/data/assessment";
 
-export function SettingsView({ settings, onChange }: { settings: HubSettings; onChange: (s: HubSettings) => boolean }) {
+export function SettingsView({ settings, profileCount, onChange }: { settings: HubSettings; profileCount: number; onChange: (s: HubSettings) => boolean }) {
   const [status, setStatus] = useState("");
   const onPillars = PILLARS.filter((p) => settings.enabled[p.id]).length;
   const asked = questionsFor("Developer", PILLARS.filter((p) => settings.enabled[p.id]).map((p) => p.id)).length;
@@ -17,7 +21,7 @@ export function SettingsView({ settings, onChange }: { settings: HubSettings; on
 
   return (
     <div className="space-y-6">
-    <CircleSetup settings={settings} onChange={onChange} onStatus={setStatus} />
+    <CircleSetup settings={settings} profileCount={profileCount} onChange={onChange} onStatus={setStatus} />
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section aria-labelledby="sec-h" className="rounded-lg border bg-card p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -58,9 +62,30 @@ export function SettingsView({ settings, onChange }: { settings: HubSettings; on
           ))}
         </ul>
       </section>
+      <ForgetMe />
       </div>
     </div>
       <LiveStatus>{status}</LiveStatus>
     </div>
+  );
+}
+
+/** "Forget me on this device" (ADR-0022): clears what this browser keeps and everything loaded in this tab. */
+function ForgetMe() {
+  const confirm = useConfirm();
+  return (
+    <section aria-labelledby="forget-h" className="rounded-lg border bg-card p-4">
+      <h2 id="forget-h" className="mb-1 font-semibold">This device</h2>
+      <p className="mb-3 text-sm text-muted-foreground">This browser keeps only your GitHub handle and your settings. Profiles, answers and usage data are gone when you close the tab.</p>
+      <Button variant="outline" onClick={async () => {
+        if (!(await confirm({
+          title: "Forget me on this device?",
+          description: "This removes your handle and preferences from this browser and clears everything loaded in this tab. Download your profile file or team pack first if you want to keep them.",
+          confirmLabel: "Forget me", destructive: true,
+        }))) return;
+        forgetThisDevice();
+        window.location.replace(window.location.pathname);
+      }}><Eraser aria-hidden="true" />Forget me on this device</Button>
+    </section>
   );
 }

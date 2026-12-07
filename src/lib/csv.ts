@@ -14,7 +14,11 @@ export function toCsv(rows: Record<string, unknown>[]): string {
   return [cols.map(csvCell).join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(","))].join("\r\n");
 }
 
-/** Undo the guard `csvCell` adds, so "-2" written by the hub reads back as "-2". */
+/**
+ * Undo the guard `csvCell` adds, so "-2" written by the hub reads back as "-2".
+ * It also applies to CSVs the hub did not write: a typed `'-foo` reads back as `-foo`. Accepted:
+ * a spreadsheet hides that apostrophe too, so it is rarely meant as text.
+ */
 export function uncsvCell(s: string): string {
   return /^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s;
 }

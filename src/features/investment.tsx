@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
 import { contextKnown, enabledPillars, lowContext, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/files";
-import { groupFloor } from "@/data/floors";
+import { LOW_CONFIDENCE_BELOW, groupFloor } from "@/data/floors";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
 /** Split point between low and high on both axes, matching the "below 60" line used elsewhere. Not a benchmark. */
@@ -110,7 +110,7 @@ export function Investment({ records, metrics, settings }: { records: Response[]
               <li><span className="font-medium">Grey lines:</span> lowest to highest person in the team. A long line means people work very differently, so look at people, not the average.</li>
               <li><span className="font-medium">Dashed lines at {CUT}:</span> a fixed split chosen for this tool, not an industry benchmark.</li>
               <li><span className="font-medium">Context first:</span> when half or more of a team say last month had little hands-on engineering or was not typical (admin, leave, new role), low usage is not treated as a problem.</li>
-              <li>Teams with 1 response are left out; under 4 are marked low confidence.</li>
+              <li>{floor === 1 ? "Every team is shown, even if 1 person shared." : `Teams where fewer than ${floor} people shared are hidden.`} Set in Settings, under Your Circle. Teams where fewer than {LOW_CONFIDENCE_BELOW} people shared are marked low confidence; the label hides nothing.</li>
             </ul>
           </HowCalculated>
         </figure>

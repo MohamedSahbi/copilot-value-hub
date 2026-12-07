@@ -300,12 +300,34 @@ export const QUESTIONS: Question[] = [
 
 export type Answers = Record<string, string | string[]>;
 
+/** What a note explains (ADR-0018). Shown next to those numbers. */
+export type NoteAbout = "self-assessment" | "fluency" | "usage";
+export const NOTE_ABOUT: { value: NoteAbout; label: string }[] = [
+  { value: "self-assessment", label: "About my self-assessment" },
+  { value: "fluency", label: "About my AI Fluency files" },
+  { value: "usage", label: "About my usage data" },
+];
+export const NOTE_MAX = 500;
+export interface ContextNote { about: NoteAbout; text: string }
+
+export type TipMark = "done" | "skip";
+
+/** The Circle as the member saw it when they saved their profile file (ADR-0010). */
+export interface CircleSnapshot { name: string; visibility: Visibility; minTeam: Floor }
+
 export interface Response {
   id: string;
   submittedAt: string;
   name: string;
   handle?: string;
-  fluency?: FluencySummary;
+  /** One AI Fluency export per machine (ADR-0005). See `fluencyOf` for the combined view. */
+  fluency?: FluencySummary[];
+  /** The developer's own notes where they think the data is wrong (ADR-0018). */
+  notes?: ContextNote[];
+  /** "Done" and "Skip" ticks on growth-plan tips (ADR-0022). Never saved in a team pack. */
+  tipMarks?: Record<string, TipMark>;
+  /** The Circle and view the member saw when they saved the file. */
+  sharedWith?: CircleSnapshot;
   role: Role;
   department: string;
   team: string;
@@ -319,6 +341,8 @@ export type SectionKey = PillarId | "metrics";
 export interface HubSettings {
   /** The Circle's name (ADR-0008). Empty when no Circle is set up. */
   circleName: string;
+  /** The lead's own team, as members should type it. The invite fills it in for them. Empty = not set. */
+  circleTeam: string;
   /** What the lead sees, chosen openly when the Circle is set up (ADR-0010). */
   visibility: Visibility;
   enabled: Record<SectionKey, boolean>;
@@ -339,6 +363,7 @@ export const SECTION_TOGGLES: { key: SectionKey; label: string }[] = [
 ];
 export const DEFAULT_SETTINGS: HubSettings = {
   circleName: "",
+  circleTeam: "",
   visibility: "team",
   enabled: { usage: true, models: true, adoption: true, fluency: true, delivery: true, readiness: true, experience: true, enablement: true, metrics: true },
   leaderCheck: true,
@@ -360,6 +385,7 @@ export function normalizeSettings(x: unknown): HubSettings {
   if (!PILLARS.some((p) => enabled[p.id])) enabled.usage = true;
   return {
     circleName: cleanCircleName(o.circleName ?? o.boardName),
+    circleTeam: cleanCircleName(o.circleTeam),
     visibility: isVisibility(o.visibility) ? o.visibility : DEFAULT_SETTINGS.visibility,
     enabled,
     leaderCheck: typeof o.leaderCheck === "boolean" ? o.leaderCheck : true,

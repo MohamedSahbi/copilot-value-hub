@@ -63,13 +63,13 @@ test("the smallest group is the lead's choice, travels in the invite and is told
   await expect(circle.getByLabel("Invite link")).toHaveValue(/min=1$/);
   await expect(circle).toContainText("If you're the only one in your team, the team average is your own answers.");
 
-  await circle.getByRole("combobox", { name: "Your own team" }).click();
-  await page.getByRole("option", { name: "Show groups of 3 or more people" }).click();
+  await circle.getByRole("combobox", { name: "When all profiles are from one team" }).click();
+  await page.getByRole("option", { name: "Hide it if fewer than 3 people shared" }).click();
   await expect(circle.getByLabel("Invite link")).toHaveValue(/min=3$/);
   await noSeriousIssues(page);
 
+  await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team&min=1");
-  await page.reload();
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("If you're the only one in your team, the team average is your own answers.");
 });
 
@@ -77,15 +77,15 @@ test("a team under the floor can't be reached through the filters, and shows onc
   // The sample Circle holds several teams, so the "several teams" floor (3) applies. Data Platform has 1 person.
   await page.goto("/");
   const heat = page.getByRole("region", { name: "Score by team" });
-  await expect(heat).toContainText("1 team under 3 people hidden");
+  await expect(heat).toContainText("Hidden: 1 team where fewer than 3 people shared");
   await page.getByRole("combobox", { name: "Team" }).click();
   await expect(page.getByRole("option", { name: "Customer Portal" })).toBeVisible();
   await expect(page.getByRole("option", { name: "Data Platform" })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   await page.getByRole("tab", { name: "Settings" }).click();
-  await page.getByRole("combobox", { name: "Views across several teams" }).click();
-  await page.getByRole("option", { name: "Show every team, even a team of one" }).click();
+  await page.getByRole("combobox", { name: "When profiles are from several teams" }).click();
+  await page.getByRole("option", { name: "Always show it, even if 1 person shared" }).click();
   await page.getByRole("tab", { name: "Team board" }).click();
   const row = heat.getByRole("rowheader", { name: /Data Platform/ });
   await expect(row).toContainText("1 person");

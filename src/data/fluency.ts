@@ -54,6 +54,8 @@ export interface FluencySignals {
 /** What is kept from an AI Fluency file. `values` is the older generic shape. */
 export interface FluencySummary {
   fileName: string;
+  /** The developer's own label for the machine this export came from, for example "Work laptop". */
+  machine?: string;
   importedAt: string;
   format?: "cli-fluency";
   generatedAt?: string;
@@ -276,4 +278,89 @@ export function stageAnswers(f?: FluencySummary): Record<string, string> {
 
 export function fileStage(f: FluencySummary | undefined, qid: string): number | undefined {
   return f?.categories?.find((c) => c.qid === qid)?.stage;
+}
+
+// ---------- Several machines (ADR-0005) ----------
+// The export holds totals for a period, not days, so overlapping days can't be told apart.
+// Rule: counts add up, stages take the highest per category, rates are averaged weighted by sessions,
+// model and skill lists are joined. "Distinct" counts take the highest file (a lower bound).
+const SUM_KEYS = ["sessions", "activeHours", "autonomousTurns", "supervisedTurns", "planTurns", "delegationSessions", "toolCalls", "mcpCalls", "contextRefs", "instructionRefs", "premiumRequests", "multiFileEditSessions", "editTurns", "userCorrections", "sessionsWithUserCorrections", "toolErrors", "skillCalls"] as const;
+const MAX_KEYS = ["distinctTools", "mcpServers", "reposWorked", "reposCustomized"] as const;
+const RATE_KEYS = ["avgTurns", "multiTurnPct", "toolFailPct", "mcpFailPct", "avgModelsPerSession", "switchPct", "autoPct", "avgFilesPerEditSession", "oneShotEditPct"] as const;
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function sumMaps(list: (Record<string, number> | undefined)[]): Record<string, number> | undefined {
+  const present = list.filter((m): m is Record<string, number> => !!m);
+  if (!present.length) return undefined;
+  const out: Record<string, number> = Object.create(null);
+  for (const m of present) for (const [k, v] of Object.entries(m)) out[k] = (out[k] ?? 0) + v;
+  return { ...out };
+}
+
+export function mergeSignals(list: FluencySignals[]): FluencySignals {
+  const s: FluencySignals = {};
+  for (const k of SUM_KEYS) {
+    const vals = list.map((x) => x[k]).filter((v): v is number => typeof v === "number");
+    if (vals.length) s[k] = round2(vals.reduce((a, b) => a + b, 0));
+  }
+  for (const k of MAX_KEYS) {
+    const vals = list.map((x) => x[k]).filter((v): v is number => typeof v === "number");
+    if (vals.length) s[k] = Math.max(...vals);
+  }
+  for (const k of RATE_KEYS) {
+    const pairs = list.flatMap((x) => (typeof x[k] === "number" ? [[x[k] as number, x.sessions ?? 0] as const] : []));
+    if (!pairs.length) continue;
+    const weight = pairs.reduce((a, [, w]) => a + w, 0);
+    s[k] = round2(weight > 0 ? pairs.reduce((a, [v, w]) => a + v * w, 0) / weight : pairs.reduce((a, [v]) => a + v, 0) / pairs.length);
+  }
+  s.surfaces = sumMaps(list.map((x) => x.surfaces));
+  s.workMix = sumMaps(list.map((x) => x.workMix));
+  const costs = list.map((x) => x.costMix).filter((c): c is NonNullable<FluencySignals["costMix"]> => !!c);
+  if (costs.length) s.costMix = { low: 0, medium: 0, high: 0, unknown: 0 };
+  for (const c of costs) for (const k of ["low", "medium", "high", "unknown"] as const) s.costMix![k] += c[k];
+  const models = [...new Set(list.flatMap((x) => x.models ?? []))];
+  if (models.length) s.models = models;
+  const skills = [...new Set(list.flatMap((x) => x.skills ?? []))];
+  if (skills.length) s.skills = skills;
+  s.modelStyle = modelStyleOf(s.avgModelsPerSession, s.switchPct, models.length || undefined);
+  for (const k of Object.keys(s) as (keyof FluencySignals)[]) if (s[k] === undefined) delete s[k];
+  return s;
+}
+
+/** One view of all a person's Fluency exports, one per machine. */
+export function mergeFluency(list: FluencySummary[] | undefined): FluencySummary | undefined {
+  if (!list?.length) return undefined;
+  if (list.length === 1) return list[0];
+  const categories = new Map<string, FluencyCategory>();
+  for (const f of list) for (const c of f.categories ?? []) {
+    const cur = categories.get(c.qid);
+    if (!cur || c.stage > cur.stage) categories.set(c.qid, c);
+  }
+  const best = list.reduce((a, b) => ((b.overallStage ?? 0) > (a.overallStage ?? 0) ? b : a));
+  const dates = list.map((f) => f.generatedAt).filter((d): d is string => !!d).sort();
+  const signals = list.map((f) => f.signals).filter((x): x is FluencySignals => !!x);
+  const withCategories = list.some((f) => f.categories?.length);
+  return {
+    fileName: `${list.length} files`,
+    importedAt: list.map((f) => f.importedAt).sort().at(-1) ?? "",
+    format: withCategories ? "cli-fluency" : undefined,
+    generatedAt: dates.at(-1),
+    overallStage: best.overallStage,
+    overallLabel: best.overallLabel,
+    categories: withCategories ? [...categories.values()].sort((a, b) => a.qid.localeCompare(b.qid)) : undefined,
+    signals: signals.length ? mergeSignals(signals) : undefined,
+    values: withCategories ? undefined : list.flatMap((f) => f.values ?? []).slice(0, 24),
+  };
+}
+
+/** True when two exports are the same file loaded twice (same time, same sessions, same stages). */
+export function sameExport(a: FluencySummary, b: FluencySummary): boolean {
+  const key = (f: FluencySummary) => JSON.stringify([f.generatedAt ?? null, f.signals?.sessions ?? null, (f.categories ?? []).map((c) => [c.qid, c.stage]), f.values ?? null]);
+  return key(a) === key(b);
+}
+
+/** The combined Fluency view of one profile. */
+export function fluencyOf(r: { fluency?: FluencySummary[] }): FluencySummary | undefined {
+  return mergeFluency(r.fluency);
 }
