@@ -9,7 +9,7 @@ Build work happens in agent threads, one PR per step. The owner reviews each PR 
 
 ## Decision
 - One read-only `pr-reviewer` agent, defined twice from one procedure: `.claude/agents/pr-reviewer.md` (Claude Code threads) and `.github/agents/pr-reviewer.agent.md` (GitHub Copilot). Both follow `.github/skills/pr-review/SKILL.md`.
-- The review covers task scope, the ADRs the diff touches (via `decision-check`), the `AGENTS.md` rules, the npm checks and CI, and correctness. It returns a verdict (ready for human review / fix first / stop for a decision), an ADR table and a numbered fix list with file and line.
+- It is a full review: task scope, the ADRs the diff touches (via `decision-check`), code quality (correctness, types, tests, accessibility, performance, docs), security (XSS, untrusted files, data leaving the browser, privacy rules, supply chain, CI, secrets), and the npm checks and CI. It returns a verdict (ready for human review / fix first / stop for a decision), an ADR table and a numbered fix list with file and line.
 - The thread that opened the PR runs it after opening and after each round of fixes, fixes the Must fix items, and posts the final report as one PR comment. "Stop for a decision" goes to the owner.
 - `CLAUDE.md` imports `AGENTS.md` so Claude Code threads read the same rules as Copilot.
 
@@ -19,5 +19,5 @@ Build work happens in agent threads, one PR per step. The owner reviews each PR 
 - Each review costs one extra agent run per round.
 
 ## Alternatives considered
-- Two reviewers (spec and security) as in the metrics portal: rejected for now; a static site with no backend has a small security surface, so one checklist covers it.
+- Separate spec, quality and security reviewers as in the metrics portal: rejected for now; one agent with one checklist is simpler to run in every thread. Split it if reviews get too long or miss things.
 - A GitHub Action that reviews on every push: rejected for v1; it needs an API key secret and costs on every push. Revisit if PRs come from people outside agent threads.

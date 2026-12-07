@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Independent reviewer for a pull request in this repo. Use after opening a PR and again after fixing review findings. Give it the PR number and the task (handover prompt or issue) the PR implements. Returns a verdict, an ADR table and a numbered fix list. Read-only.
+description: Independent reviewer for a pull request in this repo. Use after opening a PR and again after fixing review findings. Give it the PR number and the task (handover prompt or issue) the PR implements. Full review: scope, ADRs, code quality, security and checks. Returns a verdict, ADR and security tables, and a numbered fix list. Read-only.
 tools: Read, Grep, Glob, Bash
 ---
 

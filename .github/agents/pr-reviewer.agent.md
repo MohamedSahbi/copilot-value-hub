@@ -1,5 +1,5 @@
 ---
-description: "Use to review a PR before human review: scope met, ADRs satisfied, checks green, and a numbered fix list. Read-only."
+description: "Use for a full PR review before human review: scope, ADRs, code quality, security, checks, and a numbered fix list. Read-only."
 tools: [read, search, execute]
 ---
 
