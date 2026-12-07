@@ -52,3 +52,16 @@ describe("test-data/landing-and-demo", () => {
     expect(rows.map((r) => r.login).sort()).toEqual([...handles].sort());
   });
 });
+
+describe("test-data/landing-and-demo/sample-profiles-only.json", () => {
+  it("holds the demo's people and nothing else, so it shows the board without the demo's usage and costs", async () => {
+    const { SAMPLE_RESPONSES } = await import("@/data/assessment");
+    const res = parseHubJson(JSON.parse(readFileSync(new URL("../../test-data/landing-and-demo/sample-profiles-only.json", import.meta.url), "utf8")) as unknown, "t");
+    expect(res.error).toBeUndefined();
+    expect(res.settings).toBeUndefined();
+    expect(res.costs).toBeUndefined();
+    expect(res.metrics ?? []).toEqual([]);
+    expect(res.profiles.map((p) => p.id)).toEqual(SAMPLE_RESPONSES.map((p) => p.id));
+    expect(res.profiles.map((p) => p.answers)).toEqual(SAMPLE_RESPONSES.map((p) => p.answers));
+  });
+});

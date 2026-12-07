@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo } from "./demo";
+import { openSampleProfiles } from "./demo";
 
 // Step 4b: value chain charts, Experience lens and ROI range on the Investment tab (ADR-0003, ADR-0004).
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test("each chart says what unlocks it, and the Experience lens sits beside it", async ({ page }) => {
   await page.goto("/#/?circle=Sample&view=team");
-  await openDemo(page);
+  await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const chain = page.getByRole("region", { name: "Value chain" });
   await expect(chain.getByText("Add the usage export (Files & data) to see paid vs active seats.")).toBeVisible();
@@ -32,7 +32,7 @@ test("with the usage export and typed costs, seats, credits vs output and the RO
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/#/?circle=Sample&view=team");
-  await openDemo(page);
+  await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   const handles = ["tbroz", "lvesela", "mholub", "akrejci", "jpeeters", "edvorakova", "pjanssens", "sclaes", "oriha", "kmala", "dwouters", "hkovarova", "rnovak", "lmaes", "jsvoboda", "psimkova"];
   const lines = handles.map((h, i) => JSON.stringify({ user_login: h, day: "2026-11-02", user_initiated_interaction_count: i % 5 ? 2 : 0, ai_credits_used: 3, loc_added_sum: 50 + i }));
@@ -70,7 +70,7 @@ test("training hours vs change in Fluency stage shows once people have two asses
   });
   const rows = ["ex1", "ex2", "ex3"].flatMap((h) => [person(h, "2026-10-01", "explorer"), person(h, "2026-11-15", "collaborator")]);
   await page.goto("/#/?circle=Sample&view=team");
-  await openDemo(page);
+  await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: "history.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(rows)) });
   await page.getByRole("tab", { name: "Investment" }).click();
@@ -85,7 +85,7 @@ test("training hours vs change in Fluency stage shows once people have two asses
 
 test("loading an older team pack keeps the newer costs typed here and says so", async ({ page }) => {
   await page.goto("/#/?circle=Sample&view=team");
-  await openDemo(page);
+  await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const team = page.getByRole("group", { name: /Customer Portal/ });
   await team.getByLabel("Paid seats", { exact: true }).fill("6");

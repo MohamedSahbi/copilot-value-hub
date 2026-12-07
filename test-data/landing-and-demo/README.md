@@ -1,11 +1,12 @@
 # Landing page and demo
 
-**What it checks:** the app opens empty on a landing page; the demo fills it with invented teams and a sample profile and can be left again; files picked or dropped on the landing page load straight into Files & data. All files are synthetic: invented handles, names and teams (ADR-0025). Run `npm run dev` and open the app in a private window (or choose "Forget me on this device" first).
+**What it checks:** the app opens empty on a landing page; the demo fills it with invented teams, a sample profile, one month of invented usage and costs, and can be left again; exports during the demo hold only your own data; files picked or dropped on the landing page load straight into Files & data. All files are synthetic: invented handles, names and teams (ADR-0025). Run `npm run dev` and open the app in a private window (or choose "Forget me on this device" first).
 
 | File | What it is |
 | --- | --- |
 | `profile-kite-dev-sample.json`, `profile-wren-dev-sample.json`, `profile-lark-lead-sample.json` | Three profile files for Team Heron (two developers and a tech lead) |
 | `usage-team-heron.ndjson` | A two-day usage export for the same three handles |
+| `sample-profiles-only.json` | A team pack with only the demo's 16 people: no usage, no costs, no settings. Shows what Investment says when those are missing |
 
 ## 1. Empty start
 
@@ -16,7 +17,19 @@
 
 1. Click **Try the demo**. The Team board opens with the invented teams (Customer Portal, Fleet Insights, Tools Connectivity, Cloud Automation, Data Platform), and a **Demo** bar says the people are invented.
 2. Click **Open the sample profile** in the bar. Profile & tips shows Lucie Veselá's profile with tips, even at team level (the sample stands in for your own profile).
-3. Click **Leave the demo**. The landing page comes back.
+3. **Investment**: the currency label is EUR, the cost inputs start folded under "Costs per team, this month", and the value chain shows paid vs active seats (Customer Portal: 4 of 5 active, 1 idle), AI credits vs lines added, and an Estimated return on investment range. Data Platform's one person has no usage row.
+4. Click **Leave the demo**. The landing page comes back.
+
+## 2b. Exports during the demo
+
+1. **Try the demo**, then **Files & data**: **Save team pack** and **Export CSV** are greyed out, and a note says the demo's people, usage and costs are left out of exports.
+2. Load the three `profile-*.json` files. On **Investment**, open "Costs per team, this month" and type 3 paid seats for Team Heron.
+3. **Save team pack**: the file holds the three Team Heron profiles and Team Heron's costs only, with no usage rows.
+4. **Leave the demo**: Team Heron and its 3 paid seats stay; the sample teams and their costs are gone.
+
+## 2c. Profiles only
+
+1. On the landing page, **Choose files** › `sample-profiles-only.json`. The board shows the sample teams (with the Demo bar, as they are the demo's people), but Investment asks for the usage export and typed costs.
 
 ## 3. Load files from the landing page
 

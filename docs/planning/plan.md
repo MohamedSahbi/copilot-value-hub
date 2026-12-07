@@ -33,11 +33,12 @@ Not in v1: Vite 8 upgrade (needed for `@vitejs/plugin-react` 6; Dependabot PR cl
 
 ## After v1
 
-One small PR per change. Mohamed's own requests come first, then the "after v1" Backlog rows below.
+One small PR per change. Mohamed's own requests come first, then the "after v1" Backlog rows below. Order (Mohamed, 7 Dec): A2 fuller demo, A3 docs and CI, then numbers, charts, and people (Voices, wellbeing nudge).
 
 | Step | What | ADRs | Status |
 |---|---|---|---|
-| A1 | Empty start: a landing page (assess yourself, set up a Circle, load files, try the demo); the demo with a sample profile and "Leave the demo" (decisions 85-86) | 0010, 0022, 0024 | In review |
+| A1 | Empty start: a landing page (assess yourself, set up a Circle, load files, try the demo); the demo with a sample profile and "Leave the demo" (decisions 85-86) | 0010, 0022, 0024 | Done (PR #28) |
+| A2 | Fuller demo: invented usage and costs per team, so Investment and the value chain show; exports leave the demo out (decision 87) | 0022, 0025 | In review |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -109,5 +110,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR | PR #27 review | after v1 |
 | With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path | PR #27 re-review | after v1 |
 | The three-label currency warning shows before the load is committed: show it only once the load succeeds | PR #27 re-review | after v1 |
-| Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn | PR #28 review | after v1 |
+| ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |
 | First visit: "Try the demo" opens the leader guide while focus moves to the Team board tab behind it. Add an e2e check that focus is inside the dialog | PR #28 review | after v1 |
