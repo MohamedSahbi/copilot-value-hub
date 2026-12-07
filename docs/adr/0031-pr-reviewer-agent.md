@@ -1,0 +1,23 @@
+# ADR-0031: Every PR gets an independent reviewer agent before human review
+
+- **Status:** Proposed
+- **Date:** 2026-12-07
+- **Tags:** process, agents, review
+
+## Context
+Build work happens in agent threads, one PR per step. The owner reviews each PR by hand and has to check scope, ADRs and the repo rules himself. The author's metrics portal already uses read-only `spec-reviewer` and `security-reviewer` agents plus the `decision-check` skill for this.
+
+## Decision
+- One read-only `pr-reviewer` agent, defined twice from one procedure: `.claude/agents/pr-reviewer.md` (Claude Code threads) and `.github/agents/pr-reviewer.agent.md` (GitHub Copilot). Both follow `.github/skills/pr-review/SKILL.md`.
+- The review covers task scope, the ADRs the diff touches (via `decision-check`), the `AGENTS.md` rules, the npm checks and CI, and correctness. It returns a verdict (ready for human review / fix first / stop for a decision), an ADR table and a numbered fix list with file and line.
+- The thread that opened the PR runs it after opening and after each round of fixes, fixes the Must fix items, and posts the final report as one PR comment. "Stop for a decision" goes to the owner.
+- `CLAUDE.md` imports `AGENTS.md` so Claude Code threads read the same rules as Copilot.
+
+## Consequences
+- The owner reads a short report instead of re-checking ADRs on every PR.
+- The reviewer runs with fresh context, so it does not inherit the author's assumptions; it can still be wrong, so the author may push back with a reason.
+- Each review costs one extra agent run per round.
+
+## Alternatives considered
+- Two reviewers (spec and security) as in the metrics portal: rejected for now; a static site with no backend has a small security surface, so one checklist covers it.
+- A GitHub Action that reviews on every push: rejected for v1; it needs an API key secret and costs on every push. Revisit if PRs come from people outside agent threads.
