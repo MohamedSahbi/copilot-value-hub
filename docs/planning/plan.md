@@ -39,3 +39,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Radar chart is aria-hidden with no text alternative: show scores as text or a hidden table | PR #10 review | 4 |
 | `parseCsv` keeps the `'` that `csvCell` adds, so "-2" round-trips as "'-2": decide and test | PR #10 review | 3 |
 | Fail e2e on axe "moderate" findings once current ones are fixed | PR #10 review | 5 |
+| e2e first-visit test: also close the auto-opened guide and check focus lands on "Before you read this board" | PR #10 re-review | 2 |
