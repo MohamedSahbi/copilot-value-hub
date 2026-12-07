@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, normalizeSettings, type HubSettings
 import { readSavedSettings, saveSettings } from "@/lib/device";
 import { readInvite, type CircleInvite } from "@/data/circle";
 import { matchUsage } from "@/data/matching";
+import { countedRecords, roster } from "@/data/roster";
 import { Board } from "@/features/board";
 import { Investment } from "@/features/investment";
 import { Assessment } from "@/features/assessment-form";
@@ -65,6 +66,10 @@ export function HomePage() {
   const realProfiles = records.filter((r) => !SAMPLE_IDS.has(r.id)).length;
   // Usage rows matched to profiles by handle, suffix and the lead's manual pairs (ADR-0021).
   const metrics = useMemo(() => matchUsage(state.metrics, records, settings.handleSuffix, state.handleLinks).metrics, [state.metrics, records, settings.handleSuffix, state.handleLinks]);
+  // The lead and direct reports (ADR-0033): who shared, and whether the lead's own answers count.
+  const circle = useMemo(() => roster(records, settings), [records, settings]);
+  const counted = useMemo(() => countedRecords(records, settings), [records, settings]);
+  const reports = circle.active ? { shared: circle.shared.length, total: circle.shared.length + circle.waiting.length } : undefined;
   // Someone who opens an invite link came to fill in the assessment.
   const [tab, setTab] = useState(invite ? "fill" : "board");
   const [profileId, setProfileId] = useState<string | null>(null);
@@ -87,7 +92,7 @@ export function HomePage() {
   };
 
   return (
-    <div id="work" tabIndex={-1} className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 outline-none sm:px-6">
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList aria-label="Views" className="flex flex-wrap group-data-[orientation=horizontal]/tabs:h-auto">
@@ -104,8 +109,8 @@ export function HomePage() {
             {settings.circleName && <p className="text-sm font-medium">Circle: {settings.circleName}</p>}
           </div>
         </div>
-        <TabsContent value="board" className="pt-3"><Board records={records} metrics={metrics} settings={settings} onOpenProfile={openProfile} /></TabsContent>
-        <TabsContent value="invest" className="pt-3"><Investment records={records} metrics={metrics} settings={settings} /></TabsContent>
+        <TabsContent value="board" className="pt-3"><Board records={counted} metrics={metrics} settings={settings} onOpenProfile={openProfile} reports={reports} leadLeftOut={counted.length < records.length} /></TabsContent>
+        <TabsContent value="invest" className="pt-3"><Investment records={counted} metrics={metrics} settings={settings} /></TabsContent>
         <TabsContent value="fill" className="pt-3"><Assessment records={records} settings={settings} onSubmit={submit} /></TabsContent>
         <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
           onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))}

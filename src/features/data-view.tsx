@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Download, FileUp, Link2Off, Package, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,7 @@ import { enabledPillars, overall, scoreResponse, toRow, type HubSettings, type R
 import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
 import { cleanSuffix, handleKey, matchUsage, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
+import { MEMBERS_MAX, addMember, cleanHandle, roster } from "@/data/roster";
 import { describeSkipped, skippedCount } from "@/data/schemas";
 import { FileButton, LevelBadge, StorageNote } from "@/features/shared";
 import { download, slug, today } from "@/features/util";
@@ -38,6 +40,12 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
   const [skipNotes, setSkipNotes] = useState<string[]>([]);
   const announce = (m: string) => { setSeq((n) => n + 1); setMsg(m); };
 
+  // The lead and direct reports (ADR-0033): who the lead is waiting for, and files from outside the list.
+  const circle = useMemo(() => roster(records, settings), [records, settings]);
+  const outsideIds = new Set(circle.outside.map((r) => r.id));
+  const addToCircle = (handle: string) => {
+    if (commit((cur) => ({ ...cur, settings: { ...cur.settings, members: addMember(cur.settings.members, handle) } }))) announce(`${handle} added to your direct reports.`);
+  };
   const match = useMemo(() => matchUsage(metrics, records, settings.handleSuffix, state.handleLinks), [metrics, records, settings.handleSuffix, state.handleLinks]);
   const [suffix, setSuffix] = useState(settings.handleSuffix);
   // A loaded team pack can bring its own suffix: show it instead of the old one.
@@ -152,6 +160,16 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
         <h2 id="resp-h" className="font-semibold">Profiles <span className="font-normal text-muted-foreground tabular-nums">({records.length})</span></h2>
         {records.some((r) => r.sharedWith?.visibility === "team") && !teamLevel && <p className="max-w-prose rounded-md border border-red-700 p-2 text-sm">Some people shared their profile expecting team level, but this page shows each person. Switch to team level in Settings, or ask them first.</p>}
         {teamLevel && <p className="max-w-prose text-sm text-muted-foreground">This Circle is set to team level, so single scores and profiles are not shown. Names and handles are listed so you can manage the files and match usage data.</p>}
+        {circle.active && (
+          <div className="max-w-prose rounded-md border p-3 text-sm" data-testid="waiting-for">
+            <p><span className="font-medium">{circle.shared.length} of {circle.shared.length + circle.waiting.length}</span> direct {circle.shared.length + circle.waiting.length === 1 ? "report" : "reports"} shared.{circle.waiting.length === 0 && " Everyone is in."}</p>
+            {circle.waiting.length > 0 && <>
+              <p className="mt-1">Waiting for: {circle.waiting.join(", ")}</p>
+              <p className="mt-1 text-muted-foreground">Sharing is a choice. Nudge kindly, once, and never chase anyone for it.</p>
+            </>}
+            {circle.noHandle.length > 0 && <p className="mt-1 text-muted-foreground">{circle.noHandle.length} {circle.noHandle.length === 1 ? "profile has" : "profiles have"} no GitHub handle, so {circle.noHandle.length === 1 ? "it isn't" : "they aren't"} matched to your list. Someone on "Waiting for" may already have shared.</p>}
+          </div>
+        )}
         {records.length === 0 ? <EmptyState title="No profiles" description="Load files or fill in the assessment." /> : (
           <div className="overflow-x-auto rounded-lg border bg-card">
             <Table>
@@ -163,7 +181,11 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
               <TableBody>
                 {records.map((r, i) => (
                   <TableRow key={r.id}>
-                    <TableHead scope="row" className="font-medium">{r.name || "Anonymous"}</TableHead>
+                    <TableHead scope="row" className="font-medium">
+                      {r.name || "Anonymous"}
+                      {circle.leadIds.has(r.id) && <Badge variant="secondary" className="ml-2">Lead</Badge>}
+                      {outsideIds.has(r.id) && <Badge variant="outline" className="ml-2 border-amber-700 text-amber-900 dark:text-amber-200">Not in your Circle</Badge>}
+                    </TableHead>
                     <TableCell>{r.handle || "–"}</TableCell>
                     <TableCell>{r.role}</TableCell><TableCell>{r.team}</TableCell>
                     <TableCell className="tabular-nums">{new Date(r.submittedAt).toLocaleDateString()}</TableCell>
@@ -173,6 +195,9 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
                       ? <span className="font-medium text-red-800 dark:text-red-300">Team level, not each person</span>
                       : r.sharedWith.visibility === "team" ? "Team level" : "Each person"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
+                      {outsideIds.has(r.id) && r.handle && cleanHandle(r.handle) && circle.shared.length + circle.waiting.length < MEMBERS_MAX && (
+                        <Button variant="outline" size="sm" aria-label={`Add to Circle: ${r.handle}`} onClick={() => addToCircle(cleanHandle(r.handle))}>Add to Circle</Button>
+                      )}
                       {!teamLevel && <Button variant="ghost" size="sm" onClick={() => onOpenProfile(r.id)}>Profile</Button>}
                       <Button variant="ghost" size="icon" aria-label={`Delete profile ${i + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
                         if (!(await confirm({ title: "Delete this profile?", destructive: true, confirmLabel: "Delete" }))) return;

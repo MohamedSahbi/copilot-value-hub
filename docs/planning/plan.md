@@ -20,7 +20,8 @@ One thread and one PR per step. Each thread ends with a handover prompt for the 
 | 1 | Clean base: Dependabot PRs merged (#1, #6, #9), done in PR #10 and closed (#2, #4, #5, #7) or closed for Vite 8 (#8); Vitest unit tests, Playwright + axe-core smoke test in CI | 0026 | Done (PR #10) |
 | 2 | Circle wording ("room/solo" to Circle) and the visibility choice on the upload page. Install Impeccable first. Done: "Your Circle" in Settings (name, team level or each person, coaching note, invite link), "Who sees your answers" on the Self-assessment, team level hides names on the Team board | 0008, 0010, 0019 | Done (PR #12) |
 | 3a | Read files safely: zod schemas and tolerant parsers for every file (skipped items reported), NDJSON streamed in a web worker, CSV formula-guard round-trip, handle matching (suffix setting, unmatched list, manual pairs in the team pack), group floors as a Circle setting | 0027, 0021, 0032 | Done (PR #13) |
-| 3b | Profile file v2 and team pack v2: Fluency per machine (added together), context notes, Circle name and view in the file, tip ticks in the file (not in team packs), "Open your profile file", "forget me on this device", confirm a view switch, clear `?circle=` from the address, file size limits, "Your team" in the invite (prefills the team) | 0022, 0005, 0018, 0010, 0027 | In review |
+| 3b | Profile file v2 and team pack v2: Fluency per machine (added together), context notes, Circle name and view in the file, tip ticks in the file (not in team packs), "Open your profile file", "forget me on this device", confirm a view switch, clear `?circle=` from the address, file size limits, "Your team" in the invite (prefills the team) | 0022, 0005, 0018, 0010, 0027 | Done (PR #19) |
+| 3c | The Circle knows its lead and direct reports: the lead's handle, up to 50 reports, "count my own answers" (default on), "N of M shared" on the board, "Waiting for" and "Not in your Circle" with "Add to Circle" in Files & data. The list is never in the invite and not kept by the browser | 0033 | In review |
 | 4 | Metric definitions doc first, then value chain charts, Experience lens and ROI ranges | 0029, 0003, 0004 | |
 | 5 | Ship: code-split the bundle, GoatCounter on the public build, release-please | 0024, 0030 | |
 
@@ -60,3 +61,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Drop `tipMarks` when reading a hand-made team pack (they are never written out, but are read into memory) | PR #19 review | 4 |
 | "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 4 |
 | Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 4 |
+| Loading an older team pack without `lead` or `countLead` clears the lead's handle and turns "count my own answers" back on. Keep the current values when the pack lacks them | PR #20 review | 4 |
+| A lead who adds their own handle to the reports list counts as both Lead and a report. Leave the lead out of the list, or warn | PR #20 review | 4 |
+| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 4 |
+| "Open in new tab" on a Self-assessment section link opens `#sec-…` as a route ("Page not found"). Have the router treat `#sec-*` and `#work` as in-page anchors | PR #20 review | 5 |

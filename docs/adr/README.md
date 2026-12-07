@@ -36,6 +36,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0030](0030-releases-for-self-hosters.md) | Versioned releases for self-hosters | Accepted | release, self-hosted |
 | [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Proposed | process, agents, review |
 | [ADR-0032](0032-group-floors-are-a-circle-setting.md) | Group floors are a Circle setting | Accepted, supersedes ADR-0011 | privacy, analytics, ux |
+| [ADR-0033](0033-the-circle-knows-its-lead-and-members.md) | The Circle knows its lead and members | Accepted | privacy, ux, data |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)

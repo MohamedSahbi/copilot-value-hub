@@ -18,7 +18,11 @@ import { ConfidenceBadge, FilterSelect, HowCalculated, LevelBadge, PillarRadar }
 import { ALL } from "@/features/util";
 import { TeamFluencyPanel } from "@/features/fluency-view";
 
-export function Board({ records, metrics, settings, onOpenProfile }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings; onOpenProfile: (id: string) => void }) {
+/** `reports`: how many of the lead's direct reports shared, when the lead listed them (ADR-0033). `leadLeftOut`: the lead's own profile is not counted. */
+export function Board({ records, metrics, settings, onOpenProfile, reports, leadLeftOut = false }: {
+  records: Response[]; metrics: UserMetric[]; settings: HubSettings; onOpenProfile: (id: string) => void;
+  reports?: { shared: number; total: number }; leadLeftOut?: boolean;
+}) {
   const [dept, setDept] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [role, setRole] = useState(ALL);
@@ -74,12 +78,20 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
     r.answers.pain ? { kind: "Frustration", text: String(r.answers.pain), who: voiceAuthor(r, records, floor, teamLevel) } : null,
   ]).filter((v): v is { kind: string; text: string; who: string } => !!v);
 
+  const circleNote = (reports || leadLeftOut) && (
+    <p className="text-sm text-muted-foreground" data-testid="circle-count">
+      {reports && <><span className="font-medium text-foreground">{reports.shared} of {reports.total}</span> direct {reports.total === 1 ? "report" : "reports"} shared. </>}
+      {leadLeftOut && "Your own answers are left out of these averages (Settings, Your Circle)."}
+    </p>
+  );
+
   if (records.length === 0) {
-    return <EmptyState icon={UserRound} title="No self-assessments yet" description="Fill in the assessment or load profile files to see the board." />;
+    return <div className="space-y-3">{circleNote}<EmptyState icon={UserRound} title="No self-assessments yet" description="Fill in the assessment or load profile files to see the board." /></div>;
   }
 
   return (
     <div className="space-y-6">
+      {circleNote}
       <div className="flex flex-wrap items-end gap-3">
         <FilterSelect label="Department" value={dept} onChange={(v) => { setDept(v); setTeam(ALL); }} options={departments} />
         <FilterSelect label="Team" value={teamSel} onChange={setTeam} options={teams} />
