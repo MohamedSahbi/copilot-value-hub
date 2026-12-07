@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, parseCsv, toCsv } from "@/lib/csv";
+import { csvCell, parseCsv, toCsv, uncsvCell } from "@/lib/csv";
 
 describe("csvCell", () => {
   it("neutralises cells a spreadsheet would run as a formula (ADR-0028)", () => {
@@ -29,5 +29,17 @@ describe("toCsv and parseCsv", () => {
   it("returns nothing for empty input", () => {
     expect(parseCsv("")).toEqual([]);
     expect(parseCsv(" \n ")).toEqual([]);
+  });
+});
+
+describe("formula guard round-trip", () => {
+  it("reads back cells the guard changed exactly as they were written", () => {
+    const rows = [{ a: "-2", b: "=1+1", c: "+cmd", d: "@SUM(A1)", e: "\tx" }];
+    expect(parseCsv(toCsv(rows))).toEqual(rows);
+  });
+  it("keeps an apostrophe that is not the guard", () => {
+    expect(uncsvCell("'quoted'")).toBe("'quoted'");
+    expect(uncsvCell("it's")).toBe("it's");
+    expect(parseCsv("a\n'hello")).toEqual([{ a: "'hello" }]);
   });
 });

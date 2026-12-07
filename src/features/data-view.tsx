@@ -1,18 +1,24 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileUp, Package, Trash2 } from "lucide-react";
+import { Download, FileUp, Link2Off, Package, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states";
 import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
 import { enabledPillars, overall, scoreResponse, toRow, type HubSettings, type Response } from "@/data/assessment";
-import { metricFor, parseHubJson, parseNdjson, summarizeMetrics, teamPack, type UserMetric } from "@/data/files";
+import { metricFor, parseHubJson, teamPack, type UserMetric } from "@/data/files";
+import { cleanSuffix, handleKey, matchUsage, setLink, type HandleLink } from "@/data/matching";
+import { readUsageFile } from "@/data/read-usage";
+import { describeSkipped, skippedCount } from "@/data/schemas";
 import { FileButton, LevelBadge, StorageNote } from "@/features/shared";
 import { download, slug, today } from "@/features/util";
 import { parseCsv, toCsv } from "@/lib/csv";
 
-export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings }
+export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[] }
 export type Commit = (change: (s: HubState) => HubState) => boolean;
 
 function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
@@ -28,32 +34,57 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
   const confirm = useConfirm();
   const [msg, setMsg] = useState("");
   const [seq, setSeq] = useState(0);
+  const [skipNotes, setSkipNotes] = useState<string[]>([]);
   const announce = (m: string) => { setSeq((n) => n + 1); setMsg(m); };
+
+  const match = useMemo(() => matchUsage(metrics, records, settings.handleSuffix, state.handleLinks), [metrics, records, settings.handleSuffix, state.handleLinks]);
+  const [suffix, setSuffix] = useState(settings.handleSuffix);
+  // A loaded team pack can bring its own suffix: show it instead of the old one.
+  const [shownSuffix, setShownSuffix] = useState(settings.handleSuffix);
+  if (shownSuffix !== settings.handleSuffix) { setShownSuffix(settings.handleSuffix); setSuffix(settings.handleSuffix); }
+  const suffixOk = !suffix.trim() || cleanSuffix(suffix) !== "";
+  const saveSuffix = () => {
+    if (!suffixOk) return;
+    const clean = cleanSuffix(suffix);
+    setSuffix(clean);
+    if (clean !== settings.handleSuffix && commit((cur) => ({ ...cur, settings: { ...cur.settings, handleSuffix: clean } }))) announce(clean ? `Handles ending in ${clean} now match without it.` : "Handle ending removed.");
+  };
+  const pair = (login: string, handle: string) => {
+    if (commit((cur) => ({ ...cur, handleLinks: setLink(cur.handleLinks, login, handle) }))) announce(handle ? `${login} paired with ${handle}.` : `Pair for ${login} removed.`);
+  };
+  // Profiles that a usage login can still be paired with: those with a handle and no usage row yet.
+  const pairable = match.unmatchedProfiles.filter((r) => handleKey(r.handle));
 
   const onFiles = async (files: File[]) => {
     const profiles: Response[] = [];
     let newMetrics: UserMetric[] = [];
     let newSettings: HubSettings | undefined;
+    let newLinks: HandleLink[] | undefined;
     const problems: string[] = [];
+    const notes: string[] = [];
     for (const [fi, file] of files.entries()) {
       const lower = file.name.toLowerCase();
       try {
         if (lower.endsWith(".ndjson") || lower.endsWith(".jsonl")) {
-          const { lines } = parseNdjson(await file.text());
-          if (!lines.length) problems.push(`${file.name}: no user rows`);
-          newMetrics = mergeMetrics(newMetrics, summarizeMetrics(lines));
+          const res = await readUsageFile(file);
+          if (!res.rows) problems.push(`${file.name}: no user rows`);
+          if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "line")}`);
+          newMetrics = mergeMetrics(newMetrics, res.metrics);
         } else if (lower.endsWith(".json")) {
           const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
           if (res.error) { problems.push(`${file.name}: ${res.error}`); continue; }
           if (!res.profiles.length && !res.metrics?.length) problems.push(`${file.name}: no profiles found`);
+          if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "item")}`);
           profiles.push(...res.profiles);
           if (res.metrics) newMetrics = mergeMetrics(newMetrics, res.metrics);
           if (res.settings) newSettings = res.settings;
+          if (res.handleLinks) newLinks = res.handleLinks;
         } else {
           if (!lower.endsWith(".csv")) { problems.push(`${file.name}: use CSV (save Excel files as CSV first)`); continue; }
           const rows = parseCsv(await file.text());
           const res = parseHubJson(rows, `imp-${Date.now().toString(36)}-${fi}`);
           if (!res.profiles.length) problems.push(`${file.name}: no rows with a known role and a team`);
+          else if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "row")}`);
           profiles.push(...res.profiles);
         }
       } catch {
@@ -61,6 +92,7 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
       }
     }
     if (problems.length) toast.error(problems.join(" · "));
+    if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
     if (!profiles.length && !newMetrics.length) return;
     const ok = commit((cur) => {
       const ids = new Set(profiles.map((p) => p.id));
@@ -68,6 +100,7 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
         records: [...cur.records.filter((c) => !ids.has(c.id)), ...profiles],
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: newSettings ?? cur.settings,
+        handleLinks: newLinks ? [...cur.handleLinks.filter((l) => !newLinks.some((n) => handleKey(n.login) === handleKey(l.login))), ...newLinks] : cur.handleLinks,
       };
     });
     if (ok) {
@@ -84,7 +117,7 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
       <div className="flex flex-wrap items-center gap-2">
         <FileButton label="Load files" multiple accept=".json,.ndjson,.jsonl,.csv" icon={FileUp} onFiles={(f) => void onFiles(f)} />
         <Button variant="outline" disabled={!records.length} onClick={() => {
-          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(records, metrics, settings), null, 2), "application/json");
+          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(records, metrics, settings, state.handleLinks), null, 2), "application/json");
           announce("Team pack downloaded.");
         }}><Package aria-hidden="true" />Save team pack</Button>
         <Button variant="outline" disabled={!records.length} onClick={() => {
@@ -94,6 +127,12 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
       </div>
       <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, and CSV exports. Several files at once.</p>
       <LiveStatus>{msg ? `${msg} ${seq}` : ""}</LiveStatus>
+      {skipNotes.length > 0 && (
+        <div role="note" className="rounded-md border border-amber-700 p-3 text-sm">
+          <p className="font-medium">Some parts of the last files were left out</p>
+          <ul className="mt-1 list-disc pl-5">{skipNotes.map((n) => <li key={n}>{n}</li>)}</ul>
+        </div>
+      )}
 
       <section aria-labelledby="resp-h" className="space-y-2">
         <h2 id="resp-h" className="font-semibold">Profiles <span className="font-normal text-muted-foreground tabular-nums">({records.length})</span></h2>
@@ -114,7 +153,7 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
                     <TableCell>{r.role}</TableCell><TableCell>{r.team}</TableCell>
                     <TableCell className="tabular-nums">{new Date(r.submittedAt).toLocaleDateString()}</TableCell>
                     {!teamLevel && <TableCell><LevelBadge score={overall(scoreResponse(r, pillars, settings.mindsetQuestions))} /></TableCell>}
-                    <TableCell>{metricFor(metrics, r.handle) ? "Matched" : "–"}</TableCell>
+                    <TableCell>{metricFor(match.metrics, r.handle) ? "Matched" : "–"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
                       {!teamLevel && <Button variant="ghost" size="sm" onClick={() => onOpenProfile(r.id)}>Profile</Button>}
                       <Button variant="ghost" size="icon" aria-label={`Delete profile ${i + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
@@ -129,6 +168,53 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
           </div>
         )}
       </section>
+
+      {metrics.length > 0 && (
+        <section aria-labelledby="match-h" className="space-y-3 rounded-lg border bg-card p-4">
+          <h2 id="match-h" className="font-semibold">Match usage data to profiles</h2>
+          <p className="max-w-prose text-sm text-muted-foreground">Usage rows and profiles are matched on the GitHub handle, ignoring capitals and a leading @. Pair the rest by hand. Pairs are kept in the team pack.</p>
+          <div className="grid max-w-md gap-1.5">
+            <Label htmlFor="handle-suffix">Handle ending to remove</Label>
+            <Input id="handle-suffix" value={suffix} maxLength={30} placeholder="_acme" aria-invalid={!suffixOk} aria-describedby="handle-suffix-hint"
+              onChange={(e) => setSuffix(e.target.value)} onBlur={saveSuffix} onKeyDown={(e) => { if (e.key === "Enter") saveSuffix(); }} />
+            <p id="handle-suffix-hint" className={suffixOk ? "text-xs text-muted-foreground" : "text-xs text-red-800 dark:text-red-300"}>
+              {suffixOk ? "For Enterprise Managed Users, whose usage login ends in something like _acme. Leave empty if handles match as they are." : "Letters, numbers, - and _ only, up to 30."}
+            </p>
+          </div>
+          <h3 id="unmatched-h" className="text-sm font-medium">Unmatched usage rows <span className="font-normal text-muted-foreground tabular-nums">({match.unmatchedLogins.length})</span></h3>
+          {match.unmatchedLogins.length === 0 ? <p className="text-sm text-muted-foreground">Every usage row matches a profile.</p> : (
+            <ul aria-labelledby="unmatched-h" className="divide-y rounded-md border">
+              {[...match.unmatchedLogins].sort((a, b) => a.login.localeCompare(b.login)).map((m) => (
+                <li key={m.login} className="flex flex-wrap items-center justify-between gap-3 p-2">
+                  <span className="font-mono text-sm">{m.login}</span>
+                  <Select value="" onValueChange={(h) => pair(m.login, h)} disabled={pairable.length === 0}>
+                    <SelectTrigger size="sm" className="min-w-56" aria-label={`Pair ${m.login} with a profile`}><SelectValue placeholder={pairable.length ? "Pair with a profile…" : "No profile left to pair"} /></SelectTrigger>
+                    <SelectContent>
+                      {pairable.map((r) => <SelectItem key={r.id} value={r.handle!}>{r.handle} · {r.team}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </li>
+              ))}
+            </ul>
+          )}
+          {state.handleLinks.length > 0 && (
+            <>
+              <h3 id="pairs-h" className="text-sm font-medium">Paired by hand</h3>
+              <ul aria-labelledby="pairs-h" className="divide-y rounded-md border">
+                {state.handleLinks.map((l) => (
+                  <li key={l.login} className="flex flex-wrap items-center justify-between gap-3 p-2 text-sm">
+                    <span><span className="font-mono">{l.login}</span> → <span className="font-mono">{l.handle}</span></span>
+                    <Button variant="ghost" size="sm" onClick={() => pair(l.login, "")}><Link2Off aria-hidden="true" />Remove pair<span className="sr-only"> for {l.login}</span></Button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {match.unmatchedProfiles.length > 0 && (
+            <p className="text-sm text-muted-foreground">{match.unmatchedProfiles.length} profile{match.unmatchedProfiles.length === 1 ? " has" : "s have"} no usage row{match.unmatchedProfiles.some((r) => !r.handle) ? ", including some with no GitHub handle" : ""}.</p>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="met-h" className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">

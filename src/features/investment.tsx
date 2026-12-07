@@ -2,8 +2,9 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
-import { MIN_TEAM, contextKnown, enabledPillars, lowContext, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
+import { contextKnown, enabledPillars, lowContext, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/files";
+import { groupFloor } from "@/data/floors";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
 /** Split point between low and high on both axes, matching the "below 60" line used elsewhere. Not a benchmark. */
@@ -27,6 +28,8 @@ export function Investment({ records, metrics, settings }: { records: Response[]
   const pillars = enabledPillars(settings);
   const useMetrics = settings.enabled.metrics && metrics.length > 0;
   const teams = [...new Set(records.map((r) => r.team))].sort();
+  // Smallest group shown, set per Circle (ADR-0032).
+  const floor = groupFloor(settings, records);
   const rows = teams.map((t) => {
     const members = records.filter((r) => r.team === t);
     const scores = members.map((r) => scoreResponse(r, pillars, settings.mindsetQuestions));
@@ -56,10 +59,10 @@ export function Investment({ records, metrics, settings }: { records: Response[]
       if (usage < CUT && contextShare >= CONTEXT_SHARE) quad = "Context first";
     }
     return { team: t, dept: members[0].department, n: members.length, usage, usageRange, usageSource, value, valueRange: rangeOf(personValue), low, known: known.length, quad };
-  }).filter((r) => r.n >= MIN_TEAM);
+  }).filter((r) => r.n >= floor);
   const placed = rows.filter((r) => r.quad);
 
-  if (rows.length === 0) return <EmptyState title={`No team has ${MIN_TEAM} or more responses yet`} />;
+  if (rows.length === 0) return <EmptyState title={`No team has ${floor} or more people yet`} description="The smallest group shown is set in Settings, under Your Circle." />;
   if (placed.length === 0) return <EmptyState title="Turn on Credits & usage and Delivery value or Experience to see where to invest" />;
 
   const W = 520, H = 400, P = 44;
@@ -126,7 +129,7 @@ export function Investment({ records, metrics, settings }: { records: Response[]
                   <TableRow key={r.team}>
                     <TableHead scope="row" className="align-top font-normal">
                       <span className="font-medium">{r.team}</span>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{r.dept} · {r.n}<ConfidenceBadge n={r.n} /></div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{r.dept} · {r.n} {r.n === 1 ? "person" : "people"}<ConfidenceBadge n={r.n} /></div>
                     </TableHead>
                     <TableCell className="text-right align-top tabular-nums">
                       {r.usage ?? "–"}

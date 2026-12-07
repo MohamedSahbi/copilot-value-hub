@@ -6,7 +6,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
 import {
-  MIN_TEAM, PATH, lowContext, PILLARS, PILLAR_TIPS, QUESTIONS, audienceOf, averageScores, enabledPillars, overall, scoreResponse,
+  PATH, lowContext, PILLARS, PILLAR_TIPS, QUESTIONS, audienceOf, averageScores, enabledPillars, overall, scoreResponse,
   type HubSettings, type Response,
 } from "@/data/assessment";
 import { metricFor, profileFile, type UserMetric } from "@/data/files";
@@ -28,7 +28,9 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
   const score = (x: Response) => scoreResponse(x, pillars, settings.mindsetQuestions);
   const s = score(r);
   const teamMembers = records.filter((x) => x.team === r.team);
-  const teamAvg = teamMembers.length >= MIN_TEAM ? averageScores(teamMembers.map(score)) : {};
+  // A team average needs someone to compare with, and respects the Circle's smallest group (ADR-0032).
+  const teamMin = Math.max(2, settings.minTeam);
+  const teamAvg = teamMembers.length >= teamMin ? averageScores(teamMembers.map(score)) : {};
   const orgAvg = averageScores(records.map(score));
   const prev = r.handle ? records.filter((x) => x.handle?.toLowerCase() === r.handle!.toLowerCase() && x.id !== r.id && x.submittedAt < r.submittedAt).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] : undefined;
   const prevS = prev ? score(prev) : undefined;
@@ -84,7 +86,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
           <HowCalculated>
             <ul className="space-y-1.5">
               <li>Each perspective is the average of your answers in it, on a 0–100 scale. The levels (40, 60, 80) are fixed lines chosen for this tool, not a benchmark.</li>
-              <li>Team average appears only when your team has {MIN_TEAM} or more responses.</li>
+              <li>Team average appears only when your team has {teamMin} or more responses.</li>
               <li>"Since last time" compares with your previous assessment under the same GitHub handle.</li>
               <li>The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months.</li>
             </ul>

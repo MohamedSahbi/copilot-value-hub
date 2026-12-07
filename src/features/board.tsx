@@ -8,11 +8,12 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
 import {
-  CONFIDENT_TEAM, LEVEL_TONE, MIN_TEAM, PILLARS, PILLAR_TIPS, QUESTIONS, ROLES,
+  LEVEL_TONE, PILLARS, PILLAR_TIPS, QUESTIONS, ROLES,
   averageScores, contextKnown, enabledPillars, levelOf, lowContext, overall, scoreResponse,
   type Audience, type HubSettings, type Response,
 } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/files";
+import { LOW_CONFIDENCE_BELOW, boardFloor, isDepartmentView, voiceAuthor, voiceVisible } from "@/data/floors";
 import { ConfidenceBadge, FilterSelect, HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { ALL } from "@/features/util";
 import { TeamFluencyPanel } from "@/features/fluency-view";
@@ -31,9 +32,17 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
     for (const r of records) m.set(r.team, (m.get(r.team) ?? 0) + 1);
     return m;
   }, [records]);
+  // Smallest group shown, set per Circle (ADR-0032). "Several teams" comes from every loaded profile,
+  // not the filters, so choosing one small team can't lower the floor.
+  const teamLevel = settings.visibility === "team";
+  const floor = boardFloor(settings, records, role !== ALL);
+  const deptView = isDepartmentView(records);
   const departments = useMemo(() => [...new Set(records.map((r) => r.department))].sort(), [records]);
-  const teams = useMemo(() => [...new Set(records.filter((r) => dept === ALL || r.department === dept).map((r) => r.team))].sort(), [records, dept]);
-  const filtered = records.filter((r) => (dept === ALL || r.department === dept) && (team === ALL || r.team === team) && (role === ALL || r.role === role));
+  // Teams under the floor are not offered in the Team filter either.
+  const teams = useMemo(() => [...new Set(records.filter((r) => (dept === ALL || r.department === dept) && (teamSize.get(r.team) ?? 0) >= floor).map((r) => r.team))].sort(), [records, dept, teamSize, floor]);
+  // A role filter can raise the floor and take the chosen team out of the list: then show all teams.
+  const teamSel = team === ALL || teams.includes(team) ? team : ALL;
+  const filtered = records.filter((r) => (dept === ALL || r.department === dept) && (teamSel === ALL || r.team === teamSel) && (role === ALL || r.role === role));
   const scored = filtered.map((r) => ({ r, s: scoreResponse(r, pillars, settings.mindsetQuestions) }));
   const avg = averageScores(scored.map((x) => x.s));
   const orgAvg = averageScores(records.map((r) => scoreResponse(r, pillars, settings.mindsetQuestions)));
@@ -43,7 +52,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
     const active = members.filter((m) => (metricFor(metrics, m.r.handle)?.activeDays ?? 0) > 0).length;
     return { team: t, dept: members[0].r.department, n: members.length, active, s: averageScores(members.map((m) => m.s)) };
   });
-  const visibleRows = teamRows.filter((t) => t.n >= MIN_TEAM);
+  const visibleRows = teamRows.filter((t) => t.n >= floor);
   const hiddenTeams = teamRows.length - visibleRows.length;
   const priorities = shownPillars.filter((p) => avg[p.id] !== undefined)
     .map((p) => ({ p, score: avg[p.id]!, below: scored.filter((x) => (x.s[p.id] ?? 100) < 60).length }))
@@ -58,11 +67,11 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
   const ctxQs = QUESTIONS.filter((q) => q.section === "Work context");
   const ctxKnown = filtered.filter(contextKnown);
   const ctxLow = ctxKnown.filter(lowContext).length;
-  const voiceSource = filtered.filter((r) => (teamSize.get(r.team) ?? 0) >= CONFIDENT_TEAM);
+  const voiceSource = filtered.filter((r) => voiceVisible(r, teamSize.get(r.team) ?? 0, filtered, floor, teamLevel, role !== ALL));
   const hiddenVoices = filtered.length - voiceSource.length;
   const voices = voiceSource.flatMap((r) => [
-    r.answers.win ? { kind: "Win", text: String(r.answers.win), who: `${r.role}, ${r.team}` } : null,
-    r.answers.pain ? { kind: "Frustration", text: String(r.answers.pain), who: `${r.role}, ${r.team}` } : null,
+    r.answers.win ? { kind: "Win", text: String(r.answers.win), who: voiceAuthor(r, records, floor, teamLevel) } : null,
+    r.answers.pain ? { kind: "Frustration", text: String(r.answers.pain), who: voiceAuthor(r, records, floor, teamLevel) } : null,
   ]).filter((v): v is { kind: string; text: string; who: string } => !!v);
 
   if (records.length === 0) {
@@ -73,7 +82,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <FilterSelect label="Department" value={dept} onChange={(v) => { setDept(v); setTeam(ALL); }} options={departments} />
-        <FilterSelect label="Team" value={team} onChange={setTeam} options={teams} />
+        <FilterSelect label="Team" value={teamSel} onChange={setTeam} options={teams} />
         <FilterSelect label="Role" value={role} onChange={setRole} options={[...ROLES]} />
         <div className="grid gap-1">
           <Label className="text-xs text-muted-foreground">Advice for</Label>
@@ -87,13 +96,14 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
           </Select>
         </div>
         <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-          <ConfidenceBadge n={filtered.length} />
-          <span>{filtered.length} of {records.length} responses · overall <span className="font-medium text-foreground">{overall(avg) ?? "–"}</span></span>
+          {/* Under the floor nothing about the selection is shown, not even its overall score (ADR-0032). */}
+          {filtered.length >= floor && <ConfidenceBadge n={filtered.length} />}
+          <span>{filtered.length} of {records.length} responses · overall <span className="font-medium text-foreground">{filtered.length >= floor ? overall(avg) ?? "–" : "–"}</span></span>
         </div>
       </div>
 
-      {filtered.length < MIN_TEAM ? (
-        <EmptyState title={`Team views need at least ${MIN_TEAM} responses`} description="Widen the filters or add more profiles." />
+      {filtered.length < floor || filtered.length === 0 ? (
+        <EmptyState title={filtered.length === 0 ? "No responses match these filters" : `This view needs at least ${floor} people`} description={filtered.length === 0 ? "Widen the filters." : "Widen the filters or add more profiles. The smallest group shown is set in Settings, under Your Circle."} />
       ) : (
         <>
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -117,7 +127,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
                           <button type="button" className="text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => { setDept(t.dept); setTeam(t.team); }}>
                             {t.team}
                           </button>
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.dept} · {t.n}<ConfidenceBadge n={t.n} /></div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.dept} · {t.n} {t.n === 1 ? "person" : "people"}<ConfidenceBadge n={t.n} /></div>
                         </TableHead>
                         {shownPillars.map((p) => {
                           const v = t.s[p.id];
@@ -144,7 +154,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
                     <li key={l} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-sm", LEVEL_TONE[l].dot)} aria-hidden="true" />{l} ({["0–39", "40–59", "60–79", "80–100"][i]})</li>
                   ))}
                 </ul>
-                {hiddenTeams > 0 && <p className="text-xs text-muted-foreground">{hiddenTeams} team{hiddenTeams > 1 ? "s" : ""} with 1 response hidden</p>}
+                {hiddenTeams > 0 && <p className="text-xs text-muted-foreground">{hiddenTeams} team{hiddenTeams > 1 ? "s" : ""} under {floor} people hidden</p>}
               </div>
               <HowCalculated>
                 <ul className="space-y-1.5">
@@ -152,7 +162,8 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
                   <li>A person's score for a perspective is the average of their answers in it. A team cell is the average of its people.</li>
                   <li>Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80+ Great. Fixed lines chosen for this tool, not a benchmark.</li>
                   <li>Self-reported. It shows how a team experiences Copilot today, not how well people perform.</li>
-                  <li>Teams with 1 response are hidden; under {CONFIDENT_TEAM} are marked low confidence.</li>
+                  <li>{floor === 1 ? "Every team is shown, even a team of one." : `Teams under ${floor} people are hidden.`} {deptView ? "This Circle has several teams, so the setting for several teams applies." : "This Circle is one team."}{teamLevel && role !== ALL ? " A role filter at team level needs at least 2 people." : ""} Change it in Settings, under Your Circle.</li>
+                  <li>Teams under {LOW_CONFIDENCE_BELOW} people are marked low confidence: one person's week moves the average a lot. The label never hides anything.</li>
                 </ul>
               </HowCalculated>
             </section>
@@ -257,7 +268,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
                 </HowCalculated>
               </section>
             )}
-            {settings.enabled.fluency && <TeamFluencyPanel records={filtered} />}
+            {settings.enabled.fluency && <TeamFluencyPanel records={filtered} floor={floor} />}
             {settings.enabled.delivery && (
               <section aria-labelledby="time-h" className="rounded-lg border bg-card p-4">
                 <h2 id="time-h" className="mb-3 font-semibold">Time saved per week</h2>
@@ -283,7 +294,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
           <section aria-labelledby="voice-h" className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="voice-h" className="font-semibold">Voices</h2>
-              {hiddenVoices > 0 && <p className="text-xs text-muted-foreground">Comments from {hiddenVoices} people in teams under {CONFIDENT_TEAM} hidden</p>}
+              {hiddenVoices > 0 && <p className="text-xs text-muted-foreground">{teamLevel && role !== ALL ? `Comments from ${hiddenVoices} people hidden: too few people with this role in their team` : `Comments from ${hiddenVoices} people in teams under ${floor} people hidden`}</p>}
             </div>
             {voices.length === 0 ? <p className="text-sm text-muted-foreground">No comments in this selection.</p> : (
               <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

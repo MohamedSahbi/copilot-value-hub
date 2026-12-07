@@ -1,6 +1,11 @@
 // File formats: profile files, team packs, AI Fluency exports and GitHub usage-metrics NDJSON.
 import { isCliFluency, parseCliFluency } from "@/data/fluency";
-import { fromRow, isResponse, normalizeSettings, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
+import { fromRow, normalizeSettings, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
+import { handleKey, withoutMatchKey, type HandleLink } from "@/data/matching";
+import {
+  HandleLinkSchema, NdjsonLineSchema, ProfileFileSchema, SUPPORTED_MAJOR, TeamPackSchema, UserMetricSchema,
+  addSkip, majorOf, ndjsonLogin, parseResponse, type Skipped,
+} from "@/data/schemas";
 
 export const PROFILE_SCHEMA = "cvh.profile/1";
 export const TEAMPACK_SCHEMA = "cvh.teampack/1";
@@ -16,33 +21,64 @@ export interface UserMetric {
   usedAgent: boolean;
   usedChat: boolean;
   lastDay: string;
+  /** Set by `matchUsage`: the profile handle this row belongs to. Never saved. */
+  matchKey?: string;
 }
 
 export function isUserMetric(x: unknown): x is UserMetric {
-  if (!x || typeof x !== "object") return false;
-  const m = x as UserMetric;
-  return typeof m.login === "string" && typeof m.days === "number" && typeof m.activeDays === "number";
+  return UserMetricSchema.safeParse(x).success;
 }
 
 export interface NdjsonLine { login: string; raw: string; obj: Record<string, unknown> }
 
 export function loginOf(obj: Record<string, unknown>): string {
-  const v = obj.user_login ?? obj.login ?? (obj.user && typeof obj.user === "object" ? (obj.user as Record<string, unknown>).login : obj.user);
-  return typeof v === "string" ? v.trim() : "";
+  const r = NdjsonLineSchema.safeParse(obj);
+  return r.success ? ndjsonLogin(r.data) : "";
 }
 
-export function parseNdjson(text: string): { lines: NdjsonLine[]; skipped: number } {
+/** Reads one NDJSON line. Returns the line, or the reason it was skipped. Blank lines return null. */
+export function readNdjsonLine(raw: string): NdjsonLine | { skip: string } | null {
+  const t = raw.trim();
+  if (!t) return null;
+  let obj: unknown;
+  try { obj = JSON.parse(t); } catch { return { skip: "not JSON" }; }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { skip: "not a JSON object" };
+  const r = NdjsonLineSchema.safeParse(obj);
+  const login = r.success ? ndjsonLogin(r.data) : "";
+  if (!login) return { skip: "without a login" };
+  return { login, raw: t, obj: obj as Record<string, unknown> };
+}
+
+export function parseNdjson(text: string): { lines: NdjsonLine[]; skipped: Skipped } {
   const lines: NdjsonLine[] = [];
-  let skipped = 0;
+  const skipped: Skipped = {};
   for (const raw of text.split(/\r?\n/)) {
-    const t = raw.trim();
-    if (!t) continue;
-    try {
-      const obj = JSON.parse(t);
-      const login = obj && typeof obj === "object" ? loginOf(obj) : "";
-      if (login) lines.push({ login, raw: t, obj }); else skipped++;
-    } catch { skipped++; }
+    const res = readNdjsonLine(raw);
+    if (!res) continue;
+    if ("skip" in res) addSkip(skipped, res.skip); else lines.push(res);
   }
+  return { lines, skipped };
+}
+
+/** Streams a large NDJSON file line by line, so the whole text is never held as one string (ADR-0027). */
+export async function parseNdjsonStream(stream: ReadableStream<Uint8Array>): Promise<{ lines: NdjsonLine[]; skipped: Skipped }> {
+  const lines: NdjsonLine[] = [];
+  const skipped: Skipped = {};
+  const take = (raw: string) => {
+    const res = readNdjsonLine(raw);
+    if (!res) return;
+    if ("skip" in res) addSkip(skipped, res.skip); else lines.push(res);
+  };
+  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const parts = (rest + value).split(/\r?\n/);
+    rest = parts.pop() ?? "";
+    parts.forEach(take);
+  }
+  take(rest);
   return { lines, skipped };
 }
 
@@ -73,10 +109,14 @@ export function summarizeMetrics(lines: NdjsonLine[]): UserMetric[] {
   return [...map.values()].map(({ dayset, activeSet, ...m }) => ({ ...m, days: dayset.size, activeDays: activeSet.size }));
 }
 
+/**
+ * The usage row for a profile handle. Rows that were matched (see `matchUsage`) carry the
+ * profile's handle key in `matchKey`; others match on the lowercased login.
+ */
 export function metricFor(metrics: UserMetric[], handle?: string): UserMetric | undefined {
-  if (!handle) return undefined;
-  const h = handle.toLowerCase();
-  return metrics.find((m) => m.login.toLowerCase() === h);
+  const h = handleKey(handle);
+  if (!h) return undefined;
+  return metrics.find((m) => (m.matchKey ?? handleKey(m.login)) === h);
 }
 
 export function parseHandles(text: string): string[] {
@@ -113,42 +153,67 @@ export function profileFile(r: Response) {
   return { schema: PROFILE_SCHEMA, exportedAt: new Date().toISOString(), profile: r };
 }
 
-export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings) {
-  return { schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings, profiles: records, metrics };
+export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = []) {
+  return {
+    schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings, profiles: records,
+    metrics: metrics.map(withoutMatchKey), handleLinks,
+  };
 }
 
 export interface ParsedImport {
   profiles: Response[];
   metrics?: UserMetric[];
   settings?: HubSettings;
+  handleLinks?: HandleLink[];
+  /** Items left out, by reason. */
+  skipped: Skipped;
   error?: string;
 }
 
-function schemaError(schema: string, kind: string): string | null {
-  const [, version] = schema.split("/");
-  return version === "1" ? null : `This ${kind} was made by a newer version (${schema}). Update the hub to open it.`;
+function versionError(schema: string, kind: string): string | null {
+  const major = majorOf(schema);
+  if (major === SUPPORTED_MAJOR) return null;
+  return major > SUPPORTED_MAJOR
+    ? `This ${kind} was made by a newer version (${schema}). Update the hub to open it.`
+    : `This ${kind} has a version this hub doesn't know (${schema}).`;
 }
 
 export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
-  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-    const o = parsed as Record<string, unknown>;
-    const schema = typeof o.schema === "string" ? o.schema : "";
-    if (schema.startsWith("cvh.profile/")) {
-      const err = schemaError(schema, "profile file");
-      if (err) return { profiles: [], error: err };
-      return isResponse(o.profile) ? { profiles: [o.profile] } : { profiles: [], error: "The profile file is incomplete." };
+  const skipped: Skipped = {};
+  const tag = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as { schema?: unknown }).schema : undefined;
+  if (typeof tag === "string" && /^cvh\.(profile|teampack)\//.test(tag)) {
+    const kind = tag.startsWith("cvh.profile/") ? "profile file" : "team pack";
+    const err = versionError(tag, kind);
+    if (err) return { profiles: [], skipped, error: err };
+    if (!ProfileFileSchema.safeParse(parsed).success && !TeamPackSchema.safeParse(parsed).success) return { profiles: [], skipped, error: `The ${kind} is damaged and can't be read.` };
+  }
+  const profile = ProfileFileSchema.safeParse(parsed);
+  if (profile.success) {
+    const r = parseResponse(profile.data.profile);
+    return r.ok ? { profiles: [r.value], skipped } : { profiles: [], skipped, error: `The profile file is incomplete: ${r.reason}.` };
+  }
+  const pack = TeamPackSchema.safeParse(parsed);
+  if (pack.success) {
+    const profiles: Response[] = [];
+    for (const p of pack.data.profiles) {
+      const r = parseResponse(p);
+      if (r.ok) profiles.push(r.value); else addSkip(skipped, `profile: ${r.reason}`);
     }
-    if (schema.startsWith("cvh.teampack/")) {
-      const err = schemaError(schema, "team pack");
-      if (err) return { profiles: [], error: err };
-      const profiles = Array.isArray(o.profiles) ? o.profiles.filter(isResponse) : [];
-      const metrics = Array.isArray(o.metrics) ? o.metrics.filter(isUserMetric) : [];
-      return { profiles, metrics, settings: normalizeSettings(o.settings) };
+    const metrics: UserMetric[] = [];
+    for (const m of pack.data.metrics) {
+      const r = UserMetricSchema.safeParse(m);
+      if (r.success) metrics.push(r.data); else addSkip(skipped, "usage row without a login or day counts");
     }
+    const handleLinks = pack.data.handleLinks.flatMap((l) => { const r = HandleLinkSchema.safeParse(l); return r.success ? [r.data] : []; });
+    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), handleLinks, skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
-  const profiles = rows
-    .map((row, i) => (isResponse(row) ? row : fromRow(row as Record<string, unknown>, `${idPrefix}-${i}`)))
-    .filter((x): x is Response => !!x);
-  return { profiles };
+  const profiles: Response[] = [];
+  rows.forEach((row, i) => {
+    const asProfile = parseResponse(row);
+    if (asProfile.ok) { profiles.push(asProfile.value); return; }
+    const fromCsv = row && typeof row === "object" ? parseResponse(fromRow(row as Record<string, unknown>, `${idPrefix}-${i}`)) : asProfile;
+    if (fromCsv.ok) profiles.push(fromCsv.value); else addSkip(skipped, fromCsv.reason);
+  });
+  return { profiles, skipped };
 }

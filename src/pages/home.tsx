@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type HubSettings, type Response } from "@/data/assessment";
 import { readInvite, type CircleInvite } from "@/data/circle";
+import { matchUsage } from "@/data/matching";
 import { Board } from "@/features/board";
 import { Investment } from "@/features/investment";
 import { Assessment } from "@/features/assessment-form";
@@ -23,8 +24,8 @@ function markGuideSeen() { try { localStorage.setItem(GUIDE_KEY, "1"); } catch {
 // An invite link sets the Circle name and view for this tab only (ADR-0008, ADR-0010).
 function useHubState(invite: CircleInvite | null) {
   const [state, setState] = useState<HubState>(() => {
-    const settings: HubSettings = invite ? { ...DEFAULT_SETTINGS, circleName: invite.name, visibility: invite.visibility } : DEFAULT_SETTINGS;
-    return { records: SAMPLE_RESPONSES, metrics: [], settings };
+    const settings: HubSettings = invite ? { ...DEFAULT_SETTINGS, circleName: invite.name, visibility: invite.visibility, minTeam: invite.minTeam } : DEFAULT_SETTINGS;
+    return { records: SAMPLE_RESPONSES, metrics: [], settings, handleLinks: [] };
   });
   const commit: Commit = (change) => {
     setState((cur) => change(cur));
@@ -37,7 +38,9 @@ export function HomePage() {
   const { search } = useLocation();
   const [invite] = useState(() => readInvite(search));
   const { state, commit } = useHubState(invite);
-  const { records, metrics, settings } = state;
+  const { records, settings } = state;
+  // Usage rows matched to profiles by handle, suffix and the lead's manual pairs (ADR-0021).
+  const metrics = useMemo(() => matchUsage(state.metrics, records, settings.handleSuffix, state.handleLinks).metrics, [state.metrics, records, settings.handleSuffix, state.handleLinks]);
   // Someone who opens an invite link came to fill in the assessment.
   const [tab, setTab] = useState(invite ? "fill" : "board");
   const [profileId, setProfileId] = useState<string | null>(null);

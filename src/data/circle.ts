@@ -1,6 +1,7 @@
 // A Circle is the group that shares its profiles with one lead (ADR-0008).
 // The lead chooses openly what they will see (ADR-0010). The invite link carries
-// only the Circle name and that choice, never any data (ADR-0006, ADR-0022).
+// only the Circle name, that choice and the smallest group shown, never any data (ADR-0006, ADR-0022, ADR-0032).
+import { DEFAULT_TEAM_FLOOR, isFloor, type Floor } from "@/data/floors";
 
 export type Visibility = "team" | "person";
 
@@ -22,33 +23,43 @@ export function cleanCircleName(x: unknown): string {
   return x.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, CIRCLE_NAME_MAX).trim();
 }
 
-export interface CircleInvite { name: string; visibility: Visibility }
+export interface CircleInvite { name: string; visibility: Visibility; minTeam: Floor }
 
 /**
- * Reads an invite from the query part of a hash route, for example `?circle=Platform&view=team`.
- * Returns null unless both a usable name and a known view are present.
+ * Reads an invite from the query part of a hash route, for example `?circle=Platform&view=team&min=1`.
+ * Returns null unless both a usable name and a known view are present. A missing or unknown `min`
+ * (links made before ADR-0032) means the default: every team is shown.
  */
 export function readInvite(search: string): CircleInvite | null {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const name = cleanCircleName(params.get("circle"));
   const view = params.get("view");
   if (!name || !isVisibility(view)) return null;
-  return { name, visibility: view };
+  const min = Number(params.get("min"));
+  return { name, visibility: view, minTeam: isFloor(min) ? min : DEFAULT_TEAM_FLOOR };
 }
 
 /** Builds the link a lead sends to their Circle. `base` is the page address without the hash. */
 export function inviteLink(base: string, invite: CircleInvite): string {
-  const params = new URLSearchParams({ circle: cleanCircleName(invite.name), view: invite.visibility });
+  const params = new URLSearchParams({ circle: cleanCircleName(invite.name), view: invite.visibility, min: String(invite.minTeam) });
   return `${base.split("#")[0]}#/?${params.toString()}`;
 }
 
 /** The "Who sees your answers" text, shown before anyone fills in or shares a profile. */
-export function audienceText(circleName: string, visibility: Visibility): string {
+export function audienceText(circleName: string, visibility: Visibility, minTeam: Floor = DEFAULT_TEAM_FLOOR): string {
   const name = cleanCircleName(circleName);
   if (!name) return "Only you, until you send your profile file to someone.";
-  return visibility === "team"
+  const base = visibility === "team"
     ? `You're sharing with ${name}. Your lead chose team level, so the app shows them team averages and comments with no names, not your own answers. The profile file you send still holds your answers and any name you enter. Leave the name blank if you prefer.`
     : `You're sharing with ${name}. Your lead chose to see each person, so they'll see your name and your answers. They use them to help you grow, not to appraise you.`;
+  return visibility === "team" ? `${base} ${smallTeamText(minTeam)}` : base;
+}
+
+/** Tells a member plainly what a team-level average means for a small team (ADR-0032). */
+export function smallTeamText(minTeam: Floor): string {
+  return minTeam === 1
+    ? "Teams of any size are shown. If you're the only one in your team, the team average is your own answers."
+    : `Teams with fewer than ${minTeam} people are not shown on their own.`;
 }
 
 export const COACHING_NOTE =

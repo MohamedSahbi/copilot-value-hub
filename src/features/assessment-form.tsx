@@ -164,7 +164,7 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
           <Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <div className="max-w-prose space-y-1">
             <h2 id="who-sees-h" className="font-semibold">Who sees your answers</h2>
-            <p>{audienceText(settings.circleName, settings.visibility)}</p>
+            <p>{audienceText(settings.circleName, settings.visibility, settings.minTeam)}</p>
           </div>
         </section>
         <fieldset id="sec-about" className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2">

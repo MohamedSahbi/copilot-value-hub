@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 import { ALL } from "@/features/util";
-import { CONFIDENT_TEAM, LEVEL_TONE, PILLARS, levelOf, type PillarId, type PillarScores } from "@/data/assessment";
+import { LEVEL_TONE, PILLARS, levelOf, type PillarId, type PillarScores } from "@/data/assessment";
+import { LOW_CONFIDENCE_TEXT, lowConfidence } from "@/data/floors";
 
 export function LevelBadge({ score }: { score: number | null | undefined }) {
   if (score === null || score === undefined) return <span className="text-sm text-muted-foreground">–</span>;
@@ -24,9 +25,14 @@ export function LevelBadge({ score }: { score: number | null | undefined }) {
   );
 }
 
+/** A label, never a block: under 5 people one person's week moves the average a lot (ADR-0032). */
 export function ConfidenceBadge({ n }: { n: number }) {
-  if (n >= CONFIDENT_TEAM) return null;
-  return <Badge variant="outline" className="border-amber-700 text-amber-900 dark:text-amber-200">Low confidence · {n}</Badge>;
+  if (!lowConfidence(n)) return null;
+  return (
+    <Badge variant="outline" title={LOW_CONFIDENCE_TEXT} className="border-amber-700 text-amber-900 dark:text-amber-200">
+      Low confidence · {n} {n === 1 ? "person" : "people"}<span className="sr-only">. {LOW_CONFIDENCE_TEXT}</span>
+    </Badge>
+  );
 }
 
 export function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {

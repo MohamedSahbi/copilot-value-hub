@@ -12,10 +12,11 @@ Done in step 1 (Dec 2026): Vitest unit tests for CSV, file parsing and scoring; 
 
 Done in step 2 (Dec 2026): "room" wording renamed to Circle in UI, code (`circleName`, older `boardName` still read) and docs. Settings has "Your Circle": name, the open choice between team level (default) and each person, the coaching note (ADR-0019) and an invite link that carries only the name and the choice in the URL hash. The Self-assessment says who sees the answers before anyone fills it in. Team level hides names and profile links on the Team board, other people's profiles on Profile & tips, and single scores and profile links in Files & data (names and handles stay there so the lead can manage files). The text says plainly that the profile file itself still holds the answers. Fixed the tab bar overlapping the Circle name on narrow screens.
 
+Done in step 3a (Dec 2026): zod schemas for every file in `src/data/schemas.ts` (profile, team pack, usage NDJSON line and summary, Fluency CLI export and stored summary, CSV rows via the profile schema). Parsers drop unknown fields, cap long text, refuse non-https tip links, and report what they skipped and why. Usage NDJSON is streamed in a web worker. CSV reads back the formula guard. Handles match lowercase, with one optional suffix to strip and manual pairs kept in the team pack (ADR-0021). Group floors became a Circle setting (ADR-0032).
+
 Still to do (each against its ADR):
-- Tip status into the profile file instead of localStorage, plus "forget me on this device" (ADR-0022).
-- zod validation for every file (ADR-0027); several Fluency exports per person (ADR-0005); context notes (ADR-0018).
-- Handle normalisation and the unmatched list (ADR-0021); group floors (ADR-0011).
+- Tip status into the profile file instead of localStorage, plus "forget me on this device" (ADR-0022). Step 3b.
+- Several Fluency exports per person (ADR-0005); context notes (ADR-0018). Step 3b.
 - Experience lens and value chain charts (ADR-0003); ROI ranges (ADR-0004); metric definitions doc (ADR-0029).
 - Release-please (ADR-0030), GoatCounter on the public build (ADR-0024).
 - Code-split the 970 kB bundle.

@@ -1,5 +1,7 @@
 import type { FluencySummary } from "@/data/fluency";
 import { cleanCircleName, isVisibility, type Visibility } from "@/data/circle";
+import { DEFAULT_DEPARTMENT_FLOOR, DEFAULT_TEAM_FLOOR, isFloor, type Floor } from "@/data/floors";
+import { cleanSuffix } from "@/data/matching";
 export type { FluencySummary } from "@/data/fluency";
 
 // Question bank, scoring, tips and sample responses for the Copilot value self-assessment.
@@ -324,6 +326,12 @@ export interface HubSettings {
   leaderCheck: boolean;
   /** Two leader mindset statements in the self-assessment. */
   mindsetQuestions: boolean;
+  /** Smallest group shown for the lead's own team (ADR-0032). 1 = every team, even a team of one. */
+  minTeam: Floor;
+  /** Smallest group shown in views across several teams (ADR-0032). */
+  minDepartment: Floor;
+  /** A handle ending to strip before matching, for example an EMU `_acme` (ADR-0021). Empty = none. */
+  handleSuffix: string;
 }
 export const SECTION_TOGGLES: { key: SectionKey; label: string }[] = [
   ...PILLARS.map((p) => ({ key: p.id as SectionKey, label: p.label })),
@@ -335,6 +343,9 @@ export const DEFAULT_SETTINGS: HubSettings = {
   enabled: { usage: true, models: true, adoption: true, fluency: true, delivery: true, readiness: true, experience: true, enablement: true, metrics: true },
   leaderCheck: true,
   mindsetQuestions: true,
+  minTeam: DEFAULT_TEAM_FLOOR,
+  minDepartment: DEFAULT_DEPARTMENT_FLOOR,
+  handleSuffix: "",
 };
 export function normalizeSettings(x: unknown): HubSettings {
   // `boardName` is the pre-Circle name, still read from older team packs.
@@ -353,6 +364,9 @@ export function normalizeSettings(x: unknown): HubSettings {
     enabled,
     leaderCheck: typeof o.leaderCheck === "boolean" ? o.leaderCheck : true,
     mindsetQuestions: typeof o.mindsetQuestions === "boolean" ? o.mindsetQuestions : true,
+    minTeam: isFloor(o.minTeam) ? o.minTeam : DEFAULT_SETTINGS.minTeam,
+    minDepartment: isFloor(o.minDepartment) ? o.minDepartment : DEFAULT_SETTINGS.minDepartment,
+    handleSuffix: cleanSuffix(o.handleSuffix),
   };
 }
 export function enabledPillars(s: HubSettings): PillarId[] {
@@ -368,10 +382,6 @@ export function contextKnown(r: Response): boolean {
   return !!r.answers.c1 || !!r.answers.c2;
 }
 
-/** Team views need at least this many responses. */
-export const MIN_TEAM = 2;
-/** Below this many responses a team view is flagged as low confidence and comments are hidden. */
-export const CONFIDENT_TEAM = 4;
 
 export function questionsFor(role: string, pillars: PillarId[] = PILLARS.map((p) => p.id), mindset = true): Question[] {
   const leader = audienceOf(role) !== "dev";
@@ -562,10 +572,10 @@ export function toRow(r: Response): Record<string, string> {
   return row;
 }
 
-export function fromRow(row: Record<string, unknown>, fallbackId: string): Response | null {
+/** One CSV row as a profile. Not checked here: `parseResponse` (src/data/schemas.ts) checks role and team. */
+export function fromRow(row: Record<string, unknown>, fallbackId: string): Response {
   const str = (k: string) => (row[k] === undefined || row[k] === null ? "" : String(row[k]).trim());
   const role = str("role") as Role;
-  if (!ROLES.includes(role) || !str("team")) return null;
   const answers: Answers = {};
   for (const q of QUESTIONS) {
     const raw = str(q.id);
@@ -578,12 +588,6 @@ export function fromRow(row: Record<string, unknown>, fallbackId: string): Respo
     name: str("name"), handle: str("handle") || undefined, role, department: str("department") || "Unassigned", team: str("team"),
     seniority: str("seniority"), environment: str("environment"), answers,
   };
-}
-
-export function isResponse(x: unknown): x is Response {
-  if (!x || typeof x !== "object") return false;
-  const r = x as Response;
-  return typeof r.id === "string" && typeof r.team === "string" && ROLES.includes(r.role) && !!r.answers && typeof r.answers === "object";
 }
 
 // ---------- Sample responses ----------
