@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
 import { Download, FileUp, Link2Off, Package, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +17,7 @@ import { cleanSuffix, handleKey, matchUsage, setLink, type HandleLink } from "@/
 import { readUsageFile } from "@/data/read-usage";
 import { MEMBERS_MAX, addMember, cleanHandle, roster } from "@/data/roster";
 import { describeSkipped, skippedCount } from "@/data/schemas";
-import { FileButton, LevelBadge, StorageNote } from "@/features/shared";
+import { FileButton, HowCalculated, LevelBadge, StorageNote } from "@/features/shared";
 import { download, slug, today } from "@/features/util";
 import { parseCsv, toCsv } from "@/lib/csv";
 
@@ -279,7 +280,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
               <TableHeader><TableRow>
                 <TableHead scope="col">GitHub handle</TableHead><TableHead scope="col" className="text-right">Active days</TableHead>
                 <TableHead scope="col" className="text-right">Interactions</TableHead><TableHead scope="col" className="text-right">Code generations</TableHead>
-                <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col">Agent</TableHead><TableHead scope="col">Chat</TableHead>
+                <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col" className="text-right">AI credits</TableHead><TableHead scope="col" className="text-right">Lines added</TableHead><TableHead scope="col">Agent</TableHead><TableHead scope="col">Chat</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {[...metrics].sort((a, b) => a.login.localeCompare(b.login)).map((m) => (
@@ -289,14 +290,26 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
                     <TableCell className="text-right tabular-nums">{m.interactions}</TableCell>
                     <TableCell className="text-right tabular-nums">{m.generations}</TableCell>
                     <TableCell className="text-right tabular-nums">{m.acceptances}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.credits ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.locAdded ?? <NotInFile />}</TableCell>
                     <TableCell>{m.usedAgent ? "Yes" : "No"}</TableCell><TableCell>{m.usedChat ? "Yes" : "No"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+            <div className="px-4 pb-3">
+              <HowCalculated>
+                <ul className="space-y-1.5"><li>{DEF.activeDays}</li><li>{DEF.usageMissing}</li></ul>
+              </HowCalculated>
+            </div>
           </div>
         )}
       </section>
     </div>
   );
+}
+
+/** A field the usage export does not have: shown as a dash, never as 0. */
+function NotInFile() {
+  return <><span aria-hidden="true">–</span><span className="sr-only">Not in the file</span></>;
 }

@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { DEF } from "@/data/definitions";
 import { FolderOpen, Lightbulb, UserRound } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -97,10 +98,11 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
           <NoteCallout r={r} about="self-assessment" />
           <HowCalculated>
             <ul className="space-y-1.5">
-              <li>Each perspective is the average of your answers in it, on a 0–100 scale. The levels (40, 60, 80) are fixed lines chosen for this tool, not a benchmark.</li>
+              <li>{DEF.answerScore} {DEF.pillarScore}</li>
+              <li>{DEF.level}</li>
               <li>Team average appears only when your team has {teamMin} or more responses.</li>
-              <li>"Since last time" compares with your previous assessment under the same GitHub handle.</li>
-              <li>The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months.</li>
+              <li>{DEF.sinceLast}</li>
+              <li>{DEF.fairest}</li>
             </ul>
           </HowCalculated>
           {m && (
@@ -110,10 +112,14 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
                   <h3 className="mb-2 text-sm font-medium">Usage metrics</h3>
                   <div className="mb-2"><NoteCallout r={r} about="usage" /></div>
                   <dl className="grid grid-cols-2 gap-2 text-sm">
-                    {([["Active days", `${m.activeDays} / ${m.days}`], ["Interactions", m.interactions], ["Code generations", m.generations], ["Agent / chat", `${m.usedAgent ? "Yes" : "No"} / ${m.usedChat ? "Yes" : "No"}`]] as const).map(([k, v]) => (
+                    {([["Active days", `${m.activeDays} / ${m.days}`], ["Interactions", m.interactions], ["Code generations", m.generations], ["Agent / chat", `${m.usedAgent ? "Yes" : "No"} / ${m.usedChat ? "Yes" : "No"}`],
+                      ...(m.credits !== undefined ? [["AI credits", m.credits] as const] : []), ...(m.locAdded !== undefined ? [["Lines added", m.locAdded] as const] : [])] as const).map(([k, v]) => (
                       <div key={k} className="rounded-md border p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
                     ))}
                   </dl>
+                  <HowCalculated>
+                    <ul className="space-y-1.5"><li>{DEF.activeDays}</li></ul>
+                  </HowCalculated>
                 </div>
               )}
             </div>

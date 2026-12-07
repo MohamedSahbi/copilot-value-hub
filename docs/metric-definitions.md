@@ -1,6 +1,8 @@
 # Metric definitions
 
-Status: **draft for review** (step 4). Every number the app computes is defined here (ADR-0029). The app's "How this is calculated" panels use the same words. A metric is not added to the app without a row here.
+Every number the app computes is defined here (ADR-0029). The app's "How this is calculated" panels show the sentences in the "Definition" columns word for word: they live in `src/data/definitions.ts`, and a unit test fails when a sentence there is missing here. A metric is not added to the app without a row here.
+
+Part 1 is in the app today (step 4a). Part 2 was agreed on 7 Dec 2026 (decisions 57–62) and is built in step 4b; its in-app wording is added to `src/data/definitions.ts` and this file then.
 
 ## How to read this
 
@@ -28,52 +30,63 @@ A separate **low confidence** label marks any group under 5 people (ADR-0032). I
 
 ### Self-assessment scores
 
-| Metric | Inputs | Formula | Source | Confidence |
+| Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|---|
-| Answer score | One answer | Agree scale and stars: 1→0, 2→25, 3→50, 4→75, 5→100; reversed questions use 100 − score. Choice questions: fixed points per option (in the question bank). Tool checklist (a1): sum of the picked options' points ÷ 12 × 100, capped at 100. Unanswered and text questions: no score. | Self-reported | Estimated |
-| Perspective (pillar) score, per person | Their answer scores in that perspective | Mean of the answered, scored questions in it, rounded. Switched-off perspectives and (when off) leader mindset questions are left out. | Self-reported | Estimated |
-| Overall score, per person | Their perspective scores | Mean of the perspective scores they have, rounded | Self-reported | Estimated |
-| Team or selection score, per perspective | People's perspective scores | Mean over the people who have that perspective, rounded. Shown only at or above the floor. | Self-reported | Estimated |
-| Level | A score | Under 40 Needs support; 40–59 Developing; 60–79 Good; 80+ Great. Fixed lines chosen for this tool, not a benchmark. | Self-reported | Estimated |
-| Since last time | This and the previous assessment under the same handle | This score − previous score, per perspective | Self-reported | Estimated |
-| Team average on your own profile | Your team's scores | As team score; shown only when the team has max(2, floor) or more responses | Self-reported | Estimated |
-| Top priorities | Selection scores | The three perspectives with the lowest selection score | Self-reported | Estimated |
-| "Below 60" | People's perspective scores | Count of people whose own score is under 60 | Self-reported | Estimated |
-| Most requested support | "What would help most?" | Count of people per option | Self-reported | Estimated |
-| Fluency stage counts (board) | Self-rated stages f1–f6 (pre-filled from Fluency when attached, then confirmed) | Count of people per stage, per category. No score. | Self-reported | Estimated |
-| Time saved per week (board) | d1 | Count of people per answer. Not turned into hours or money here (see ROI). | Self-reported | Estimated |
-| Work context | c1, c2 | Low context = hands-on time a quarter or less, or a month that was admin-heavy, away or new. Count of people. Context, never a score. | Self-reported | Estimated |
+| Answer score | One answer | Every answer becomes 0–100. Agree scales and stars: 1 is 0, 2 is 25, 3 is 50, 4 is 75, 5 is 100; a reversed statement counts 100 minus that. Choice questions have fixed points per option. The tool checklist adds up its points out of 12, capped at 100. | Self-reported | Estimated |
+| Perspective score, per person | Their answer scores in that perspective (leader mindset questions only when switched on) | A person's score for a perspective is the average of their answered questions in it. Switched-off perspectives are left out. | Self-reported | Estimated |
+| Team or selection score | People's perspective scores; shown only at or above the floor | A team or selection score is the average of its people's scores. | Self-reported | Estimated |
+| Level | A score | Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80 and over Great. Fixed lines chosen for this tool, not a benchmark. | Self-reported | Estimated |
+| What the scores mean | All scores | Self-reported. It shows how people experience Copilot today, not how well they perform. | Self-reported | Estimated |
+| Low confidence label | Group size | Groups under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything. | Counted | Solid |
+| Since last time | This and the previous assessment under the same handle: this score minus the previous one | "Since last time" compares with your previous assessment under the same GitHub handle. | Self-reported | Estimated |
+| Fair comparison | Since last time | The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months. | Self-reported | Estimated |
+| Top priorities | Selection scores | The three perspectives with the lowest average in the current selection. | Self-reported | Estimated |
+| Below 60 | People's perspective scores | "Below 60" counts people whose own score is under 60, so you see if it is a few people or most of the team. | Self-reported | Estimated |
+| Most requested support | "What would help most?" | Most requested support counts the "What would help most?" answers. | Self-reported | Estimated |
+| Selection against everyone | Selection and all counted profiles | Average per perspective for the current selection, against everyone loaded in this board. Numbers: selection / everyone. | Self-reported | Estimated |
+| Fluency stage counts (board) | Self-rated stages f1–f6 | How many people rate themselves at each stage, per category (pre-filled from their AI Fluency file when attached, then confirmed by them). Counted only, no score. Every stage is a normal place to be. | Self-reported | Estimated |
+| Time saved per week (board) | d1 | Each person's own estimate, counted. On this panel it is not turned into hours or money: estimates vary with the kind of work and the week. | Self-reported | Estimated |
+
+The overall score of a person is the average of their perspective scores. Team average on your own profile appears only when the team has max(2, floor) or more responses. Work context (c1, c2): low context means hands-on time a quarter or less, or a month that was admin-heavy, away or new; it is context, never a score.
 
 ### Usage export
 
-| Metric | Inputs | Formula | Source | Confidence |
+| Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|---|
-| Days in report | `day` per line | Distinct days with a line for that login | Usage export | Measured |
-| Active days | `user_initiated_interaction_count`, `code_generation_activity_count`, `code_acceptance_activity_count`, `used_agent`, `used_chat`, `used_cli`, `used_copilot_app`, `used_copilot_cloud_agent` | Distinct days where any count > 0 or any of the flags is true (step 4 adds the CLI, app and cloud agent flags, so CLI-only users count as active) | Usage export | Measured |
-| Interactions, code generations, acceptances | Same counts | Sum over the days | Usage export | Measured |
-| Used agent / chat | `used_agent`, `used_chat` | True if true on any day | Usage export | Measured |
-| Active people in a team | Matched people's active days | People with 1+ active day ÷ people matched to a usage line | Usage export | Measured |
+| Active days | `user_initiated_interaction_count`, `code_generation_activity_count`, `code_acceptance_activity_count`, `used_agent`, `used_chat`, `used_cli`, `used_copilot_app`, `used_copilot_cloud_agent` (or the older `used_copilot_coding_agent`) | Active days: days with at least one prompt, generation or acceptance, or with agent, chat, CLI, Copilot app or cloud agent use. | Usage export | Measured |
+| Missing people | Profiles with no matched usage line | People without a usage line are left out of these numbers; they never count as zero. | Usage export | n/a |
+
+Also per person: days in report (distinct days with a line), interactions, code generations and acceptances (sums over the days), used agent / chat (true on any day). Read in step 4 for the value chain: credits (sum of `ai_credits_used`), lines added (sum of `loc_added_sum`), lines suggested (sum of `loc_suggested_to_add_sum`), agent days (days with `used_agent` or cloud agent), CLI, cloud agent and active code review use (true on any day), and the highest daily `distinct_skill_use_count`, `distinct_mcp_use_count` and `distinct_custom_agent_use_count` (a lower bound for the period). A field the export does not have is left out, never read as 0.
 
 ### Investment quadrants
 
-| Metric | Inputs | Formula | Source | Confidence |
+| Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|---|
-| Usage (across) | With usage export: active people in a team. Without: Credits & usage scores | Active people ÷ matched people × 100; otherwise the team mean of the Credits & usage score | Usage export, or self-reported | Measured, or Estimated |
-| Value (up) | Delivery value and Experience scores | Per person, the mean of the two; then the team mean | Self-reported | Estimated |
-| Spread lines | Same, per person | Lowest to highest person in the team | Self-reported | Estimated |
-| Quadrant | Usage, value | Split at 60 on both axes: Scale (high, high), Coach (high use, low value), Unblock (low use, high value), Check in (low, low). "Context first" replaces any low-use quadrant when half or more of the people who answered c1/c2 are low context. 60 is a fixed split for this tool, not a benchmark. | Mixed | Weakest input |
+| Dot | Team, number of responses | One dot is one team. A bigger dot means more responses. | Counted | Solid |
+| Usage, with the usage export | Matched people's active days | Usage (across): share of the team's matched people who used Copilot on at least one day in the report period. It counts whether people use it, not how much. | Usage export | Measured |
+| Usage, without it | Credits & usage scores | Usage (across): team average of the self-reported Credits & usage score. Load the usage export to use real activity instead. | Self-reported | Estimated |
+| Value | Delivery value and Experience scores | Value (up): each person's average of Delivery value and Experience, then averaged over the team. Self-reported. | Self-reported | Estimated |
+| Spread | Same, per person | Grey lines: lowest to highest person in the team. A long line means people work very differently, so look at people, not the average. | Self-reported | Estimated |
+| Split | Usage, value | Dashed lines at 60: a fixed split chosen for this tool, not an industry benchmark. | Fixed | n/a |
+| Context first | c1, c2 | Context first: when half or more of a team say last month had little hands-on engineering or was not typical (admin, leave, new role), low usage is not treated as a problem. | Self-reported | Estimated |
+
+Quadrants: Scale (usage and value 60 or more), Coach (high usage, low value), Unblock (low usage, high value), Check in (both low). Context first replaces a low-usage quadrant. A quadrant takes the confidence of its weakest input.
 
 ### Fluency
 
-| Metric | Inputs | Formula | Source | Confidence |
+| Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|---|
-| Stage per category, overall stage | The extension's own scoring | As in the file (Skeptic, Explorer, Collaborator, Strategist) | Fluency | Measured |
-| Several machines (merge) | One file per machine | Counts add up. Each category takes the highest stage of any file. Rates are averaged, weighted by sessions. Distinct counts (tools, MCP servers, repos) take the highest file: a lower bound. Model and skill lists are joined. The files cover the same 30 days, so days cannot be told apart. | Fluency | Measured |
-| Same file loaded twice | `generatedAt`, sessions, stages | Same values = same file, refused | Fluency | n/a |
-| Model behaviour | Models per session, switch rate, distinct models | Model loyalist: one model, or under 15% of sessions switch. Model explorer: 40%+ switch, or 6+ models. Otherwise Mixed. None is better. | Fluency | Measured |
-| Edits right first time | Edit turns, edit turns with no retry | No-retry edit turns ÷ all edit turns | Fluency | Measured |
-| Team stage counts | People with a file | Count per stage; people without a file are not counted | Fluency | Measured |
-| Repos with instructions | Each person's "x of y repos" | Sum of x over sum of y; a repo can be counted twice | Fluency | Measured |
+| Stages and tips | The extension's scoring | Stages and tips are the extension's own scoring from local Copilot session logs, last 30 days, one file per machine. Work outside Copilot, or on a machine with no file, is not included. | Fluency | Measured |
+| Several machines | One file per machine | Several files are added together: counts add up, rates are weighted by sessions, and each category shows the highest stage. The files cover the same days, so they can't be split by day. | Fluency | Measured |
+| Model behaviour | Models per session, switch rate, distinct models | Model behaviour: model loyalist when one model is used or fewer than 15% of sessions switch; model explorer when 40% or more switch or 6 or more models are used; otherwise Mixed. None of these is better; they suit different work. | Fluency | Measured |
+| Edits right first time | Edit turns, edit turns with no retry | Edits right first time: edit turns needing no retry or self-correction, divided by all edit turns. | Fluency | Measured |
+| What is kept | The file | Kept from the file: stages, evidence lines, tips and counts. Dropped: prompts, file paths, repo names, timings per tool. | Fluency | n/a |
+| Team stage counts | People with a file | Counts people per stage as scored by the extension, only for those who attached a file. People without a file are not counted as low. | Fluency | Measured |
+| Repos with instructions | Each person's "x of y repos" | Repos with instructions adds up each person's "x of y repos"; the same repo can be counted by two people. | Fluency | Measured |
+| Time window | The file | The file covers the last 30 days on one machine. A light month or work on another machine shows up as lower stages; read it next to the work-context panel. | Fluency | n/a |
+
+Merge details: distinct counts (tools, MCP servers, repos) take the highest file, a lower bound; model and skill lists are joined. The same export loaded twice (same time, sessions and stages) is refused.
+
 
 ### Circle
 
@@ -84,9 +97,9 @@ A separate **low confidence** label marks any group under 5 people (ADR-0032). I
 
 ---
 
-## 2. New in step 4 (proposed, for review)
+## 2. Value chain, Experience lens and ROI (agreed, built in step 4b)
 
-### Inputs the lead types in (Investment page, per Circle, per month)
+### Inputs the lead types in (Investment page, per team, for the period)
 
 | Input | Unit | Note |
 |---|---|---|
@@ -95,7 +108,7 @@ A separate **low confidence** label marks any group under 5 people (ADR-0032). I
 | AI credits | money per credit, or a money total | With the usage export, credits are counted from `ai_credits_used` and only the price is typed |
 | Training hours | hours in the period | Hours spent in training |
 | Practice time | hours in the period | Protected practice hours |
-| **Hourly cost** (proposed 5th input) | money per hour | Needed to turn hours (training, practice, time saved) into money. **Decision needed** |
+| Hourly cost | money per hour | Turns hours (training, practice, time saved) into money (decision 57). Without it there is no ROI |
 | Currency | text label, for example EUR | Display only, no conversion |
 
 Typed inputs live in memory and in the team pack, never in browser storage (ADR-0022).
@@ -130,7 +143,7 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
 | Agent days share | Days with `used_agent` or cloud agent ÷ active days | Usage export | Measured |
 | Skills, MCP, custom agents | Max over days of `distinct_skill_use_count`, `distinct_mcp_use_count`, `distinct_custom_agent_use_count` (a lower bound: days can overlap) | Usage export | Measured |
 
-"Training hours vs change in Fluency stage" chart: one dot per team; across = training hours per person in the period; up = change in stage. Needs two assessments (load the previous team pack too). Unlocked by: the previous team pack, and training hours.
+"Training hours vs change in Fluency stage" chart: one dot per team; across = training hours per person in the period (typed per team, decision 58); up = change in stage. Needs two assessments (load the previous team pack too). Unlocked by: the previous team pack, and training hours.
 
 ### Output (step 4)
 
@@ -146,7 +159,7 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
 
 | Metric | Formula | Source | Confidence |
 |---|---|---|---|
-| Hours saved per person per week (range) | From d1 bands, low / expected / high: None 0/0/0; under 1 h 0/0.5/1; 1–2 h 1/1.5/2; 2–4 h 2/3/4; 4–8 h 4/6/8; 8+ h 8/10/12 (12 is a cap, not a measure) | Self-reported | Estimated |
+| Hours saved per person per week (range) | From d1 bands, low / expected / high: none 0/0/0; under 1 h 0/0.5/1; 1–2 h 1/1.5/2; 2–4 h 2/3/4; 4–8 h 4/6/8; more than 8 h 8/10/12. With "More than 8 hours" a person may type "About how many?" (8 to 40): that is the expected value, low and high are 25% under and over it (decision 59) | Self-reported | Estimated |
 | AI PRs pass review | d3 answer distribution | Self-reported | Estimated |
 | PR flow | `pull_requests` from the usage export, where repos are on GitHub | Usage export | Measured (**later**: the per-user fields need checking) |
 
@@ -163,7 +176,7 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
 
 ### Experience lens (across all steps)
 
-Proposed new questions in the Experience section, **unscored** (they don't change the Experience score, so old and new assessments stay comparable; ADR-0016 needs a question bank version, see decisions):
+New questions in the Experience section, **unscored**: they don't change the Experience score, so old and new assessments stay comparable. Each profile records the question bank version (ADR-0016, decision 61).
 
 | Lens | Question | Shown as |
 |---|---|---|

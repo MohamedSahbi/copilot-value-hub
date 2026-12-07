@@ -1,10 +1,11 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DEF } from "@/data/definitions";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
 import { contextKnown, enabledPillars, lowContext, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/files";
-import { LOW_CONFIDENCE_BELOW, groupFloor } from "@/data/floors";
+import { groupFloor } from "@/data/floors";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
 /** Split point between low and high on both axes, matching the "below 60" line used elsewhere. Not a benchmark. */
@@ -102,15 +103,13 @@ export function Investment({ records, metrics, settings }: { records: Response[]
           </svg>
           <HowCalculated>
             <ul className="space-y-1.5">
-              <li><span className="font-medium">Dot:</span> one team. Bigger dot = more responses.</li>
-              <li><span className="font-medium">Usage (across):</span> {useMetrics
-                ? "share of the team's matched people who used Copilot on at least one day in the report period. It counts whether people use it, not how much: heavy weeks and admin weeks are both normal."
-                : "team average of the self-reported Credits & usage score. Load usage metrics to use real activity instead."}</li>
-              <li><span className="font-medium">Value (up):</span> each person's average of Delivery value and Experience, then averaged over the team. Self-reported.</li>
-              <li><span className="font-medium">Grey lines:</span> lowest to highest person in the team. A long line means people work very differently, so look at people, not the average.</li>
-              <li><span className="font-medium">Dashed lines at {CUT}:</span> a fixed split chosen for this tool, not an industry benchmark.</li>
-              <li><span className="font-medium">Context first:</span> when half or more of a team say last month had little hands-on engineering or was not typical (admin, leave, new role), low usage is not treated as a problem.</li>
-              <li>{floor === 1 ? "Every team is shown, even if 1 person shared." : `Teams where fewer than ${floor} people shared are hidden.`} Set in Settings, under Your Circle. Teams where fewer than {LOW_CONFIDENCE_BELOW} people shared are marked low confidence; the label hides nothing.</li>
+              <li>{DEF.quadDot}</li>
+              <li>{useMetrics ? <>{DEF.quadUsageExport} {DEF.activeDays}</> : DEF.quadUsageSelf}</li>
+              <li>{DEF.quadValue}</li>
+              <li>{DEF.quadSpread}</li>
+              <li>{DEF.quadCut}</li>
+              <li>{DEF.quadContext}</li>
+              <li>{floor === 1 ? "Every team is shown, even if 1 person shared." : `Teams where fewer than ${floor} people shared are hidden.`} Set in Settings, under Your Circle. {DEF.lowConfidence}</li>
             </ul>
           </HowCalculated>
         </figure>
