@@ -57,7 +57,7 @@ The overall score of a person is the average of their perspective scores. Team a
 | Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|---|
 | Active days | `user_initiated_interaction_count`, `code_generation_activity_count`, `code_acceptance_activity_count`, `used_agent`, `used_chat`, `used_cli`, `used_copilot_app`, `used_copilot_cloud_agent` (or the older `used_copilot_coding_agent`) | Active days: days with at least one prompt, generation or acceptance, or with agent, chat, CLI, Copilot app or cloud agent use. | Usage export | Measured |
-| AI credits | `ai_credits_used` per day | AI credits: the sum of ai_credits_used over the days in the report. GitHub counts it for usage analysis, not for invoices. | Usage export | Solid |
+| AI credits | `ai_credits_used` per day | AI credits: the sum of ai_credits_used over the days in the report, rounded to 2 decimals. GitHub counts it for usage analysis, not for invoices. | Usage export | Solid |
 | Lines added | `loc_added_sum` per day | Lines added: the sum of loc_added_sum, lines added in the editor with Copilot, agent edits included. Lines are activity, not value: deleting code can be the best work of the week. | Usage export | Measured |
 | Missing people | Profiles with no matched usage line | People without a usage line are left out of these numbers; they never count as zero. | Usage export | n/a |
 
