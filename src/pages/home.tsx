@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type Response } from "@/data/assessment";
@@ -35,6 +35,7 @@ export function HomePage() {
   const openProfile = (id: string) => { setProfileId(id); setTab("profile"); };
   const [seen, setSeen] = useState(guideSeen);
   const [guideOpen, setGuideOpen] = useState(false);
+  const guideButton = useRef<HTMLButtonElement>(null);
   const onBoardTab = tab === "board" || tab === "invest";
   const showGuide = settings.leaderCheck && onBoardTab && (guideOpen || !seen);
   const closeGuide = () => { markGuideSeen(); setSeen(true); setGuideOpen(false); };
@@ -60,7 +61,7 @@ export function HomePage() {
             <TabsTrigger value="data">Files & data</TabsTrigger>
           </TabsList>
           <div className="flex items-center gap-3">
-            {settings.leaderCheck && onBoardTab && <Button variant="ghost" size="sm" onClick={() => setGuideOpen(true)}>Before you read this board</Button>}
+            {settings.leaderCheck && onBoardTab && <Button ref={guideButton} variant="ghost" size="sm" onClick={() => setGuideOpen(true)}>Before you read this board</Button>}
             {settings.boardName && <p className="text-sm font-medium">{settings.boardName}</p>}
           </div>
         </div>
@@ -77,7 +78,7 @@ export function HomePage() {
         <TabsContent value="settings" className="pt-3"><SettingsView settings={settings} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></TabsContent>
         <TabsContent value="data" className="pt-3"><DataView state={state} commit={commit} onOpenProfile={openProfile} /></TabsContent>
       </Tabs>
-      <LeaderCheck open={showGuide} onClose={closeGuide} />
+      <LeaderCheck open={showGuide} onClose={closeGuide} returnFocusTo={guideButton} />
     </div>
   );
 }

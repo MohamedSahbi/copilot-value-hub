@@ -8,11 +8,13 @@ Done in the first commit:
 - Hash routing; relative build base; Content Security Policy in `index.html`.
 - Sample data uses fictional departments and people.
 
+Done in step 1 (Dec 2026): Vitest unit tests for CSV, file parsing and scoring; Playwright + axe-core smoke test of every tab, in CI. It found and fixed two unlabelled text answers, a focusable chart inside `aria-hidden`, and a missing favicon.
+
 Still to do (each against its ADR):
 - Rename "room/solo" wording to Circle (ADR-0008); visibility choice on the upload page (ADR-0010).
 - Tip status into the profile file instead of localStorage, plus "forget me on this device" (ADR-0022).
 - zod validation for every file (ADR-0027); several Fluency exports per person (ADR-0005); context notes (ADR-0018).
 - Handle normalisation and the unmatched list (ADR-0021); group floors (ADR-0011).
 - Experience lens and value chain charts (ADR-0003); ROI ranges (ADR-0004); metric definitions doc (ADR-0029).
-- Tests (Vitest, Playwright with axe-core), release-please (ADR-0030), GoatCounter on the public build (ADR-0024).
+- Release-please (ADR-0030), GoatCounter on the public build (ADR-0024).
 - Code-split the 970 kB bundle.

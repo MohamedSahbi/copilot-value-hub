@@ -25,6 +25,8 @@ npm run dev
 
 `npm run build` writes plain static files to `dist/`, which run on any static host.
 
+Tests: `npm test` runs the unit tests (Vitest). `npm run test:e2e` builds the site and checks every tab in a browser, including accessibility with axe-core (run `npx playwright install chromium` once first).
+
 ## For contributors and AI agents
 
 - Decisions: read [`docs/adr/README.md`](docs/adr/README.md) first, then only the ADRs you need.

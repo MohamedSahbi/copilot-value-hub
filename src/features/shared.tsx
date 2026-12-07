@@ -62,7 +62,7 @@ export function PillarRadar({ series, title, pillars }: { series: { key: keyof t
     <figure className="space-y-2" aria-label={title}>
       <figcaption className="text-sm font-medium">{title}</figcaption>
       <ChartContainer config={radarConfig} className="mx-auto aspect-square max-h-80" aria-hidden="true">
-        <RadarChart data={data} outerRadius="72%">
+        <RadarChart data={data} outerRadius="72%" accessibilityLayer={false}>
           <PolarGrid />
           <PolarAngleAxis dataKey="pillar" tick={{ fill: "var(--foreground)", fontSize: 11 }} />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
