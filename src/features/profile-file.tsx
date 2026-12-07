@@ -35,7 +35,8 @@ export function NoteCallout({ r, about }: { r: Response; about: NoteAbout }) {
 export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Response; settings: HubSettings; canEdit: boolean; onUpdate: (r: Response) => void }) {
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<Record<NoteAbout, string>>(() => Object.fromEntries(NOTE_ABOUT.map((n) => [n.value, r.notes?.find((x) => x.about === n.value)?.text ?? ""])) as Record<NoteAbout, string>);
-  const circle = circleOf(settings);
+  // A lead downloading a member's file keeps what that member agreed to, not the lead's current settings.
+  const circle = canEdit ? circleOf(settings) : r.sharedWith ?? circleOf(settings);
   const cleaned: ContextNote[] = NOTE_ABOUT.flatMap((n) => (notes[n.value].trim() ? [{ about: n.value, text: notes[n.value].trim().slice(0, NOTE_MAX) }] : []));
   const next: Response = canEdit ? { ...r, notes: cleaned.length ? cleaned : undefined } : r;
   const file = profileFile(next, circle);

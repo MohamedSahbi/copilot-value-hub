@@ -3,6 +3,11 @@ import { normalizeSettings, type HubSettings } from "@/data/assessment";
 
 export const STORAGE_PREFIX = "cvh:";
 
+/** The GitHub handle this browser remembers for its own user (ADR-0022). Empty when none. */
+export function readSavedHandle(storage?: Storage): string {
+  try { return (storage ?? localStorage).getItem("cvh:handle") ?? ""; } catch { return ""; }
+}
+
 /** Removes every `cvh:` key from this browser's local storage. Returns how many were removed. */
 export function forgetThisDevice(storage: Storage = localStorage): number {
   try {

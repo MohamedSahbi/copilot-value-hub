@@ -14,7 +14,7 @@ import {
   type Answers, type FluencySummary, type HubSettings, type Question, type Response, type Role,
 } from "@/data/assessment";
 import { audienceText } from "@/data/circle";
-import { extractFluency } from "@/data/files";
+import { MAX_FILE_MB, extractFluency, tooBig } from "@/data/files";
 import { mergeFluency, readTextFile, sameExport, stageAnswers } from "@/data/fluency";
 import { MAX_MACHINES } from "@/data/schemas";
 import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
@@ -28,6 +28,7 @@ function saveHandle(h: string) { try { if (h) localStorage.setItem(HANDLE_KEY, h
 /** One AI Fluency export per machine (ADR-0005). The developer can leave Fluency out, but not edit it. */
 function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[]; onChange: (v: FluencySummary[]) => void; onStages: (a: Record<string, string>) => void }) {
   const onFile = async (file: File) => {
+    if (tooBig(file)) { toast.error(`${file.name} is larger than ${MAX_FILE_MB} MB. A Fluency export is much smaller: check that you picked the right file.`); return; }
     try {
       const summary = extractFluency(JSON.parse(await readTextFile(file)), file.name);
       if (!summary.categories?.length && !summary.values?.length) { toast.error("No fluency scores found in this file. Use the command above to create it."); return; }
@@ -54,7 +55,7 @@ function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[];
               <Label htmlFor={`machine-${i}`} className="text-xs text-muted-foreground">Which machine? (optional)</Label>
               <Input id={`machine-${i}`} value={f.machine ?? ""} maxLength={40} placeholder="Work laptop" className="h-8 w-56" onChange={(e) => setMachine(i, e.target.value)} />
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => onChange(value.filter((_, k) => k !== i))}><X aria-hidden="true" />Remove<span className="sr-only"> {f.fileName}</span></Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => { const rest = value.filter((_, k) => k !== i); onChange(rest); if (rest.length) onStages(stageAnswers(mergeFluency(rest))); }}><X aria-hidden="true" />Remove<span className="sr-only"> {f.fileName}</span></Button>
           </div>
           <FluencyFileSummary f={f} />
         </div>

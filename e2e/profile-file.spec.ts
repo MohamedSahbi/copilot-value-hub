@@ -148,3 +148,25 @@ test("the lead's team name travels in the invite and is filled in for members", 
   await page.goto(link.replace(/^https?:\/\/[^/]+/, ""));
   await expect(page.getByLabel("Team *")).toHaveValue("Payments");
 });
+
+test("at team level, a member's shared profile can't be opened as your own (ADR-0010)", async ({ page }) => {
+  await page.goto("about:blank");
+  await page.goto("/#/?circle=Platform&view=team");
+  // The lead loads the member's file in Files & data, as shared.
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles(asFile("profile-samx.json", oldProfile));
+  await expect(page.getByRole("rowheader", { name: /Sam Example/ })).toBeVisible();
+  // Then tries to open the same file as their own profile.
+  await page.getByRole("tab", { name: "Profile & tips" }).click();
+  await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", oldProfile));
+  await expect(page.getByText("This profile was shared with you by someone else.")).toBeVisible();
+  await expect(page.getByText("No profile of yours yet")).toBeVisible();
+});
+
+test("a profile with another handle than this browser's is refused on Profile & tips", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:handle", "lea"));
+  await page.goto("/#/?circle=Platform&view=team");
+  await page.getByRole("tab", { name: "Profile & tips" }).click();
+  await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", oldProfile));
+  await expect(page.getByText("This profile belongs to samx, not to you (lea).")).toBeVisible();
+});

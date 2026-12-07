@@ -54,3 +54,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Two usage logins that match one profile: show the duplicate~~ Done in 3b | PR #13 review | 3b |
 | ~~`uncsvCell` and hand-typed CSVs~~ Done in 3b: documented and accepted in `src/lib/csv.ts` | PR #13 review | 3b |
 | zod adds about 108 kB (31 kB gzip) to the main bundle; the NDJSON worker is 108 kB on its own. Lazy-load the file readers with the bundle split, or move to `zod/mini` | Step 3a | 5 |
+| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 4 |
+| Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5 |
+| The Fluency context note callout shows even with no Fluency file attached: show it only with a file | PR #19 review | 4 |
+| Drop `tipMarks` when reading a hand-made team pack (they are never written out, but are read into memory) | PR #19 review | 4 |

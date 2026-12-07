@@ -7,6 +7,14 @@ import {
   addSkip, majorOf, ndjsonLogin, parseResponse, type Skipped,
 } from "@/data/schemas";
 
+/** Largest profile, team pack, CSV or Fluency file read, in MB. Usage exports can be bigger (streamed). */
+export const MAX_FILE_MB = 20;
+export const MAX_USAGE_MB = 500;
+/** True when the file is over the limit, so it is not read at all. */
+export function tooBig(file: { size: number }, mb = MAX_FILE_MB): boolean {
+  return file.size > mb * 1024 * 1024;
+}
+
 export const PROFILE_SCHEMA = "cvh.profile/2";
 export const TEAMPACK_SCHEMA = "cvh.teampack/2";
 

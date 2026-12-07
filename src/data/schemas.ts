@@ -118,10 +118,10 @@ export const ResponseSchema = z.object({
     const one = [...new Map(notes.map((n) => [n.about, n])).values()];
     return one.length ? one : undefined;
   }),
-  tipMarks: z.record(z.string().max(60), z.unknown()).optional().catch(undefined).transform((m) => {
+  tipMarks: z.record(z.string(), z.unknown()).optional().catch(undefined).transform((m) => {
     if (!m) return undefined;
     const out: Record<string, "done" | "skip"> = {};
-    for (const [k, v] of Object.entries(m).slice(0, 200)) if (v === "done" || v === "skip") out[k] = v;
+    for (const [k, v] of Object.entries(m).slice(0, 200)) if (k.length <= 60 && (v === "done" || v === "skip")) out[k] = v;
     return Object.keys(out).length ? out : undefined;
   }),
   sharedWith: CircleSnapshotSchema.optional().catch(undefined),

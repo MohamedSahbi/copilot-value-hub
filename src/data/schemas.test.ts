@@ -99,3 +99,11 @@ describe("usage summary schema", () => {
     expect(UserMetricSchema.safeParse({ login: "a", days: -1, activeDays: 1 }).success).toBe(false);
   });
 });
+
+describe("tip ticks with a long id (PR #19 review)", () => {
+  it("drops only the long id, not every tick", () => {
+    const base = { id: "x", submittedAt: "2026-11-01T10:00:00Z", name: "A", role: "Developer", department: "D", team: "T", seniority: "Senior", environment: "VS Code", answers: {} };
+    const res = parseResponse({ ...base, tipMarks: { ok: "done", ["x".repeat(80)]: "skip" } });
+    expect(res.ok && res.value.tipMarks).toEqual({ ok: "done" });
+  });
+});

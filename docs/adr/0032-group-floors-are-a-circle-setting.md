@@ -9,7 +9,7 @@
 ADR-0011 fixed the smallest group: 3 for department views, none for a lead's own team. In step 3 the owner decided that hiding small teams is not the tool's call to make: a single contributor can lift a whole team, and a team of one is still a team. But at team level (ADR-0010) a team of one shows that person's own answers as "the team average", so members must be told.
 
 ## Decision
-- The Circle's creator sets when a small team's numbers are hidden, in Settings under "Your Circle" › "Small teams", with the options: always show it (even if 1 person shared), or hide it if fewer than 2, 3 or 5 people shared:
+- The Circle's creator sets the smallest group shown, in Settings under "Your Circle", with the options 1, 2, 3 or 5 people:
   - **Own team** (the Circle's loaded profiles are one team): default **1**, every team is shown.
   - **Several teams** (the loaded profiles hold more than one team, for example a department): default **3**. This is decided from all loaded profiles, never from the board filters, so picking one small team can't lower the floor, and teams under the floor are not offered in the Team filter.
 - Under the floor the board shows nothing about the selection, not even its overall score.

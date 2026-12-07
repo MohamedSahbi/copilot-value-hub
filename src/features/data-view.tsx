@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/states";
 import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
 import { enabledPillars, overall, scoreResponse, toRow, type HubSettings, type Response } from "@/data/assessment";
-import { metricFor, parseHubJson, teamPack, type UserMetric } from "@/data/files";
+import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, parseHubJson, teamPack, type UserMetric } from "@/data/files";
 import { cleanSuffix, handleKey, matchUsage, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
 import { describeSkipped, skippedCount } from "@/data/schemas";
@@ -27,8 +27,6 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
 }
 
 /** Largest JSON or CSV file read whole; usage NDJSON is streamed and may be larger. */
-export const MAX_FILE_MB = 20;
-export const MAX_USAGE_MB = 500;
 
 /** `realProfiles`: profiles people shared (not the sample); a view change from a team pack then needs a confirm (ADR-0010). */
 export function DataView({ state, commit, onOpenProfile, realProfiles }: { state: HubState; commit: Commit; onOpenProfile: (id: string) => void; realProfiles: number }) {

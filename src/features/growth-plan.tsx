@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, RotateCcw, Sprout, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +48,11 @@ export function GrowthPlan({ r, scores, pillars, canEdit, onMarks }: { r: Respon
   useEffect(() => {
     if (!canEdit) return;
     const legacy = takeLegacyMarks(r.id);
-    if (Object.keys(legacy).length) onMarks({ ...legacy, ...(r.tipMarks ?? {}) });
+    if (Object.keys(legacy).length) {
+      onMarks({ ...legacy, ...(r.tipMarks ?? {}) });
+      // The browser no longer keeps them: say so, or they are lost when the tab closes.
+      toast.info("Your earlier tip ticks moved into your profile. Download your profile file to keep them.", { duration: 10000 });
+    }
     // Once per profile: the old ticks are removed from the browser as they are taken.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r.id, canEdit]);

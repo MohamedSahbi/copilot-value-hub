@@ -126,7 +126,7 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
               <Input id="circle-link" readOnly value={link} placeholder="Add a Circle name first" aria-describedby="circle-link-hint" onFocus={(e) => e.currentTarget.select()} />
               <Button type="button" variant="outline" disabled={!link} onClick={() => void copy()}><Copy aria-hidden="true" />Copy</Button>
             </div>
-            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, what you will see, the smallest group shown and the sections you switched off. Members fill in the assessment and send you their profile file.</p>
+            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, your team name, what you will see, the smallest group shown and the sections you switched off. Members fill in the assessment and send you their profile file.</p>
           </div>
         </div>
       </div>
