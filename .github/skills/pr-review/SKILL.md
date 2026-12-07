@@ -73,4 +73,6 @@ lint: ... | test: ... | build: ... | e2e: ... | CI: ...
 ### Later (not for this PR)
 ```
 
+Every "Later" item must end up in the Backlog of `docs/planning/plan.md` (the author adds it in the same PR). The fix list goes to whoever owns the PR.
+
 "Fix first" when any Must fix item exists or a check fails. "Stop for a decision" when an ADR is violated or a new ADR is needed: the owner decides, not the author.

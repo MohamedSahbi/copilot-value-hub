@@ -11,6 +11,7 @@ Build work happens in agent threads, one PR per step. The owner reviews each PR 
 - One read-only `pr-reviewer` agent, defined twice from one procedure: `.claude/agents/pr-reviewer.md` (Claude Code threads) and `.github/agents/pr-reviewer.agent.md` (GitHub Copilot). Both follow `.github/skills/pr-review/SKILL.md`.
 - It is a full review: task scope, the ADRs the diff touches (via `decision-check`), code quality (correctness, types, tests, accessibility, performance, docs), security (XSS, untrusted files, data leaving the browser, privacy rules, supply chain, CI, secrets), and the npm checks and CI. It returns a verdict (ready for human review / fix first / stop for a decision), an ADR table and a numbered fix list with file and line.
 - The thread that opened the PR runs it after opening and after each round of fixes, fixes the Must fix items, and posts the final report as one PR comment. "Stop for a decision" goes to the owner.
+- Findings always go back to the thread that owns the PR; a reviewing thread never fixes someone else's PR. Follow-up ("Later") items are added to the Backlog in `docs/planning/plan.md`, so nothing is lost between threads.
 - `CLAUDE.md` imports `AGENTS.md` so Claude Code threads read the same rules as Copilot.
 
 ## Consequences
