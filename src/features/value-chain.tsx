@@ -1,6 +1,6 @@
 // Value chain on the Investment tab (ADR-0003, ADR-0004, step 4b): typed costs, three combined charts,
 // the Experience lens beside each, and ROI as a range. Every number's wording comes from DEF (ADR-0029).
-import { useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { MessageSquareQuote } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,16 +30,21 @@ const pct = (r: number) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${num(Math.abs(r)
 export function ValueChain({ records, metrics, settings, costs, onCosts }: {
   records: Response[]; metrics: UserMetric[]; settings: HubSettings; costs: Costs; onCosts: (c: Costs) => void;
 }) {
-  const { rows, floor, hidden } = teamValues(records, metrics, costs, settings);
+  const { rows, floor, hidden } = useMemo(() => teamValues(records, metrics, costs, settings), [records, metrics, costs, settings]);
   // Whole amounts from 100 up, cents below: a range of 1,667 to 3,572 reads better than 1,667.05.
   const money = (n: number) => `${n >= 100 ? num(Math.round(n)) : n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${costs.currency ? ` ${costs.currency}` : ""}`;
   const useMetrics = settings.enabled.metrics && metrics.length > 0;
   // The lens counts people in the teams shown only, so a hidden team's answers never appear here either.
-  const shownTeams = new Set(rows.map((r) => r.team));
-  const shownPeople = records.filter((r) => shownTeams.has(r.team));
   const lensAll = sumLens(rows.map((r) => r.lens));
-  const wins = voicesFor(shownPeople, settings, "Win");
-  const pains = voicesFor(shownPeople, settings, "Frustration");
+  // Voices follow the floor worked out from every loaded person, then keep the teams shown (ADR-0032).
+  const { wins, pains, painCount } = useMemo(() => {
+    const shown = new Set(rows.map((r) => r.team));
+    const allPains = voicesFor(records, settings, "Frustration", shown, Infinity);
+    return { wins: voicesFor(records, settings, "Win", shown), pains: allPains.slice(0, 4), painCount: allPains.length };
+  }, [records, settings, rows]);
+  // One win and one frustration per card, different on each card.
+  const voicesAt = (i: number) => <Voices wins={wins.slice(i, i + 1)} pains={pains.slice(i, i + 1)} />;
+  const heldNotes = (k: keyof TeamValue["held"]) => rows.flatMap((r) => (r.held[k] ? [r.held[k]!] : []));
 
   if (rows.length === 0) return null;
   return (
@@ -55,34 +60,37 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard id="seats" step="Adoption" title="Paid vs active seats"
           locked={!useMetrics ? "Add the usage export (Files & data) to see paid vs active seats." : rows.every((r) => !r.seats) ? "Type paid seats above to see paid vs active seats." : undefined}
-          lens={<LensStrip counts={lensAll} only={["confidence"]} />}
+          lens={<><LensStrip counts={lensAll} only={["confidence"]} />{voicesAt(0)}</>}
           how={[DEF.seatsActive, DEF.seatsIdle, DEF.activeDays, DEF.people]}>
           <SeatBars rows={rows.filter((r) => r.seats)} money={money} />
+          <Held notes={heldNotes("seats")} />
         </ChartCard>
 
         <ChartCard id="train" step="Depth" title="Training hours vs change in Fluency stage"
           locked={rows.every((r) => r.trainingPerPerson === undefined) ? "Type training hours above to see whether training moved Fluency." : rows.every((r) => !r.stageChange) ? "Load the previous team pack too (Files & data): a change needs two assessments per person." : undefined}
-          lens={<LensStrip counts={lensAll} only={["confidence", "flow"]} />}
+          lens={<><LensStrip counts={lensAll} only={["confidence", "flow"]} />{voicesAt(1)}</>}
           how={[DEF.trainingVsStage, DEF.stageChange, DEF.people]}>
           <Scatter label="Training hours vs change in Fluency stage" xLabel="Training hours per person" yLabel="Change in stage"
             points={rows.filter((r) => r.trainingPerPerson !== undefined && r.stageChange).map((r) => ({ id: r.team, x: r.trainingPerPerson!, y: r.stageChange!.mean, note: `${r.stageChange!.people} with two assessments` }))}
             fmtX={(v) => num(v, 1)} fmtY={(v) => `${v > 0 ? "+" : ""}${num(v, 2)}`} zeroY />
+          <Held notes={heldNotes("stage")} />
         </ChartCard>
 
         <ChartCard id="output" step="Output" title="AI credits vs output"
           locked={!useMetrics ? "Add the usage export (Files & data) to see credits vs output." : rows.every((r) => r.credits === undefined || r.linesAdded === undefined) ? "This usage export has no credits or lines added. Use GitHub's per-user report." : undefined}
-          lens={<LensStrip counts={lensAll} only={["trust"]} />}
+          lens={<><LensStrip counts={lensAll} only={["trust"]} />{voicesAt(2)}</>}
           how={[DEF.creditsVsOutput, DEF.credits, DEF.linesAdded, DEF.creditsPer100]}>
           <Scatter label="AI credits vs lines added" xLabel="AI credits per person" yLabel="Lines added per person"
             points={rows.filter((r) => r.matched > 0 && r.credits !== undefined && r.linesAdded !== undefined).map((r) => ({ id: r.team, x: r.credits! / r.matched, y: r.linesAdded! / r.matched, note: r.creditsPer100 !== null ? `${num(r.creditsPer100, 2)} credits per 100 lines` : "" }))}
             fmtX={(v) => num(v, 1)} fmtY={(v) => num(v)} />
+          <Held notes={heldNotes("output")} />
         </ChartCard>
 
         <ChartCard id="roi" step="Outcome" title="Return on investment, as a range"
-          locked={rows.every((r) => !r.roi) ? `Type every cost above to see the ROI range. Missing for ${rows[0].team}: ${rows[0].missing.join(", ") || "time saved answers"}.` : undefined}
-          lens={<><LensStrip counts={lensAll} only={["frustration"]} /><Voices wins={wins} pains={pains} /></>}
+          lens={<><LensStrip counts={lensAll} only={["frustration"]} note={painCount ? `${painCount} ${painCount === 1 ? "person" : "people"} wrote down a frustration.` : undefined} />{voicesAt(3)}</>}
           how={[DEF.monthlyCost, DEF.hoursSaved, DEF.roi, DEF.breakEven, DEF.roiEstimated]}>
-          <RoiRanges rows={rows.filter((r) => r.roi && r.cost)} money={money} />
+          {rows.some((r) => r.roi && r.cost) && <RoiRanges rows={rows.filter((r) => r.roi && r.cost)} money={money} />}
+          <RoiMissing rows={rows.filter((r) => !r.roi || !r.cost)} />
         </ChartCard>
       </div>
     </section>
@@ -101,9 +109,11 @@ function sumLens(list: LensCount[][]): LensCount[] {
 // ---------- Inputs ----------
 function CostInputs({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs; onCosts: (c: Costs) => void }) {
   const [open, setOpen] = useState(() => rows.every((r) => !r.cost));
+  // Ids from the row index, not the team name: two names can clean up to the same text.
+  const base = useId();
   const set = (team: string, key: keyof TeamCosts, raw: string) => {
     const n = raw.trim() === "" ? undefined : Number(raw);
-    const cur = { ...(costs.teams[team] ?? {}) };
+    const cur = { ...((Object.hasOwn(costs.teams, team) ? costs.teams[team] : undefined) ?? {}) };
     if (n === undefined || !Number.isFinite(n) || n < 0) delete cur[key]; else cur[key] = n;
     onCosts({ ...costs, teams: { ...costs.teams, [team]: cur } });
   };
@@ -117,12 +127,12 @@ function CostInputs({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs;
         <Input id="cost-currency" value={costs.currency} maxLength={8} placeholder="for example EUR" onChange={(e) => onCosts({ ...costs, currency: e.target.value.slice(0, 8) })} />
       </div>
       <div className="mt-4 space-y-4">
-        {rows.map((r) => (
+        {rows.map((r, ti) => (
           <fieldset key={r.team} className="rounded-md border p-3">
             <legend className="px-1 text-sm font-medium">{r.team} <span className="font-normal text-muted-foreground">· {r.n} {r.n === 1 ? "person" : "people"}</span></legend>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {COST_KEYS.map((k) => {
-                const id = `cost-${slug(r.team)}-${k}`;
+                const id = `${base}-${ti}-${k}`;
                 return (
                   <div key={k} className="grid gap-1">
                     <Label htmlFor={id} className="text-xs">{COST_LABEL[k].label}</Label>
@@ -152,27 +162,45 @@ function CostInput({ id, value, hint, onCommit }: { id: string; value?: number; 
   );
 }
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "team";
 
 // ---------- Card ----------
 function ChartCard({ id, step, title, locked, lens, how, children }: {
   id: string; step: string; title: string; locked?: string; lens: ReactNode; how: string[]; children: ReactNode;
 }) {
   return (
-    <figure aria-labelledby={`${id}-t`} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+    <section aria-labelledby={`${id}-t`} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
       <div>
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{step}</p>
-        <figcaption id={`${id}-t`} className="font-medium">{title}</figcaption>
+        <h3 id={`${id}-t`} className="font-medium">{title}</h3>
       </div>
       {locked ? <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{locked}</p> : children}
       <div className="border-t pt-3">{lens}</div>
       <HowCalculated><ul className="space-y-1.5">{how.map((h) => <li key={h}>{h}</li>)}</ul></HowCalculated>
-    </figure>
+    </section>
+  );
+}
+
+/** Why a team has no value on a chart: its own group is under the floor. */
+function Held({ notes }: { notes: string[] }) {
+  if (!notes.length) return null;
+  return <ul className="space-y-1 text-xs text-muted-foreground">{notes.map((n) => <li key={n}>{n} Hidden, so no one's own numbers show.</li>)}</ul>;
+}
+
+/** Each team without an ROI, and what it still needs. */
+function RoiMissing({ rows }: { rows: TeamValue[] }) {
+  if (!rows.length) return null;
+  const why = (r: TeamValue) =>
+    r.missing.length ? `type ${r.missing.join(", ")}` : r.held.roi ? r.held.roi.replace(/\.$/, "") : "no one in this team answered how much time they save";
+  return (
+    <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+      <p className="mb-1">No ROI range yet for:</p>
+      <ul className="space-y-0.5">{rows.map((r) => <li key={r.team}><span className="font-medium text-foreground">{r.team}</span>: {why(r)}.</li>)}</ul>
+    </div>
   );
 }
 
 // ---------- Experience lens ----------
-function LensStrip({ counts, only }: { counts: LensCount[]; only: Lens[] }) {
+function LensStrip({ counts, only, note }: { counts: LensCount[]; only: Lens[]; note?: string }) {
   const list = counts.filter((c) => only.includes(c.lens) && c.disagree + c.neutral + c.agree > 0);
   if (!list.length) return <p className="text-xs text-muted-foreground">How people feel: no answers to these statements yet (question bank 2).</p>;
   return (
@@ -192,6 +220,7 @@ function LensStrip({ counts, only }: { counts: LensCount[]; only: Lens[] }) {
           </div>
         );
       })}
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
       <HowCalculated label="How feelings are counted"><p>{DEF.lens}</p></HowCalculated>
     </div>
   );
@@ -333,7 +362,7 @@ function RoiRanges({ rows, money }: { rows: TeamValue[]; money: (n: number) => s
               <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground sm:grid-cols-3">
                 <div><dt className="inline">Cost: </dt><dd className="inline tabular-nums text-foreground">{money(cost.total)}</dd></div>
                 <div><dt className="inline">Value: </dt><dd className="inline tabular-nums text-foreground">{money(roi.value[0])} to {money(roi.value[2])}</dd></div>
-                <div><dt className="inline">Break-even: </dt><dd className="inline tabular-nums text-foreground">{num(roi.breakEven, 1)} h a week each; {roi.aboveBreakEven} of {roi.people} say they save more</dd></div>
+                <div><dt className="inline">Break-even: </dt><dd className="inline tabular-nums text-foreground">{num(roi.breakEven, 1)} h a week each; {roi.aboveBreakEven} of {roi.people} say they save at least that</dd></div>
                 {r.seats && r.seats.idleCost !== undefined && <div><dt className="inline">Idle seats: </dt><dd className="inline tabular-nums text-foreground">{money(r.seats.idleCost)}</dd></div>}
               </dl>
             </li>

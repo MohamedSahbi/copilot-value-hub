@@ -56,19 +56,24 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Two usage logins that match one profile: show the duplicate~~ Done in 3b | PR #13 review | 3b |
 | ~~`uncsvCell` and hand-typed CSVs~~ Done in 3b: documented and accepted in `src/lib/csv.ts` | PR #13 review | 3b |
 | zod adds about 108 kB (31 kB gzip) to the main bundle; the NDJSON worker is 108 kB on its own. Lazy-load the file readers with the bundle split, or move to `zod/mini` | Step 3a | 5 |
-| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 4b |
+| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 5 |
 | Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5 |
 | ~~The Fluency context note callout shows even with no Fluency file attached~~ Done in 4a | PR #19 review | 4a |
 | ~~Drop `tipMarks` when reading a hand-made team pack~~ Done in 4a | PR #19 review | 4a |
-| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 4b |
-| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 4b |
+| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 5 |
+| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 5 |
 | ~~Loading an older team pack without `lead` or `countLead` clears them~~ Done in 4a: the current values are kept | PR #20 review | 4a |
 | ~~A lead who adds their own handle to the reports list counts as both~~ Done in 4a: counted as Lead only, and Settings says so | PR #20 review | 4a |
-| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 4b |
+| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 5 |
 | "Open in new tab" on a Self-assessment section link opens `#sec-…` as a route ("Page not found"). Have the router treat `#sec-*` and `#work` as in-page anchors | PR #20 review | 5 |
-| Interactions, code generations and acceptances still read a missing field as 0 (`num()`, `.catch(0)`): leave them out like credits | PR #21 review | 4b |
-| Investment: with the usage export loaded, a team with no matched people falls back to self-reported usage silently. Say per team which source was used, in the panel | PR #21 review | 4b |
+| Interactions, code generations and acceptances still read a missing field as 0 (`num()`, `.catch(0)`): leave them out like credits | PR #21 review | 5 |
+| Investment: with the usage export loaded, a team with no matched people falls back to self-reported usage silently. Say per team which source was used, in the panel | PR #21 review | 5 |
 | "Add to Circle" room check leaves the lead out while `settings.members` may still hold the lead's handle: drop the lead from `members` on save, or count it | PR #21 review | 5 |
 | `packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy | PR #21 review | 5 |
-| `definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check | PR #21 review | 4b |
+| `definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check | PR #21 review | 5 |
 | Value chain charts have native SVG `<title>` tooltips only; add a keyboard-reachable hover layer (dataviz skill) and a dark-mode screenshot check | Step 4b | 5 |
+| Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number) | PR #22 review | 5 |
+| Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off | PR #22 review | 5 |
+| Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which | PR #22 review | 5 |
+| "Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits | PR #22 review | 5 |
+| Flag a usage export covering much more or less than a month next to the value chain (decision 58) | PR #22 review | 5 |

@@ -177,9 +177,11 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
 - ROI = (value − C) ÷ C, for each of the three.
 - Shown as a range, for example "−20% to +180%, expected +60%", labelled **Estimated** (time saved is self-reported). Never one money figure.
 - Always shown next to it, both **Solid**:
-  - **Break-even hours**: C ÷ (people × 4.33 × hourly cost) = hours each person must save per week to cover the cost; plus "N of M people report saving more than that".
+  - **Break-even hours**: C ÷ (people × 4.33 × hourly cost) = hours each person must save per week to cover the cost; plus "N of M people say they save at least that".
   - **Idle seat cost** (when the export is loaded).
-- Missing input: the panel says which one, and shows no ROI.
+- Missing input: the panel lists each team without an ROI and what it still needs, and shows no ROI for it. An hourly cost of 0 counts as missing.
+- Each value comes from its own group (people matched to the usage export, people with two assessments, people who answered time saved). When that group is under the Circle's floor, the value is hidden with a note, so no one's own numbers show (ADR-0032).
+- When a team pack is loaded, costs already typed on the page win; the pack fills teams with no costs yet and the currency when none is set.
 
 ### Experience lens (across all steps)
 
@@ -189,7 +191,7 @@ New questions in the Experience section, **unscored**: they don't change the Exp
 |---|---|---|
 | Confidence | "I feel confident using Copilot in my everyday work." | Answer distribution |
 | Trust in output | "I trust Copilot's output enough to build on it after a normal review." Plus d3. | Answer distribution |
-| Frustration | "Copilot often frustrates me (wrong answers, slow, gets in the way)." Plus the count of "Biggest frustration" comments. | Answer distribution |
+| Frustration | "Copilot often frustrates me (wrong answers, slow, gets in the way)." Plus the count of people who wrote a "Biggest frustration" comment. | Answer distribution |
 | Flow | e2 (existing) | Answer distribution |
 | Wellbeing | No stored answer. A private nudge on the developer's own profile when frustration is high or practice time is none. Never on the board (ADR-0003). | Text only |
 
@@ -209,12 +211,12 @@ The panels beside the value chain charts use these sentences.
 | Active seats | Active seats: people in the usage export with at least one active day. With one team, every login in the export counts; with several teams, only logins matched to a profile can be placed in a team. | Usage export | Measured |
 | Idle seats and their cost | Idle seats: paid seats minus active seats, never below 0. Idle seat cost: idle seats times the licence price. | Typed in, usage export | Solid |
 | Change in Fluency stage | Change in Fluency stage: latest minus previous assessment under the same GitHub handle, on a 1 to 4 scale. It uses the Fluency file's overall stage when both have one, else the average of the six self-rated stages; a file is never compared with a self-rating. | Fluency or self-reported | Measured or Estimated |
-| Training vs Fluency chart | Training vs Fluency: one dot per team; across, training hours per person this month; up, the average change in Fluency stage of the people with two assessments. | Typed in, Fluency or self-reported | Weakest input |
+| Training vs Fluency chart | Training vs Fluency: one dot per team; across, the team's training hours this month divided by the people who shared; up, the average change in Fluency stage of the people with two assessments. | Typed in, Fluency or self-reported | Weakest input |
 | Credits vs output chart | Credits vs output: one dot per team; across, AI credits per matched person; up, lines added per matched person. | Usage export | Measured |
 | Credits per 100 lines | Credits per 100 lines: the team's AI credits divided by its lines added, times 100, over people who have both numbers. | Usage export | Measured |
 | Hours saved | Hours saved per week, as a range: under 1 hour counts 0 to 1, 1–2 hours 1 to 2, 2–4 hours 2 to 4, 4–8 hours 4 to 8, more than 8 hours 8 to 12, or the person's own number with 25% either side. | Self-reported | Estimated |
 | ROI range | ROI range: value minus cost, divided by cost, for the low, expected and high hours saved. Value is hours saved times 4.33 weeks times the hourly cost. Only people who answered count; nobody is extrapolated. | Self-reported, typed in | Estimated |
-| Break-even hours | Break-even: the hours each person must save per week to cover the monthly cost. | Typed in | Solid |
+| Break-even hours | Break-even: the hours each person must save per week to cover the monthly cost, and how many people say they save at least that. | Typed in | Solid |
 | ROI confidence | Estimated: time saved is each person's own estimate. Read the ROI next to the solid numbers beside it, never alone. | Self-reported | Estimated |
 | Experience lens | Experience lens: answers counted as disagree (1–2), neutral (3) or agree (4–5). Counts, never averages. Teams under the smallest group are left out. | Self-reported | Estimated |
 

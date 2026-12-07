@@ -126,3 +126,12 @@ describe("question bank 2 (ADR-0016, decisions 59 and 61)", () => {
     expect(bad.ok && bad.value.bank).toBeUndefined();
   });
 });
+
+describe("CSV keeps the question bank version (PR #22 review)", () => {
+  it("round-trips bank through toRow and fromRow", async () => {
+    const { SAMPLE_RESPONSES, fromRow, toRow } = await import("@/data/assessment");
+    expect(fromRow(toRow(SAMPLE_RESPONSES[0]), "x").bank).toBe(2);
+    expect(fromRow({ ...toRow(SAMPLE_RESPONSES[0]), bank: "" }, "x").bank).toBeUndefined();
+    expect(fromRow({ ...toRow(SAMPLE_RESPONSES[0]), bank: "two" }, "x").bank).toBeUndefined();
+  });
+});

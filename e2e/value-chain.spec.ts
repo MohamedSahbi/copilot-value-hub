@@ -19,7 +19,8 @@ test("each chart says what unlocks it, and the Experience lens sits beside it", 
   const chain = page.getByRole("region", { name: "Value chain" });
   await expect(chain.getByText("Add the usage export (Files & data) to see paid vs active seats.")).toBeVisible();
   await expect(chain.getByText("Add the usage export (Files & data) to see credits vs output.")).toBeVisible();
-  await expect(chain.getByText(/Type every cost above to see the ROI range/)).toBeVisible();
+  await expect(chain.getByText("No ROI range yet for:")).toBeVisible();
+  await expect(chain.getByText(/type paid seats, licence price/).first()).toBeVisible();
   await expect(chain.getByText("How people feel").first()).toBeVisible();
   await expect(chain.getByText(/I feel confident using Copilot/).first()).toBeVisible();
   await noSeriousIssues(page);
@@ -45,14 +46,35 @@ test("with the usage export and typed costs, seats, credits vs output and the RO
   const seats = page.getByRole("table", { name: "Paid vs active seats per team" });
   await expect(seats.getByRole("row", { name: /Customer Portal/ })).toContainText("6");
   await expect(page.getByRole("table", { name: "AI credits vs lines added" })).toBeAttached();
-  const roi = page.getByRole("figure", { name: "Return on investment, as a range" });
+  const roi = page.getByRole("region", { name: "Return on investment, as a range" });
   await expect(roi.getByText("Estimated", { exact: true })).toBeVisible();
   await expect(roi.getByText(/expected [+−]?\d+%/)).toBeVisible();
   await expect(roi.getByText(/h a week each/)).toBeVisible();
+  await expect(roi.getByText(/say they save at least that/)).toBeVisible();
   await expect(roi.getByText(/Win:|Frustration:/).first()).toBeVisible();
   await noSeriousIssues(page);
 
   // Costs are never kept by the browser (ADR-0022).
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("hourlyCost");
   expect(errors).toEqual([]);
+});
+
+test("training hours vs change in Fluency stage shows once people have two assessments", async ({ page }) => {
+  const stages = (s: string) => ({ f1: s, f2: s, f3: s, f4: s, f5: s, f6: s, x1: "4" });
+  const person = (h: string, at: string, s: string) => ({
+    id: `${h}-${at}`, submittedAt: `${at}T09:00:00Z`, name: `Example ${h}`, handle: h, role: "Developer",
+    department: "Example Dept", team: "Example Team", seniority: "Senior", environment: "VS Code", answers: stages(s),
+  });
+  const rows = ["ex1", "ex2", "ex3"].flatMap((h) => [person(h, "2026-10-01", "explorer"), person(h, "2026-11-15", "collaborator")]);
+  await page.goto("/#/?circle=Sample&view=team");
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "history.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(rows)) });
+  await page.getByRole("tab", { name: "Investment" }).click();
+  const team = page.getByRole("group", { name: /Example Team/ });
+  await team.getByLabel("Training hours", { exact: true }).fill("9");
+  await team.getByLabel("Training hours", { exact: true }).blur();
+  const table = page.getByRole("table", { name: "Training hours vs change in Fluency stage" });
+  await expect(table.getByRole("row", { name: /Example Team/ })).toContainText("+1");
+  await expect(table.getByRole("row", { name: /Example Team/ })).toContainText("3 with two assessments");
+  await noSeriousIssues(page);
 });

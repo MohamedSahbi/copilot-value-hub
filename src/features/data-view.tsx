@@ -1,4 +1,4 @@
-import type { Costs } from "@/data/costs";
+import { mergeCosts, type Costs } from "@/data/costs";
 import { useMemo, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
@@ -126,12 +126,15 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
         records: [...cur.records.filter((c) => !ids.has(c.id)), ...profiles],
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: newSettings ?? cur.settings,
-        costs: newCosts ?? cur.costs,
+        costs: newCosts ? mergeCosts(cur.costs, newCosts).costs : cur.costs,
         handleLinks: newLinks ? [...cur.handleLinks.filter((l) => !newLinks.some((n) => handleKey(n.login) === handleKey(l.login))), ...newLinks] : cur.handleLinks,
       };
     });
     if (ok) {
-      const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings"].filter(Boolean);
+      // Costs typed on this page win over a loaded pack's; say which teams kept theirs (step 4b review).
+      const merged = newCosts ? mergeCosts(state.costs, newCosts) : undefined;
+      const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings",
+        merged?.added.length && `costs for ${merged.added.join(", ")}`, merged?.kept.length && `costs you typed kept for ${merged.kept.join(", ")}`].filter(Boolean);
       toast.success(`Loaded ${parts.join(", ")}`);
       announce(`Loaded ${parts.join(", ")}.`);
     }

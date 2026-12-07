@@ -639,12 +639,12 @@ export function answerTips(r: Response, pillars: PillarId[] = PILLARS.map((p) =>
 }
 
 // ---------- CSV / JSON exchange ----------
-export const PROFILE_COLUMNS = ["id", "submittedAt", "name", "handle", "role", "department", "team", "seniority", "environment"] as const;
+export const PROFILE_COLUMNS = ["id", "submittedAt", "name", "handle", "role", "department", "team", "seniority", "environment", "bank"] as const;
 
 export function toRow(r: Response): Record<string, string> {
   const row: Record<string, string> = {
     id: r.id, submittedAt: r.submittedAt, name: r.name, handle: r.handle ?? "", role: r.role,
-    department: r.department, team: r.team, seniority: r.seniority, environment: r.environment,
+    department: r.department, team: r.team, seniority: r.seniority, environment: r.environment, bank: r.bank === undefined ? "" : String(r.bank),
   };
   for (const q of QUESTIONS) {
     const v = r.answers[q.id];
@@ -670,6 +670,8 @@ export function fromRow(row: Record<string, unknown>, fallbackId: string): Respo
     submittedAt: str("submittedAt") || new Date().toISOString(),
     name: str("name"), handle: str("handle") || undefined, role, department: str("department") || "Unassigned", team: str("team"),
     seniority: str("seniority"), environment: str("environment"), answers,
+    // Question bank version (ADR-0016); the schema drops anything that isn't a whole number.
+    ...(/^\d{1,2}$/.test(str("bank")) ? { bank: Number(str("bank")) } : {}),
   };
 }
 

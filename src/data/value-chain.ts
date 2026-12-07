@@ -53,6 +53,8 @@ export interface TeamValue {
   stageChange: { mean: number; people: number } | null;
   roi: Roi | null;
   lens: LensCount[];
+  /** Values held back because their own group is under the floor (ADR-0032), as short notes. */
+  held: { seats?: string; output?: string; stage?: string; roi?: string };
 }
 
 const sumOf = (ms: UserMetric[], k: "credits" | "locAdded") => {
@@ -69,22 +71,28 @@ export function teamValues(records: Response[], metrics: UserMetric[], costs: Co
   const all = teams.map((team): TeamValue => {
     const members = people.filter((r) => r.team === team);
     const ms = useMetrics ? members.map((r) => metricFor(metrics, r.handle)).filter((m): m is UserMetric => !!m) : [];
-    const c = costs.teams[team] ?? {};
-    const credits = sumOf(ms, "credits");
-    const res = monthlyCost(c, credits);
+    const c = (Object.hasOwn(costs.teams, team) ? costs.teams[team] : undefined) ?? {};
+    const res = monthlyCost(c, sumOf(ms, "credits"));
     const cost = "cost" in res ? res.cost : null;
     const ch = changes.filter((x) => x.team === team);
+    // Each value comes from its own group (matched people, people who reassessed, people who answered).
+    // A group under the floor would show one person's own numbers, so the value is held back (ADR-0032).
+    const under = (n: number) => n > 0 && n < floor;
+    const held: TeamValue["held"] = {};
+    const seatGroup = teams.length === 1 ? floor : ms.length; // one team: the export is the team's, not a subgroup
+    let seatRow = useMetrics && c.paidSeats !== undefined ? seats(c.paidSeats, teams.length === 1 ? metrics : ms, c.licencePrice) : null;
+    if (seatRow && under(seatGroup)) { seatRow = null; held.seats = `Fewer than ${floor} people in ${team} are matched to the usage export.`; }
+    let credits = sumOf(ms, "credits"), linesAdded = sumOf(ms, "locAdded"), per100 = creditsPer100Lines(ms);
+    if (under(ms.length)) { credits = undefined; linesAdded = undefined; per100 = null; held.output = `Fewer than ${floor} people in ${team} are matched to the usage export.`; }
+    let stageChange = ch.length ? { mean: Math.round((ch.reduce((s, x) => s + x.change, 0) / ch.length) * 100) / 100, people: ch.length } : null;
+    if (stageChange && under(stageChange.people)) { stageChange = null; held.stage = `Fewer than ${floor} people in ${team} have two assessments.`; }
+    let roi = cost && (c.hourlyCost ?? 0) > 0 ? roiRange(members, cost.total, c.hourlyCost!) : null;
+    if (roi && under(roi.people)) { roi = null; held.roi = `Fewer than ${floor} people in ${team} answered how much time they save.`; }
     return {
       team, department: members[0].department, n: members.length, costs: c, cost, missing: "missing" in res ? res.missing : [],
-      matched: ms.length,
-      // One team: every login in the export is this team's (the export was split per team, ADR-0014).
-      // Several teams: only logins matched to a profile can be placed in a team.
-      seats: useMetrics && c.paidSeats !== undefined ? seats(c.paidSeats, teams.length === 1 ? metrics : ms, c.licencePrice) : null,
-      credits, linesAdded: sumOf(ms, "locAdded"), creditsPer100: creditsPer100Lines(ms),
+      matched: ms.length, seats: seatRow, credits, linesAdded, creditsPer100: per100,
       trainingPerPerson: c.trainingHours !== undefined ? c.trainingHours / members.length : undefined,
-      stageChange: ch.length ? { mean: Math.round((ch.reduce((s, x) => s + x.change, 0) / ch.length) * 100) / 100, people: ch.length } : null,
-      roi: cost && c.hourlyCost ? roiRange(members, cost.total, c.hourlyCost) : null,
-      lens: lensCounts(members),
+      stageChange, roi, lens: lensCounts(members), held,
     };
   });
   const rows = all.filter((r) => r.n >= floor);
@@ -93,8 +101,11 @@ export function teamValues(records: Response[], metrics: UserMetric[], costs: Co
 
 export interface Voice { kind: "Win" | "Frustration"; text: string; who: string }
 
-/** Up to `max` comments from teams at or above the floor, same rules as the Team board's Voices (ADR-0032). */
-export function voicesFor(records: Response[], settings: HubSettings, kind: Voice["kind"], max = 2): Voice[] {
+/**
+ * Comments from teams at or above the floor, by the same rules as the Team board's Voices (ADR-0032).
+ * The floor, team sizes and the role rule come from every loaded person, never from the teams still shown.
+ */
+export function voicesFor(records: Response[], settings: HubSettings, kind: Voice["kind"], shownTeams?: ReadonlySet<string>, max = 4): Voice[] {
   const people = latestPerPerson(records);
   const floor = groupFloor(settings, people);
   const teamLevel = settings.visibility === "team";
@@ -102,7 +113,7 @@ export function voicesFor(records: Response[], settings: HubSettings, kind: Voic
   for (const r of people) size.set(r.team, (size.get(r.team) ?? 0) + 1);
   const field = kind === "Win" ? "win" : "pain";
   return people
-    .filter((r) => typeof r.answers[field] === "string" && (r.answers[field] as string).trim() && voiceVisible(r, size.get(r.team) ?? 0, people, floor, teamLevel, false))
+    .filter((r) => (!shownTeams || shownTeams.has(r.team)) && typeof r.answers[field] === "string" && (r.answers[field] as string).trim() && voiceVisible(r, size.get(r.team) ?? 0, people, floor, teamLevel, false))
     .slice(0, max)
     .map((r) => ({ kind, text: String(r.answers[field]).trim(), who: voiceAuthor(r, people, floor, teamLevel) }));
 }

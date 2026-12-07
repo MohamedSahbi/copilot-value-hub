@@ -49,7 +49,7 @@ export function monthlyCost(c: TeamCosts, creditsUsed?: number): { cost: CostBre
   if (credits === undefined) missing.push("credit price or total");
   if (!ok(c.trainingHours)) missing.push("training hours");
   if (!ok(c.practiceHours)) missing.push("practice time");
-  if (!ok(c.hourlyCost)) missing.push("hourly cost");
+  if (!ok(c.hourlyCost) || c.hourlyCost === 0) missing.push("hourly cost"); // 0 would make every hour worth nothing
   if (missing.length) return { missing };
   const licence = c.paidSeats! * c.licencePrice!;
   const training = c.trainingHours! * c.hourlyCost!;

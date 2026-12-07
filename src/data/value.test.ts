@@ -107,3 +107,17 @@ describe("typed costs in the team pack (decisions 57, 58; ADR-0022)", () => {
     expect(parseHubJson({ schema: "cvh.teampack/2", profiles: [] }, "t").costs).toBeUndefined();
   });
 });
+
+describe("PR #22 review", () => {
+  it("an hourly cost of 0 counts as missing", () => {
+    expect(monthlyCost({ paidSeats: 1, licencePrice: 1, creditTotal: 1, trainingHours: 0, practiceHours: 0, hourlyCost: 0 })).toEqual({ missing: ["hourly cost"] });
+  });
+  it("a loaded team pack never overwrites costs typed on the page", async () => {
+    const { mergeCosts } = await import("@/data/costs");
+    const r = mergeCosts({ currency: "EUR", teams: { A: { paidSeats: 5 }, C: {} } }, { currency: "USD", teams: { A: { paidSeats: 9 }, B: { paidSeats: 2 }, C: { hourlyCost: 40 } } });
+    expect(r.costs).toEqual({ currency: "EUR", teams: { A: { paidSeats: 5 }, B: { paidSeats: 2 }, C: { hourlyCost: 40 } } });
+    expect(r.added).toEqual(["B", "C"]);
+    expect(r.kept).toEqual(["A"]);
+    expect(mergeCosts({ currency: "", teams: {} }, { currency: "USD", teams: {} }).costs.currency).toBe("USD");
+  });
+});

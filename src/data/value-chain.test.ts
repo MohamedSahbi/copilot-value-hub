@@ -26,7 +26,7 @@ describe("team values (ADR-0032 floors)", () => {
     p("1", "Alpha", "a1", { d1: "2-4" }), p("2", "Alpha", "a2", { d1: "0" }), p("3", "Alpha", "a3", { d1: "1-2" }),
     p("4", "Solo", "s1", { d1: "4-8" }),
   ];
-  const metrics = [m("a1", { credits: 10, locAdded: 500 }), m("a2", { activeDays: 0, credits: 2 }), m("zz", { credits: 99 })];
+  const metrics = [m("a1", { credits: 10, locAdded: 500 }), m("a2", { activeDays: 0, credits: 2 }), m("a3"), m("zz", { credits: 99 })];
   const costs = { currency: "EUR", teams: { Alpha: { paidSeats: 5, licencePrice: 19, creditPrice: 0.04, trainingHours: 6, practiceHours: 12, hourlyCost: 50 } } };
 
   it("hides teams under the department floor and computes the chain for the rest", () => {
@@ -34,8 +34,8 @@ describe("team values (ADR-0032 floors)", () => {
     expect(floor).toBe(3);
     expect(hidden).toBe(1);
     const a = rows[0];
-    expect(a).toMatchObject({ team: "Alpha", n: 3, matched: 2, credits: 12, linesAdded: 500, creditsPer100: 2, trainingPerPerson: 2 });
-    expect(a.seats).toMatchObject({ paid: 5, active: 1, idle: 4, idleCost: 76 });
+    expect(a).toMatchObject({ team: "Alpha", n: 3, matched: 3, credits: 12, linesAdded: 500, creditsPer100: 2, trainingPerPerson: 2 });
+    expect(a.seats).toMatchObject({ paid: 5, active: 2, idle: 3, idleCost: 57 });
     expect(a.cost?.total).toBeCloseTo(5 * 19 + 12 * 0.04 + 6 * 50 + 12 * 50);
     expect(a.roi?.people).toBe(3);
   });
@@ -49,7 +49,7 @@ describe("team values (ADR-0032 floors)", () => {
   it("one team: every login in the export counts toward active seats", () => {
     const one = records.filter((r) => r.team === "Alpha");
     const { rows } = teamValues(one, metrics, costs, settings);
-    expect(rows[0].seats).toMatchObject({ active: 2, idle: 3 });
+    expect(rows[0].seats).toMatchObject({ active: 3, idle: 2 }); // a1, a3 and zz
   });
 });
 
@@ -58,5 +58,36 @@ describe("voices", () => {
     const list = [p("1", "Alpha", "a", { win: "Saved a day" }), p("2", "Alpha", "b", {}), p("3", "Alpha", "c", {}), p("4", "Solo", "s", { win: "Hidden" })];
     const v = voicesFor(list, { ...settings, visibility: "team" }, "Win");
     expect(v).toEqual([{ kind: "Win", text: "Saved a day", who: "Developer, Alpha" }]);
+  });
+});
+
+describe("PR #22 review: floors from every loaded person (ADR-0032)", () => {
+  it("voices keep the department floor and role rule when only one team is still shown", () => {
+    const alpha = [
+      p("a1", "Alpha", "a1", { win: "Tests in minutes" }), p("a2", "Alpha", "a2", {}), p("a3", "Alpha", "a3", {}),
+      { ...p("a4", "Alpha", "a4", {}), role: "Tech lead" as const }, { ...p("a5", "Alpha", "a5", { win: "Lead win" }), role: "Tech lead" as const },
+    ];
+    const list = [...alpha, p("b1", "Beta", "b1", { win: "Hidden team" })];
+    const v = voicesFor(list, { ...settings, visibility: "team" }, "Win", new Set(["Alpha"]));
+    expect(v.map((x) => x.text)).toEqual(["Tests in minutes", "Lead win"]);
+    // Floor 3 comes from both teams: 2 tech leads in Alpha is under it, so the role is left out.
+    expect(v.find((x) => x.text === "Lead win")?.who).toBe("Alpha");
+  });
+  it("a value from a group under the floor is held back with a note", () => {
+    const records = [
+      p("1", "Alpha", "a1", { d1: "2-4", f1: "explorer" }, "2026-11-01"), p("1b", "Alpha", "a1", { f1: "strategist" }, "2026-12-01"),
+      p("2", "Alpha", "a2", { d1: "1-2" }), p("3", "Alpha", "a3", {}),
+      p("4", "Beta", "b1", {}), p("5", "Beta", "b2", {}), p("6", "Beta", "b3", {}),
+    ];
+    const costs = { currency: "", teams: { Alpha: { paidSeats: 5, licencePrice: 19, creditTotal: 10, trainingHours: 3, practiceHours: 3, hourlyCost: 50 } } };
+    const { rows } = teamValues(records, [m("a1", { credits: 4, locAdded: 100 })], costs, settings);
+    const a = rows.find((r) => r.team === "Alpha")!;
+    expect(a.stageChange).toBeNull();
+    expect(a.held.stage).toMatch(/Fewer than 3 people in Alpha have two assessments/);
+    expect(a.credits).toBeUndefined();
+    expect(a.held.output).toMatch(/matched to the usage export/);
+    expect(a.seats).toBeNull();
+    expect(a.roi).toBeNull(); // 2 people answered time saved, under 3
+    expect(a.held.roi).toMatch(/answered how much time they save/);
   });
 });
