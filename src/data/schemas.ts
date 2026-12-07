@@ -5,6 +5,7 @@ import { z } from "zod";
 import { NOTE_MAX, ROLES, type Response } from "@/data/assessment";
 import { isFloor, type Floor } from "@/data/floors";
 import type { FluencySummary } from "@/data/fluency";
+import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
 
 /** What a parser left out, and why. Shown to the person who loaded the file. */
 export type Skipped = Record<string, number>;
@@ -229,9 +230,31 @@ export const TeamPackSchema = z.looseObject({
   profiles: z.array(z.unknown()).catch([]),
   metrics: z.array(z.unknown()).catch([]),
   handleLinks: z.array(z.unknown()).catch([]),
+  costs: z.unknown().optional(),
 });
 
 /** The major version in a `cvh.<kind>/<major>[.<minor>]` tag. */
 export function majorOf(schema: string): number {
   return Number(schema.split("/")[1]?.split(".")[0]);
+}
+
+// ---------- Typed costs (step 4b, decisions 57 and 58): in the team pack only ----------
+const costNumber = z.number().finite().min(0).max(1e9).optional().catch(undefined);
+const TeamCostsSchema = z.object(Object.fromEntries(COST_KEYS.map((k) => [k, costNumber])) as Record<(typeof COST_KEYS)[number], typeof costNumber>);
+
+/** Reads the costs block of a team pack. Unknown keys and bad numbers are dropped; at most 100 teams. */
+export function parseCosts(x: unknown): Costs {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return { currency: "", teams: {} };
+  const o = x as Record<string, unknown>;
+  const currency = typeof o.currency === "string" ? o.currency.trim().slice(0, 8) : "";
+  const entries: [string, TeamCosts][] = [];
+  if (o.teams && typeof o.teams === "object" && !Array.isArray(o.teams)) {
+    for (const [team, v] of Object.entries(o.teams as Record<string, unknown>).slice(0, 100)) {
+      const r = TeamCostsSchema.safeParse(v);
+      if (!r.success || team.length > 80 || !team.trim()) continue;
+      const clean = Object.fromEntries(Object.entries(r.data).filter(([, n]) => n !== undefined)) as TeamCosts;
+      entries.push([team, clean]);
+    }
+  }
+  return { currency, teams: Object.fromEntries(entries) };
 }

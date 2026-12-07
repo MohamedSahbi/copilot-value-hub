@@ -1,3 +1,4 @@
+import type { Costs } from "@/data/costs";
 import { useMemo, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
@@ -21,7 +22,7 @@ import { FileButton, HowCalculated, LevelBadge, StorageNote } from "@/features/s
 import { download, slug, today } from "@/features/util";
 import { parseCsv, toCsv } from "@/lib/csv";
 
-export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[] }
+export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs }
 export type Commit = (change: (s: HubState) => HubState) => boolean;
 
 function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
@@ -70,6 +71,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
     let newMetrics: UserMetric[] = [];
     let newSettings: HubSettings | undefined;
     let newLinks: HandleLink[] | undefined;
+    let newCosts: Costs | undefined;
     const problems: string[] = [];
     const notes: string[] = [];
     for (const [fi, file] of files.entries()) {
@@ -92,6 +94,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
           if (res.metrics) newMetrics = mergeMetrics(newMetrics, res.metrics);
           if (res.settings) newSettings = packSettings(res.settings, settings, res.missingSettings);
           if (res.handleLinks) newLinks = res.handleLinks;
+          if (res.costs) newCosts = res.costs;
         } else {
           if (!lower.endsWith(".csv")) { problems.push(`${file.name}: use CSV (save Excel files as CSV first)`); continue; }
           const rows = parseCsv(await file.text());
@@ -123,6 +126,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
         records: [...cur.records.filter((c) => !ids.has(c.id)), ...profiles],
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: newSettings ?? cur.settings,
+        costs: newCosts ?? cur.costs,
         handleLinks: newLinks ? [...cur.handleLinks.filter((l) => !newLinks.some((n) => handleKey(n.login) === handleKey(l.login))), ...newLinks] : cur.handleLinks,
       };
     });
@@ -140,7 +144,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
       <div className="flex flex-wrap items-center gap-2">
         <FileButton label="Load files" multiple accept=".json,.ndjson,.jsonl,.csv" icon={FileUp} onFiles={(f) => void onFiles(f)} />
         <Button variant="outline" disabled={!records.length} onClick={() => {
-          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(records, metrics, settings, state.handleLinks), null, 2), "application/json");
+          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(records, metrics, settings, state.handleLinks, state.costs), null, 2), "application/json");
           announce("Team pack downloaded.");
         }}><Package aria-hidden="true" />Save team pack</Button>
         <Button variant="outline" disabled={!records.length} onClick={() => {

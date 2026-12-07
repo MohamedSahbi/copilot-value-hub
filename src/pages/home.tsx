@@ -7,6 +7,7 @@ import { readSavedSettings, saveSettings } from "@/lib/device";
 import { readInvite, type CircleInvite } from "@/data/circle";
 import { matchUsage } from "@/data/matching";
 import { countedRecords, roster } from "@/data/roster";
+import { EMPTY_COSTS } from "@/data/costs";
 import { Board } from "@/features/board";
 import { Investment } from "@/features/investment";
 import { Assessment } from "@/features/assessment-form";
@@ -34,7 +35,7 @@ function useHubState(invite: CircleInvite | null) {
           enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
         })
       : base;
-    return { records: SAMPLE_RESPONSES, metrics: [], settings, handleLinks: [] };
+    return { records: SAMPLE_RESPONSES, metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS };
   });
   // Saved after every change, so a refresh keeps them. "Forget me" removes them.
   // Not on the first render, unless an invite was opened: opening the page alone writes nothing

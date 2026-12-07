@@ -3,6 +3,8 @@
 import type { Response } from "@/data/assessment";
 import { STAGE_VALUES, fluencyOf } from "@/data/fluency";
 import type { UserMetric } from "@/data/files";
+import type { TeamCosts } from "@/data/costs";
+export { COST_KEYS, EMPTY_COSTS, type Costs, type TeamCosts } from "@/data/costs";
 
 export const WEEKS_PER_MONTH = 4.33;
 
@@ -31,19 +33,6 @@ export function hoursSaved(r: Pick<Response, "answers">): Range | null {
     if (Number.isFinite(n) && n >= HOURS_EXACT_MIN && n <= HOURS_EXACT_MAX) return [n * 0.75, n, n * 1.25];
   }
   return HOURS_BANDS[band];
-}
-
-/** What the lead types per team, for one month (decisions 57, 58). Undefined = not typed in. */
-export interface TeamCosts {
-  paidSeats?: number;
-  licencePrice?: number;
-  /** Price per AI credit; used with credits from the usage export. */
-  creditPrice?: number;
-  /** The month's credit cost as one amount, when there is no usage export. */
-  creditTotal?: number;
-  trainingHours?: number;
-  practiceHours?: number;
-  hourlyCost?: number;
 }
 
 export interface CostBreakdown { licence: number; credits: number; training: number; practice: number; total: number }

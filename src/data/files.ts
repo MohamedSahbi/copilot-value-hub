@@ -2,9 +2,10 @@
 import { isCliFluency, parseCliFluency } from "@/data/fluency";
 import { fromRow, normalizeSettings, type CircleSnapshot, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
 import { handleKey, withoutMatchKey, type HandleLink } from "@/data/matching";
+import type { Costs } from "@/data/costs";
 import {
   HandleLinkSchema, NdjsonLineSchema, ProfileFileSchema, CURRENT_MAJOR, OLDEST_MAJOR, TeamPackSchema, UserMetricSchema,
-  addSkip, majorOf, ndjsonLogin, parseResponse, type Skipped,
+  addSkip, majorOf, ndjsonLogin, parseCosts, parseResponse, type Skipped,
 } from "@/data/schemas";
 
 /** Largest profile, team pack, CSV or Fluency file read, in MB. Usage exports can be bigger (streamed). */
@@ -211,10 +212,12 @@ export function forTeamPack(r: Response): Response {
   return rest;
 }
 
-export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = []) {
+export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = [], costs?: Costs) {
   return {
     schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings, profiles: records.map(forTeamPack),
     metrics: metrics.map(withoutMatchKey), handleLinks,
+    // Typed costs live here and in memory only, never in browser storage (ADR-0022).
+    ...(costs && (costs.currency || Object.keys(costs.teams).length) ? { costs } : {}),
   };
 }
 
@@ -223,6 +226,8 @@ export interface ParsedImport {
   metrics?: UserMetric[];
   settings?: HubSettings;
   handleLinks?: HandleLink[];
+  /** Typed costs from a team pack (step 4b). */
+  costs?: Costs;
   /** Settings an older team pack does not hold. The current values are kept for these. */
   missingSettings?: (keyof HubSettings)[];
   /** Items left out, by reason. */
@@ -279,7 +284,8 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
     const handleLinks = pack.data.handleLinks.flatMap((l) => { const r = HandleLinkSchema.safeParse(l); return r.success ? [r.data] : []; });
     const raw = pack.data.settings && typeof pack.data.settings === "object" ? pack.data.settings as Record<string, unknown> : {};
     const missingSettings = KEEP_IF_MISSING.filter((k) => !(k in raw));
-    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), missingSettings, handleLinks, skipped };
+    const costs = pack.data.costs === undefined ? undefined : parseCosts(pack.data.costs);
+    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), missingSettings, handleLinks, ...(costs ? { costs } : {}), skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];

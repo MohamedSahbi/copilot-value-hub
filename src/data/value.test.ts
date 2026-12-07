@@ -83,3 +83,27 @@ describe("credits per 100 lines", () => {
     expect(creditsPer100Lines([metric({})])).toBeNull();
   });
 });
+
+describe("typed costs in the team pack (decisions 57, 58; ADR-0022)", () => {
+  it("round-trips through a team pack and drops bad values", async () => {
+    const { DEFAULT_SETTINGS } = await import("@/data/assessment");
+    const { parseHubJson, teamPack } = await import("@/data/files");
+    const costs = { currency: "EUR", teams: { Platform: { paidSeats: 8, licencePrice: 19, hourlyCost: 60 } } };
+    const pack = JSON.parse(JSON.stringify(teamPack([], [], DEFAULT_SETTINGS, [], costs)));
+    expect(parseHubJson(pack, "t").costs).toEqual(costs);
+    pack.costs.teams.Platform.paidSeats = -3;
+    pack.costs.teams.Platform.note = "<b>x</b>";
+    pack.costs.teams["__proto__"] = { paidSeats: 1 };
+    pack.costs.currency = "EURO-DOLLAR";
+    const read = parseHubJson(pack, "t").costs!;
+    expect(read.currency).toBe("EURO-DOL");
+    expect(read.teams.Platform).toEqual({ licencePrice: 19, hourlyCost: 60 });
+    expect(({} as Record<string, unknown>).paidSeats).toBeUndefined();
+  });
+  it("leaves costs out of a team pack when nothing was typed, and an old pack has none", async () => {
+    const { DEFAULT_SETTINGS } = await import("@/data/assessment");
+    const { parseHubJson, teamPack } = await import("@/data/files");
+    expect(teamPack([], [], DEFAULT_SETTINGS, [], { currency: "", teams: {} })).not.toHaveProperty("costs");
+    expect(parseHubJson({ schema: "cvh.teampack/2", profiles: [] }, "t").costs).toBeUndefined();
+  });
+});
