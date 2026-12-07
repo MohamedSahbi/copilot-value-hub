@@ -1,5 +1,6 @@
 // Developer tip catalogue. In the real repo this lives in content/tips.yml and is reviewed against the GitHub Copilot changelog.
 import { lowContext, type PillarId, type PillarScores, type Response } from "@/data/assessment";
+import { fluencyOf } from "@/data/fluency";
 
 export const CATALOG_VERSION = "2026.12";
 export const CATALOG_REVIEWED = "2026-12-06";
@@ -32,10 +33,10 @@ export interface Tip {
 const a = (r: Response, id: string) => r.answers[id];
 // A feature counts as used when ticked in the form or seen in the AI Fluency file.
 const FILE_USE: Record<string, (r: Response) => boolean> = {
-  mcp: (r) => (r.fluency?.signals?.mcpCalls ?? 0) > 0,
-  cli: (r) => (r.fluency?.signals?.surfaces?.cli ?? 0) > 0,
-  app: (r) => (r.fluency?.signals?.surfaces?.cliApp ?? 0) > 0,
-  agent: (r) => (r.fluency?.signals?.surfaces?.agent ?? 0) > 0,
+  mcp: (r) => (fluencyOf(r)?.signals?.mcpCalls ?? 0) > 0,
+  cli: (r) => (fluencyOf(r)?.signals?.surfaces?.cli ?? 0) > 0,
+  app: (r) => (fluencyOf(r)?.signals?.surfaces?.cliApp ?? 0) > 0,
+  agent: (r) => (fluencyOf(r)?.signals?.surfaces?.agent ?? 0) > 0,
 };
 const uses = (r: Response, f: string) => ((a(r, "a1") as string[] | undefined) ?? []).includes(f) || !!FILE_USE[f]?.(r);
 const stage = (r: Response, id: string) => ["skeptic", "explorer", "collaborator", "strategist"].indexOf(String(a(r, id)));

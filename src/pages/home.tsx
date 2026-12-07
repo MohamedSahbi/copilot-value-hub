@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type HubSettings, type Response } from "@/data/assessment";
@@ -15,6 +15,7 @@ import { DataView, type Commit, type HubState } from "@/features/data-view";
 import { LeaderCheck } from "@/features/leader-check";
 import { Button } from "@/components/ui/button";
 
+const SAMPLE_IDS = new Set(SAMPLE_RESPONSES.map((r) => r.id));
 const GUIDE_KEY = "cvh:leader-check-seen";
 function guideSeen(): boolean { try { return localStorage.getItem(GUIDE_KEY) === "1"; } catch { return false; } }
 function markGuideSeen() { try { localStorage.setItem(GUIDE_KEY, "1"); } catch { /* shown again next visit */ } }
@@ -35,10 +36,17 @@ function useHubState(invite: CircleInvite | null) {
 }
 
 export function HomePage() {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
+  const navigate = useNavigate();
   const [invite] = useState(() => readInvite(search));
+  // The invite is read once: take it out of the address so a reload, bookmark or screenshot doesn't carry it.
+  useEffect(() => {
+    if (search) navigate(pathname, { replace: true });
+  }, [search, pathname, navigate]);
   const { state, commit } = useHubState(invite);
   const { records, settings } = state;
+  // Profiles people shared, not the built-in sample: a view switch after these are loaded needs a confirm (ADR-0010).
+  const realProfiles = records.filter((r) => !SAMPLE_IDS.has(r.id)).length;
   // Usage rows matched to profiles by handle, suffix and the lead's manual pairs (ADR-0021).
   const metrics = useMemo(() => matchUsage(state.metrics, records, settings.handleSuffix, state.handleLinks).metrics, [state.metrics, records, settings.handleSuffix, state.handleLinks]);
   // Someone who opens an invite link came to fill in the assessment.
@@ -83,15 +91,21 @@ export function HomePage() {
         <TabsContent value="board" className="pt-3"><Board records={records} metrics={metrics} settings={settings} onOpenProfile={openProfile} /></TabsContent>
         <TabsContent value="invest" className="pt-3"><Investment records={records} metrics={metrics} settings={settings} /></TabsContent>
         <TabsContent value="fill" className="pt-3"><Assessment records={records} settings={settings} onSubmit={submit} /></TabsContent>
-        <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId} /></TabsContent>
+        <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
+          onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))}
+          onOpenOwn={(r) => {
+            commit((cur) => ({ ...cur, records: [...cur.records.filter((x) => x.id !== r.id), r] }));
+            setOwnIds((cur) => new Set(cur).add(r.id));
+            setProfileId(r.id);
+          }} /></TabsContent>
         <TabsContent value="split" className="pt-3">
           <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m) => commit((cur) => {
             const keys = new Set(m.map((x) => x.login.toLowerCase()));
             return { ...cur, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m] };
           })} />
         </TabsContent>
-        <TabsContent value="settings" className="pt-3"><SettingsView settings={settings} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></TabsContent>
-        <TabsContent value="data" className="pt-3"><DataView state={state} commit={commit} onOpenProfile={openProfile} /></TabsContent>
+        <TabsContent value="settings" className="pt-3"><SettingsView settings={settings} profileCount={realProfiles} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></TabsContent>
+        <TabsContent value="data" className="pt-3"><DataView state={state} commit={commit} onOpenProfile={openProfile} realProfiles={realProfiles} /></TabsContent>
       </Tabs>
       <LeaderCheck open={showGuide} onClose={closeGuide} returnFocusTo={guideButton} />
     </div>

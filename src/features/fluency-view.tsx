@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { QUESTIONS, type Response } from "@/data/assessment";
 import {
+  fluencyOf,
   FLUENCY_COMMAND, FLUENCY_NODE, STAGE_LABELS, STAGE_VALUES, fileStage,
   type FluencySignals, type FluencySummary, type ModelStyle,
 } from "@/data/fluency";
@@ -141,7 +142,7 @@ function Signals({ s }: { s: FluencySignals }) {
 }
 
 export function FluencyDetail({ r }: { r: Response }) {
-  const f = r.fluency;
+  const f = fluencyOf(r);
   if (!f) return null;
   if (!f.categories?.length) {
     return (
@@ -160,7 +161,7 @@ export function FluencyDetail({ r }: { r: Response }) {
   return (
     <section aria-labelledby="flu-file-h" className="space-y-4 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="flu-file-h" className="font-semibold">From your AI Fluency file</h2>
+        <h2 id="flu-file-h" className="font-semibold">{(r.fluency?.length ?? 0) > 1 ? `From your ${r.fluency!.length} AI Fluency files` : "From your AI Fluency file"}</h2>
         <p className="text-xs text-muted-foreground">
           {f.overallStage ? `Overall ${STAGE_LABELS[f.overallStage - 1]} · ` : ""}last 30 days{f.generatedAt ? ` up to ${f.generatedAt.slice(0, 10)}` : ""}
         </p>
@@ -209,7 +210,8 @@ export function FluencyDetail({ r }: { r: Response }) {
       )}
       <HowCalculated>
         <ul className="space-y-1.5">
-          <li>Stages and tips are the extension's own scoring from your local Copilot session logs, last 30 days, this machine only. Work on other machines or outside Copilot is not included.</li>
+          <li>Stages and tips are the extension's own scoring from your local Copilot session logs, last 30 days, one file per machine. Work outside Copilot, or on a machine with no file, is not included.</li>
+          {(r.fluency?.length ?? 0) > 1 && <li>Files from {r.fluency!.map((f) => f.machine || f.fileName).join(", ")} are added together: counts add up, rates are weighted by sessions, and each category shows the highest stage. The files cover the same days, so they can't be split by day.</li>}
           <li>Model behaviour: model loyalist when one model or fewer than 15% of sessions switch; model explorer when 40% or more switch or 6+ models are used; otherwise Mixed. None of these is better; they suit different work.</li>
           <li>Edits right first time = edit turns needing no retry or self-correction, divided by all edit turns.</li>
           <li>Kept from the file: stages, evidence lines, tips and counts. Dropped: prompts, file paths, repo names, timings per tool.</li>
@@ -221,7 +223,7 @@ export function FluencyDetail({ r }: { r: Response }) {
 
 // ---------- Team panel on the board ----------
 export function TeamFluencyPanel({ records, floor }: { records: Response[]; floor: number }) {
-  const withFile = records.filter((r) => r.fluency?.categories?.length);
+  const withFile = records.filter((r) => fluencyOf(r)?.categories?.length);
   const share = `${withFile.length} of ${records.length}`;
   if (withFile.length < Math.max(1, floor)) {
     return (
@@ -231,8 +233,8 @@ export function TeamFluencyPanel({ records, floor }: { records: Response[]; floo
       </section>
     );
   }
-  const styles = (["Model loyalist", "Mixed", "Model explorer"] as ModelStyle[]).map((st) => ({ st, n: withFile.filter((r) => r.fluency?.signals?.modelStyle === st).length }));
-  const sig = withFile.map((r) => r.fluency!.signals ?? {});
+  const styles = (["Model loyalist", "Mixed", "Model explorer"] as ModelStyle[]).map((st) => ({ st, n: withFile.filter((r) => fluencyOf(r)?.signals?.modelStyle === st).length }));
+  const sig = withFile.map((r) => fluencyOf(r)?.signals ?? {});
   const worked = sig.reduce((a, s) => a + (s.reposWorked ?? 0), 0);
   const customized = sig.reduce((a, s) => a + (s.reposCustomized ?? 0), 0);
   const usingMcp = sig.filter((s) => (s.mcpCalls ?? 0) > 0).length;
@@ -244,7 +246,7 @@ export function TeamFluencyPanel({ records, floor }: { records: Response[]; floo
       <p className="mb-3 text-xs text-muted-foreground">{share} people attached a file.</p>
       <ul className="space-y-3">
         {FLUENCY_QS.map((q) => {
-          const counts = [1, 2, 3, 4].map((st) => withFile.filter((r) => fileStage(r.fluency, q.id) === st).length);
+          const counts = [1, 2, 3, 4].map((st) => withFile.filter((r) => fileStage(fluencyOf(r), q.id) === st).length);
           const total = counts.reduce((a, b) => a + b, 0) || 1;
           return (
             <li key={q.id}>

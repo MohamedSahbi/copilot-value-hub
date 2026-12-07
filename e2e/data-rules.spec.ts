@@ -68,8 +68,8 @@ test("the smallest group is the lead's choice, travels in the invite and is told
   await expect(circle.getByLabel("Invite link")).toHaveValue(/min=3$/);
   await noSeriousIssues(page);
 
+  await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team&min=1");
-  await page.reload();
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("If you're the only one in your team, the team average is your own answers.");
 });
 

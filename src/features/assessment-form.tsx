@@ -15,7 +15,8 @@ import {
 } from "@/data/assessment";
 import { audienceText } from "@/data/circle";
 import { extractFluency } from "@/data/files";
-import { readTextFile, stageAnswers } from "@/data/fluency";
+import { mergeFluency, readTextFile, sameExport, stageAnswers } from "@/data/fluency";
+import { MAX_MACHINES } from "@/data/schemas";
 import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
 import { FileButton } from "@/features/shared";
 
@@ -24,14 +25,17 @@ const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,38})$/;
 function readHandle(): string { try { return localStorage.getItem(HANDLE_KEY) ?? ""; } catch { return ""; } }
 function saveHandle(h: string) { try { if (h) localStorage.setItem(HANDLE_KEY, h); } catch { /* handle is a convenience only */ } }
 
-function FluencyAttach({ value, onChange, onStages }: { value?: FluencySummary; onChange: (v?: FluencySummary) => void; onStages: (a: Record<string, string>) => void }) {
+/** One AI Fluency export per machine (ADR-0005). The developer can leave Fluency out, but not edit it. */
+function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[]; onChange: (v: FluencySummary[]) => void; onStages: (a: Record<string, string>) => void }) {
   const onFile = async (file: File) => {
     try {
       const summary = extractFluency(JSON.parse(await readTextFile(file)), file.name);
       if (!summary.categories?.length && !summary.values?.length) { toast.error("No fluency scores found in this file. Use the command above to create it."); return; }
-      onChange(summary);
-      const stages = stageAnswers(summary);
-      onStages(stages);
+      if (value.some((f) => sameExport(f, summary))) { toast.error(`${file.name} is already attached. Attach the file from another machine instead.`); return; }
+      if (value.length >= MAX_MACHINES) { toast.error(`Up to ${MAX_MACHINES} files, one per machine.`); return; }
+      const next = [...value, summary];
+      onChange(next);
+      onStages(stageAnswers(mergeFluency(next)));
       toast.success(summary.categories?.length
         ? `Read ${summary.categories.length} categories from ${file.name}. Ratings below are pre-filled; change any you disagree with.`
         : `Kept ${summary.values?.length ?? 0} values from ${file.name}`);
@@ -39,25 +43,28 @@ function FluencyAttach({ value, onChange, onStages }: { value?: FluencySummary; 
       toast.error("This file could not be read as JSON.");
     }
   };
+  const setMachine = (i: number, machine: string) => onChange(value.map((f, k) => (k === i ? { ...f, machine: machine.slice(0, 40) || undefined } : f)));
   return (
     <div className="space-y-3 rounded-md border border-dashed p-3">
-      {!value ? (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            <FileButton label="Attach AI Fluency file (optional)" accept=".json,application/json" variant="outline" icon={FileUp} onFiles={(f) => void onFile(f[0])} />
-            <span className="text-xs text-muted-foreground">Kept: stages, tips and counts. Dropped: prompts, paths, repo names.</span>
+      {value.map((f, i) => (
+        <div key={`${f.fileName}-${i}`} className="space-y-2 border-b pb-3">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div className="grid gap-1">
+              <p className="text-sm font-medium">{f.fileName}</p>
+              <Label htmlFor={`machine-${i}`} className="text-xs text-muted-foreground">Which machine? (optional)</Label>
+              <Input id={`machine-${i}`} value={f.machine ?? ""} maxLength={40} placeholder="Work laptop" className="h-8 w-56" onChange={(e) => setMachine(i, e.target.value)} />
+            </div>
+            <Button type="button" variant="ghost" size="sm" onClick={() => onChange(value.filter((_, k) => k !== i))}><X aria-hidden="true" />Remove<span className="sr-only"> {f.fileName}</span></Button>
           </div>
-          <FluencyCommandTip />
-        </>
-      ) : (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium">{value.fileName}</p>
-            <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)}><X aria-hidden="true" />Remove</Button>
-          </div>
-          <FluencyFileSummary f={value} />
+          <FluencyFileSummary f={f} />
         </div>
-      )}
+      ))}
+      {value.length > 1 && <p className="text-xs text-muted-foreground">Your {value.length} files are added together: counts add up, and each category shows your highest stage.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <FileButton label={value.length ? "Add a file from another machine" : "Attach AI Fluency file (optional)"} accept=".json,application/json" variant="outline" icon={FileUp} onFiles={(f) => void onFile(f[0])} />
+        <span className="text-xs text-muted-foreground">One file per machine. Kept: stages, tips and counts. Dropped: prompts, paths, repo names.</span>
+      </div>
+      {!value.length && <FluencyCommandTip />}
     </div>
   );
 }
@@ -120,7 +127,7 @@ function QuestionInput({ q, value, onChange }: { q: Question; value: string | st
 export function Assessment({ records, settings, onSubmit }: { records: Response[]; settings: HubSettings; onSubmit: (r: Response) => boolean }) {
   const [profile, setProfile] = useState(() => ({ name: "", handle: readHandle(), role: "" as Role | "", department: "", team: "", seniority: "", environment: "" }));
   const [answers, setAnswers] = useState<Answers>({});
-  const [fluency, setFluency] = useState<FluencySummary | undefined>();
+  const [fluency, setFluency] = useState<FluencySummary[]>([]);
   const pillars = enabledPillars(settings);
   const qs = questionsFor(profile.role || "Developer", pillars, settings.mindsetQuestions);
   const sections = SECTIONS.filter((s) => qs.some((q) => q.section === s));
@@ -137,12 +144,12 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
     if (!profileOk) return;
     const r: Response = {
       id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: profile.name.trim(),
-      handle: profile.handle.trim() || undefined, fluency: settings.enabled.fluency ? fluency : undefined,
+      handle: profile.handle.trim() || undefined, fluency: settings.enabled.fluency && fluency.length ? fluency : undefined,
       role: profile.role as Role, department: profile.department.trim(), team: profile.team.trim(),
       seniority: profile.seniority, environment: profile.environment, answers,
     };
     saveHandle(profile.handle.trim());
-    if (onSubmit(r)) { setAnswers({}); setFluency(undefined); }
+    if (onSubmit(r)) { setAnswers({}); setFluency([]); }
   };
 
   return (

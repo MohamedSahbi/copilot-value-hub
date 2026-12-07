@@ -38,6 +38,8 @@ export interface UsageMatch {
   unmatchedLogins: UserMetric[];
   /** Profiles with no usage row, one per handle (or per profile when there is no handle). */
   unmatchedProfiles: Response[];
+  /** Profile handles that more than one usage login matched (for example `foo` and `foo_acme`). The first is used. */
+  duplicates: string[];
 }
 
 export function matchUsage(metrics: UserMetric[], records: Response[], suffix: string, links: HandleLink[]): UsageMatch {
@@ -67,7 +69,10 @@ export function matchUsage(metrics: UserMetric[], records: Response[], suffix: s
     seen.add(h);
     return true;
   });
-  return { metrics: out, unmatchedLogins: out.filter((m) => !m.matchKey), unmatchedProfiles };
+  const counts = new Map<string, number>();
+  for (const m of out) if (m.matchKey) counts.set(m.matchKey, (counts.get(m.matchKey) ?? 0) + 1);
+  const duplicates = [...counts].filter(([, n]) => n > 1).map(([k]) => k).sort();
+  return { metrics: out, unmatchedLogins: out.filter((m) => !m.matchKey), unmatchedProfiles, duplicates };
 }
 
 /** Adds or replaces the pair for one login. An empty handle removes it. */

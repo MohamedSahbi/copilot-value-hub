@@ -26,7 +26,12 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
   return [...cur.filter((m) => !keys.has(m.login.toLowerCase())), ...add];
 }
 
-export function DataView({ state, commit, onOpenProfile }: { state: HubState; commit: Commit; onOpenProfile: (id: string) => void }) {
+/** Largest JSON or CSV file read whole; usage NDJSON is streamed and may be larger. */
+export const MAX_FILE_MB = 20;
+export const MAX_USAGE_MB = 500;
+
+/** `realProfiles`: profiles people shared (not the sample); a view change from a team pack then needs a confirm (ADR-0010). */
+export function DataView({ state, commit, onOpenProfile, realProfiles }: { state: HubState; commit: Commit; onOpenProfile: (id: string) => void; realProfiles: number }) {
   const { records, metrics, settings } = state;
   const pillars = enabledPillars(settings);
   // Team level: files are listed so the lead can manage them, but no single scores or profiles (ADR-0010).
@@ -65,7 +70,10 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
     for (const [fi, file] of files.entries()) {
       const lower = file.name.toLowerCase();
       try {
-        if (lower.endsWith(".ndjson") || lower.endsWith(".jsonl")) {
+        const usageFile = lower.endsWith(".ndjson") || lower.endsWith(".jsonl");
+        const limit = usageFile ? MAX_USAGE_MB : MAX_FILE_MB;
+        if (file.size > limit * 1024 * 1024) { problems.push(`${file.name}: larger than ${limit} MB, not loaded`); continue; }
+        if (usageFile) {
           const res = await readUsageFile(file);
           if (!res.rows) problems.push(`${file.name}: no user rows`);
           if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "line")}`);
@@ -94,6 +102,16 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
     if (problems.length) toast.error(problems.join(" · "));
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
     if (!profiles.length && !newMetrics.length) return;
+    // No hidden switch (ADR-0010): a team pack that would change the view asks first.
+    if (newSettings && newSettings.visibility !== settings.visibility && (realProfiles > 0 || profiles.length > 0)) {
+      const label = (v: string) => (v === "team" ? "team level" : "each person");
+      const keep = !(await confirm({
+        title: `This team pack is set to ${label(newSettings.visibility)}. Use it?`,
+        description: `This page is set to ${label(settings.visibility)}. If you switch, tell your Circle first: people shared their profiles expecting what the invite said.`,
+        confirmLabel: `Use ${label(newSettings.visibility)}`, cancelLabel: `Keep ${label(settings.visibility)}`,
+      }));
+      if (keep) newSettings = { ...newSettings, visibility: settings.visibility };
+    }
     const ok = commit((cur) => {
       const ids = new Set(profiles.map((p) => p.id));
       return {
@@ -136,6 +154,7 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
 
       <section aria-labelledby="resp-h" className="space-y-2">
         <h2 id="resp-h" className="font-semibold">Profiles <span className="font-normal text-muted-foreground tabular-nums">({records.length})</span></h2>
+        {records.some((r) => r.sharedWith?.visibility === "team") && !teamLevel && <p className="max-w-prose rounded-md border border-red-700 p-2 text-sm">Some people shared their profile expecting team level, but this page shows each person. Switch to team level in Settings, or ask them first.</p>}
         {teamLevel && <p className="max-w-prose text-sm text-muted-foreground">This Circle is set to team level, so single scores and profiles are not shown. Names and handles are listed so you can manage the files and match usage data.</p>}
         {records.length === 0 ? <EmptyState title="No profiles" description="Load files or fill in the assessment." /> : (
           <div className="overflow-x-auto rounded-lg border bg-card">
@@ -143,7 +162,7 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
               <TableCaption className="sr-only">All self-assessment profiles</TableCaption>
               <TableHeader><TableRow>
                 <TableHead scope="col">Name</TableHead><TableHead scope="col">GitHub handle</TableHead><TableHead scope="col">Role</TableHead><TableHead scope="col">Team</TableHead>
-                <TableHead scope="col">Submitted</TableHead>{!teamLevel && <TableHead scope="col">Overall</TableHead>}<TableHead scope="col">Usage metrics</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+                <TableHead scope="col">Submitted</TableHead>{!teamLevel && <TableHead scope="col">Overall</TableHead>}<TableHead scope="col">Usage metrics</TableHead><TableHead scope="col">Shared expecting</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {records.map((r, i) => (
@@ -154,6 +173,9 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
                     <TableCell className="tabular-nums">{new Date(r.submittedAt).toLocaleDateString()}</TableCell>
                     {!teamLevel && <TableCell><LevelBadge score={overall(scoreResponse(r, pillars, settings.mindsetQuestions))} /></TableCell>}
                     <TableCell>{metricFor(match.metrics, r.handle) ? "Matched" : "–"}</TableCell>
+                    <TableCell>{!r.sharedWith ? "–" : r.sharedWith.visibility === "team" && !teamLevel
+                      ? <span className="font-medium text-red-800 dark:text-red-300">Team level, not each person</span>
+                      : r.sharedWith.visibility === "team" ? "Team level" : "Each person"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
                       {!teamLevel && <Button variant="ghost" size="sm" onClick={() => onOpenProfile(r.id)}>Profile</Button>}
                       <Button variant="ghost" size="icon" aria-label={`Delete profile ${i + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
@@ -209,6 +231,9 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
                 ))}
               </ul>
             </>
+          )}
+          {match.duplicates.length > 0 && (
+            <p className="text-sm">More than one usage login matches {match.duplicates.join(", ")}. Only the first is used: check the handle ending setting or the pairs above.</p>
           )}
           {match.unmatchedProfiles.length > 0 && (
             <p className="text-sm text-muted-foreground">{match.unmatchedProfiles.length} profile{match.unmatchedProfiles.length === 1 ? " has" : "s have"} no usage row{match.unmatchedProfiles.some((r) => !r.handle) ? ", including some with no GitHub handle" : ""}.</p>

@@ -78,8 +78,9 @@ test.describe("Circle and visibility", () => {
     await expect(notice).toContainText("not your own answers");
     await expect(notice).toContainText("The profile file you send still holds your answers and any name you enter.");
 
+    // A fresh page load, so the app reads the new invite.
+    await page.goto("about:blank");
     await page.goto("/#/?circle=Platform&view=person");
-    await page.reload();
     await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("they'll see your name and your answers");
   });
 

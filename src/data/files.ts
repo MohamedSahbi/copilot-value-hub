@@ -1,14 +1,14 @@
 // File formats: profile files, team packs, AI Fluency exports and GitHub usage-metrics NDJSON.
 import { isCliFluency, parseCliFluency } from "@/data/fluency";
-import { fromRow, normalizeSettings, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
+import { fromRow, normalizeSettings, type CircleSnapshot, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
 import { handleKey, withoutMatchKey, type HandleLink } from "@/data/matching";
 import {
-  HandleLinkSchema, NdjsonLineSchema, ProfileFileSchema, SUPPORTED_MAJOR, TeamPackSchema, UserMetricSchema,
+  HandleLinkSchema, NdjsonLineSchema, ProfileFileSchema, CURRENT_MAJOR, OLDEST_MAJOR, TeamPackSchema, UserMetricSchema,
   addSkip, majorOf, ndjsonLogin, parseResponse, type Skipped,
 } from "@/data/schemas";
 
-export const PROFILE_SCHEMA = "cvh.profile/1";
-export const TEAMPACK_SCHEMA = "cvh.teampack/1";
+export const PROFILE_SCHEMA = "cvh.profile/2";
+export const TEAMPACK_SCHEMA = "cvh.teampack/2";
 
 // ---------- Usage metrics ----------
 export interface UserMetric {
@@ -149,13 +149,26 @@ export function extractFluency(json: unknown, fileName: string): FluencySummary 
 }
 
 // ---------- Profile files and team packs ----------
-export function profileFile(r: Response) {
-  return { schema: PROFILE_SCHEMA, exportedAt: new Date().toISOString(), profile: r };
+/**
+ * The developer's own file (ADR-0018). `circle` is the Circle and view they see while saving it;
+ * it is kept so the lead can see what each person agreed to. Tip ticks stay in this file only.
+ */
+export function profileFile(r: Response, circle?: CircleSnapshot) {
+  const { sharedWith: _shared, ...profile } = r;
+  void _shared;
+  return { schema: PROFILE_SCHEMA, exportedAt: new Date().toISOString(), ...(circle ? { circle } : {}), profile };
+}
+
+/** A profile as it goes into a team pack: the developer's tip ticks are their own and stay out (ADR-0022). */
+export function forTeamPack(r: Response): Response {
+  const { tipMarks: _marks, ...rest } = r;
+  void _marks;
+  return rest;
 }
 
 export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = []) {
   return {
-    schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings, profiles: records,
+    schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings, profiles: records.map(forTeamPack),
     metrics: metrics.map(withoutMatchKey), handleLinks,
   };
 }
@@ -172,8 +185,8 @@ export interface ParsedImport {
 
 function versionError(schema: string, kind: string): string | null {
   const major = majorOf(schema);
-  if (major === SUPPORTED_MAJOR) return null;
-  return major > SUPPORTED_MAJOR
+  if (major >= OLDEST_MAJOR && major <= CURRENT_MAJOR) return null;
+  return major > CURRENT_MAJOR
     ? `This ${kind} was made by a newer version (${schema}). Update the hub to open it.`
     : `This ${kind} has a version this hub doesn't know (${schema}).`;
 }
@@ -190,7 +203,8 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
   const profile = ProfileFileSchema.safeParse(parsed);
   if (profile.success) {
     const r = parseResponse(profile.data.profile);
-    return r.ok ? { profiles: [r.value], skipped } : { profiles: [], skipped, error: `The profile file is incomplete: ${r.reason}.` };
+    const circle = profile.data.circle;
+    return r.ok ? { profiles: [circle ? { ...r.value, sharedWith: circle } : r.value], skipped } : { profiles: [], skipped, error: `The profile file is incomplete: ${r.reason}.` };
   }
   const pack = TeamPackSchema.safeParse(parsed);
   if (pack.success) {

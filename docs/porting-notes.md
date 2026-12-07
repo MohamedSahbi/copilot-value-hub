@@ -14,9 +14,9 @@ Done in step 2 (Dec 2026): "room" wording renamed to Circle in UI, code (`circle
 
 Done in step 3a (Dec 2026): zod schemas for every file in `src/data/schemas.ts` (profile, team pack, usage NDJSON line and summary, Fluency CLI export and stored summary, CSV rows via the profile schema). Parsers drop unknown fields, cap long text, refuse non-https tip links, and report what they skipped and why. Usage NDJSON is streamed in a web worker. CSV reads back the formula guard. Handles match lowercase, with one optional suffix to strip and manual pairs kept in the team pack (ADR-0021). Group floors became a Circle setting (ADR-0032).
 
+Done in step 3b (Dec 2026): profile file and team pack version 2 (decision 50). Tip ticks live in the profile file; the old `cvh:tip-status` key is moved into the profile and removed. "Open your profile file" on Profile & tips, a "What your profile file holds" preview with context notes before download, several Fluency files per person, "Forget me on this device", confirmations before a view switch, and the invite taken out of the address. The browser now keeps only `cvh:handle` and `cvh:leader-check-seen`.
+
 Still to do (each against its ADR):
-- Tip status into the profile file instead of localStorage, plus "forget me on this device" (ADR-0022). Step 3b.
-- Several Fluency exports per person (ADR-0005); context notes (ADR-0018). Step 3b.
 - Experience lens and value chain charts (ADR-0003); ROI ranges (ADR-0004); metric definitions doc (ADR-0029).
 - Release-please (ADR-0030), GoatCounter on the public build (ADR-0024).
 - Code-split the 970 kB bundle.

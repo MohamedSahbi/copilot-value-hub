@@ -5,10 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useConfirm, type ConfirmOptions } from "@/hooks/use-confirm";
 import type { HubSettings } from "@/data/assessment";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText } from "@/data/circle";
+import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
 import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, floorLabel, isFloor, type Floor } from "@/data/floors";
+
+/** The confirm shown when the view changes after people shared their profiles: no hidden switch (ADR-0010). */
+export function switchViewText(from: Visibility, to: Visibility, n: number): ConfirmOptions {
+  const label = (v: Visibility) => VISIBILITY_OPTIONS.find((o) => o.value === v)?.label.toLowerCase();
+  return {
+    title: `Switch to ${label(to)}?`,
+    description: `${n} ${n === 1 ? "person" : "people"} shared their profile expecting ${label(from)}. Tell your Circle before you switch, and send them the new invite link.`,
+    confirmLabel: "Switch",
+  };
+}
 
 function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: string; hint: string; value: Floor; onChange: (f: Floor) => void }) {
   return (
@@ -26,7 +37,9 @@ function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: 
 }
 
 /** Circle name, the open visibility choice (ADR-0010) and the invite link (ADR-0008). */
-export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSettings; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
+/** `profileCount`: profiles people have shared (not the sample). Switching the view after that needs a confirm (ADR-0010). */
+export function CircleSetup({ settings, profileCount, onChange, onStatus }: { settings: HubSettings; profileCount: number; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
+  const confirm = useConfirm();
   const [name, setName] = useState(settings.circleName);
   const clean = cleanCircleName(name);
   const link = clean ? inviteLink(window.location.href, { name: clean, visibility: settings.visibility, minTeam: settings.minTeam }) : "";
@@ -61,9 +74,10 @@ export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSet
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">What will you see?</legend>
             <RadioGroup value={settings.visibility} aria-describedby="visibility-hint"
-              onValueChange={(v) => {
-                if (!isVisibility(v)) return;
+              onValueChange={async (v) => {
+                if (!isVisibility(v) || v === settings.visibility) return;
                 const label = VISIBILITY_OPTIONS.find((o) => o.value === v)?.label;
+                if (profileCount > 0 && !(await confirm(switchViewText(settings.visibility, v, profileCount)))) return;
                 if (onChange({ ...settings, visibility: v })) onStatus(`${label} chosen.`);
               }}>
               {VISIBILITY_OPTIONS.map((o) => (

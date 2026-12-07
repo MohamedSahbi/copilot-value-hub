@@ -75,7 +75,7 @@ describe("profile files and team packs", () => {
     expect(parseHubJson(JSON.parse(JSON.stringify(profileFile(person))), "p")).toEqual({ profiles: [person], skipped: {} });
   });
   it("refuses a profile file from a newer version with a clear message", () => {
-    const r = parseHubJson({ schema: "cvh.profile/2", profile: person }, "p");
+    const r = parseHubJson({ schema: "cvh.profile/3", profile: person }, "p");
     expect(r.profiles).toEqual([]);
     expect(r.error).toMatch(/newer version/);
   });
@@ -107,13 +107,61 @@ describe("profile files and team packs", () => {
     expect(r.handleLinks).toEqual([]);
   });
   it("accepts a minor version of the current major and refuses a newer major", () => {
-    expect(parseHubJson({ schema: "cvh.teampack/1.3", profiles: [] }, "t").error).toBeUndefined();
-    expect(parseHubJson({ schema: "cvh.teampack/2", profiles: [] }, "t").error).toMatch(/newer version/);
+    expect(parseHubJson({ schema: "cvh.teampack/2.3", profiles: [] }, "t").error).toBeUndefined();
+    expect(parseHubJson({ schema: "cvh.teampack/3", profiles: [] }, "t").error).toMatch(/newer version/);
+    expect(parseHubJson({ schema: "cvh.teampack/0", profiles: [] }, "t").error).toMatch(/doesn't know/);
   });
   it("reads plain row arrays as profiles and skips rows without a known role or team", () => {
     const r = parseHubJson([{ role: "Developer", team: "A", u1: "daily" }, { role: "Wizard", team: "B" }, { role: "Developer", team: " " }], "row");
     expect(r.profiles).toHaveLength(1);
     expect(r.profiles[0]).toMatchObject({ id: "row-0", team: "A", department: "Unassigned", answers: { u1: "daily" } });
     expect(r.skipped).toEqual({ "unknown role": 1, "no team": 1 });
+  });
+});
+
+describe("version 2 files (step 3b)", () => {
+  const person = SAMPLE_RESPONSES[0];
+  const fluency = { fileName: "f.json", importedAt: "2026-12-01T00:00:00Z", format: "cli-fluency", categories: [{ qid: "f1", name: "Prompting", stage: 2, evidence: [], tips: [] }] };
+  it("writes version 2 with the Circle the member saw, and reads it back onto the profile", () => {
+    const file = JSON.parse(JSON.stringify(profileFile(person, { name: "Platform", visibility: "team", minTeam: 1 })));
+    expect(file.schema).toBe("cvh.profile/2");
+    expect(file.circle).toEqual({ name: "Platform", visibility: "team", minTeam: 1 });
+    expect(parseHubJson(file, "p").profiles[0].sharedWith).toEqual({ name: "Platform", visibility: "team", minTeam: 1 });
+  });
+  it("reads a version 1 profile with one Fluency export as a list of one", () => {
+    const r = parseHubJson({ schema: "cvh.profile/1", profile: { ...person, fluency } }, "p");
+    expect(r.profiles[0].fluency).toHaveLength(1);
+    expect(r.profiles[0].fluency?.[0].fileName).toBe("f.json");
+  });
+  it("keeps up to five machines, with their labels, and drops broken entries", () => {
+    const list = [...Array(7)].map((_, i) => ({ ...fluency, machine: `  PC ${i} ` }));
+    list.splice(1, 0, { fileName: 5 } as never);
+    const r = parseHubJson({ schema: "cvh.profile/2", profile: { ...person, fluency: list } }, "p");
+    expect(r.profiles[0].fluency?.map((f) => f.machine)).toEqual(["PC 0", "PC 1", "PC 2", "PC 3"]);
+  });
+  it("keeps one context note per subject, trimmed and capped, and drops unknown subjects", () => {
+    const notes = [{ about: "usage", text: " two laptops " }, { about: "usage", text: "on leave" }, { about: "salary", text: "x" }, { about: "fluency", text: "f".repeat(900) }, { about: "self-assessment", text: "  " }];
+    const r = parseHubJson({ schema: "cvh.profile/2", profile: { ...person, notes } }, "p");
+    expect(r.profiles[0].notes).toEqual([{ about: "usage", text: "on leave" }, { about: "fluency", text: "f".repeat(500) }]);
+  });
+  it("keeps only done and skip tip ticks", () => {
+    const r = parseHubJson({ schema: "cvh.profile/2", profile: { ...person, tipMarks: { a: "done", b: "skip", c: "maybe", d: 1 } } }, "p");
+    expect(r.profiles[0].tipMarks).toEqual({ a: "done", b: "skip" });
+  });
+  it("leaves tip ticks out of a team pack and writes version 2", () => {
+    const pack = teamPack([{ ...person, tipMarks: { a: "done" } }], [], DEFAULT_SETTINGS);
+    expect(pack.schema).toBe("cvh.teampack/2");
+    expect(pack.profiles[0]).not.toHaveProperty("tipMarks");
+  });
+  it("never writes the in-memory sharedWith inside the profile itself", () => {
+    const file = profileFile({ ...person, sharedWith: { name: "Old", visibility: "person", minTeam: 1 } });
+    expect(file.profile).not.toHaveProperty("sharedWith");
+    expect(file).not.toHaveProperty("circle");
+  });
+  it("a __proto__ key in answers or Fluency maps changes no prototype", () => {
+    const raw = JSON.parse('{"schema":"cvh.profile/2","profile":{"id":"x","submittedAt":"","role":"Developer","team":"A","answers":{"__proto__":["polluted"]},"fluency":[{"fileName":"f","importedAt":"","values":[],"signals":{"surfaces":{"__proto__":{"polluted":1}}}}]}}');
+    parseHubJson(raw, "p");
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.prototype).not.toHaveProperty("polluted");
   });
 });

@@ -1,5 +1,5 @@
-import { Download, Lightbulb, UserRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { FolderOpen, Lightbulb, UserRound } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,20 +9,29 @@ import {
   PATH, lowContext, PILLARS, PILLAR_TIPS, QUESTIONS, audienceOf, averageScores, enabledPillars, overall, scoreResponse,
   type HubSettings, type Response,
 } from "@/data/assessment";
-import { metricFor, profileFile, type UserMetric } from "@/data/files";
+import { metricFor, parseHubJson, type UserMetric } from "@/data/files";
+import { NoteCallout, ProfileFileDialog } from "@/features/profile-file";
 import { HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { GrowthPlan } from "@/features/growth-plan";
 import { FluencyDetail } from "@/features/fluency-view";
-import { download, slug } from "@/features/util";
+import { FileButton } from "@/features/shared";
 
 /** `ownIds`: profiles filled in on this tab. At team level only those can be opened here (ADR-0010). */
-export function Profile({ records, metrics, settings, ownIds, selectedId, onSelect }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings; ownIds: ReadonlySet<string>; selectedId: string | null; onSelect: (id: string) => void }) {
+export function Profile({ records, metrics, settings, ownIds, selectedId, onSelect, onUpdate, onOpenOwn }: {
+  records: Response[]; metrics: UserMetric[]; settings: HubSettings; ownIds: ReadonlySet<string>; selectedId: string | null;
+  onSelect: (id: string) => void; onUpdate: (r: Response) => void; onOpenOwn: (r: Response) => void;
+}) {
   const teamLevel = settings.visibility === "team";
   const openable = teamLevel ? records.filter((x) => ownIds.has(x.id)) : records;
   const r = openable.find((x) => x.id === selectedId) ?? openable[openable.length - 1];
-  if (!r) return teamLevel
-    ? <EmptyState icon={UserRound} title="No profile of yours yet" description="This Circle is set to team level, so this tab shows only a profile you fill in here. Fill in the assessment to see your profile and tips." />
-    : <EmptyState icon={UserRound} title="No profile yet" description="Fill in the assessment to see your profile and tips." />;
+  if (!r) return (
+    <div className="space-y-3">
+      {teamLevel
+        ? <EmptyState icon={UserRound} title="No profile of yours yet" description="This Circle is set to team level, so this tab shows only your own profile. Fill in the assessment, or open the profile file you saved last time to get back to your tips." />
+        : <EmptyState icon={UserRound} title="No profile yet" description="Fill in the assessment, or open the profile file you saved last time." />}
+      <div className="flex justify-center"><OpenOwnProfile onOpen={onOpenOwn} /></div>
+    </div>
+  );
   const pillars = enabledPillars(settings);
   const shownPillars = PILLARS.filter((p) => pillars.includes(p.id));
   const score = (x: Response) => scoreResponse(x, pillars, settings.mindsetQuestions);
@@ -52,9 +61,8 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <LevelBadge score={overall(s)} />
-          <Button variant="outline" size="sm" onClick={() => download(`profile-${slug(r.handle || r.name || "anonymous")}-${r.submittedAt.slice(0, 10)}.json`, JSON.stringify(profileFile(r), null, 2), "application/json")}>
-            <Download aria-hidden="true" />Download profile file
-          </Button>
+          <OpenOwnProfile onOpen={onOpenOwn} />
+          <ProfileFileDialog key={r.id} r={r} settings={settings} canEdit={ownIds.has(r.id)} onUpdate={onUpdate} />
           {openable.length > 1 && (
             <div className="grid gap-1">
               <Label htmlFor="pick" className="text-xs text-muted-foreground">Respondent</Label>
@@ -67,7 +75,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
         </div>
       </div>
 
-      <GrowthPlan key={r.id} r={r} scores={s} pillars={pillars} />
+      <GrowthPlan key={r.id} r={r} scores={s} pillars={pillars} canEdit={ownIds.has(r.id)} onMarks={(tipMarks) => onUpdate({ ...r, tipMarks: Object.keys(tipMarks).length ? tipMarks : undefined })} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <section className="space-y-6 rounded-lg border bg-card p-4">
@@ -83,6 +91,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
               </TableBody>
             </Table>
           </div>
+          <NoteCallout r={r} about="self-assessment" />
           <HowCalculated>
             <ul className="space-y-1.5">
               <li>Each perspective is the average of your answers in it, on a 0–100 scale. The levels (40, 60, 80) are fixed lines chosen for this tool, not a benchmark.</li>
@@ -96,6 +105,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
               {m && (
                 <div>
                   <h3 className="mb-2 text-sm font-medium">Usage metrics</h3>
+                  <div className="mb-2"><NoteCallout r={r} about="usage" /></div>
                   <dl className="grid grid-cols-2 gap-2 text-sm">
                     {([["Active days", `${m.activeDays} / ${m.days}`], ["Interactions", m.interactions], ["Code generations", m.generations], ["Agent / chat", `${m.usedAgent ? "Yes" : "No"} / ${m.usedChat ? "Yes" : "No"}`]] as const).map(([k, v]) => (
                       <div key={k} className="rounded-md border p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
@@ -165,8 +175,24 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
           )}
         </section>
       </div>
+      {settings.enabled.fluency && <NoteCallout r={r} about="fluency" />}
       {settings.enabled.fluency && <FluencyDetail r={r} />}
     </div>
   );
 }
 
+/** Opens the developer's own saved profile file, to get back to their tips (ADR-0022). */
+function OpenOwnProfile({ onOpen }: { onOpen: (r: Response) => void }) {
+  const open = async (file: File) => {
+    try {
+      const res = parseHubJson(JSON.parse(await file.text()), `own-${Date.now().toString(36)}`);
+      if (res.error) { toast.error(res.error); return; }
+      if (res.settings || res.profiles.length !== 1) { toast.error("Open your own profile file here. Team packs and other files go in Files & data."); return; }
+      onOpen(res.profiles[0]);
+      toast.success("Your profile is open. Download it again after you tick tips, to keep them.");
+    } catch {
+      toast.error("This file could not be read.");
+    }
+  };
+  return <FileButton label="Open your profile file" accept=".json,application/json" variant="outline" icon={FolderOpen} onFiles={(f) => void open(f[0])} />;
+}

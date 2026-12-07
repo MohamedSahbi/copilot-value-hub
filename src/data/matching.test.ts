@@ -46,6 +46,11 @@ describe("matchUsage", () => {
     expect(metricFor(m.metrics, "bo")?.login).toBe("zed");
     expect(m.unmatchedLogins.map((x) => x.login)).toEqual(["ghost"]);
   });
+  it("reports a profile that two usage logins match", () => {
+    const m = matchUsage([usage("jdoe"), usage("jdoe_acme")], records, "_acme", []);
+    expect(m.duplicates).toEqual(["jdoe"]);
+    expect(metricFor(m.metrics, "jdoe")?.login).toBe("jdoe");
+  });
   it("lists a person with two profiles once", () => {
     const m = matchUsage([], [person("a", "kim"), person("b", "KIM")], "", []);
     expect(m.unmatchedProfiles.map((r) => r.id)).toEqual(["a"]);
