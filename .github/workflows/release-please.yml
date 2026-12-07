@@ -2,11 +2,14 @@ name: Release Please
 
 # Opens and updates the release PR from conventional commits on main (ADR-0030). Merging that PR tags vX.Y.Z and
 # publishes the GitHub release, which starts release.yml (build, zip, checksums) and pages.yml (the public site).
-# Same setup as the Metrics portal: a GitHub App token, because a release or tag made with GITHUB_TOKEN starts no
-# other workflow. Skipped until the repo has the RELEASE_APP_CLIENT_ID variable and RELEASE_APP_PRIVATE_KEY secret.
+# Same pattern as the Metrics portal, with this repo's own release GitHub App (never shared between repos): a release
+# or tag made with GITHUB_TOKEN starts no other workflow. The App needs Contents, Pull requests and Issues (labels)
+# read & write, installed on this repo only. Skipped until the repo has the RELEASE_APP_CLIENT_ID variable and the
+# RELEASE_APP_PRIVATE_KEY secret. Run it by hand (Actions > Release Please) after setting them.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
