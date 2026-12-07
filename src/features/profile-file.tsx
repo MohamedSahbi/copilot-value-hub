@@ -11,6 +11,7 @@ import { NOTE_ABOUT, NOTE_MAX, type CircleSnapshot, type ContextNote, type HubSe
 import { VISIBILITY_OPTIONS, smallTeamText } from "@/data/circle";
 import { profileFile } from "@/data/files";
 import { download, slug } from "@/features/util";
+import { track } from "@/lib/stats";
 
 export function circleOf(settings: HubSettings): CircleSnapshot | undefined {
   return settings.circleName ? { name: settings.circleName, visibility: settings.visibility, minTeam: settings.minTeam } : undefined;
@@ -46,6 +47,7 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   const save = () => {
     if (canEdit) onUpdate(next);
     download(profileFileName(next), JSON.stringify(file, null, 2), "application/json");
+    track("profile-file-downloaded");
     setOpen(false);
   };
 

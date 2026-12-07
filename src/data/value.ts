@@ -2,7 +2,7 @@
 // Every formula here is defined in docs/metric-definitions.md, part 2 (ADR-0029). The period is one month.
 import type { Response } from "@/data/assessment";
 import { STAGE_VALUES, fluencyOf } from "@/data/fluency";
-import type { UserMetric } from "@/data/files";
+import type { UserMetric } from "@/data/usage";
 import type { TeamCosts } from "@/data/costs";
 export { COST_KEYS, EMPTY_COSTS, type Costs, type TeamCosts } from "@/data/costs";
 

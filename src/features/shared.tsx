@@ -1,5 +1,4 @@
-import { useRef } from "react";
-import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts";
+import { Suspense, lazy, useRef } from "react";
 import { ChevronDown, Info, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -8,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RADAR_SERIES, type RadarKey } from "@/features/radar-series";
 import { cn } from "@/lib/utils";
 import { ALL } from "@/features/util";
 import { LEVEL_TONE, PILLARS, levelOf, type PillarId, type PillarScores } from "@/data/assessment";
@@ -50,13 +50,11 @@ export function FilterSelect({ label, value, onChange, options }: { label: strin
   );
 }
 
-const radarConfig = {
-  person: { label: "Selected", color: "var(--chart-1)" },
-  team: { label: "Team average", color: "var(--chart-2)" },
-  org: { label: "All respondents", color: "var(--chart-4)" },
-} satisfies ChartConfig;
+// The chart library (recharts) is the largest part of the app: it loads after the text and table
+// it draws, so the first screen does not wait for it (step 5 bundle split).
+const RadarDrawing = lazy(() => import("@/features/radar-chart"));
 
-export function PillarRadar({ series, title, pillars }: { series: { key: keyof typeof radarConfig; scores: PillarScores }[]; title: string; pillars: PillarId[] }) {
+export function PillarRadar({ series, title, pillars }: { series: { key: RadarKey; scores: PillarScores }[]; title: string; pillars: PillarId[] }) {
   const shown = PILLARS.filter((p) => pillars.includes(p.id));
   if (shown.length < 3) return null;
   const data = shown.map((p) => {
@@ -67,22 +65,13 @@ export function PillarRadar({ series, title, pillars }: { series: { key: keyof t
   return (
     <figure className="space-y-2">
       <figcaption className="text-sm font-medium">{title}</figcaption>
-      <ChartContainer config={radarConfig} className="mx-auto aspect-square max-h-80" aria-hidden="true">
-        <RadarChart data={data} outerRadius="72%" accessibilityLayer={false}>
-          <PolarGrid />
-          <PolarAngleAxis dataKey="pillar" tick={{ fill: "var(--foreground)", fontSize: 11 }} />
-          <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-          <ChartTooltip content={<ChartTooltipContent />} />
-          {series.map((s, i) => (
-            <Radar key={s.key} dataKey={s.key} stroke={`var(--color-${s.key})`} fill={`var(--color-${s.key})`} fillOpacity={i === 0 ? 0.3 : 0.06} strokeWidth={2} />
-          ))}
-          {series.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
-        </RadarChart>
-      </ChartContainer>
+      <Suspense fallback={<Skeleton className="mx-auto aspect-square max-h-80 w-full max-w-80" aria-hidden="true" />}>
+        <RadarDrawing data={data} keys={series.map((x) => x.key)} />
+      </Suspense>
       <table className="sr-only">
         <caption>{title}, scores 0 to 100</caption>
         <thead>
-          <tr><th scope="col">Perspective</th>{series.map((s) => <th key={s.key} scope="col">{radarConfig[s.key].label}</th>)}</tr>
+          <tr><th scope="col">Perspective</th>{series.map((s) => <th key={s.key} scope="col">{RADAR_SERIES[s.key].label}</th>)}</tr>
         </thead>
         <tbody>
           {shown.map((p) => (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_RESPONSES } from "@/data/assessment";
-import { isCliFluency, parseCliFluency } from "@/data/fluency";
+import { isCliFluency, parseCliFluency } from "@/data/fluency-cli";
 import { describeSkipped, majorOf, parseFluencySummary, parseResponse, UserMetricSchema } from "@/data/schemas";
 
 describe("describeSkipped", () => {

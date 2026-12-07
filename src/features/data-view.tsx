@@ -21,6 +21,7 @@ import { describeSkipped, skippedCount } from "@/data/schemas";
 import { FileButton, HowCalculated, LevelBadge, StorageNote } from "@/features/shared";
 import { download, slug, today } from "@/features/util";
 import { parseCsv, toCsv } from "@/lib/csv";
+import { track } from "@/lib/stats";
 
 export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs }
 export type Commit = (change: (s: HubState) => HubState) => boolean;
@@ -138,6 +139,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
       const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings",
         merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
       toast.success(`Loaded ${parts.join(", ")}`);
+      track(newMetrics.length ? "usage-export-loaded" : "files-loaded");
       announce(`Loaded ${parts.join(", ")}.`);
     }
   };
@@ -151,6 +153,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
         <Button variant="outline" disabled={!records.length} onClick={() => {
           download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(records, metrics, settings, state.handleLinks, state.costs), null, 2), "application/json");
           announce("Team pack downloaded.");
+          track("team-pack-downloaded");
         }}><Package aria-hidden="true" />Save team pack</Button>
         <Button variant="outline" disabled={!records.length} onClick={() => {
           download(`self-assessments-${name}-${today()}.csv`, toCsv(records.map(toRow) as Record<string, unknown>[]), "text/csv");

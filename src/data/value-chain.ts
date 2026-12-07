@@ -1,7 +1,7 @@
 // Per-team rows for the value chain charts (step 4b). Definitions: docs/metric-definitions.md, part 2.
 // Rows follow the Circle's floor (ADR-0032); callers pass countedRecords (ADR-0033).
 import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/assessment";
-import { metricFor, type UserMetric } from "@/data/files";
+import { metricFor, type UserMetric } from "@/data/usage";
 import { groupFloor, voiceAuthor, voiceVisible } from "@/data/floors";
 import { monthlyCost, roiRange, seats, stageChanges, creditsPer100Lines, type CostBreakdown, type Costs, type Missing, type Roi, type TeamCosts } from "@/data/value";
 

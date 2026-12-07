@@ -5,7 +5,7 @@ const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 async function noSeriousIssues(page: Page, selector?: string) {
   const builder = new AxeBuilder({ page }).withTags(WCAG);
   const { violations } = await (selector ? builder.include(selector) : builder).analyze();
-  expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+  expect(violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
 // A synthetic version 1 profile file, as people saved them before step 3b.

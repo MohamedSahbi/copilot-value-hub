@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/assessment";
-import type { UserMetric } from "@/data/files";
+import type { UserMetric } from "@/data/usage";
 import { DEF } from "@/data/definitions";
 import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
 import { teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";

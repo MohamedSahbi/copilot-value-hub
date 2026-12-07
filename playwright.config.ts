@@ -9,5 +9,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { baseURL: "http://localhost:4173", trace: "off" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined } } }],
-  webServer: { command: "npm run build && npm run preview -- --port 4173 --strictPort", url: "http://localhost:4173", reuseExistingServer: !process.env.CI, timeout: 120_000 },
+  webServer: [
+    { command: "npm run build && npm run preview -- --port 4173 --strictPort", url: "http://localhost:4173", reuseExistingServer: !process.env.CI, timeout: 120_000 },
+    // The public build, with GoatCounter on and a made-up site code: e2e/stats.spec.ts catches every request (ADR-0024).
+    { command: "vite build --outDir dist-stats && vite preview --outDir dist-stats --port 4174 --strictPort", env: { VITE_GOATCOUNTER_CODE: "e2e-stats" }, url: "http://localhost:4174", reuseExistingServer: !process.env.CI, timeout: 120_000 },
+  ],
 });

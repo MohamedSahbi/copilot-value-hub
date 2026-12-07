@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Read this index first, then open only the ADRs you need. One file per decision; accepted ADRs are never rewritten, a new ADR supersedes them (ADR-0001).
+Read this index first, then open only the ADRs you need. One file per decision; what an accepted ADR decides is never rewritten, a new ADR supersedes it (ADR-0001). Only a wording-only edit the owner approves, recorded in the decision log, may be made in place (see `.github/skills/decision-check`).
 
 | ID | Title | Status | Tags |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0028](0028-browser-security.md) | Browser security rules | Accepted | security |
 | [ADR-0029](0029-metric-definitions.md) | One document defines every formula | Accepted | analytics, transparency |
 | [ADR-0030](0030-releases-for-self-hosters.md) | Versioned releases for self-hosters | Accepted | release, self-hosted |
-| [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Proposed | process, agents, review |
+| [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Accepted | process, agents, review |
 | [ADR-0032](0032-group-floors-are-a-circle-setting.md) | Group floors are a Circle setting | Accepted, supersedes ADR-0011 | privacy, analytics, ux |
 | [ADR-0033](0033-the-circle-knows-its-lead-and-members.md) | The Circle knows its lead and members | Accepted | privacy, ux, data |
 

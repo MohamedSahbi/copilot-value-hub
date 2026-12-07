@@ -1,7 +1,7 @@
 // Matching people across files by GitHub handle, kept simple (ADR-0021):
 // lowercase, one optional suffix to strip, and manual pairs set by the lead. No fuzzy matching.
 import type { Response } from "@/data/assessment";
-import type { UserMetric } from "@/data/files";
+import type { UserMetric } from "@/data/usage";
 
 /** A usage-export login that the lead paired by hand with a profile handle. */
 export interface HandleLink { login: string; handle: string }

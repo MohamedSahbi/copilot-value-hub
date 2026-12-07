@@ -1,6 +1,6 @@
 # ADR-0031: Every PR gets an independent reviewer agent before human review
 
-- **Status:** Proposed
+- **Status:** Accepted (7 Dec 2026, step 5)
 - **Date:** 2026-12-07
 - **Tags:** process, agents, review
 
@@ -13,6 +13,7 @@ Build work happens in agent threads, one PR per step. The owner reviews each PR 
 - The thread that opened the PR runs it after opening and after each round of fixes, and fixes the Must fix items. "Stop for a decision" goes to the owner.
 - The reviewer posts its report as a new PR comment on every run ("PR review, round N"), so every round is on the PR, not only the last (Mohamed, 7 Dec 2026). That one comment is its only write. If it cannot post, the thread posts the report unchanged before fixing. After fixing, the thread replies on the PR with what it fixed and what it didn't, and why.
 - Findings always go back to the thread that owns the PR; a reviewing thread never fixes someone else's PR. Follow-up ("Later") items are added to the Backlog in `docs/planning/plan.md`, so nothing is lost between threads.
+- Every PR that changes something a person can see or try ships synthetic test data in `test-data/<feature>/` with a short README (what to load, where, what you should see), and fills "How to test" in the PR template. A PR where nothing changes for the user says "No test data: <reason>" (decision log 67). The reviewer checks it.
 - `CLAUDE.md` imports `AGENTS.md` so Claude Code threads read the same rules as Copilot.
 
 ## Consequences

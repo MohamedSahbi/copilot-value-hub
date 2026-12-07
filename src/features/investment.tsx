@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
 import { contextKnown, enabledPillars, lowContext, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
-import { metricFor, type UserMetric } from "@/data/files";
+import { metricFor, type UserMetric } from "@/data/usage";
 import { groupFloor } from "@/data/floors";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
