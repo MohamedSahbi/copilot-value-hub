@@ -78,5 +78,5 @@ export function lowConfidence(n: number): boolean {
 export const LOW_CONFIDENCE_TEXT = `Few answers: with under ${LOW_CONFIDENCE_BELOW} people, one person's week moves the average a lot. Read with care.`;
 
 export function floorLabel(f: Floor): string {
-  return f === 1 ? "Show every team, even a team of one" : `Show groups of ${f} or more people`;
+  return f === 1 ? "Always show it, even if 1 person shared" : `Hide it if fewer than ${f} people shared`;
 }

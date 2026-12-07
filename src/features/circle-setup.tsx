@@ -93,13 +93,13 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
             <p id="visibility-hint" className="text-xs text-muted-foreground">Your Circle sees this before they share anything. If you change it later, tell them first.</p>
           </fieldset>
           <fieldset className="space-y-3">
-            <legend className="mb-1 text-sm font-medium">Smallest group shown</legend>
-            <p className="max-w-prose text-sm text-muted-foreground">Your call, not ours. A team of one is still a team, and one person can lift a whole team. Groups under {LOW_CONFIDENCE_BELOW} people get a "low confidence" label; nothing is hidden by the label.</p>
-            <FloorSelect id="floor-team" label="Your own team" value={settings.minTeam}
+            <legend className="mb-1 text-sm font-medium">Small teams</legend>
+            <p className="max-w-prose text-sm text-muted-foreground">A team's scores and comments come from the people in it who shared their profile. If only 1 person shared, the team's average is that person's own answers. Choose when a team's results are hidden. Your call, not ours: one person can lift a whole team. Teams where fewer than {LOW_CONFIDENCE_BELOW} people shared also get a "low confidence" label, which hides nothing.</p>
+            <FloorSelect id="floor-team" label="When all profiles are from one team" value={settings.minTeam}
               hint={`Members see this before they share: "${smallTeamText(settings.minTeam)}"`}
-              onChange={(f) => { if (onChange({ ...settings, minTeam: f })) onStatus(`Own team: ${floorLabel(f).toLowerCase()}.`); }} />
-            <FloorSelect id="floor-dept" label="Views across several teams" value={settings.minDepartment}
-              hint="Used when the board shows more than one team, for example a department."
+              onChange={(f) => { if (onChange({ ...settings, minTeam: f })) onStatus(`One team: ${floorLabel(f).toLowerCase()}.`); }} />
+            <FloorSelect id="floor-dept" label="When profiles are from several teams" value={settings.minDepartment}
+              hint="For example a department: each team's numbers are hidden when that team is too small."
               onChange={(f) => { if (onChange({ ...settings, minDepartment: f })) onStatus(`Several teams: ${floorLabel(f).toLowerCase()}.`); }} />
           </fieldset>
         </div>

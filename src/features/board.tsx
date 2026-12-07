@@ -154,7 +154,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
                     <li key={l} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-sm", LEVEL_TONE[l].dot)} aria-hidden="true" />{l} ({["0–39", "40–59", "60–79", "80–100"][i]})</li>
                   ))}
                 </ul>
-                {hiddenTeams > 0 && <p className="text-xs text-muted-foreground">{hiddenTeams} team{hiddenTeams > 1 ? "s" : ""} under {floor} people hidden</p>}
+                {hiddenTeams > 0 && <p className="text-xs text-muted-foreground">Hidden: {hiddenTeams} team{hiddenTeams > 1 ? "s" : ""} where fewer than {floor} people shared</p>}
               </div>
               <HowCalculated>
                 <ul className="space-y-1.5">
@@ -162,7 +162,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
                   <li>A person's score for a perspective is the average of their answers in it. A team cell is the average of its people.</li>
                   <li>Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80+ Great. Fixed lines chosen for this tool, not a benchmark.</li>
                   <li>Self-reported. It shows how a team experiences Copilot today, not how well people perform.</li>
-                  <li>{floor === 1 ? "Every team is shown, even a team of one." : `Teams under ${floor} people are hidden.`} {deptView ? "This Circle has several teams, so the setting for several teams applies." : "This Circle is one team."}{teamLevel && role !== ALL ? " A role filter at team level needs at least 2 people." : ""} Change it in Settings, under Your Circle.</li>
+                  <li>{floor === 1 ? "Every team is shown, even if 1 person shared." : `Teams where fewer than ${floor} people shared are hidden.`} {deptView ? "The profiles are from several teams, so that setting applies." : "The profiles are from one team."}{teamLevel && role !== ALL ? " A role filter at team level needs at least 2 people." : ""} Change it in Settings, under Your Circle.</li>
                   <li>Teams under {LOW_CONFIDENCE_BELOW} people are marked low confidence: one person's week moves the average a lot. The label never hides anything.</li>
                 </ul>
               </HowCalculated>
@@ -294,7 +294,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
           <section aria-labelledby="voice-h" className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="voice-h" className="font-semibold">Voices</h2>
-              {hiddenVoices > 0 && <p className="text-xs text-muted-foreground">{teamLevel && role !== ALL ? `Comments from ${hiddenVoices} people hidden: too few people with this role in their team` : `Comments from ${hiddenVoices} people in teams under ${floor} people hidden`}</p>}
+              {hiddenVoices > 0 && <p className="text-xs text-muted-foreground">{teamLevel && role !== ALL ? `Comments from ${hiddenVoices} people hidden: too few people with this role in their team` : `Hidden: comments from ${hiddenVoices} people in teams where fewer than ${floor} people shared`}</p>}
             </div>
             {voices.length === 0 ? <p className="text-sm text-muted-foreground">No comments in this selection.</p> : (
               <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
