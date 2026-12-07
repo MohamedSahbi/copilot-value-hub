@@ -13,7 +13,7 @@ description: 'Check a plan, issue, or PR against the architecture decision recor
 4. For a conflict, quote the decision and propose the smallest compliant alternative.
 5. For "not covered", propose a new ADR (next free number, status Proposed) with context, decision and alternatives. Do not implement it until a human accepts it.
 6. Never change what an accepted ADR decides. A change is a new ADR that supersedes it, plus an index update in the same PR.
-7. One exception: a wording-only edit of an accepted ADR (the decision stays the same, for example a clearer or more neutral sentence) may be made in place when the owner approves it and the decision log records it with the ADR number. Anything that changes what is allowed, required or chosen is not wording-only.
+7. One exception (ADR-0034): a wording-only edit of an accepted ADR (the decision stays the same, for example a clearer or more neutral sentence) may be made in place when the owner approves it and the decision log records it with the ADR number. Anything that changes what is allowed, required or chosen is not wording-only.
 
 ## Output
 

@@ -1,10 +1,10 @@
 # Architecture decision records
 
-Read this index first, then open only the ADRs you need. One file per decision; what an accepted ADR decides is never rewritten, a new ADR supersedes it (ADR-0001). Only a wording-only edit the owner approves, recorded in the decision log, may be made in place (see `.github/skills/decision-check`).
+Read this index first, then open only the ADRs you need. One file per decision; what an accepted ADR decides is never rewritten, a new ADR supersedes it (ADR-0001). Only a wording-only edit the owner approves, recorded in the decision log, may be made in place (ADR-0034).
 
 | ID | Title | Status | Tags |
 |---|---|---|---|
-| [ADR-0001](0001-record-decisions-as-adrs.md) | Record decisions as one ADR file each, with an index | Accepted | process, agents |
+| [ADR-0001](0001-record-decisions-as-adrs.md) | Record decisions as one ADR file each, with an index | Accepted, amended by ADR-0034 | process, agents |
 | [ADR-0002](0002-three-levels-of-use.md) | Three levels of use: developer, team, department or company | Accepted | scope, audience |
 | [ADR-0003](0003-value-chain-and-experience-lens.md) | Value is shown as a five-step chain with an Experience lens | Accepted | value, analytics, charts |
 | [ADR-0004](0004-costs-and-roi-as-a-range.md) | Cost inputs, and ROI shown as a range with a confidence label | Accepted | value, cost, roi |
@@ -37,6 +37,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Accepted | process, agents, review |
 | [ADR-0032](0032-group-floors-are-a-circle-setting.md) | Group floors are a Circle setting | Accepted, supersedes ADR-0011 | privacy, analytics, ux |
 | [ADR-0033](0033-the-circle-knows-its-lead-and-members.md) | The Circle knows its lead and members | Accepted | privacy, ux, data |
+| [ADR-0034](0034-wording-only-edits-of-accepted-adrs.md) | Wording-only edits of accepted ADRs | Accepted, amends ADR-0001 | process, agents |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)

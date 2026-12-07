@@ -63,7 +63,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Reviewer round count in `pr-review` step 7 reads only the first 100 comments~~ Done in 5a: pages through all, counts only `## PR review, round ` | PR #24 review | 5a |
 | ~~The test-data rule is only in decision log 67~~ Done in 5a: in ADR-0031, now accepted | PR #24 review | 5a |
 | Light CI check that the PR body has a filled "How to test" or a "No test data:" line | PR #24 review | after v1 |
-| ~~Wording-only edit rule for accepted ADRs~~ Done in 5a: `decision-check` step 7 and the ADR README | PR #24 review | 5a |
+| ~~Wording-only edit rule for accepted ADRs~~ Done in 5a: ADR-0034, `decision-check` step 7 and the ADR README | PR #24 review | 5a |
 | Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5b |
 | ~~The Fluency context note callout shows even with no Fluency file attached~~ Done in 4a | PR #19 review | 4a |
 | ~~Drop `tipMarks` when reading a hand-made team pack~~ Done in 4a | PR #19 review | 4a |
