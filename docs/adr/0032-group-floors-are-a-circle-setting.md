@@ -12,7 +12,8 @@ ADR-0011 fixed the smallest group: 3 for department views, none for a lead's own
 - The Circle's creator sets the smallest group shown, in Settings under "Your Circle", with the options 1, 2, 3 or 5 people:
   - **Own team** (the Circle's loaded profiles are one team): default **1**, every team is shown.
   - **Several teams** (the loaded profiles hold more than one team, for example a department): default **3**. This is decided from all loaded profiles, never from the board filters, so picking one small team can't lower the floor, and teams under the floor are not offered in the Team filter.
-- At team level a role filter narrows a team to a subgroup members were not told about, so it needs at least 2 people, and Voices leave out the role when fewer than 2 people in that team share it (ADR-0010).
+- Under the floor the board shows nothing about the selection, not even its overall score.
+- At team level (ADR-0010) a role filter narrows a team to a subgroup members were not told about, so it needs at least 2 people. Voices leave out the role when fewer than max(2, floor) people in that team share it, and with a role filter a comment is shown only when at least max(2, floor) people in its team have that role.
 - Groups under **5** people get a "low confidence" label that explains it (one person's week moves the average a lot). The label never hides anything.
 - The own-team setting travels in the invite link (`min=`), next to the Circle name and view. "Who sees your answers" tells members plainly what it means, for example "If you're the only one in your team, the team average is your own answers."
 - Team rows show their head count, so a lead reads a team of one for what it is.

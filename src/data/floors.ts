@@ -53,6 +53,23 @@ export function voiceAuthor(
   return sameRole >= Math.max(2, floor) ? `${r.role}, ${r.team}` : r.team;
 }
 
+/**
+ * Whether a comment may be shown. Its team must reach the floor. At team level with a role filter,
+ * the filter already names the role, so at least `max(2, floor)` people in that team must share it.
+ */
+export function voiceVisible(
+  r: { team: string },
+  teamSize: number,
+  shown: { team: string }[],
+  floor: number,
+  teamLevel: boolean,
+  roleFiltered: boolean,
+): boolean {
+  if (teamSize < floor) return false;
+  if (!teamLevel || !roleFiltered) return true;
+  return shown.filter((x) => x.team === r.team).length >= Math.max(2, floor);
+}
+
 export function lowConfidence(n: number): boolean {
   return n < LOW_CONFIDENCE_BELOW;
 }

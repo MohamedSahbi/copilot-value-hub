@@ -13,7 +13,7 @@ import {
   type Audience, type HubSettings, type Response,
 } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/files";
-import { LOW_CONFIDENCE_BELOW, boardFloor, isDepartmentView, voiceAuthor } from "@/data/floors";
+import { LOW_CONFIDENCE_BELOW, boardFloor, isDepartmentView, voiceAuthor, voiceVisible } from "@/data/floors";
 import { ConfidenceBadge, FilterSelect, HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { ALL } from "@/features/util";
 import { TeamFluencyPanel } from "@/features/fluency-view";
@@ -40,7 +40,9 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
   const departments = useMemo(() => [...new Set(records.map((r) => r.department))].sort(), [records]);
   // Teams under the floor are not offered in the Team filter either.
   const teams = useMemo(() => [...new Set(records.filter((r) => (dept === ALL || r.department === dept) && (teamSize.get(r.team) ?? 0) >= floor).map((r) => r.team))].sort(), [records, dept, teamSize, floor]);
-  const filtered = records.filter((r) => (dept === ALL || r.department === dept) && (team === ALL || r.team === team) && (role === ALL || r.role === role));
+  // A role filter can raise the floor and take the chosen team out of the list: then show all teams.
+  const teamSel = team === ALL || teams.includes(team) ? team : ALL;
+  const filtered = records.filter((r) => (dept === ALL || r.department === dept) && (teamSel === ALL || r.team === teamSel) && (role === ALL || r.role === role));
   const scored = filtered.map((r) => ({ r, s: scoreResponse(r, pillars, settings.mindsetQuestions) }));
   const avg = averageScores(scored.map((x) => x.s));
   const orgAvg = averageScores(records.map((r) => scoreResponse(r, pillars, settings.mindsetQuestions)));
@@ -65,7 +67,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
   const ctxQs = QUESTIONS.filter((q) => q.section === "Work context");
   const ctxKnown = filtered.filter(contextKnown);
   const ctxLow = ctxKnown.filter(lowContext).length;
-  const voiceSource = filtered.filter((r) => (teamSize.get(r.team) ?? 0) >= floor);
+  const voiceSource = filtered.filter((r) => voiceVisible(r, teamSize.get(r.team) ?? 0, filtered, floor, teamLevel, role !== ALL));
   const hiddenVoices = filtered.length - voiceSource.length;
   const voices = voiceSource.flatMap((r) => [
     r.answers.win ? { kind: "Win", text: String(r.answers.win), who: voiceAuthor(r, records, floor, teamLevel) } : null,
@@ -80,7 +82,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <FilterSelect label="Department" value={dept} onChange={(v) => { setDept(v); setTeam(ALL); }} options={departments} />
-        <FilterSelect label="Team" value={team} onChange={setTeam} options={teams} />
+        <FilterSelect label="Team" value={teamSel} onChange={setTeam} options={teams} />
         <FilterSelect label="Role" value={role} onChange={setRole} options={[...ROLES]} />
         <div className="grid gap-1">
           <Label className="text-xs text-muted-foreground">Advice for</Label>
@@ -94,8 +96,9 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
           </Select>
         </div>
         <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-          <ConfidenceBadge n={filtered.length} />
-          <span>{filtered.length} of {records.length} responses · overall <span className="font-medium text-foreground">{overall(avg) ?? "–"}</span></span>
+          {/* Under the floor nothing about the selection is shown, not even its overall score (ADR-0032). */}
+          {filtered.length >= floor && <ConfidenceBadge n={filtered.length} />}
+          <span>{filtered.length} of {records.length} responses · overall <span className="font-medium text-foreground">{filtered.length >= floor ? overall(avg) ?? "–" : "–"}</span></span>
         </div>
       </div>
 

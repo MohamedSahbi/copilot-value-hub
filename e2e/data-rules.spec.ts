@@ -91,3 +91,15 @@ test("a team under the floor can't be reached through the filters, and shows onc
   await expect(row).toContainText("1 person");
   await expect(row).toContainText("Low confidence · 1 person");
 });
+
+test("at team level, narrowing a team to one person by role shows no score at all (ADR-0010, ADR-0032)", async ({ page }) => {
+  // The sample Circle: Tools Connectivity has one tech lead among 3 people.
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Team" }).click();
+  await page.getByRole("option", { name: "Tools Connectivity" }).click();
+  await page.getByRole("combobox", { name: "Role" }).click();
+  await page.getByRole("option", { name: "Tech lead" }).click();
+  await expect(page.getByText(/This view needs at least \d people/)).toBeVisible();
+  await expect(page.getByText(/responses · overall –$/)).toBeVisible();
+  await expect(page.getByText(/Low confidence · 1 person/)).toHaveCount(0);
+});

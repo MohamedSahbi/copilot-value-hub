@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, normalizeSettings } from "@/data/assessment";
-import { boardFloor, groupFloor, isDepartmentView, lowConfidence, voiceAuthor } from "@/data/floors";
+import { boardFloor, groupFloor, isDepartmentView, lowConfidence, voiceAuthor, voiceVisible } from "@/data/floors";
 
 const team = (t: string) => ({ team: t });
 
@@ -51,5 +51,19 @@ describe("voice author", () => {
   });
   it("keeps the role when the lead sees each person anyway", () => {
     expect(voiceAuthor(all[2], all, 1, false)).toBe("Tester, A");
+  });
+});
+
+describe("voice visible", () => {
+  const testers = [{ team: "A" }, { team: "B" }, { team: "C" }];
+  it("hides comments from teams under the floor", () => {
+    expect(voiceVisible({ team: "A" }, 2, testers, 3, false, false)).toBe(false);
+    expect(voiceVisible({ team: "A" }, 3, testers, 3, false, false)).toBe(true);
+  });
+  it("at team level with a role filter, needs max(2, floor) people of that role in the team", () => {
+    // Three testers in three teams: each comment would be from the only tester in its team.
+    expect(voiceVisible({ team: "A" }, 5, testers, 3, true, true)).toBe(false);
+    expect(voiceVisible({ team: "A" }, 5, [{ team: "A" }, { team: "A" }], 1, true, true)).toBe(true);
+    expect(voiceVisible({ team: "A" }, 5, testers, 1, false, true)).toBe(true);
   });
 });
