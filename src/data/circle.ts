@@ -5,7 +5,7 @@
 export type Visibility = "team" | "person";
 
 export const VISIBILITY_OPTIONS: { value: Visibility; label: string; hint: string }[] = [
-  { value: "team", label: "Team level", hint: "You see averages for each team, plus comments with no names attached. You don't see anyone's name or their own answers." },
+  { value: "team", label: "Team level", hint: "The app shows you averages for each team and comments with no names. It doesn't show you anyone's own answers or scores. The files people send you still hold their answers and any name they entered." },
   { value: "person", label: "Each person", hint: "You see each person's profile, answers and name. Team averages are shown too." },
 ];
 
@@ -47,7 +47,7 @@ export function audienceText(circleName: string, visibility: Visibility): string
   const name = cleanCircleName(circleName);
   if (!name) return "Only you, until you send your profile file to someone.";
   return visibility === "team"
-    ? `You're sharing with ${name}. Your lead chose team level, so they see team averages and comments with no names. They won't see your name or your own answers.`
+    ? `You're sharing with ${name}. Your lead chose team level, so the app shows them team averages and comments with no names, not your own answers. The profile file you send still holds your answers and any name you enter. Leave the name blank if you prefer.`
     : `You're sharing with ${name}. Your lead chose to see each person, so they'll see your name and your answers. They use them to help you grow, not to appraise you.`;
 }
 

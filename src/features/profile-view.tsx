@@ -15,9 +15,14 @@ import { GrowthPlan } from "@/features/growth-plan";
 import { FluencyDetail } from "@/features/fluency-view";
 import { download, slug } from "@/features/util";
 
-export function Profile({ records, metrics, settings, selectedId, onSelect }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings; selectedId: string | null; onSelect: (id: string) => void }) {
-  const r = records.find((x) => x.id === selectedId) ?? records[records.length - 1];
-  if (!r) return <EmptyState icon={UserRound} title="No profile yet" description="Fill in the assessment to see your profile and tips." />;
+/** `ownIds`: profiles filled in on this tab. At team level only those can be opened here (ADR-0010). */
+export function Profile({ records, metrics, settings, ownIds, selectedId, onSelect }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings; ownIds: ReadonlySet<string>; selectedId: string | null; onSelect: (id: string) => void }) {
+  const teamLevel = settings.visibility === "team";
+  const openable = teamLevel ? records.filter((x) => ownIds.has(x.id)) : records;
+  const r = openable.find((x) => x.id === selectedId) ?? openable[openable.length - 1];
+  if (!r) return teamLevel
+    ? <EmptyState icon={UserRound} title="No profile of yours yet" description="This Circle is set to team level, so this tab shows only a profile you fill in here. Fill in the assessment to see your profile and tips." />
+    : <EmptyState icon={UserRound} title="No profile yet" description="Fill in the assessment to see your profile and tips." />;
   const pillars = enabledPillars(settings);
   const shownPillars = PILLARS.filter((p) => pillars.includes(p.id));
   const score = (x: Response) => scoreResponse(x, pillars, settings.mindsetQuestions);
@@ -48,13 +53,15 @@ export function Profile({ records, metrics, settings, selectedId, onSelect }: { 
           <Button variant="outline" size="sm" onClick={() => download(`profile-${slug(r.handle || r.name || "anonymous")}-${r.submittedAt.slice(0, 10)}.json`, JSON.stringify(profileFile(r), null, 2), "application/json")}>
             <Download aria-hidden="true" />Download profile file
           </Button>
-          <div className="grid gap-1">
-            <Label htmlFor="pick" className="text-xs text-muted-foreground">Respondent</Label>
-            <Select value={r.id} onValueChange={onSelect}>
-              <SelectTrigger id="pick" size="sm" className="min-w-56"><SelectValue /></SelectTrigger>
-              <SelectContent>{records.map((x) => <SelectItem key={x.id} value={x.id}>{x.name || "Anonymous"} · {x.team}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
+          {openable.length > 1 && (
+            <div className="grid gap-1">
+              <Label htmlFor="pick" className="text-xs text-muted-foreground">Respondent</Label>
+              <Select value={r.id} onValueChange={onSelect}>
+                <SelectTrigger id="pick" size="sm" className="min-w-56"><SelectValue /></SelectTrigger>
+                <SelectContent>{openable.map((x) => <SelectItem key={x.id} value={x.id}>{x.name || "Anonymous"} · {x.team}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
       </div>
 

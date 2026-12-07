@@ -23,6 +23,8 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
 export function DataView({ state, commit, onOpenProfile }: { state: HubState; commit: Commit; onOpenProfile: (id: string) => void }) {
   const { records, metrics, settings } = state;
   const pillars = enabledPillars(settings);
+  // Team level: files are listed so the lead can manage them, but no single scores or profiles (ADR-0010).
+  const teamLevel = settings.visibility === "team";
   const confirm = useConfirm();
   const [msg, setMsg] = useState("");
   const [seq, setSeq] = useState(0);
@@ -95,13 +97,14 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
 
       <section aria-labelledby="resp-h" className="space-y-2">
         <h2 id="resp-h" className="font-semibold">Profiles <span className="font-normal text-muted-foreground tabular-nums">({records.length})</span></h2>
+        {teamLevel && <p className="max-w-prose text-sm text-muted-foreground">This Circle is set to team level, so single scores and profiles are not shown. Names and handles are listed so you can manage the files and match usage data.</p>}
         {records.length === 0 ? <EmptyState title="No profiles" description="Load files or fill in the assessment." /> : (
           <div className="overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableCaption className="sr-only">All self-assessment profiles</TableCaption>
               <TableHeader><TableRow>
                 <TableHead scope="col">Name</TableHead><TableHead scope="col">GitHub handle</TableHead><TableHead scope="col">Role</TableHead><TableHead scope="col">Team</TableHead>
-                <TableHead scope="col">Submitted</TableHead><TableHead scope="col">Overall</TableHead><TableHead scope="col">Usage metrics</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+                <TableHead scope="col">Submitted</TableHead>{!teamLevel && <TableHead scope="col">Overall</TableHead>}<TableHead scope="col">Usage metrics</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {records.map((r, i) => (
@@ -110,10 +113,10 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
                     <TableCell>{r.handle || "–"}</TableCell>
                     <TableCell>{r.role}</TableCell><TableCell>{r.team}</TableCell>
                     <TableCell className="tabular-nums">{new Date(r.submittedAt).toLocaleDateString()}</TableCell>
-                    <TableCell><LevelBadge score={overall(scoreResponse(r, pillars, settings.mindsetQuestions))} /></TableCell>
+                    {!teamLevel && <TableCell><LevelBadge score={overall(scoreResponse(r, pillars, settings.mindsetQuestions))} /></TableCell>}
                     <TableCell>{metricFor(metrics, r.handle) ? "Matched" : "–"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button variant="ghost" size="sm" onClick={() => onOpenProfile(r.id)}>Profile</Button>
+                      {!teamLevel && <Button variant="ghost" size="sm" onClick={() => onOpenProfile(r.id)}>Profile</Button>}
                       <Button variant="ghost" size="icon" aria-label={`Delete profile ${i + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
                         if (!(await confirm({ title: "Delete this profile?", destructive: true, confirmLabel: "Delete" }))) return;
                         if (commit((cur) => ({ ...cur, records: cur.records.filter((c) => c.id !== r.id) }))) announce(`Deleted profile. ${records.length - 1} left.`);

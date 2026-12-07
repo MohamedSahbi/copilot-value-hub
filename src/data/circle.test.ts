@@ -37,7 +37,9 @@ describe("who sees your answers", () => {
 
   it("names the Circle and what the lead sees", () => {
     expect(audienceText("Platform", "team")).toContain("You're sharing with Platform. Your lead chose team level");
-    expect(audienceText("Platform", "team")).toContain("won't see your name");
+    expect(audienceText("Platform", "team")).toContain("not your own answers");
+    // Honest about the file: it still holds the answers (ADR-0010).
+    expect(audienceText("Platform", "team")).toContain("The profile file you send still holds your answers");
     expect(audienceText("Platform", "person")).toContain("they'll see your name and your answers");
   });
 });

@@ -41,6 +41,8 @@ export function HomePage() {
   // Someone who opens an invite link came to fill in the assessment.
   const [tab, setTab] = useState(invite ? "fill" : "board");
   const [profileId, setProfileId] = useState<string | null>(null);
+  // Profiles filled in on this tab: the only ones Profile & tips opens at team level.
+  const [ownIds, setOwnIds] = useState<ReadonlySet<string>>(() => new Set());
   const openProfile = (id: string) => { setProfileId(id); setTab("profile"); };
   const [seen, setSeen] = useState(guideSeen);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -52,6 +54,7 @@ export function HomePage() {
   const submit = (r: Response) => {
     const ok = commit((cur) => ({ ...cur, records: [...cur.records, r] }));
     if (ok) toast.success("Saved. Here is your profile — download your profile file to share it.");
+    setOwnIds((cur) => new Set(cur).add(r.id));
     setProfileId(r.id); setTab("profile");
     return true;
   };
@@ -77,7 +80,7 @@ export function HomePage() {
         <TabsContent value="board" className="pt-3"><Board records={records} metrics={metrics} settings={settings} onOpenProfile={openProfile} /></TabsContent>
         <TabsContent value="invest" className="pt-3"><Investment records={records} metrics={metrics} settings={settings} /></TabsContent>
         <TabsContent value="fill" className="pt-3"><Assessment records={records} settings={settings} onSubmit={submit} /></TabsContent>
-        <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} selectedId={profileId} onSelect={setProfileId} /></TabsContent>
+        <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId} /></TabsContent>
         <TabsContent value="split" className="pt-3">
           <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m) => commit((cur) => {
             const keys = new Set(m.map((x) => x.login.toLowerCase()));

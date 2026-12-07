@@ -10,7 +10,7 @@ Done in the first commit:
 
 Done in step 1 (Dec 2026): Vitest unit tests for CSV, file parsing and scoring; Playwright + axe-core smoke test of every tab, in CI. It found and fixed two unlabelled text answers, a focusable chart inside `aria-hidden`, and a missing favicon.
 
-Done in step 2 (Dec 2026): "room" wording renamed to Circle in UI, code (`circleName`, older `boardName` still read) and docs. Settings has "Your Circle": name, the open choice between team level (default) and each person, the coaching note (ADR-0019) and an invite link that carries only the name and the choice in the URL hash. The Self-assessment says who sees the answers before anyone fills it in. Team level hides names and profile links on the Team board. Fixed the tab bar overlapping the Circle name on narrow screens.
+Done in step 2 (Dec 2026): "room" wording renamed to Circle in UI, code (`circleName`, older `boardName` still read) and docs. Settings has "Your Circle": name, the open choice between team level (default) and each person, the coaching note (ADR-0019) and an invite link that carries only the name and the choice in the URL hash. The Self-assessment says who sees the answers before anyone fills it in. Team level hides names and profile links on the Team board, other people's profiles on Profile & tips, and single scores and profile links in Files & data (names and handles stay there so the lead can manage files). The text says plainly that the profile file itself still holds the answers. Fixed the tab bar overlapping the Circle name on narrow screens.
 
 Still to do (each against its ADR):
 - Tip status into the profile file instead of localStorage, plus "forget me on this device" (ADR-0022).

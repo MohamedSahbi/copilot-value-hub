@@ -41,4 +41,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Fail e2e on axe "moderate" findings once current ones are fixed | PR #10 review | 5 |
 | ~~e2e first-visit test: also close the auto-opened guide and check focus lands on "Before you read this board"~~ Done in step 2 | PR #10 re-review | 2 |
 | Run `/impeccable init` with Mohamed to write PRODUCT.md (and DESIGN.md from the current look), then install Impeccable in the repo from his laptop: the cloud session could not download it | Step 2 | 4 |
-| Profile & tips and Files & data still list names in a team-level Circle (agreed for step 2: the lead manages the files). Revisit with the group floors | Step 2 | 3 |
+| Files & data still lists names and handles in a team-level Circle (agreed: the lead manages the files and matches usage data); single scores and profiles are hidden. Revisit with the group floors | Step 2 | 3 |
+| Ask to confirm, and tell the lead to inform the Circle, when the view is switched after profiles are loaded (ADR-0010 "no hidden switch") | PR #12 review | 3 |
+| Show the Circle name and view in the profile file preview, and record the view the member saw in the file | PR #12 review | 3 |
+| GoatCounter must never send the invite hash (`#/?circle=…`) as the page path: Circle names can identify a team | PR #12 review | 5 |
+| Remove `?circle=…&view=…` from the address after it is read, so a reload or screenshot doesn't show it | PR #12 review | 3 |
