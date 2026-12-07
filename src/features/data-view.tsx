@@ -1,4 +1,4 @@
-import { EMPTY_COSTS, mergeCosts, type Costs } from "@/data/costs";
+import { EMPTY_COSTS, currencyChoices, hasCosts, mergeCosts, type Costs } from "@/data/costs";
 import { useMemo, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ import { enabledPillars, overall, scoreResponse, toRow, type HubSettings, type R
 import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
 import { cleanSuffix, handleKey, matchUsage, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
-import { MEMBERS_MAX, addMember, cleanHandle, roster } from "@/data/roster";
+import { addMember, cleanHandle, hasRoom, roster } from "@/data/roster";
 import { describeSkipped, skippedCount } from "@/data/schemas";
 import { FileButton, HowCalculated, LevelBadge, StorageNote } from "@/features/shared";
 import { download, slug, today } from "@/features/util";
@@ -73,6 +73,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
     let newSettings: HubSettings | undefined;
     let newLinks: HandleLink[] | undefined;
     let newCosts: Costs | undefined;
+    // Currency labels of the packs loaded now, as written: costs are never converted (decision 57).
+    const packCurrencies = new Set<string>();
     const problems: string[] = [];
     const notes: string[] = [];
     for (const [fi, file] of files.entries()) {
@@ -89,14 +91,18 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
         } else if (lower.endsWith(".json")) {
           const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
           if (res.error) { problems.push(`${file.name}: ${res.error}`); continue; }
-          if (!res.profiles.length && !res.metrics?.length) problems.push(`${file.name}: no profiles found`);
+          const packCosts = res.costs && hasCosts(res.costs) ? res.costs : undefined;
+          if (!res.profiles.length && !res.metrics?.length && !packCosts) problems.push(`${file.name}: no profiles found`);
           if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "item")}`);
           profiles.push(...res.profiles);
           if (res.metrics) newMetrics = mergeMetrics(newMetrics, res.metrics);
           if (res.settings) newSettings = packSettings(res.settings, settings, res.missingSettings);
           if (res.handleLinks) newLinks = res.handleLinks;
           // Several packs at once merge in turn: the newest costs per team win, whatever the order.
-          if (res.costs) newCosts = mergeCosts(newCosts ?? EMPTY_COSTS, res.costs, res.createdAt).costs;
+          if (packCosts) {
+            newCosts = mergeCosts(newCosts ?? EMPTY_COSTS, packCosts, res.createdAt).costs;
+            if (packCosts.currency) packCurrencies.add(packCosts.currency);
+          }
         } else {
           if (!lower.endsWith(".csv")) { problems.push(`${file.name}: use CSV (save Excel files as CSV first)`); continue; }
           const rows = parseCsv(await file.text());
@@ -111,7 +117,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
     }
     if (problems.length) toast.error(problems.join(" · "));
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
-    if (!profiles.length && !newMetrics.length) return;
+    // A pack with costs only (no profiles or usage) still loads its costs.
+    if (!profiles.length && !newMetrics.length && !newCosts) return;
     // No hidden switch (ADR-0010): a team pack that would change the view asks first.
     if (newSettings && newSettings.visibility !== settings.visibility && (realProfiles > 0 || profiles.length > 0)) {
       const label = (v: string) => (v === "team" ? "team level" : "each person");
@@ -122,6 +129,25 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
       }));
       if (keep) newSettings = { ...newSettings, visibility: settings.visibility };
     }
+    // Costs are typed in one currency and never converted: when a pack's label differs from this page's, show both and ask.
+    let currency: string | undefined;
+    const pageCurrency = state.costs.currency;
+    // Compared with each other too, so two packs loaded together on a fresh page also ask.
+    const choices = newCosts ? currencyChoices(pageCurrency, packCurrencies) : [];
+    const notConverted = "Costs are not converted, so teams in another currency give wrong totals: check the numbers per team after loading.";
+    if (choices.length === 2) {
+      const [first, second] = choices;
+      const useSecond = await confirm({
+        title: `Costs in ${first} and ${second}. Which label should this page use?`,
+        description: `${pageCurrency.trim() ? `This page's costs are in ${first}` : `One pack's costs are in ${first}`}; the other's are in ${second}. ${notConverted}`,
+        confirmLabel: `Use ${second}`, cancelLabel: `Keep ${first}`,
+      });
+      currency = useSecond ? second : first;
+    } else if (choices.length > 2) {
+      // More labels than a yes/no question can offer: keep the first, say so, and point to where it can change.
+      currency = choices[0];
+      toast.warning(`Costs in ${choices.slice(0, -1).join(", ")} and ${choices[choices.length - 1]}. This page keeps ${choices[0]}; change the currency label on Investment if needed. ${notConverted}`);
+    }
     let merged: ReturnType<typeof mergeCosts> | undefined;
     const ok = commit((cur) => {
       const ids = new Set(profiles.map((p) => p.id));
@@ -130,7 +156,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
         records: [...cur.records.filter((c) => !ids.has(c.id)), ...profiles],
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: newSettings ?? cur.settings,
-        costs: merged ? merged.costs : cur.costs,
+        costs: merged ? { ...merged.costs, currency: currency ?? merged.costs.currency } : cur.costs,
         handleLinks: newLinks ? [...cur.handleLinks.filter((l) => !newLinks.some((n) => handleKey(n.login) === handleKey(l.login))), ...newLinks] : cur.handleLinks,
       };
     });
@@ -208,7 +234,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
                       ? <span className="font-medium text-red-800 dark:text-red-300">Team level, not each person</span>
                       : r.sharedWith.visibility === "team" ? "Team level" : "Each person"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      {outsideIds.has(r.id) && r.handle && cleanHandle(r.handle) && circle.shared.length + circle.waiting.length < MEMBERS_MAX && (
+                      {outsideIds.has(r.id) && r.handle && cleanHandle(r.handle) && hasRoom(settings.members) && (
                         <Button variant="outline" size="sm" aria-label={`Add to Circle: ${r.handle}`} onClick={() => addToCircle(cleanHandle(r.handle))}>Add to Circle</Button>
                       )}
                       {!teamLevel && <Button variant="ghost" size="sm" onClick={() => onOpenProfile(r.id)}>Profile</Button>}
@@ -299,9 +325,9 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
                   <TableRow key={m.login}>
                     <TableHead scope="row" className="font-medium">{m.login}</TableHead>
                     <TableCell className="text-right tabular-nums">{m.activeDays} / {m.days}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.interactions}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.generations}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.acceptances}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.interactions ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.generations ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.acceptances ?? <NotInFile />}</TableCell>
                     <TableCell className="text-right tabular-nums">{m.credits ?? <NotInFile />}</TableCell>
                     <TableCell className="text-right tabular-nums">{m.locAdded ?? <NotInFile />}</TableCell>
                     <TableCell>{m.usedAgent ? "Yes" : "No"}</TableCell><TableCell>{m.usedChat ? "Yes" : "No"}</TableCell>

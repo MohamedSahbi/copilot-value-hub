@@ -1,0 +1,18 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-01T10:00:00Z",
+  "profile": {
+    "id": "r-synthetic-nohandle",
+    "submittedAt": "2026-12-01T10:00:00Z",
+    "name": "Robin Example",
+    "role": "Developer",
+    "department": "Example Dept",
+    "team": "Team Kestrel",
+    "seniority": "Mid-level",
+    "environment": "VS Code",
+    "answers": {
+      "u1": "daily",
+      "x1": "4"
+    }
+  }
+}

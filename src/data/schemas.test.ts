@@ -94,7 +94,12 @@ describe("Fluency CLI export schema", () => {
 
 describe("usage summary schema", () => {
   it("needs a login and day counts, and fills the rest", () => {
-    expect(UserMetricSchema.safeParse({ login: "a", days: 2, activeDays: 1 }).data).toMatchObject({ interactions: 0, usedAgent: false, lastDay: "" });
+    const filled = UserMetricSchema.safeParse({ login: "a", days: 2, activeDays: 1 }).data;
+    expect(filled).toMatchObject({ usedAgent: false, lastDay: "" });
+    // A missing count is left out, never read as 0 (PR #21 review).
+    expect(filled).not.toHaveProperty("interactions");
+    expect(filled).not.toHaveProperty("generations");
+    expect(filled).not.toHaveProperty("acceptances");
     expect(UserMetricSchema.safeParse({ login: "", days: 2, activeDays: 1 }).success).toBe(false);
     expect(UserMetricSchema.safeParse({ login: "a", days: -1, activeDays: 1 }).success).toBe(false);
   });

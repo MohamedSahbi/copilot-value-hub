@@ -9,7 +9,7 @@ import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/as
 import type { UserMetric } from "@/data/usage";
 import { DEF } from "@/data/definitions";
 import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
-import { teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
+import { missingText, teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
 const COST_LABEL: Record<keyof TeamCosts, { label: string; unit: string }> = {
@@ -55,19 +55,20 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
         {hidden > 0 && <p className="text-xs text-muted-foreground">Left out: {hidden} team{hidden > 1 ? "s" : ""} where fewer than {floor} people shared.</p>}
       </div>
 
-      <CostInputs rows={rows} costs={costs} onCosts={onCosts} />
+      {settings.costs ? <CostInputs rows={rows} costs={costs} onCosts={onCosts} /> : <p className="rounded-md border p-3 text-sm text-muted-foreground">{COSTS_OFF}</p>}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard id="seats" step="Adoption" title="Paid vs active seats"
-          locked={!useMetrics ? "Add the usage export (Files & data) to see paid vs active seats." : rows.every((r) => !r.seats) ? "Type paid seats above to see paid vs active seats." : undefined}
+          locked={!settings.costs ? COSTS_OFF_CARD : !useMetrics ? "Add the usage export (Files & data) to see paid vs active seats." : rows.every((r) => !r.seats) ? "Type paid seats above to see paid vs active seats." : undefined}
           lens={<><LensStrip counts={lensAll} only={["confidence"]} />{voicesAt(0)}</>}
           how={[DEF.seatsActive, DEF.seatsIdle, DEF.activeDays, DEF.people]}>
           <SeatBars rows={rows.filter((r) => r.seats)} money={money} />
           <Held notes={heldNotes("seats")} />
+          <NoneMatched teams={rows.filter((r) => r.noneMatched && r.costs.paidSeats !== undefined).map((r) => r.team)} />
         </ChartCard>
 
         <ChartCard id="train" step="Depth" title="Training hours vs change in Fluency stage"
-          locked={rows.every((r) => r.trainingPerPerson === undefined) ? "Type training hours above to see whether training moved Fluency." : rows.every((r) => !r.stageChange) ? "Load the previous team pack too (Files & data): a change needs two assessments per person." : undefined}
+          locked={!settings.costs ? COSTS_OFF_CARD : !settings.enabled.fluency ? "AI fluency is switched off for this Circle (Settings), so there is no change in stage to show." : rows.every((r) => r.trainingPerPerson === undefined) ? "Type training hours above to see whether training moved Fluency." : rows.every((r) => !r.stageChange) ? "Load the previous team pack too (Files & data): a change needs two assessments per person." : undefined}
           lens={<><LensStrip counts={lensAll} only={["confidence", "flow"]} />{voicesAt(1)}</>}
           how={[DEF.trainingVsStage, DEF.stageChange, DEF.people]}>
           <Scatter label="Training hours vs change in Fluency stage" xLabel="Training hours per person" yLabel="Change in stage"
@@ -86,7 +87,7 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
           <Held notes={heldNotes("output")} />
         </ChartCard>
 
-        <ChartCard id="roi" step="Outcome" title="Return on investment, as a range"
+        <ChartCard id="roi" step="Outcome" title="Return on investment, as a range" locked={!settings.costs ? COSTS_OFF_CARD : undefined}
           lens={<><LensStrip counts={lensAll} only={["frustration"]} note={painCount ? `${painCount} ${painCount === 1 ? "person" : "people"} wrote down a frustration.` : undefined} />{voicesAt(3)}</>}
           how={[DEF.monthlyCost, DEF.hoursSaved, DEF.roi, DEF.breakEven, DEF.roiEstimated]}>
           {rows.some((r) => r.roi && r.cost) && <RoiRanges rows={rows.filter((r) => r.roi && r.cost)} money={money} />}
@@ -96,6 +97,10 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
     </section>
   );
 }
+
+/** Shown where a chart or the inputs need costs per team while they are switched off. */
+const COSTS_OFF = "Costs per team are switched off for this Circle (Settings), so paid seats, training hours and return on investment are not shown.";
+const COSTS_OFF_CARD = "Needs costs per team, which are switched off for this Circle (Settings).";
 
 function sumLens(list: LensCount[][]): LensCount[] {
   const out = new Map<string, LensCount>();
@@ -187,11 +192,21 @@ function Held({ notes }: { notes: string[] }) {
   return <ul className="space-y-1 text-xs text-muted-foreground">{notes.map((n) => <li key={n}>{n} Hidden, so no one's own numbers show.</li>)}</ul>;
 }
 
+/** Teams where no one is matched to the usage export: their seats are not drawn as all idle. */
+function NoneMatched({ teams }: { teams: string[] }) {
+  if (!teams.length) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      No one in {teams.join(", ")} is matched to the usage export, so active seats can't be counted. Pair usage logins with profiles in Files &amp; data.
+    </p>
+  );
+}
+
 /** Each team without an ROI, and what it still needs. */
 function RoiMissing({ rows }: { rows: TeamValue[] }) {
   if (!rows.length) return null;
   const why = (r: TeamValue) =>
-    r.missing.length ? `type ${r.missing.join(", ")}` : r.held.roi ? r.held.roi.replace(/\.$/, "") : "no one in this team answered how much time they save";
+    r.missing.length ? `type ${missingText(r)}` : r.held.roi ? r.held.roi.replace(/\.$/, "") : "no one in this team answered how much time they save";
   return (
     <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
       <p className="mb-1">No ROI range yet for:</p>

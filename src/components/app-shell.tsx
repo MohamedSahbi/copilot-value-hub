@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { Gauge } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { jumpTo } from "@/lib/utils";
+import { showPendingAnchor } from "@/lib/anchor";
 import { STATS_NOTE, statsOn } from "@/lib/stats";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { applyTheme, readTheme, saveTheme, type Theme } from "@/lib/theme";
@@ -20,6 +21,8 @@ function OutLink({ href, children }: { href: string; children: string }) {
 export function AppShell() {
   const [theme, setTheme] = useState<Theme>(readTheme);
   const changeTheme = (t: Theme) => { setTheme(t); saveTheme(t); applyTheme(t); };
+  // "Skip to content" opened in a new tab: move to the main area.
+  useEffect(() => { showPendingAnchor((id) => id === "work"); }, []);
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#work" onClick={jumpTo("work")} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:outline-2 focus:outline-ring">

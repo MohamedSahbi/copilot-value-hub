@@ -52,7 +52,7 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
           {source && <p className="text-sm"><span className="font-medium">{source.name}</span> · {source.lines.length} rows · {allUsers} users{skippedCount(source.skipped) > 0 && ` · ${describeSkipped(source.skipped, "line")}`}</p>}
         </div>
 
-        <h2 className="border-t pt-4 font-semibold">2. Circle members</h2>
+        <h2 id="split-members-h" className="border-t pt-4 font-semibold">2. Circle members</h2>
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid gap-1">
             <Label htmlFor="split-team" className="text-xs text-muted-foreground">Team</Label>

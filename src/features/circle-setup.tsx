@@ -14,6 +14,7 @@ import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, in
 import { MEMBERS_MAX, cleanHandle, cleanMembers, leadInList, rejectedMembers } from "@/data/roster";
 import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, floorLabel, isFloor, type Floor } from "@/data/floors";
 import { track } from "@/lib/stats";
+import { readSavedHandle, rememberLeadHandle } from "@/lib/device";
 
 /** The confirm shown when the view changes after people shared their profiles: no hidden switch (ADR-0010). */
 export function switchViewText(from: Visibility, to: Visibility, n: number): ConfirmOptions {
@@ -44,10 +45,14 @@ function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: 
 function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSettings; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
   const [lead, setLead] = useState(settings.lead);
   const leadOk = !lead.trim() || cleanHandle(lead) !== "";
+  // The handle from the Self-assessment, offered when the lead field is empty (PR #20 review).
+  const saved = cleanHandle(readSavedHandle());
+  const useSaved = () => { setLead(saved); if (onChange({ ...settings, lead: saved })) onStatus(`Lead set to ${saved}.`); };
   const saveLead = () => {
     if (!leadOk) return;
     const h = cleanHandle(lead);
     setLead(h);
+    rememberLeadHandle(h);
     if (h !== settings.lead && onChange({ ...settings, lead: h })) onStatus(h ? `Lead set to ${h}.` : "Lead removed.");
   };
   const joined = settings.members.join("\n");
@@ -72,6 +77,7 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
         <Label htmlFor="circle-lead">You (the lead)</Label>
         <Input id="circle-lead" value={lead} placeholder="Your GitHub handle" className="sm:w-80" autoComplete="off" spellCheck={false}
           aria-invalid={!leadOk} aria-describedby="circle-lead-hint" onChange={(e) => setLead(e.target.value)} onBlur={saveLead} />
+        {!lead.trim() && saved && <Button type="button" variant="outline" size="sm" className="w-fit" onClick={useSaved}>Use {saved}, the handle from your Self-assessment</Button>}
         <p id="circle-lead-hint" className={leadOk ? "text-xs text-muted-foreground" : "text-xs text-destructive"}>{leadOk ? "Your profile gets a Lead tag." : "That isn't a GitHub handle: letters, digits, - and _ only."}</p>
       </div>
       <div className="grid gap-1.5">

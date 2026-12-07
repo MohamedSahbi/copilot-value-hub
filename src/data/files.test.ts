@@ -43,6 +43,14 @@ describe("usage metrics NDJSON", () => {
     expect(metricFor(metrics, "cat")).toMatchObject({ activeDays: 1, usedAgent: true });
     expect(metricFor(metrics, undefined)).toBeUndefined();
   });
+  it("leaves out interactions, generations and acceptances when the export has no such field (PR #21 review)", () => {
+    const lines = [{ user_login: "quiet", day: "2026-11-02", used_chat: true }, { user_login: "quiet", day: "2026-11-03", user_initiated_interaction_count: 4 }];
+    const [q] = summarizeMetrics(parseNdjson(lines.map((l) => JSON.stringify(l)).join("\n")).lines);
+    expect(q.interactions).toBe(4);
+    expect(q).not.toHaveProperty("generations");
+    expect(q).not.toHaveProperty("acceptances");
+    expect(q.activeDays).toBe(2);
+  });
   it("adds up credits and lines, counts agent days and keeps the highest distinct counts (metric definitions)", () => {
     const lines = [
       { user_login: "dev", day: "2026-11-02", ai_credits_used: 1.25, loc_added_sum: 40, loc_suggested_to_add_sum: 60, used_agent: true, distinct_mcp_use_count: 2, distinct_skill_use_count: 1 },
@@ -125,12 +133,16 @@ describe("profile files and team packs", () => {
   });
   it("an older team pack without the lead keeps the current lead and count choice (PR #20 review)", () => {
     const r = parseHubJson({ schema: "cvh.teampack/2", settings: { circleName: "Platform" }, profiles: [] }, "t");
-    expect(r.missingSettings).toEqual(["lead", "countLead"]);
+    expect(r.missingSettings).toEqual(["lead", "countLead", "costs"]);
     const current = { ...DEFAULT_SETTINGS, lead: "lee", countLead: false };
     expect(packSettings(r.settings!, current, r.missingSettings)).toMatchObject({ circleName: "Platform", lead: "lee", countLead: false });
     const full = parseHubJson(JSON.parse(JSON.stringify(teamPack([], [], { ...DEFAULT_SETTINGS, lead: "ana" }))), "t");
     expect(full.missingSettings).toEqual([]);
     expect(packSettings(full.settings!, current, full.missingSettings)).toMatchObject({ lead: "ana", countLead: true });
+  });
+  it("a pack with empty or no settings brings no settings, so the page keeps its own Circle", () => {
+    expect(parseHubJson({ schema: "cvh.teampack/2", settings: {}, profiles: [] }, "t").settings).toBeUndefined();
+    expect(parseHubJson({ schema: "cvh.teampack/2", profiles: [] }, "t").settings).toBeUndefined();
   });
   it("drops tip ticks from a hand-made team pack", () => {
     const pack = JSON.parse(JSON.stringify(teamPack(SAMPLE_RESPONSES.slice(0, 1), [], DEFAULT_SETTINGS)));

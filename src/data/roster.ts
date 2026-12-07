@@ -76,6 +76,11 @@ export function leadInList(s: Pick<HubSettings, "lead" | "members" | "handleSuff
   return !!lead && s.members.some((m) => handleKey(m, s.handleSuffix) === lead);
 }
 
+/** True when "Add to Circle" can add one more handle. Counts the saved list as is, the lead's handle included when it is on it (PR #21 review). */
+export function hasRoom(members: string[]): boolean {
+  return cleanMembers(members).length < MEMBERS_MAX;
+}
+
 /** Adds one handle to the list, if there is room. */
 export function addMember(members: string[], handle: string | undefined): string[] {
   return cleanMembers([...members, handle ?? ""]);

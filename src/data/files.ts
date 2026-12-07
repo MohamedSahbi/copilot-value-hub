@@ -76,7 +76,8 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0
 const has = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 
 type Acc = UserMetric & { dayset: Set<string>; activeSet: Set<string>; agentSet: Set<string>; agentKnown: boolean };
-const SUMS = [["credits", "ai_credits_used"], ["locAdded", "loc_added_sum"], ["locSuggested", "loc_suggested_to_add_sum"]] as const;
+// Summed only over days that have the field; a person with none of it has no value, never 0.
+const SUMS = [["interactions", "user_initiated_interaction_count"], ["generations", "code_generation_activity_count"], ["acceptances", "code_acceptance_activity_count"], ["credits", "ai_credits_used"], ["locAdded", "loc_added_sum"], ["locSuggested", "loc_suggested_to_add_sum"]] as const;
 const MAXES = [["skills", "distinct_skill_use_count"], ["mcpServers", "distinct_mcp_use_count"], ["customAgents", "distinct_custom_agent_use_count"]] as const;
 const FLAGS = [["usedCli", ["used_cli"]], ["usedCloudAgent", ["used_copilot_cloud_agent", "used_copilot_coding_agent"]], ["usedCodeReview", ["used_copilot_code_review_active"]]] as const;
 
@@ -87,7 +88,7 @@ export function summarizeMetrics(lines: NdjsonLine[]): UserMetric[] {
     const key = l.login.toLowerCase();
     let m = map.get(key);
     if (!m) {
-      m = { login: l.login, days: 0, activeDays: 0, interactions: 0, generations: 0, acceptances: 0, usedAgent: false, usedChat: false, lastDay: "", dayset: new Set(), activeSet: new Set(), agentSet: new Set(), agentKnown: false };
+      m = { login: l.login, days: 0, activeDays: 0, usedAgent: false, usedChat: false, lastDay: "", dayset: new Set(), activeSet: new Set(), agentSet: new Set(), agentKnown: false };
       map.set(key, m);
     }
     const o = l.obj;
@@ -96,9 +97,6 @@ export function summarizeMetrics(lines: NdjsonLine[]): UserMetric[] {
     const generations = num(o.code_generation_activity_count);
     const acceptances = num(o.code_acceptance_activity_count);
     m.dayset.add(day);
-    m.interactions += interactions;
-    m.generations += generations;
-    m.acceptances += acceptances;
     if (o.used_agent === true) m.usedAgent = true;
     if (o.used_chat === true) m.usedChat = true;
     for (const [k, f] of SUMS) if (has(o[f])) m[k] = (m[k] ?? 0) + Math.max(0, o[f] as number);
@@ -198,12 +196,17 @@ function versionError(schema: string, kind: string): string | null {
 }
 
 /** Circle settings that an older team pack may lack; loading it keeps the current values (ADR-0033). */
-const KEEP_IF_MISSING = ["lead", "countLead"] as const satisfies readonly (keyof HubSettings)[];
+const KEEP_IF_MISSING = ["lead", "countLead", "costs"] as const satisfies readonly (keyof HubSettings)[];
+
+/** Copies one setting with its own type, so no cast is needed. */
+function keepCurrent<K extends keyof HubSettings>(out: HubSettings, current: HubSettings, k: K): void {
+  out[k] = current[k];
+}
 
 /** The settings to use after loading a team pack: the pack's, but the current value for each key it lacks. */
 export function packSettings(pack: HubSettings, current: HubSettings, missing: readonly (keyof HubSettings)[] = []): HubSettings {
   const out: HubSettings = { ...pack };
-  for (const k of missing) (out as unknown as Record<string, unknown>)[k] = current[k];
+  for (const k of missing) keepCurrent(out, current, k);
   return out;
 }
 
@@ -239,7 +242,9 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
     const raw = pack.data.settings && typeof pack.data.settings === "object" ? pack.data.settings as Record<string, unknown> : {};
     const missingSettings = KEEP_IF_MISSING.filter((k) => !(k in raw));
     const costs = pack.data.costs === undefined ? undefined : parseCosts(pack.data.costs);
-    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), missingSettings, handleLinks, ...(costs ? { costs } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
+    // A pack with no settings (or an empty object, as in a hand-made costs-only pack) leaves the page's Circle settings alone.
+    const settings = Object.keys(raw).length ? normalizeSettings(pack.data.settings) : undefined;
+    return { profiles, metrics, ...(settings ? { settings, missingSettings } : {}), handleLinks, ...(costs ? { costs } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];

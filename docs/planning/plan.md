@@ -24,8 +24,8 @@ One thread and one PR per step. Each thread ends with a handover prompt for the 
 | 3c | The Circle knows its lead and direct reports: the lead's handle, up to 50 reports, "count my own answers" (default on), "N of M shared" on the board, "Waiting for" and "Not in your Circle" with "Add to Circle" in Files & data. The list is never in the invite and not kept by the browser | 0033 | Done (PR #20) |
 | 4a | `docs/metric-definitions.md` (every formula, source, confidence), every "How this is calculated" panel in its wording, credits, lines and agent days read from the usage export, radar text alternative, small step 4 Backlog fixes (decisions 57–62) | 0029, 0005 | Done (PR #21) |
 | 4b | Typed costs per team (with hourly cost), question bank v2 with three unscored Experience questions, value chain charts (training vs Fluency change, credits vs output, paid vs active seats), Experience lens, ROI range. Impeccable init with Mohamed first | 0003, 0004, 0016 | Done (PR #22) |
-| 5a | Ship: code-split the bundle (first load 1,213 kB to 561 kB, 366 to 179 kB gzip), GoatCounter on the public build (fixed page names, named events, never the address), footer (repo, mohamedsahbi.com, running version), Light / Dark / System, release-please (0.x, conventional commits, squash merges), release assets with SHA-256 checksums, Pages deploy from each release, CI and process Backlog items | 0024, 0030, 0006, 0028, 0022, 0031 | In review |
-| 5b | Numbers and privacy fixes from the Backlog (decision 69) | 0032, 0033, 0029 | Next |
+| 5a | Ship: code-split the bundle (first load 1,213 kB to 561 kB, 366 to 179 kB gzip), GoatCounter on the public build (fixed page names, named events, never the address), footer (repo, mohamedsahbi.com, running version), Light / Dark / System, release-please (0.x, conventional commits, squash merges), release assets with SHA-256 checksums, Pages deploy from each release, CI and process Backlog items | 0024, 0030, 0006, 0028, 0022, 0031 | Done (PR #25) |
+| 5b | Numbers and privacy fixes from the Backlog (decision 69); Mohamed's additions: a Settings switch for costs per team, "What to do next" on Investment, "On this page" (decisions 82-84) | 0032, 0033, 0029 | In review |
 
 Step 5 is two PRs (decision 69): 5a ships, 5b fixes numbers and privacy items. Six Backlog items moved to "after v1". Versions stay below 1.0 (decision 70).
 
@@ -59,38 +59,45 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Two usage logins that match one profile: show the duplicate~~ Done in 3b | PR #13 review | 3b |
 | ~~`uncsvCell` and hand-typed CSVs~~ Done in 3b: documented and accepted in `src/lib/csv.ts` | PR #13 review | 3b |
 | ~~zod adds about 108 kB (31 kB gzip) to the main bundle~~ Done in 5a: file readers and tabs load on first use; full zod kept (decision 75). The NDJSON worker (111 kB) loads only when a usage export is read | Step 3a | 5a |
-| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 5b |
+| ~~Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key~~ Done in 5b: the key adds the stage, label, categories, signals and values | PR #19 review | 5b |
 | ~~Reviewer round count in `pr-review` step 7 reads only the first 100 comments~~ Done in 5a: pages through all, counts only `## PR review, round ` | PR #24 review | 5a |
 | ~~The test-data rule is only in decision log 67~~ Done in 5a: in ADR-0031, now accepted | PR #24 review | 5a |
 | Light CI check that the PR body has a filled "How to test" or a "No test data:" line | PR #24 review | after v1 |
 | ~~Wording-only edit rule for accepted ADRs~~ Done in 5a: ADR-0034, `decision-check` step 7 and the ADR README | PR #24 review | 5a |
-| Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5b |
+| ~~Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ~~ Done in 5b: asks "Join the Circle?" when the saved Circle differs | PR #19 review | 5b |
 | ~~The Fluency context note callout shows even with no Fluency file attached~~ Done in 4a | PR #19 review | 4a |
 | ~~Drop `tipMarks` when reading a hand-made team pack~~ Done in 4a | PR #19 review | 4a |
-| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 5b |
-| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 5b |
+| ~~"Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening~~ Done in 5b: asks "Is this you?" with the name | PR #19 re-review | 5b |
+| ~~Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them~~ Done in 5b: says the stages stay, with "Clear those stages" | PR #19 re-review | 5b |
 | ~~Loading an older team pack without `lead` or `countLead` clears them~~ Done in 4a: the current values are kept | PR #20 review | 4a |
 | ~~A lead who adds their own handle to the reports list counts as both~~ Done in 4a: counted as Lead only, and Settings says so | PR #20 review | 4a |
-| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 5b |
-| "Open in new tab" on a Self-assessment section link opens `#sec-…` as a route ("Page not found"). Have the router treat `#sec-*` and `#work` as in-page anchors | PR #20 review | 5b |
-| Interactions, code generations and acceptances still read a missing field as 0 (`num()`, `.catch(0)`): leave them out like credits | PR #21 review | 5b |
-| Investment: with the usage export loaded, a team with no matched people falls back to self-reported usage silently. Say per team which source was used, in the panel | PR #21 review | 5b |
-| "Add to Circle" room check leaves the lead out while `settings.members` may still hold the lead's handle: drop the lead from `members` on save, or count it | PR #21 review | 5b |
-| `packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy | PR #21 review | 5b |
-| `definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check | PR #21 review | 5b |
+| ~~The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other~~ Done in 5b: Circle setup offers the saved handle, and the lead's handle is remembered when none is saved | PR #20 review | 5b |
+| ~~"Open in new tab" on a Self-assessment section link opens `#sec-…` as a route ("Page not found"). Have the router treat `#sec-*` and `#work` as in-page anchors~~ Done in 5b: section links open as in-page anchors | PR #20 review | 5b |
+| ~~Interactions, code generations and acceptances still read a missing field as 0 (`num()`, `.catch(0)`): leave them out like credits~~ Done in 5b: left out when missing, never 0 | PR #21 review | 5b |
+| ~~Investment: with the usage export loaded, a team with no matched people falls back to self-reported usage silently. Say per team which source was used, in the panel~~ Done in 5b: the panel names which teams use which source | PR #21 review | 5b |
+| ~~"Add to Circle" room check leaves the lead out while `settings.members` may still hold the lead's handle: drop the lead from `members` on save, or count it~~ Done in 5b: the room check counts the saved list as is (`hasRoom`) | PR #21 review | 5b |
+| ~~`packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy~~ Done in 5b: typed per-key copy | PR #21 review | 5b |
+| ~~`definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check~~ Done in 5b: reverse check, and every definition is used | PR #21 review | 5b |
 | Value chain charts have native SVG `<title>` tooltips only; add a keyboard-reachable hover layer (dataviz skill) and a dark-mode screenshot check | Step 4b | after v1 |
 | Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number) | PR #22 review | after v1 |
-| Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off | PR #22 review | 5b |
-| Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which | PR #22 review | 5b |
-| "Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits | PR #22 review | 5b |
+| ~~Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off~~ Done in 5b | PR #22 review | 5b |
+| ~~Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which~~ Done in 5b: both use the latest per person | PR #22 review | 5b |
+| ~~"Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits~~ Done in 5b: says the export has no credits | PR #22 review | 5b |
 | Flag a usage export covering much more or less than a month next to the value chain (decision 58) | PR #22 review | after v1 |
-| Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead | PR #22 re-review | 5b |
+| ~~Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead~~ Done in 5b: says no one matched | PR #22 re-review | 5b |
 | Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | after v1 |
-| The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs | PR #22 third review | 5b |
+| ~~The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs~~ Done in 5b: asks which label to use | PR #22 third review | 5b |
 | A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too | PR #22 third review | after v1 |
-| When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total | PR #22 third review | 5b |
-| Cost stamps use the lenient `Date.parse` ("1" parses; a stamp with no time zone is local time). Accept only ISO 8601 with a time zone | PR #22 fourth review | 5b |
-| A team pack with costs but no profiles or usage is dropped with "no profiles found". Keep its costs and say so | PR #22 fourth review | 5b |
+| ~~When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total~~ Done in 5b: says they are held back for a small group | PR #22 third review | 5b |
+| ~~Cost stamps use the lenient `Date.parse` ("1" parses; a stamp with no time zone is local time). Accept only ISO 8601 with a time zone~~ Done in 5b: ISO 8601 with a time zone only | PR #22 fourth review | 5b |
+| ~~A team pack with costs but no profiles or usage is dropped with "no profiles found". Keep its costs and say so~~ Done in 5b: its costs load, and a pack with no settings keeps the page's Circle | PR #22 fourth review | 5b |
 | Name GoatCounter in the privacy pack when it is written: what is sent, what never is, public site only (ADR-0020, ADR-0024) | PR #25 review | after v1 |
-| `release.yml`: build and test with `contents: read`, upload the archives in a second job with `contents: write` | PR #25 review | 5b |
-| A saved Dark theme can flash light before `main.tsx` runs: set it earlier from a small `'self'` script (the CSP allows no inline script) | PR #25 review | 5b |
+| ~~`release.yml`: build and test with `contents: read`, upload the archives in a second job with `contents: write`~~ Done in 5b: build job read-only, upload job writes and checks the sums | PR #25 review | 5b |
+| ~~A saved Dark theme can flash light before `main.tsx` runs: set it earlier from a small `'self'` script (the CSP allows no inline script)~~ Done in 5b: `public/theme.js` sets it before the app loads | PR #25 review | 5b |
+| Team packs still carry costs while "Costs per team" is off: leave them out of exports, or say in the Settings hint that packs still carry them | PR #27 review | after v1 |
+| "On this page" watches the whole page and compares on every DOM change: debounce it, or watch only the open tab | PR #27 review | after v1 |
+| The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner | PR #27 review | after v1 |
+| New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | after v1 |
+| Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR | PR #27 review | after v1 |
+| With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path | PR #27 re-review | after v1 |
+| The three-label currency warning shows before the load is committed: show it only once the load succeeds | PR #27 re-review | after v1 |

@@ -51,6 +51,7 @@ export function SettingsView({ settings, profileCount, onChange }: { settings: H
           {([
             ["leaderCheck", "Before you read this board", "Three situations shown once on the Team board and Investment view"],
             ["mindsetQuestions", "Leader mindset statements", "2 extra questions for leaders, scored under Time & enablement"],
+            ["costs", "Costs per team", "Licences, credits, training and hourly cost on Investment, with the seats and return on investment charts"],
           ] as const).map(([key, label, hint]) => (
             <li key={key} className="flex items-center justify-between gap-4 py-3">
               <Label htmlFor={`sw-${key}`} className="flex flex-col items-start gap-0.5 font-normal">

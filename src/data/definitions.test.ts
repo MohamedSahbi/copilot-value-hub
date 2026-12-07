@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEF } from "@/data/definitions";
 import { LOW_CONFIDENCE_BELOW } from "@/data/floors";
@@ -10,6 +10,25 @@ const doc = readFileSync(new URL("../../docs/metric-definitions.md", import.meta
 describe("metric definitions (ADR-0029)", () => {
   it.each(Object.entries(DEF))("%s is in docs/metric-definitions.md word for word", (_id, text) => {
     expect(doc).toContain(text);
+  });
+  it("every Part 1 row shown in the app is a panel sentence (the reverse check)", () => {
+    const part1 = doc.slice(doc.indexOf("## 1."), doc.indexOf("## 2."));
+    const sentences = new Set<string>(Object.values(DEF));
+    const rows: string[] = [];
+    // Tables whose header has "Definition (as shown in the app)": that column must be a DEF sentence.
+    for (const table of part1.split(/\n(?=\| Metric )/).slice(1)) {
+      const lines = table.split("\n").filter((l) => l.startsWith("|"));
+      const col = lines[0].split("|").map((c) => c.trim()).indexOf("Definition (as shown in the app)");
+      if (col < 0) continue;
+      for (const line of lines.slice(2)) rows.push(line.split("|").map((c) => c.trim())[col]);
+    }
+    expect(rows.length).toBeGreaterThan(20);
+    expect(rows.filter((r) => !sentences.has(r))).toEqual([]);
+  });
+  it("every panel sentence is used by a panel", () => {
+    const dir = new URL("../features/", import.meta.url);
+    const code = readdirSync(dir).filter((f) => f.endsWith(".tsx")).map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n");
+    expect(Object.keys(DEF).filter((k) => !new RegExp(`DEF\\.${k}\\b`).test(code))).toEqual([]);
   });
   it("the wording matches the code's numbers", () => {
     expect(DEF.lowConfidence).toContain(`under ${LOW_CONFIDENCE_BELOW} people`);

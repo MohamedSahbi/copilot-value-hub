@@ -387,6 +387,8 @@ export interface HubSettings {
   members: string[];
   /** Whether the lead's own profile counts in the team averages (ADR-0033). */
   countLead: boolean;
+  /** Costs per team on Investment: the inputs and every chart that uses them. Off = no money on the page. */
+  costs: boolean;
 }
 export const SECTION_TOGGLES: { key: SectionKey; label: string }[] = [
   ...PILLARS.map((p) => ({ key: p.id as SectionKey, label: p.label })),
@@ -405,6 +407,7 @@ export const DEFAULT_SETTINGS: HubSettings = {
   lead: "",
   members: [],
   countLead: true,
+  costs: true,
 };
 export function normalizeSettings(x: unknown): HubSettings {
   // `boardName` is the pre-Circle name, still read from older team packs.
@@ -430,6 +433,7 @@ export function normalizeSettings(x: unknown): HubSettings {
     lead: cleanHandle(o.lead),
     members: cleanMembers(o.members),
     countLead: typeof o.countLead === "boolean" ? o.countLead : true,
+    costs: typeof o.costs === "boolean" ? o.costs : true,
   };
 }
 export function enabledPillars(s: HubSettings): PillarId[] {

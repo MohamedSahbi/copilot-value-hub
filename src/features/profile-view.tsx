@@ -19,6 +19,7 @@ import { GrowthPlan } from "@/features/growth-plan";
 import { FluencyDetail } from "@/features/fluency-view";
 import { FileButton } from "@/features/shared";
 import { track } from "@/lib/stats";
+import { useConfirm } from "@/hooks/use-confirm";
 
 /** `ownIds`: profiles filled in on this tab. At team level only those can be opened here (ADR-0010). */
 export function Profile({ records, metrics, settings, ownIds, selectedId, onSelect, onUpdate, onOpenOwn }: {
@@ -114,7 +115,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
                   <h3 className="mb-2 text-sm font-medium">Usage metrics</h3>
                   <div className="mb-2"><NoteCallout r={r} about="usage" /></div>
                   <dl className="grid grid-cols-2 gap-2 text-sm">
-                    {([["Active days", `${m.activeDays} / ${m.days}`], ["Interactions", m.interactions], ["Code generations", m.generations], ["Agent / chat", `${m.usedAgent ? "Yes" : "No"} / ${m.usedChat ? "Yes" : "No"}`],
+                    {([["Active days", `${m.activeDays} / ${m.days}`], ...(m.interactions !== undefined ? [["Interactions", m.interactions] as const] : []), ...(m.generations !== undefined ? [["Code generations", m.generations] as const] : []), ["Agent / chat", `${m.usedAgent ? "Yes" : "No"} / ${m.usedChat ? "Yes" : "No"}`],
                       ...(m.credits !== undefined ? [["AI credits", m.credits] as const] : []), ...(m.locAdded !== undefined ? [["Lines added", m.locAdded] as const] : [])] as const).map(([k, v]) => (
                       <div key={k} className="rounded-md border p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
                     ))}
@@ -195,6 +196,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
 /** Opens the developer's own saved profile file, to get back to their tips (ADR-0022). */
 /** `sharedId`: true for a profile someone else shared with this page, which only its owner may open here (ADR-0010). */
 function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string }) {
+  const confirm = useConfirm();
   const open = async (file: File) => {
     if (tooBig(file)) { toast.error(`This file is larger than ${MAX_FILE_MB} MB. A profile file is much smaller: check that you picked the right one.`); return; }
     try {
@@ -208,6 +210,16 @@ function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) =>
       if (mine && p.handle) {
         if (handleKey(p.handle, suffix) !== handleKey(mine, suffix)) { toast.error(`This profile belongs to ${p.handle}, not to you (${mine}). Open your own profile file here.`); return; }
       } else if (sharedId(p.id)) { toast.error("This profile was shared with you by someone else. Only its owner can open it here."); return; }
+      else {
+        // No handle to compare (none saved here, or none in the file): ask before opening someone's answers (PR #19 re-review).
+        const who = [p.name?.trim() || "No name", p.handle?.trim() && `@${p.handle.trim()}`, [p.role, p.team && `in ${p.team}`].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+        const yes = await confirm({
+          title: "Is this you?",
+          description: `This profile file belongs to: ${who}. Open it only if it is your own. Someone else's profile file stays theirs: send it back or load it in Files & data if they shared it with your Circle.`,
+          confirmLabel: "Yes, it's mine", cancelLabel: "No, don't open it",
+        });
+        if (!yes) return;
+      }
       onOpen(p);
       toast.success("Your profile is open. Download it again after you tick tips, to keep them.");
       track("profile-file-opened");

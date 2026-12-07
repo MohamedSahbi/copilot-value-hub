@@ -191,8 +191,17 @@ export function mergeFluency(list: FluencySummary[] | undefined): FluencySummary
 
 /** True when two exports are the same file loaded twice (same time, same sessions, same stages). */
 export function sameExport(a: FluencySummary, b: FluencySummary): boolean {
-  const key = (f: FluencySummary) => JSON.stringify([f.generatedAt ?? null, f.signals?.sessions ?? null, (f.categories ?? []).map((c) => [c.qid, c.stage]), f.values ?? null]);
+  // Everything read from the file, not only the stages: two real machines with no date or session count and the
+  // same stages still differ in their counts, evidence or tips (PR #19 review). The file name, the machine label
+  // and when it was attached are not part of the file's content.
+  const key = (f: FluencySummary) => stableJson([f.generatedAt, f.overallStage, f.overallLabel, f.categories, f.signals, f.values]);
   return key(a) === key(b);
+}
+
+/** JSON with object keys sorted, so the same content always gives the same text. */
+function stableJson(x: unknown): string {
+  return JSON.stringify(x, (_k, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : v);
 }
 
 /** The combined Fluency view of one profile. */

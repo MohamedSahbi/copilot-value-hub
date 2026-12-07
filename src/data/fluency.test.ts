@@ -35,5 +35,13 @@ describe("several Fluency exports, one per machine (ADR-0005)", () => {
     const a = file({ generatedAt: "2026-11-01", categories: [cat("f1", 2)], signals: { sessions: 4 } });
     expect(sameExport(a, { ...a, fileName: "copy.json" })).toBe(true);
     expect(sameExport(a, { ...a, signals: { sessions: 5 } })).toBe(false);
+    // Attached again later, under another machine label: still the same file.
+    expect(sameExport(a, { ...a, importedAt: "2026-12-07T10:00:00Z", machine: "Home" })).toBe(true);
+  });
+  it("two machines with no date or sessions and the same stages are not the same export (PR #19 review)", () => {
+    const work = file({ categories: [{ ...cat("f1", 2), evidence: ["Used plan mode in 4 sessions"] }], signals: { toolCalls: 12 } });
+    const home = file({ categories: [{ ...cat("f1", 2), evidence: ["Used plan mode in 1 session"] }], signals: { toolCalls: 3 } });
+    expect(sameExport(work, home)).toBe(false);
+    expect(sameExport(work, { ...work, signals: { toolCalls: 12 } })).toBe(true);
   });
 });

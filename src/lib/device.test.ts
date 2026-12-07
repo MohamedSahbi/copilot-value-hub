@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "@/data/assessment";
-import { SETTINGS_KEY, forgetThisDevice, readSavedSettings, saveSettings } from "@/lib/device";
+import { SETTINGS_KEY, forgetThisDevice, readSavedHandle, readSavedSettings, rememberLeadHandle, saveSettings } from "@/lib/device";
 
 function memoryStorage(init: Record<string, string>): Storage {
   const data = new Map(Object.entries(init));
@@ -51,5 +51,18 @@ describe("the list of direct reports is not remembered (ADR-0033)", () => {
     expect(back.countLead).toBe(false);
     expect(back.members).toEqual([]);
     expect(s.getItem(SETTINGS_KEY)).not.toContain("ana");
+  });
+});
+
+describe("the lead's handle and the Self-assessment handle (PR #20 review)", () => {
+  it("remembers the lead's handle for the Self-assessment only when none is saved", () => {
+    const empty = memoryStorage({});
+    rememberLeadHandle("lee", empty);
+    expect(readSavedHandle(empty)).toBe("lee");
+    const own = memoryStorage({ "cvh:handle": "ana" });
+    rememberLeadHandle("lee", own);
+    expect(readSavedHandle(own)).toBe("ana");
+    rememberLeadHandle("", empty);
+    expect(readSavedHandle(empty)).toBe("lee");
   });
 });

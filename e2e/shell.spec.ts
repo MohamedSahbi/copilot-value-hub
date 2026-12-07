@@ -61,3 +61,13 @@ test("choosing Light or Dark overrides the OS, is kept after a reload, and Forge
   await page.getByRole("alertdialog").getByRole("button", { name: "Forget me" }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("cvh:theme"))).toBeNull();
 });
+
+test("a saved Dark theme is set before the app code runs, so it never flashes light (PR #25 review)", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.addInitScript(() => localStorage.setItem("cvh:theme", "dark"));
+  // Hold the app back: only the small theme script can have set the class.
+  await page.route(/\/assets\/index-[^/]+\.js$/, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(page.locator("#root")).toBeEmpty();
+});

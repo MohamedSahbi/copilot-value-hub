@@ -66,6 +66,8 @@ test("a Fluency context note shows only when a Fluency file is attached", async 
       answers: { u1: "daily" }, notes: [{ about: "fluency", text: "My second laptop has no export." }], fluency,
     },
   });
+  // This browser knows Sam's handle, so the file opens without "Is this you?".
+  await page.addInitScript(() => localStorage.setItem("cvh:handle", "samx"));
   const file = (data: unknown) => ({ name: "profile-samx.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
   await page.goto("/#/?circle=Platform&view=team");
   await page.getByRole("tab", { name: "Profile & tips" }).click();
