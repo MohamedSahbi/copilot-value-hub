@@ -95,6 +95,7 @@ test("loading an older team pack keeps the newer costs typed here and says so", 
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: "pack.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
   await expect(page.getByText(/costs for Example Team, newer costs already on this page kept for Customer Portal/).first()).toBeAttached();
+  await noSeriousIssues(page);
 
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByRole("group", { name: /Customer Portal/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("6");

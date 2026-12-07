@@ -82,3 +82,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs | PR #22 third review | 5 |
 | A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too | PR #22 third review | 5 |
 | When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total | PR #22 third review | 5 |
+| Cost stamps use the lenient `Date.parse` ("1" parses; a stamp with no time zone is local time). Accept only ISO 8601 with a time zone | PR #22 fourth review | 5 |
+| A team pack with costs but no profiles or usage is dropped with "no profiles found". Keep its costs and say so | PR #22 fourth review | 5 |
