@@ -1,0 +1,53 @@
+name: Release assets
+
+# Attaches the self-hosted build to each GitHub release, with SHA-256 checksums (ADR-0030).
+# The build has no usage statistics: GoatCounter is for the public site only (ADR-0024).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and attach again, e.g. v0.1.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Check the tag
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Not a release tag: $TAG"; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Build without statistics
+        run: npm run build
+        env:
+          VITE_GOATCOUNTER_CODE: ''
+      - name: Package with checksums
+        run: |
+          name="copilot-value-hub-$TAG"
+          # A list of every file inside, so a self-hoster can check the files they serve.
+          (cd dist && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          mkdir -p out
+          (cd dist && zip -qrX "../out/$name.zip" .)
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='1970-01-01' -C dist -czf "out/$name.tar.gz" .
+          (cd out && sha256sum "$name.zip" "$name.tar.gz" > SHA256SUMS)
+          cat out/SHA256SUMS
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"

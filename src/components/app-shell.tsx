@@ -1,9 +1,25 @@
+import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import { Gauge } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { jumpTo } from "@/lib/utils";
+import { STATS_NOTE, statsOn } from "@/lib/stats";
+import { ThemeSwitch } from "@/components/theme-switch";
+import { applyTheme, readTheme, saveTheme, type Theme } from "@/lib/theme";
+import { REPO_URL, SITE_URL, VERSION, releaseUrl } from "@/lib/about";
+
+/** Opens in a new tab: leaving this one would lose what is loaded (it lives in memory only, ADR-0022). */
+function OutLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
+      {children}<span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
 
 export function AppShell() {
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  const changeTheme = (t: Theme) => { setTheme(t); saveTheme(t); applyTheme(t); };
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#work" onClick={jumpTo("work")} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:outline-2 focus:outline-ring">
@@ -13,6 +29,7 @@ export function AppShell() {
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 px-4 sm:px-6">
           <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Gauge className="size-4" aria-hidden="true" /></span>
           <span className="font-semibold">Copilot Value Hub</span>
+          <div className="ml-auto"><ThemeSwitch value={theme} onChange={changeTheme} /></div>
         </div>
       </header>
       <main id="work" tabIndex={-1} className="flex flex-1 flex-col scroll-mt-14 outline-none">
@@ -20,7 +37,17 @@ export function AppShell() {
           <Outlet />
         </div>
       </main>
-      <Toaster />
+      <footer className="border-t">
+        <div className="mx-auto w-full max-w-7xl space-y-2 px-4 py-3 text-xs text-muted-foreground sm:px-6">
+          <nav aria-label="About this site" className="flex flex-wrap gap-x-4 gap-y-1">
+            <OutLink href={REPO_URL}>Source on GitHub</OutLink>
+            <OutLink href={SITE_URL}>mohamedsahbi.com</OutLink>
+            <OutLink href={releaseUrl(VERSION)}>{`Version ${VERSION}`}</OutLink>
+          </nav>
+          {statsOn() && <p>{STATS_NOTE}</p>}
+        </div>
+      </footer>
+      <Toaster theme={theme} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # ADR-0001: Record decisions as one ADR file each, with an index
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0034
 - **Date:** 2026-12-07
 - **Tags:** process, agents
 - **Decision log:** items 20

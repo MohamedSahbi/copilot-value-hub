@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -9,14 +9,24 @@ import { matchUsage } from "@/data/matching";
 import { countedRecords, roster } from "@/data/roster";
 import { EMPTY_COSTS } from "@/data/costs";
 import { Board } from "@/features/board";
-import { Investment } from "@/features/investment";
-import { Assessment } from "@/features/assessment-form";
-import { Profile } from "@/features/profile-view";
-import { SplitMetrics } from "@/features/split-metrics";
-import { SettingsView } from "@/features/settings-view";
-import { DataView, type Commit, type HubState } from "@/features/data-view";
+import type { Commit, HubState } from "@/features/data-view";
+import { LoadingState } from "@/components/states";
 import { LeaderCheck } from "@/features/leader-check";
 import { Button } from "@/components/ui/button";
+import { countPage, track, type PageId } from "@/lib/stats";
+
+// Every tab but the Team board loads on first open, so the first screen does not wait for the
+// file readers (zod), the value chain charts or the forms (step 5 bundle split).
+const Investment = lazy(() => import("@/features/investment").then((m) => ({ default: m.Investment })));
+const Assessment = lazy(() => import("@/features/assessment-form").then((m) => ({ default: m.Assessment })));
+const Profile = lazy(() => import("@/features/profile-view").then((m) => ({ default: m.Profile })));
+const SplitMetrics = lazy(() => import("@/features/split-metrics").then((m) => ({ default: m.SplitMetrics })));
+const SettingsView = lazy(() => import("@/features/settings-view").then((m) => ({ default: m.SettingsView })));
+const DataView = lazy(() => import("@/features/data-view").then((m) => ({ default: m.DataView })));
+
+function Tab({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<LoadingState />}>{children}</Suspense>;
+}
 
 const SAMPLE_IDS = new Set(SAMPLE_RESPONSES.map((r) => r.id));
 const GUIDE_KEY = "cvh:leader-check-seen";
@@ -78,6 +88,9 @@ export function HomePage() {
   const reports = circle.active ? { shared: circle.shared.length, total: circle.shared.length + circle.waiting.length } : undefined;
   // Someone who opens an invite link came to fill in the assessment.
   const [tab, setTab] = useState(invite ? "fill" : "board");
+  // A fixed page name per tab, never the address: an invite in it names a Circle (ADR-0024).
+  useEffect(() => { countPage(tab as PageId); }, [tab]);
+  useEffect(() => { if (invite) track("invite-opened"); }, [invite]);
   const [profileId, setProfileId] = useState<string | null>(null);
   // Profiles filled in on this tab: the only ones Profile & tips opens at team level.
   const [ownIds, setOwnIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -91,7 +104,7 @@ export function HomePage() {
 
   const submit = (r: Response) => {
     const ok = commit((cur) => ({ ...cur, records: [...cur.records, r] }));
-    if (ok) toast.success("Saved. Here is your profile — download your profile file to share it.");
+    if (ok) { toast.success("Saved. Here is your profile — download your profile file to share it."); track("assessment-saved"); }
     setOwnIds((cur) => new Set(cur).add(r.id));
     setProfileId(r.id); setTab("profile");
     return true;
@@ -116,23 +129,23 @@ export function HomePage() {
           </div>
         </div>
         <TabsContent value="board" className="pt-3"><Board records={counted} metrics={metrics} settings={settings} onOpenProfile={openProfile} reports={reports} leadLeftOut={counted.length < records.length} /></TabsContent>
-        <TabsContent value="invest" className="pt-3"><Investment records={counted} metrics={metrics} settings={settings} costs={state.costs} onCosts={(costs) => commit((cur) => ({ ...cur, costs }))} /></TabsContent>
-        <TabsContent value="fill" className="pt-3"><Assessment records={records} settings={settings} onSubmit={submit} /></TabsContent>
-        <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
+        <TabsContent value="invest" className="pt-3"><Tab><Investment records={counted} metrics={metrics} settings={settings} costs={state.costs} onCosts={(costs) => commit((cur) => ({ ...cur, costs }))} /></Tab></TabsContent>
+        <TabsContent value="fill" className="pt-3"><Tab><Assessment records={records} settings={settings} onSubmit={submit} /></Tab></TabsContent>
+        <TabsContent value="profile" className="pt-3"><Tab><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
           onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))}
           onOpenOwn={(r) => {
             commit((cur) => ({ ...cur, records: [...cur.records.filter((x) => x.id !== r.id), r] }));
             setOwnIds((cur) => new Set(cur).add(r.id));
             setProfileId(r.id);
-          }} /></TabsContent>
-        <TabsContent value="split" className="pt-3">
+          }} /></Tab></TabsContent>
+        <TabsContent value="split" className="pt-3"><Tab>
           <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m) => commit((cur) => {
             const keys = new Set(m.map((x) => x.login.toLowerCase()));
             return { ...cur, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m] };
           })} />
-        </TabsContent>
-        <TabsContent value="settings" className="pt-3"><SettingsView settings={settings} profileCount={realProfiles} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></TabsContent>
-        <TabsContent value="data" className="pt-3"><DataView state={state} commit={commit} onOpenProfile={openProfile} realProfiles={realProfiles} /></TabsContent>
+        </Tab></TabsContent>
+        <TabsContent value="settings" className="pt-3"><Tab><SettingsView settings={settings} profileCount={realProfiles} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></Tab></TabsContent>
+        <TabsContent value="data" className="pt-3"><Tab><DataView state={state} commit={commit} onOpenProfile={openProfile} realProfiles={realProfiles} /></Tab></TabsContent>
       </Tabs>
       <LeaderCheck open={showGuide} onClose={closeGuide} returnFocusTo={guideButton} />
     </div>

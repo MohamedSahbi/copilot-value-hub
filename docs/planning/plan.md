@@ -24,7 +24,10 @@ One thread and one PR per step. Each thread ends with a handover prompt for the 
 | 3c | The Circle knows its lead and direct reports: the lead's handle, up to 50 reports, "count my own answers" (default on), "N of M shared" on the board, "Waiting for" and "Not in your Circle" with "Add to Circle" in Files & data. The list is never in the invite and not kept by the browser | 0033 | Done (PR #20) |
 | 4a | `docs/metric-definitions.md` (every formula, source, confidence), every "How this is calculated" panel in its wording, credits, lines and agent days read from the usage export, radar text alternative, small step 4 Backlog fixes (decisions 57–62) | 0029, 0005 | Done (PR #21) |
 | 4b | Typed costs per team (with hourly cost), question bank v2 with three unscored Experience questions, value chain charts (training vs Fluency change, credits vs output, paid vs active seats), Experience lens, ROI range. Impeccable init with Mohamed first | 0003, 0004, 0016 | Done (PR #22) |
-| 5 | Ship: code-split the bundle, GoatCounter on the public build, release-please | 0024, 0030 | Next (handover prompt ready) |
+| 5a | Ship: code-split the bundle (first load 1,213 kB to 561 kB, 366 to 179 kB gzip), GoatCounter on the public build (fixed page names, named events, never the address), footer (repo, mohamedsahbi.com, running version), Light / Dark / System, release-please (0.x, conventional commits, squash merges), release assets with SHA-256 checksums, Pages deploy from each release, CI and process Backlog items | 0024, 0030, 0006, 0028, 0022, 0031 | In review |
+| 5b | Numbers and privacy fixes from the Backlog (decision 69) | 0032, 0033, 0029 | Next |
+
+Step 5 is two PRs (decision 69): 5a ships, 5b fixes numbers and privacy items. Six Backlog items moved to "after v1". Versions stay below 1.0 (decision 70).
 
 Not in v1: Vite 8 upgrade (needed for `@vitejs/plugin-react` 6; Dependabot PR closed). Self-hosted storage layout and a tool-neutral rename stay in "Later" (open-questions.md).
 
@@ -38,53 +41,56 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
-| Give e2e its own tsconfig instead of adding the DOM lib to tsconfig.node.json | PR #10 review | 5 |
+| ~~Give e2e its own tsconfig instead of adding the DOM lib to tsconfig.node.json~~ Done in 5a (`tsconfig.e2e.json`) | PR #10 review | 5a |
 | ~~Radar chart is aria-hidden with no text alternative~~ Done in 4a: a visually hidden table of the same scores | PR #10 review | 4a |
 | ~~`parseCsv` keeps the `'` that `csvCell` adds, so "-2" round-trips as "'-2": decide and test~~ Done in 3a: the guard is removed on read | PR #10 review | 3 |
-| Fail e2e on axe "moderate" findings once current ones are fixed | PR #10 review | 5 |
+| ~~Fail e2e on axe "moderate" findings once current ones are fixed~~ Done in 5a: none were left, e2e now fails on moderate | PR #10 review | 5a |
 | ~~e2e first-visit test: also close the auto-opened guide and check focus lands on "Before you read this board"~~ Done in step 2 | PR #10 re-review | 2 |
-| ~~Run `/impeccable init` with Mohamed to write PRODUCT.md~~ Done in 4b (from a clone of pbakaus/impeccable). Still open: `/impeccable document` for DESIGN.md from the current look, and installing Impeccable in the repo from his laptop | Step 2 | 5 |
+| ~~Run `/impeccable init` with Mohamed to write PRODUCT.md~~ Done in 4b (from a clone of pbakaus/impeccable). Still open: `/impeccable document` for DESIGN.md from the current look, and installing Impeccable in the repo from his laptop | Step 2 | after v1 |
 | ~~Files & data still lists names and handles in a team-level Circle~~ Closed in 3a: kept, the lead needs them to manage files and pair usage rows (decision 49) | Step 2 | 3 |
 | ~~Ask to confirm when the view is switched after profiles are loaded, or changed by loading a team pack~~ Done in 3b | PR #12 review | 3b |
 | ~~axe-scan the team-level "No profile of yours yet" state on Profile & tips~~ Done in 3a (`e2e/data-rules.spec.ts`) | PR #12 re-review | 3 |
 | ~~Team level: Board team rows and Voices can point to one person~~ Done in 3a: floors are a Circle setting, rows show the head count and members are told (ADR-0032) | PR #12 re-review | 3 |
 | ~~Show the Circle name and view in the profile file preview, and record the view the member saw in the file~~ Done in 3b | PR #12 review | 3b |
-| GoatCounter must never send the invite hash (`#/?circle=…`) as the page path: Circle names can identify a team | PR #12 review | 5 |
+| ~~GoatCounter must never send the invite hash (`#/?circle=…`) as the page path~~ Done in 5a: fixed page names, unit and e2e tests | PR #12 review | 5a |
 | ~~Remove `?circle=…&view=…&min=…` from the address after it is read~~ Done in 3b | PR #12 review | 3b |
 | ~~Unit test that a `__proto__` key changes no prototype~~ Done in 3b | PR #13 review | 3b |
 | ~~Size limit for loaded files~~ Done in 3b: 20 MB for JSON/CSV, 500 MB for streamed usage NDJSON | PR #13 review | 3b |
 | ~~Two usage logins that match one profile: show the duplicate~~ Done in 3b | PR #13 review | 3b |
 | ~~`uncsvCell` and hand-typed CSVs~~ Done in 3b: documented and accepted in `src/lib/csv.ts` | PR #13 review | 3b |
-| zod adds about 108 kB (31 kB gzip) to the main bundle; the NDJSON worker is 108 kB on its own. Lazy-load the file readers with the bundle split, or move to `zod/mini` | Step 3a | 5 |
-| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 5 |
-| Reviewer round count in `pr-review` step 7 reads only the first 100 comments and counts any comment starting `## PR review`: paginate, or count only comments with the reviewer footer | PR #24 review | 5 |
-| The test-data rule is only in decision log 67: fold it into ADR-0031 when that is accepted, or write a small ADR | PR #24 review | 5 |
+| ~~zod adds about 108 kB (31 kB gzip) to the main bundle~~ Done in 5a: file readers and tabs load on first use; full zod kept (decision 75). The NDJSON worker (111 kB) loads only when a usage export is read | Step 3a | 5a |
+| Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key | PR #19 review | 5b |
+| ~~Reviewer round count in `pr-review` step 7 reads only the first 100 comments~~ Done in 5a: pages through all, counts only `## PR review, round ` | PR #24 review | 5a |
+| ~~The test-data rule is only in decision log 67~~ Done in 5a: in ADR-0031, now accepted | PR #24 review | 5a |
 | Light CI check that the PR body has a filled "How to test" or a "No test data:" line | PR #24 review | after v1 |
-| Add a rule to `decision-check` or the ADR README: a wording-only edit of an accepted ADR, approved by the owner and logged in the decision log, is allowed in place | PR #24 review | 5 |
-| Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5 |
+| ~~Wording-only edit rule for accepted ADRs~~ Done in 5a: ADR-0034, `decision-check` step 7 and the ADR README | PR #24 review | 5a |
+| Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5b |
 | ~~The Fluency context note callout shows even with no Fluency file attached~~ Done in 4a | PR #19 review | 4a |
 | ~~Drop `tipMarks` when reading a hand-made team pack~~ Done in 4a | PR #19 review | 4a |
-| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 5 |
-| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 5 |
+| "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 5b |
+| Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 5b |
 | ~~Loading an older team pack without `lead` or `countLead` clears them~~ Done in 4a: the current values are kept | PR #20 review | 4a |
 | ~~A lead who adds their own handle to the reports list counts as both~~ Done in 4a: counted as Lead only, and Settings says so | PR #20 review | 4a |
-| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 5 |
-| "Open in new tab" on a Self-assessment section link opens `#sec-…` as a route ("Page not found"). Have the router treat `#sec-*` and `#work` as in-page anchors | PR #20 review | 5 |
-| Interactions, code generations and acceptances still read a missing field as 0 (`num()`, `.catch(0)`): leave them out like credits | PR #21 review | 5 |
-| Investment: with the usage export loaded, a team with no matched people falls back to self-reported usage silently. Say per team which source was used, in the panel | PR #21 review | 5 |
-| "Add to Circle" room check leaves the lead out while `settings.members` may still hold the lead's handle: drop the lead from `members` on save, or count it | PR #21 review | 5 |
-| `packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy | PR #21 review | 5 |
-| `definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check | PR #21 review | 5 |
-| Value chain charts have native SVG `<title>` tooltips only; add a keyboard-reachable hover layer (dataviz skill) and a dark-mode screenshot check | Step 4b | 5 |
-| Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number) | PR #22 review | 5 |
-| Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off | PR #22 review | 5 |
-| Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which | PR #22 review | 5 |
-| "Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits | PR #22 review | 5 |
-| Flag a usage export covering much more or less than a month next to the value chain (decision 58) | PR #22 review | 5 |
-| Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead | PR #22 re-review | 5 |
-| Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | 5 |
-| The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs | PR #22 third review | 5 |
-| A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too | PR #22 third review | 5 |
-| When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total | PR #22 third review | 5 |
-| Cost stamps use the lenient `Date.parse` ("1" parses; a stamp with no time zone is local time). Accept only ISO 8601 with a time zone | PR #22 fourth review | 5 |
-| A team pack with costs but no profiles or usage is dropped with "no profiles found". Keep its costs and say so | PR #22 fourth review | 5 |
+| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 5b |
+| "Open in new tab" on a Self-assessment section link opens `#sec-…` as a route ("Page not found"). Have the router treat `#sec-*` and `#work` as in-page anchors | PR #20 review | 5b |
+| Interactions, code generations and acceptances still read a missing field as 0 (`num()`, `.catch(0)`): leave them out like credits | PR #21 review | 5b |
+| Investment: with the usage export loaded, a team with no matched people falls back to self-reported usage silently. Say per team which source was used, in the panel | PR #21 review | 5b |
+| "Add to Circle" room check leaves the lead out while `settings.members` may still hold the lead's handle: drop the lead from `members` on save, or count it | PR #21 review | 5b |
+| `packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy | PR #21 review | 5b |
+| `definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check | PR #21 review | 5b |
+| Value chain charts have native SVG `<title>` tooltips only; add a keyboard-reachable hover layer (dataviz skill) and a dark-mode screenshot check | Step 4b | after v1 |
+| Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number) | PR #22 review | after v1 |
+| Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off | PR #22 review | 5b |
+| Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which | PR #22 review | 5b |
+| "Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits | PR #22 review | 5b |
+| Flag a usage export covering much more or less than a month next to the value chain (decision 58) | PR #22 review | after v1 |
+| Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead | PR #22 re-review | 5b |
+| Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | after v1 |
+| The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs | PR #22 third review | 5b |
+| A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too | PR #22 third review | after v1 |
+| When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total | PR #22 third review | 5b |
+| Cost stamps use the lenient `Date.parse` ("1" parses; a stamp with no time zone is local time). Accept only ISO 8601 with a time zone | PR #22 fourth review | 5b |
+| A team pack with costs but no profiles or usage is dropped with "no profiles found". Keep its costs and say so | PR #22 fourth review | 5b |
+| Name GoatCounter in the privacy pack when it is written: what is sent, what never is, public site only (ADR-0020, ADR-0024) | PR #25 review | after v1 |
+| `release.yml`: build and test with `contents: read`, upload the archives in a second job with `contents: write` | PR #25 review | 5b |
+| A saved Dark theme can flash light before `main.tsx` runs: set it earlier from a small `'self'` script (the CSP allows no inline script) | PR #25 review | 5b |

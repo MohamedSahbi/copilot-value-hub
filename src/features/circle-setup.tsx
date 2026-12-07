@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
 import { MEMBERS_MAX, cleanHandle, cleanMembers, leadInList, rejectedMembers } from "@/data/roster";
 import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, floorLabel, isFloor, type Floor } from "@/data/floors";
+import { track } from "@/lib/stats";
 
 /** The confirm shown when the view changes after people shared their profiles: no hidden switch (ADR-0010). */
 export function switchViewText(from: Visibility, to: Visibility, n: number): ConfirmOptions {
@@ -119,6 +120,7 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
       await navigator.clipboard.writeText(link);
       onStatus("Invite link copied.");
       toast.success("Invite link copied. Send it to your Circle.");
+      track("invite-link-copied");
     } catch {
       toast.error("The link couldn't be copied. Select it and copy it yourself.");
     }

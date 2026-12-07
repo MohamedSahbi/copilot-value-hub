@@ -18,6 +18,7 @@ import { HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { GrowthPlan } from "@/features/growth-plan";
 import { FluencyDetail } from "@/features/fluency-view";
 import { FileButton } from "@/features/shared";
+import { track } from "@/lib/stats";
 
 /** `ownIds`: profiles filled in on this tab. At team level only those can be opened here (ADR-0010). */
 export function Profile({ records, metrics, settings, ownIds, selectedId, onSelect, onUpdate, onOpenOwn }: {
@@ -209,6 +210,7 @@ function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) =>
       } else if (sharedId(p.id)) { toast.error("This profile was shared with you by someone else. Only its owner can open it here."); return; }
       onOpen(p);
       toast.success("Your profile is open. Download it again after you tick tips, to keep them.");
+      track("profile-file-opened");
     } catch {
       toast.error("This file could not be read.");
     }

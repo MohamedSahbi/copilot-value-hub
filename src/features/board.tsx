@@ -13,7 +13,7 @@ import {
   averageScores, contextKnown, enabledPillars, levelOf, lowContext, overall, scoreResponse,
   type Audience, type HubSettings, type Response,
 } from "@/data/assessment";
-import { metricFor, type UserMetric } from "@/data/files";
+import { metricFor, type UserMetric } from "@/data/usage";
 import { boardFloor, isDepartmentView, voiceAuthor, voiceVisible } from "@/data/floors";
 import { ConfidenceBadge, FilterSelect, HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { ALL } from "@/features/util";

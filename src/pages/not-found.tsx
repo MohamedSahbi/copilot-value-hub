@@ -1,7 +1,10 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { countPage } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
 
 export function NotFoundPage() {
+  useEffect(() => { countPage("not-found"); }, []);
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 py-24">
       <h1 className="text-2xl font-semibold tracking-tight">Page not found</h1>

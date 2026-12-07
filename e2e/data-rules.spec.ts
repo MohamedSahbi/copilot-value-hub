@@ -6,7 +6,7 @@ const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 async function noSeriousIssues(page: Page, selector?: string) {
   const builder = new AxeBuilder({ page }).withTags(WCAG);
   const { violations } = await (selector ? builder.include(selector) : builder).analyze();
-  const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
@@ -47,7 +47,7 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
   expect(errors).toEqual([]);
 });
 
-test("team-level 'No profile of yours yet' on Profile & tips has no serious accessibility issues", async ({ page }) => {
+test("team-level 'No profile of yours yet' on Profile & tips has no moderate, serious or critical accessibility issues", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await expect(page.getByText("No profile of yours yet")).toBeVisible();

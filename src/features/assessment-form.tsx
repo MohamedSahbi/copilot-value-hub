@@ -14,12 +14,13 @@ import {
   type Answers, type FluencySummary, type HubSettings, type Question, type Response, type Role,
 } from "@/data/assessment";
 import { audienceText } from "@/data/circle";
-import { MAX_FILE_MB, extractFluency, tooBig } from "@/data/files";
+import { MAX_FILE_MB, tooBig } from "@/data/usage";
 import { mergeFluency, readTextFile, sameExport, stageAnswers } from "@/data/fluency";
 import { MAX_MACHINES } from "@/data/schemas";
 import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
 import { FileButton } from "@/features/shared";
 import { readSavedHandle, saveHandle } from "@/lib/device";
+import { track } from "@/lib/stats";
 
 /** The id of a section's fieldset, used by the section list. */
 const sectionId = (section: string) => `sec-${section.replace(/\W+/g, "-")}`;
@@ -30,6 +31,8 @@ function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[];
   const onFile = async (file: File) => {
     if (tooBig(file)) { toast.error(`${file.name} is larger than ${MAX_FILE_MB} MB. A Fluency export is much smaller: check that you picked the right file.`); return; }
     try {
+      // The reader (and zod) loads only when someone attaches a file.
+      const { extractFluency } = await import("@/data/files");
       const summary = extractFluency(JSON.parse(await readTextFile(file)), file.name);
       if (!summary.categories?.length && !summary.values?.length) { toast.error("No fluency scores found in this file. Use the command above to create it."); return; }
       if (value.some((f) => sameExport(f, summary))) { toast.error(`${file.name} is already attached. Attach the file from another machine instead.`); return; }
@@ -37,6 +40,7 @@ function FluencyAttach({ value, onChange, onStages }: { value: FluencySummary[];
       const next = [...value, summary];
       onChange(next);
       onStages(stageAnswers(mergeFluency(next)));
+      track("fluency-attached");
       toast.success(summary.categories?.length
         ? `Read ${summary.categories.length} categories from ${file.name}. Ratings below are pre-filled; change any you disagree with.`
         : `Kept ${summary.values?.length ?? 0} values from ${file.name}`);

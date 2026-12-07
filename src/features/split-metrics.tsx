@@ -11,6 +11,7 @@ import { describeSkipped, skippedCount, type Skipped } from "@/data/schemas";
 import { parseHandles, parseNdjson, summarizeMetrics, type NdjsonLine, type UserMetric } from "@/data/files";
 import { FileButton } from "@/features/shared";
 import { ALL, download, slug, today } from "@/features/util";
+import { track } from "@/lib/stats";
 
 export function SplitMetrics({ records, circleName, onLoad }: { records: Response[]; circleName: string; onLoad: (m: UserMetric[]) => boolean }) {
   const [source, setSource] = useState<{ name: string; lines: NdjsonLine[]; skipped: Skipped } | null>(null);
@@ -90,6 +91,7 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
               <Button disabled={!kept.length} onClick={() => {
                 download(`metrics-slice-${slug(circleName || (team !== ALL ? team : "circle"))}-${today()}.ndjson`, kept.map((l) => l.raw).join("\n") + "\n", "application/x-ndjson");
                 setStatus(`Slice with ${found.size} users downloaded.`);
+                track("metrics-slice-downloaded");
               }}><Download aria-hidden="true" />Download slice</Button>
               <Button variant="outline" disabled={!kept.length} onClick={() => {
                 if (onLoad(summarizeMetrics(kept))) { toast.success(`Usage metrics for ${found.size} users loaded into the board`); setStatus(`Loaded ${found.size} users into the board.`); }
