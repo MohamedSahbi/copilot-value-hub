@@ -8,7 +8,7 @@
 Build work happens in agent threads, one PR per step. The owner reviews each PR by hand and has to check scope, ADRs and the repo rules himself. The author's metrics portal already uses read-only `spec-reviewer` and `security-reviewer` agents plus the `decision-check` skill for this.
 
 ## Decision
-- One `pr-reviewer` agent, read-only on the code,, defined twice from one procedure: `.claude/agents/pr-reviewer.md` (Claude Code threads) and `.github/agents/pr-reviewer.agent.md` (GitHub Copilot). Both follow `.github/skills/pr-review/SKILL.md`.
+- One `pr-reviewer` agent, read-only on the code, defined twice from one procedure: `.claude/agents/pr-reviewer.md` (Claude Code threads) and `.github/agents/pr-reviewer.agent.md` (GitHub Copilot). Both follow `.github/skills/pr-review/SKILL.md`.
 - It is a full review: task scope, the ADRs the diff touches (via `decision-check`), code quality (correctness, types, tests, accessibility, performance, docs), security (XSS, untrusted files, data leaving the browser, privacy rules, supply chain, CI, secrets), and the npm checks and CI. It returns a verdict (ready for human review / fix first / stop for a decision), an ADR table and a numbered fix list with file and line.
 - The thread that opened the PR runs it after opening and after each round of fixes, and fixes the Must fix items. "Stop for a decision" goes to the owner.
 - The reviewer posts its report as a new PR comment on every run ("PR review, round N"), so every round is on the PR, not only the last (Mohamed, 7 Dec 2026). That one comment is its only write. If it cannot post, the thread posts the report unchanged before fixing. After fixing, the thread replies on the PR with what it fixed and what it didn't, and why.
