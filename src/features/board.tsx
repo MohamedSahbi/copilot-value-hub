@@ -121,43 +121,45 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
         <EmptyState title={filtered.length === 0 ? "No responses match these filters" : `This view needs at least ${floor} people`} description={filtered.length === 0 ? "Widen the filters." : "Widen the filters or add more profiles. The smallest group shown is set in Settings, under Your Circle."} />
       ) : (
         <>
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          {/* The score table gets the full width up to very wide screens, so every column shows without sideways scrolling. */}
+          <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_22rem]">
             <section aria-labelledby="heat-h" className="min-w-0 rounded-lg border bg-card p-4">
               <h2 id="heat-h" className="mb-3 font-semibold">Score by team</h2>
-              <div className="overflow-x-auto">
-                <Table>
+              {/* Fixed columns that share the width: the whole table fits on a laptop screen. Phones still scroll. */}
+              <div className="overflow-x-auto" data-testid="score-table">
+                <Table className="min-w-[44rem] table-fixed">
                   <TableCaption className="sr-only">Average score per team and perspective, 0 to 100</TableCaption>
                   <TableHeader>
                     <TableRow>
-                      <TableHead scope="col">Team</TableHead>
-                      {shownPillars.map((p) => <TableHead scope="col" key={p.id} className="text-center">{p.short}</TableHead>)}
-                      <TableHead scope="col" className="text-center">Overall</TableHead>
-                      {useMetrics && <TableHead scope="col" className="text-center">Active in metrics</TableHead>}
+                      <TableHead scope="col" className="w-40 lg:w-48">Team</TableHead>
+                      {shownPillars.map((p) => <TableHead scope="col" key={p.id} className="px-1 text-center text-xs whitespace-normal">{p.short}</TableHead>)}
+                      <TableHead scope="col" className="px-1 text-center text-xs font-semibold whitespace-normal">Overall</TableHead>
+                      {useMetrics && <TableHead scope="col" className="px-1 text-center text-xs whitespace-normal">Active in metrics</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {visibleRows.map((t) => (
                       <TableRow key={t.team}>
-                        <TableHead scope="row" className="font-normal">
+                        <TableHead scope="row" className="font-normal whitespace-normal">
                           <button type="button" className="text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => { setDept(t.dept); setTeam(t.team); }}>
                             {t.team}
                           </button>
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.dept} · {t.n} {t.n === 1 ? "person" : "people"}<ConfidenceBadge n={t.n} /></div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.dept} · {t.n} {t.n === 1 ? "person" : "people"}<ConfidenceBadge n={t.n} compact /></div>
                         </TableHead>
                         {shownPillars.map((p) => {
                           const v = t.s[p.id];
                           return (
                             <TableCell key={p.id} className="p-1 text-center">
                               {v === undefined ? "–" : (
-                                <div className={cn("rounded-md px-2 py-2 text-sm font-semibold tabular-nums", LEVEL_TONE[levelOf(v)].cell)} title={levelOf(v)}>
+                                <div className={cn("rounded-md px-1 py-2 text-sm font-semibold tabular-nums", LEVEL_TONE[levelOf(v)].cell)} title={levelOf(v)}>
                                   {v}<span className="sr-only"> {levelOf(v)}</span>
                                 </div>
                               )}
                             </TableCell>
                           );
                         })}
-                        <TableCell className="text-center"><LevelBadge score={overall(t.s)} /></TableCell>
-                        {useMetrics && <TableCell className="text-center tabular-nums">{t.active} / {t.n}</TableCell>}
+                        <TableCell className="p-1 text-center"><OverallCell score={overall(t.s)} /></TableCell>
+                        {useMetrics && <TableCell className="px-1 text-center tabular-nums">{t.active} / {t.n}</TableCell>}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -340,6 +342,17 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
           </section>
         </>
       )}
+    </div>
+  );
+}
+
+/** The overall score as a cell like the others, outlined so it stands out; the level is in the legend and read out. */
+function OverallCell({ score }: { score: number | null | undefined }) {
+  if (score === null || score === undefined) return <span className="text-sm text-muted-foreground">–</span>;
+  const level = levelOf(score);
+  return (
+    <div className={cn("rounded-md px-1 py-2 text-sm font-bold tabular-nums ring-2 ring-foreground/40 ring-inset", LEVEL_TONE[level].cell)} title={level}>
+      {score}<span className="sr-only"> {level}</span>
     </div>
   );
 }

@@ -95,7 +95,7 @@ test("a team under the floor can't be reached through the filters, and shows onc
   await page.getByRole("tab", { name: "Team board" }).click();
   const row = heat.getByRole("rowheader", { name: /Data Platform/ });
   await expect(row).toContainText("1 person");
-  await expect(row).toContainText("Low confidence · 1 person");
+  await expect(row).toContainText("Low confidence");
 });
 
 test("at team level, narrowing a team to one person by role shows no score at all (ADR-0010, ADR-0032)", async ({ page }) => {
@@ -108,7 +108,7 @@ test("at team level, narrowing a team to one person by role shows no score at al
   await page.getByRole("option", { name: "Tech lead" }).click();
   await expect(page.getByText(/This view needs at least \d people/)).toBeVisible();
   await expect(page.getByText(/responses · overall –$/)).toBeVisible();
-  await expect(page.getByText(/Low confidence · 1 person/)).toHaveCount(0);
+  await expect(page.getByText(/Low confidence/)).toHaveCount(0);
 });
 
 test("the lead lists direct reports: who shared, who we wait for, files from outside (ADR-0033)", async ({ page }) => {

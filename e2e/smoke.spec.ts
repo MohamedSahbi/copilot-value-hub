@@ -160,3 +160,17 @@ test("a Self-assessment section link opened in a new tab lands on that section, 
   await expect(fresh.locator(href!)).toBeFocused();
   expect(new URL(fresh.url()).hash).toBe("#/");
 });
+
+for (const width of [1280, 1024]) {
+  test(`Score by team shows every column at ${width} px, with no sideways scrolling`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await openDemo(page);
+    const wrap = page.getByTestId("score-table");
+    await expect(wrap.getByRole("columnheader", { name: "Overall" })).toBeVisible();
+    const { scroll, client } = await wrap.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(scroll).toBeLessThanOrEqual(client);
+    await expect(wrap.getByRole("columnheader", { name: "Overall" })).toBeInViewport();
+  });
+}

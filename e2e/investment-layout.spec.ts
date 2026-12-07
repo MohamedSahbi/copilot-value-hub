@@ -58,7 +58,14 @@ test("'On this page' lists the sections of the open tab and moves focus to the o
   await page.goto("/");
   await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
-  await page.getByRole("button", { name: "On this page" }).click();
+  // Top right, in the sticky header beside the theme switch: where the eye lands first, and still there after scrolling.
+  const opener = page.getByRole("banner").getByRole("button", { name: "On this page" });
+  const box = (await opener.boundingBox())!;
+  expect(box.y).toBeLessThan(56);
+  expect(box.x).toBeGreaterThan(1280 / 2);
+  await page.mouse.wheel(0, 2000);
+  await expect(opener).toBeInViewport();
+  await opener.click();
   const nav = page.getByRole("navigation", { name: "On this page" });
   await expect(nav.getByRole("button")).toHaveText(["What to do next", "Per team", "Value chain", "Paid vs active seats", "Training hours vs change in Fluency stage", "AI credits vs output", "Return on investment, as a range"]);
   await noIssues(page, '[data-slot="popover-content"]');

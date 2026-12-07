@@ -18,6 +18,9 @@ function OutLink({ href, children }: { href: string; children: string }) {
   );
 }
 
+/** Where a page can put a control in the sticky header, beside the theme switch. */
+export const HEADER_SLOT = "header-slot";
+
 export function AppShell() {
   const [theme, setTheme] = useState<Theme>(readTheme);
   const changeTheme = (t: Theme) => { setTheme(t); saveTheme(t); applyTheme(t); };
@@ -32,7 +35,8 @@ export function AppShell() {
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 px-4 sm:px-6">
           <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Gauge className="size-4" aria-hidden="true" /></span>
           <span className="font-semibold">Copilot Value Hub</span>
-          <div className="ml-auto"><ThemeSwitch value={theme} onChange={changeTheme} /></div>
+          {/* The top right is where the eye lands first after the name (Z pattern): pages put their "On this page" button here. */}
+          <div className="ml-auto flex items-center gap-2"><div id={HEADER_SLOT} className="contents" /><ThemeSwitch value={theme} onChange={changeTheme} /></div>
         </div>
       </header>
       <main id="work" tabIndex={-1} className="flex flex-1 flex-col scroll-mt-14 outline-none">
