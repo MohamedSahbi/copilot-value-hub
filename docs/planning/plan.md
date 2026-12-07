@@ -60,6 +60,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Reviewer round count in `pr-review` step 7 reads only the first 100 comments and counts any comment starting `## PR review`: paginate, or count only comments with the reviewer footer | PR #24 review | 5 |
 | The test-data rule is only in decision log 67: fold it into ADR-0031 when that is accepted, or write a small ADR | PR #24 review | 5 |
 | Light CI check that the PR body has a filled "How to test" or a "No test data:" line | PR #24 review | after v1 |
+| Add a rule to `decision-check` or the ADR README: a wording-only edit of an accepted ADR, approved by the owner and logged in the decision log, is allowed in place | PR #24 review | 5 |
 | Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ | PR #19 review | 5 |
 | ~~The Fluency context note callout shows even with no Fluency file attached~~ Done in 4a | PR #19 review | 4a |
 | ~~Drop `tipMarks` when reading a hand-made team pack~~ Done in 4a | PR #19 review | 4a |
