@@ -34,6 +34,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0028](0028-browser-security.md) | Browser security rules | Accepted | security |
 | [ADR-0029](0029-metric-definitions.md) | One document defines every formula | Accepted | analytics, transparency |
 | [ADR-0030](0030-releases-for-self-hosters.md) | Versioned releases for self-hosters | Accepted | release, self-hosted |
+| [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Proposed | process, agents, review |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)
