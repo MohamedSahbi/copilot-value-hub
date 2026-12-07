@@ -11,7 +11,7 @@ import { parseHandles, parseNdjson, summarizeMetrics, type NdjsonLine, type User
 import { FileButton } from "@/features/shared";
 import { ALL, download, slug, today } from "@/features/util";
 
-export function SplitMetrics({ records, boardName, onLoad }: { records: Response[]; boardName: string; onLoad: (m: UserMetric[]) => boolean }) {
+export function SplitMetrics({ records, circleName, onLoad }: { records: Response[]; circleName: string; onLoad: (m: UserMetric[]) => boolean }) {
   const [source, setSource] = useState<{ name: string; lines: NdjsonLine[]; skipped: number } | null>(null);
   const [handlesText, setHandlesText] = useState("");
   const [team, setTeam] = useState(ALL);
@@ -50,7 +50,7 @@ export function SplitMetrics({ records, boardName, onLoad }: { records: Response
           {source && <p className="text-sm"><span className="font-medium">{source.name}</span> · {source.lines.length} rows · {allUsers} users{source.skipped > 0 && ` · ${source.skipped} lines skipped`}</p>}
         </div>
 
-        <h2 className="border-t pt-4 font-semibold">2. Room members</h2>
+        <h2 className="border-t pt-4 font-semibold">2. Circle members</h2>
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid gap-1">
             <Label htmlFor="split-team" className="text-xs text-muted-foreground">Team</Label>
@@ -87,7 +87,7 @@ export function SplitMetrics({ records, boardName, onLoad }: { records: Response
             )}
             <div className="flex flex-wrap gap-2">
               <Button disabled={!kept.length} onClick={() => {
-                download(`metrics-slice-${slug(boardName || (team !== ALL ? team : "room"))}-${today()}.ndjson`, kept.map((l) => l.raw).join("\n") + "\n", "application/x-ndjson");
+                download(`metrics-slice-${slug(circleName || (team !== ALL ? team : "circle"))}-${today()}.ndjson`, kept.map((l) => l.raw).join("\n") + "\n", "application/x-ndjson");
                 setStatus(`Slice with ${found.size} users downloaded.`);
               }}><Download aria-hidden="true" />Download slice</Button>
               <Button variant="outline" disabled={!kept.length} onClick={() => {

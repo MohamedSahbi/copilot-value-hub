@@ -1,4 +1,5 @@
 import type { FluencySummary } from "@/data/fluency";
+import { cleanCircleName, isVisibility, type Visibility } from "@/data/circle";
 export type { FluencySummary } from "@/data/fluency";
 
 // Question bank, scoring, tips and sample responses for the Copilot value self-assessment.
@@ -314,7 +315,10 @@ export interface Response {
 // ---------- Sections on/off and team size ----------
 export type SectionKey = PillarId | "metrics";
 export interface HubSettings {
-  boardName: string;
+  /** The Circle's name (ADR-0008). Empty when no Circle is set up. */
+  circleName: string;
+  /** What the lead sees, chosen openly when the Circle is set up (ADR-0010). */
+  visibility: Visibility;
   enabled: Record<SectionKey, boolean>;
   /** One-time "Before you read this board" scenarios for leaders. */
   leaderCheck: boolean;
@@ -326,13 +330,15 @@ export const SECTION_TOGGLES: { key: SectionKey; label: string }[] = [
   { key: "metrics", label: "Usage metrics (NDJSON)" },
 ];
 export const DEFAULT_SETTINGS: HubSettings = {
-  boardName: "",
+  circleName: "",
+  visibility: "team",
   enabled: { usage: true, models: true, adoption: true, fluency: true, delivery: true, readiness: true, experience: true, enablement: true, metrics: true },
   leaderCheck: true,
   mindsetQuestions: true,
 };
 export function normalizeSettings(x: unknown): HubSettings {
-  const o = (x && typeof x === "object" ? x : {}) as Partial<HubSettings>;
+  // `boardName` is the pre-Circle name, still read from older team packs.
+  const o = (x && typeof x === "object" ? x : {}) as Partial<HubSettings> & { boardName?: unknown };
   const enabled = { ...DEFAULT_SETTINGS.enabled };
   if (o.enabled && typeof o.enabled === "object") {
     for (const k of Object.keys(enabled) as SectionKey[]) {
@@ -342,7 +348,8 @@ export function normalizeSettings(x: unknown): HubSettings {
   }
   if (!PILLARS.some((p) => enabled[p.id])) enabled.usage = true;
   return {
-    boardName: typeof o.boardName === "string" ? o.boardName : "",
+    circleName: cleanCircleName(o.circleName ?? o.boardName),
+    visibility: isVisibility(o.visibility) ? o.visibility : DEFAULT_SETTINGS.visibility,
     enabled,
     leaderCheck: typeof o.leaderCheck === "boolean" ? o.leaderCheck : true,
     mindsetQuestions: typeof o.mindsetQuestions === "boolean" ? o.mindsetQuestions : true,

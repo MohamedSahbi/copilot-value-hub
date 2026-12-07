@@ -69,6 +69,19 @@ describe("settings", () => {
     const off = Object.fromEntries(PILLARS.map((p) => [p.id, false]));
     expect(enabledPillars(normalizeSettings({ enabled: off }))).toEqual(["usage"]);
   });
+
+  it("defaults to team level and keeps only a known view", () => {
+    expect(DEFAULT_SETTINGS.visibility).toBe("team");
+    expect(normalizeSettings({ visibility: "person" }).visibility).toBe("person");
+    expect(normalizeSettings({ visibility: "everyone" }).visibility).toBe("team");
+  });
+
+  it("reads the Circle name, and the older board name from earlier team packs", () => {
+    expect(normalizeSettings({ circleName: "  Platform  " }).circleName).toBe("Platform");
+    expect(normalizeSettings({ boardName: "Payments" }).circleName).toBe("Payments");
+    expect(normalizeSettings({ circleName: "Platform", boardName: "Payments" }).circleName).toBe("Platform");
+    expect(normalizeSettings({ circleName: 42 }).circleName).toBe("");
+  });
 });
 
 describe("CSV rows", () => {

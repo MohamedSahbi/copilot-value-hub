@@ -1,0 +1,82 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { Copy, HeartHandshake } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import type { HubSettings } from "@/data/assessment";
+import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility } from "@/data/circle";
+
+/** Circle name, the open visibility choice (ADR-0010) and the invite link (ADR-0008). */
+export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSettings; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
+  const [name, setName] = useState(settings.circleName);
+  const clean = cleanCircleName(name);
+  const link = clean ? inviteLink(window.location.href, { name: clean, visibility: settings.visibility }) : "";
+
+  const saveName = () => {
+    if (clean !== settings.circleName && onChange({ ...settings, circleName: clean })) onStatus(clean ? "Circle name saved." : "Circle name removed.");
+    setName(clean);
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      onStatus("Invite link copied.");
+      toast.success("Invite link copied. Send it to your Circle.");
+    } catch {
+      toast.error("The link couldn't be copied. Select it and copy it yourself.");
+    }
+  };
+
+  return (
+    <section aria-labelledby="circle-h" className="rounded-lg border bg-card p-4">
+      <h2 id="circle-h" className="font-semibold">Your Circle</h2>
+      <p className="mb-4 max-w-prose text-sm text-muted-foreground">A Circle is the group of people who share their profiles with you. It can be one squad or several.</p>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-5">
+          <div className="grid gap-1.5">
+            <Label htmlFor="circle-name">Circle name</Label>
+            <Input id="circle-name" value={name} maxLength={CIRCLE_NAME_MAX} aria-describedby="circle-name-hint"
+              onChange={(e) => setName(e.target.value)} onBlur={saveName} />
+            <p id="circle-name-hint" className="text-xs text-muted-foreground">Everyone who joins sees this name. It's also used in file names.</p>
+          </div>
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-medium">What will you see?</legend>
+            <RadioGroup value={settings.visibility} aria-describedby="visibility-hint"
+              onValueChange={(v) => {
+                if (!isVisibility(v)) return;
+                const label = VISIBILITY_OPTIONS.find((o) => o.value === v)?.label;
+                if (onChange({ ...settings, visibility: v })) onStatus(`${label} chosen.`);
+              }}>
+              {VISIBILITY_OPTIONS.map((o) => (
+                <div key={o.value} className="flex items-start gap-3 rounded-md border p-3 has-[[data-state=checked]]:border-primary">
+                  <RadioGroupItem id={`vis-${o.value}`} value={o.value} className="mt-0.5" />
+                  <Label htmlFor={`vis-${o.value}`} className="flex flex-col items-start gap-0.5 font-normal">
+                    <span className="font-medium">{o.label}</span>
+                    <span className="text-sm text-muted-foreground">{o.hint}</span>
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+            <p id="visibility-hint" className="text-xs text-muted-foreground">Your Circle sees this before they share anything. If you change it later, tell them first.</p>
+          </fieldset>
+        </div>
+        <div className="space-y-5">
+          <div className="flex gap-3 rounded-md bg-muted p-3 text-sm">
+            <HeartHandshake className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p className="max-w-prose">{COACHING_NOTE}</p>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="circle-link">Invite link</Label>
+            <div className="flex gap-2">
+              <Input id="circle-link" readOnly value={link} placeholder="Add a Circle name first" aria-describedby="circle-link-hint" onFocus={(e) => e.currentTarget.select()} />
+              <Button type="button" variant="outline" disabled={!link} onClick={() => void copy()}><Copy aria-hidden="true" />Copy</Button>
+            </div>
+            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name and your choice. Members fill in the assessment and send you their profile file.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

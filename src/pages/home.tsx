@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type Response } from "@/data/assessment";
+import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type HubSettings, type Response } from "@/data/assessment";
+import { readInvite, type CircleInvite } from "@/data/circle";
 import { Board } from "@/features/board";
 import { Investment } from "@/features/investment";
 import { Assessment } from "@/features/assessment-form";
@@ -18,8 +20,12 @@ function markGuideSeen() { try { localStorage.setItem(GUIDE_KEY, "1"); } catch {
 
 // Data lives in memory only and is gone when the tab closes (ADR-0022).
 // Only preferences (handle, guide seen) use localStorage.
-function useHubState() {
-  const [state, setState] = useState<HubState>({ records: SAMPLE_RESPONSES, metrics: [], settings: DEFAULT_SETTINGS });
+// An invite link sets the Circle name and view for this tab only (ADR-0008, ADR-0010).
+function useHubState(invite: CircleInvite | null) {
+  const [state, setState] = useState<HubState>(() => {
+    const settings: HubSettings = invite ? { ...DEFAULT_SETTINGS, circleName: invite.name, visibility: invite.visibility } : DEFAULT_SETTINGS;
+    return { records: SAMPLE_RESPONSES, metrics: [], settings };
+  });
   const commit: Commit = (change) => {
     setState((cur) => change(cur));
     return true;
@@ -28,9 +34,12 @@ function useHubState() {
 }
 
 export function HomePage() {
-  const { state, commit } = useHubState();
+  const { search } = useLocation();
+  const [invite] = useState(() => readInvite(search));
+  const { state, commit } = useHubState(invite);
   const { records, metrics, settings } = state;
-  const [tab, setTab] = useState("board");
+  // Someone who opens an invite link came to fill in the assessment.
+  const [tab, setTab] = useState(invite ? "fill" : "board");
   const [profileId, setProfileId] = useState<string | null>(null);
   const openProfile = (id: string) => { setProfileId(id); setTab("profile"); };
   const [seen, setSeen] = useState(guideSeen);
@@ -51,7 +60,7 @@ export function HomePage() {
     <div id="work" tabIndex={-1} className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 outline-none sm:px-6">
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList aria-label="Views" className="flex h-auto flex-wrap">
+          <TabsList aria-label="Views" className="flex flex-wrap group-data-[orientation=horizontal]/tabs:h-auto">
             <TabsTrigger value="board">Team board</TabsTrigger>
             <TabsTrigger value="invest">Investment</TabsTrigger>
             <TabsTrigger value="fill">Self-assessment</TabsTrigger>
@@ -62,7 +71,7 @@ export function HomePage() {
           </TabsList>
           <div className="flex items-center gap-3">
             {settings.leaderCheck && onBoardTab && <Button ref={guideButton} variant="ghost" size="sm" onClick={() => setGuideOpen(true)}>Before you read this board</Button>}
-            {settings.boardName && <p className="text-sm font-medium">{settings.boardName}</p>}
+            {settings.circleName && <p className="text-sm font-medium">Circle: {settings.circleName}</p>}
           </div>
         </div>
         <TabsContent value="board" className="pt-3"><Board records={records} metrics={metrics} settings={settings} onOpenProfile={openProfile} /></TabsContent>
@@ -70,7 +79,7 @@ export function HomePage() {
         <TabsContent value="fill" className="pt-3"><Assessment records={records} settings={settings} onSubmit={submit} /></TabsContent>
         <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} selectedId={profileId} onSelect={setProfileId} /></TabsContent>
         <TabsContent value="split" className="pt-3">
-          <SplitMetrics records={records} boardName={settings.boardName} onLoad={(m) => commit((cur) => {
+          <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m) => commit((cur) => {
             const keys = new Set(m.map((x) => x.login.toLowerCase()));
             return { ...cur, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m] };
           })} />

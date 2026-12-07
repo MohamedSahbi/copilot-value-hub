@@ -69,13 +69,13 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
       };
     });
     if (ok) {
-      const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "board settings"].filter(Boolean);
+      const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings"].filter(Boolean);
       toast.success(`Loaded ${parts.join(", ")}`);
       announce(`Loaded ${parts.join(", ")}.`);
     }
   };
 
-  const name = slug(settings.boardName || "board");
+  const name = slug(settings.circleName || "circle");
 
   return (
     <div className="space-y-6">

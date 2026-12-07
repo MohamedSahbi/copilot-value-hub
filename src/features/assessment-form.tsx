@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { FileUp, Star, X } from "lucide-react";
+import { Eye, FileUp, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import {
   AGREE, ENVIRONMENTS, ROLES, SECTIONS, SENIORITY, enabledPillars, questionsFor,
   type Answers, type FluencySummary, type HubSettings, type Question, type Response, type Role,
 } from "@/data/assessment";
+import { audienceText } from "@/data/circle";
 import { extractFluency } from "@/data/files";
 import { readTextFile, stageAnswers } from "@/data/fluency";
 import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
@@ -159,6 +160,13 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
         </ol>
       </nav>
       <div className="min-w-0 space-y-8">
+        <section aria-labelledby="who-sees-h" className="flex gap-3 rounded-lg border bg-muted p-4 text-sm">
+          <Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div className="max-w-prose space-y-1">
+            <h2 id="who-sees-h" className="font-semibold">Who sees your answers</h2>
+            <p>{audienceText(settings.circleName, settings.visibility)}</p>
+          </div>
+        </section>
         <fieldset id="sec-about" className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2">
           <legend className="px-1 font-semibold">About you</legend>
           <div className="grid gap-1.5"><Label htmlFor="p-name">Name (optional)</Label><Input id="p-name" value={profile.name} onChange={(e) => set("name", e.target.value)} /></div>
