@@ -73,11 +73,21 @@ test("the smallest group is the lead's choice, travels in the invite and is told
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("If you're the only one in your team, the team average is your own answers.");
 });
 
-test("a team of one is shown on the board by default, with its head count and a low-confidence label", async ({ page }) => {
+test("a team under the floor can't be reached through the filters, and shows once the lead lowers the floor (ADR-0032)", async ({ page }) => {
+  // The sample Circle holds several teams, so the "several teams" floor (3) applies. Data Platform has 1 person.
   await page.goto("/");
-  await page.getByRole("combobox", { name: "Team" }).click();
-  await page.getByRole("option").nth(1).click();
   const heat = page.getByRole("region", { name: "Score by team" });
-  await expect(heat.getByText(/Low confidence · \d+ (person|people)/).first()).toBeVisible();
-  await expect(heat.getByText(/\d+ (person|people)/).first()).toBeVisible();
+  await expect(heat).toContainText("1 team under 3 people hidden");
+  await page.getByRole("combobox", { name: "Team" }).click();
+  await expect(page.getByRole("option", { name: "Customer Portal" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Data Platform" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByRole("combobox", { name: "Views across several teams" }).click();
+  await page.getByRole("option", { name: "Show every team, even a team of one" }).click();
+  await page.getByRole("tab", { name: "Team board" }).click();
+  const row = heat.getByRole("rowheader", { name: /Data Platform/ });
+  await expect(row).toContainText("1 person");
+  await expect(row).toContainText("Low confidence · 1 person");
 });

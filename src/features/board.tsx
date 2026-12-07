@@ -13,7 +13,7 @@ import {
   type Audience, type HubSettings, type Response,
 } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/files";
-import { LOW_CONFIDENCE_BELOW, groupFloor, isDepartmentView } from "@/data/floors";
+import { LOW_CONFIDENCE_BELOW, boardFloor, isDepartmentView, voiceAuthor } from "@/data/floors";
 import { ConfidenceBadge, FilterSelect, HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { ALL } from "@/features/util";
 import { TeamFluencyPanel } from "@/features/fluency-view";
@@ -32,8 +32,14 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
     for (const r of records) m.set(r.team, (m.get(r.team) ?? 0) + 1);
     return m;
   }, [records]);
+  // Smallest group shown, set per Circle (ADR-0032). "Several teams" comes from every loaded profile,
+  // not the filters, so choosing one small team can't lower the floor.
+  const teamLevel = settings.visibility === "team";
+  const floor = boardFloor(settings, records, role !== ALL);
+  const deptView = isDepartmentView(records);
   const departments = useMemo(() => [...new Set(records.map((r) => r.department))].sort(), [records]);
-  const teams = useMemo(() => [...new Set(records.filter((r) => dept === ALL || r.department === dept).map((r) => r.team))].sort(), [records, dept]);
+  // Teams under the floor are not offered in the Team filter either.
+  const teams = useMemo(() => [...new Set(records.filter((r) => (dept === ALL || r.department === dept) && (teamSize.get(r.team) ?? 0) >= floor).map((r) => r.team))].sort(), [records, dept, teamSize, floor]);
   const filtered = records.filter((r) => (dept === ALL || r.department === dept) && (team === ALL || r.team === team) && (role === ALL || r.role === role));
   const scored = filtered.map((r) => ({ r, s: scoreResponse(r, pillars, settings.mindsetQuestions) }));
   const avg = averageScores(scored.map((x) => x.s));
@@ -44,9 +50,6 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
     const active = members.filter((m) => (metricFor(metrics, m.r.handle)?.activeDays ?? 0) > 0).length;
     return { team: t, dept: members[0].r.department, n: members.length, active, s: averageScores(members.map((m) => m.s)) };
   });
-  // Smallest group shown, set per Circle (ADR-0032): own team by default 1, several teams by default 3.
-  const floor = groupFloor(settings, filtered);
-  const deptView = isDepartmentView(filtered);
   const visibleRows = teamRows.filter((t) => t.n >= floor);
   const hiddenTeams = teamRows.length - visibleRows.length;
   const priorities = shownPillars.filter((p) => avg[p.id] !== undefined)
@@ -65,8 +68,8 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
   const voiceSource = filtered.filter((r) => (teamSize.get(r.team) ?? 0) >= floor);
   const hiddenVoices = filtered.length - voiceSource.length;
   const voices = voiceSource.flatMap((r) => [
-    r.answers.win ? { kind: "Win", text: String(r.answers.win), who: `${r.role}, ${r.team}` } : null,
-    r.answers.pain ? { kind: "Frustration", text: String(r.answers.pain), who: `${r.role}, ${r.team}` } : null,
+    r.answers.win ? { kind: "Win", text: String(r.answers.win), who: voiceAuthor(r, records, floor, teamLevel) } : null,
+    r.answers.pain ? { kind: "Frustration", text: String(r.answers.pain), who: voiceAuthor(r, records, floor, teamLevel) } : null,
   ]).filter((v): v is { kind: string; text: string; who: string } => !!v);
 
   if (records.length === 0) {
@@ -156,7 +159,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
                   <li>A person's score for a perspective is the average of their answers in it. A team cell is the average of its people.</li>
                   <li>Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80+ Great. Fixed lines chosen for this tool, not a benchmark.</li>
                   <li>Self-reported. It shows how a team experiences Copilot today, not how well people perform.</li>
-                  <li>{floor === 1 ? "Every team is shown, even a team of one." : `Teams under ${floor} people are hidden.`} {deptView ? "This view spans several teams." : "This view is one team."} Change it in Settings, under Your Circle.</li>
+                  <li>{floor === 1 ? "Every team is shown, even a team of one." : `Teams under ${floor} people are hidden.`} {deptView ? "This Circle has several teams, so the setting for several teams applies." : "This Circle is one team."}{teamLevel && role !== ALL ? " A role filter at team level needs at least 2 people." : ""} Change it in Settings, under Your Circle.</li>
                   <li>Teams under {LOW_CONFIDENCE_BELOW} people are marked low confidence: one person's week moves the average a lot. The label never hides anything.</li>
                 </ul>
               </HowCalculated>

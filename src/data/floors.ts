@@ -24,6 +24,35 @@ export function groupFloor(settings: Pick<HubSettings, "minTeam" | "minDepartmen
   return isDepartmentView(records) ? settings.minDepartment : settings.minTeam;
 }
 
+/**
+ * The floor for the Team board. "Several teams" is decided from every loaded profile (the Circle),
+ * not from the filters, so picking one hidden team can't lower the floor. At team level a role
+ * filter narrows a team to a subgroup that members were not told about, so it needs at least 2.
+ */
+export function boardFloor(
+  settings: Pick<HubSettings, "minTeam" | "minDepartment" | "visibility">,
+  all: { team: string }[],
+  roleFiltered: boolean,
+): number {
+  const base = groupFloor(settings, all);
+  return settings.visibility === "team" && roleFiltered ? Math.max(base, 2) : base;
+}
+
+/**
+ * Who a comment is from. At team level the role is left out when fewer than `max(2, floor)` people
+ * in that team share it, so a comment can't point to the only tester in a team.
+ */
+export function voiceAuthor(
+  r: { role: string; team: string },
+  all: { role: string; team: string }[],
+  floor: number,
+  teamLevel: boolean,
+): string {
+  if (!teamLevel) return `${r.role}, ${r.team}`;
+  const sameRole = all.filter((x) => x.team === r.team && x.role === r.role).length;
+  return sameRole >= Math.max(2, floor) ? `${r.role}, ${r.team}` : r.team;
+}
+
 export function lowConfidence(n: number): boolean {
   return n < LOW_CONFIDENCE_BELOW;
 }

@@ -97,6 +97,11 @@ export const ResponseSchema = z.object({
   fluency: FluencySummarySchema.optional().catch(undefined),
 });
 
+// Build-time check: what the schemas return must fit the app's types, so a field added to one fails the build.
+type Fits<A, B> = A extends B ? true : never;
+export const RESPONSE_FITS: Fits<z.output<typeof ResponseSchema>, Response> = true;
+export const FLUENCY_FITS: Fits<z.output<typeof FluencySummarySchema>, FluencySummary> = true;
+
 /** Why a profile was left out, in words for the person loading the file. */
 export function profileProblem(x: unknown): string {
   const o = x && typeof x === "object" ? (x as Record<string, unknown>) : null;

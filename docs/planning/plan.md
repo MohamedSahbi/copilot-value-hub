@@ -49,4 +49,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Show the Circle name and view in the profile file preview, and record the view the member saw in the file | PR #12 review | 3b |
 | GoatCounter must never send the invite hash (`#/?circle=…`) as the page path: Circle names can identify a team | PR #12 review | 5 |
 | Remove `?circle=…&view=…&min=…` from the address after it is read, so a reload or screenshot doesn't show it | PR #12 review | 3b |
+| Unit test that a `__proto__` key in profile answers or in Fluency `surfaces`/`workMix` maps changes no prototype (safe today, untested) | PR #13 review | 3b |
+| Size limit for loaded JSON/CSV files (read whole with `file.text()`): refuse files over a set size with a message | PR #13 review | 3b |
+| Two usage logins that match one profile (for example `foo` and `foo_acme`): `metricFor` uses the first silently; show the duplicate in the matching section | PR #13 review | 3b |
+| `uncsvCell` also strips a leading `'` before `- + = @` in CSVs the hub did not write (hand-typed `'-foo` reads as `-foo`): document it or limit it to hub-written CSVs | PR #13 review | 3b |
 | zod adds about 108 kB (31 kB gzip) to the main bundle; the NDJSON worker is 108 kB on its own. Lazy-load the file readers with the bundle split, or move to `zod/mini` | Step 3a | 5 |

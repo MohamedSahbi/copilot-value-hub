@@ -39,6 +39,9 @@ export function DataView({ state, commit, onOpenProfile }: { state: HubState; co
 
   const match = useMemo(() => matchUsage(metrics, records, settings.handleSuffix, state.handleLinks), [metrics, records, settings.handleSuffix, state.handleLinks]);
   const [suffix, setSuffix] = useState(settings.handleSuffix);
+  // A loaded team pack can bring its own suffix: show it instead of the old one.
+  const [shownSuffix, setShownSuffix] = useState(settings.handleSuffix);
+  if (shownSuffix !== settings.handleSuffix) { setShownSuffix(settings.handleSuffix); setSuffix(settings.handleSuffix); }
   const suffixOk = !suffix.trim() || cleanSuffix(suffix) !== "";
   const saveSuffix = () => {
     if (!suffixOk) return;
