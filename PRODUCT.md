@@ -2,8 +2,6 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> Draft from the repository (README, ADRs, decision log), waiting for Mohamed's confirmation. Items marked **(to confirm)** are inferred.
-
 ## Platform
 
 web
@@ -13,7 +11,7 @@ web
 - **Developers** who use GitHub Copilot, assessing themselves every few weeks to see where they stand and get tips to grow. They are wary of being measured, so they need to see who sees their answers before they share anything.
 - **Team leads and engineering managers** who gather their team's profile files in a Circle, read the Team board and decide what to invest in next (coaching, repo instructions, credits, practice time).
 - **Department leads, VPs and directors** who roll several teams up and need numbers that hold up in front of finance.
-- **(to confirm)** Works councils and privacy officers who read the privacy pack before a company adopts it (ADR-0020).
+- Only these three audiences. Works councils and privacy officers are not users; the privacy pack (ADR-0020) supports adoption but no screen is designed for them.
 
 ## Product Purpose
 
@@ -31,7 +29,7 @@ Map what an organisation invests in GitHub Copilot (licences, AI credits, traini
 
 - Reassessment every 6 weeks by default (ADR-0012). History lives in team pack files the lead keeps.
 - Files: the developer's profile file, the lead's team pack, GitHub's Copilot usage metrics export (NDJSON), the AI Engineering Fluency CLI export.
-- Used on laptops at work, often during a team retro or a 1:1 **(to confirm)**.
+- Used on a laptop, alone at a desk or shared on screen in a team retro. A developer may open it in a 1:1 to show their own progress. It is a coaching, growth and ROI board, never a review of a person.
 - Public try-out site, or self-hosted by a company with its own storage (ADR-0007, ADR-0009).
 
 ## Capabilities and Constraints
@@ -46,7 +44,7 @@ Map what an organisation invests in GitHub Copilot (licences, AI credits, traini
 
 - Name: Copilot Value Hub; may become tool-neutral later (decision 42).
 - Community-built and independent: "not an official GitHub product". No GitHub or Microsoft branding.
-- Voice: plain, kind, short sentences; never blaming; explains every number. **(to confirm)**
+- Voice: plain, kind, short sentences; never blaming; explains every number.
 
 ## Evidence on Hand
 
