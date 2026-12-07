@@ -178,7 +178,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
           )}
         </section>
       </div>
-      {settings.enabled.fluency && <NoteCallout r={r} about="fluency" />}
+      {settings.enabled.fluency && (r.fluency?.length ?? 0) > 0 && <NoteCallout r={r} about="fluency" />}
       {settings.enabled.fluency && <FluencyDetail r={r} />}
     </div>
   );

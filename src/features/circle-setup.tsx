@@ -11,7 +11,7 @@ import { useConfirm, type ConfirmOptions } from "@/hooks/use-confirm";
 import type { HubSettings } from "@/data/assessment";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
-import { MEMBERS_MAX, cleanHandle, cleanMembers, rejectedMembers } from "@/data/roster";
+import { MEMBERS_MAX, cleanHandle, cleanMembers, leadInList, rejectedMembers } from "@/data/roster";
 import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, floorLabel, isFloor, type Floor } from "@/data/floors";
 
 /** The confirm shown when the view changes after people shared their profiles: no hidden switch (ADR-0010). */
@@ -80,6 +80,7 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
         <p id="circle-members-hint" className={bad.length ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
           {bad.length ? `Not GitHub handles, left out: ${bad.slice(0, 5).join(", ")}${bad.length > 5 ? "…" : ""}.` : `Up to ${MEMBERS_MAX}, one per line or separated by commas.`}
           {tooMany && ` Only the first ${MEMBERS_MAX} are kept.`}
+          {leadInList(settings) && " Your own handle is on the list: it counts as Lead, not as a report."}
         </p>
       </div>
       <div className="flex items-start gap-3">

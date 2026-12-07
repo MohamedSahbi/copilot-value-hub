@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES } from "@/data/assessment";
 import { must } from "@/test-utils";
-import { extractFluency, loginOf, metricFor, parseHandles, parseHubJson, parseNdjson, parseNdjsonStream, profileFile, summarizeMetrics, teamPack } from "@/data/files";
+import { extractFluency, loginOf, metricFor, packSettings, parseHandles, parseHubJson, parseNdjson, parseNdjsonStream, profileFile, summarizeMetrics, teamPack } from "@/data/files";
 
 const ndjson = [
   JSON.stringify({ user_login: "Octo", day: "2026-11-02", user_initiated_interaction_count: 3, code_generation_activity_count: 5, code_acceptance_activity_count: 2, used_chat: true }),
@@ -42,6 +42,23 @@ describe("usage metrics NDJSON", () => {
     expect(octo).toMatchObject({ days: 2, activeDays: 1, interactions: 3, generations: 5, acceptances: 2, usedChat: true, usedAgent: false, lastDay: "2026-11-03" });
     expect(metricFor(metrics, "cat")).toMatchObject({ activeDays: 1, usedAgent: true });
     expect(metricFor(metrics, undefined)).toBeUndefined();
+  });
+  it("adds up credits and lines, counts agent days and keeps the highest distinct counts (metric definitions)", () => {
+    const lines = [
+      { user_login: "dev", day: "2026-11-02", ai_credits_used: 1.25, loc_added_sum: 40, loc_suggested_to_add_sum: 60, used_agent: true, distinct_mcp_use_count: 2, distinct_skill_use_count: 1 },
+      { user_login: "dev", day: "2026-11-03", ai_credits_used: 0.5, loc_added_sum: 10, used_agent: false, used_copilot_cloud_agent: true, used_cli: true, distinct_mcp_use_count: 1 },
+      { user_login: "dev", day: "2026-11-04", used_agent: false, used_copilot_code_review_active: false },
+    ].map((l) => JSON.stringify(l)).join("\n");
+    expect(summarizeMetrics(parseNdjson(lines).lines)[0]).toMatchObject({
+      days: 3, activeDays: 2, credits: 1.75, locAdded: 50, locSuggested: 60, agentDays: 2,
+      usedCli: true, usedCloudAgent: true, usedCodeReview: false, mcpServers: 2, skills: 1,
+    });
+  });
+  it("leaves out fields the export does not have, so missing is never read as 0", () => {
+    const m = summarizeMetrics(parseNdjson(ndjson).lines);
+    expect(metricFor(m, "octo")).not.toHaveProperty("credits");
+    expect(metricFor(m, "octo")).not.toHaveProperty("agentDays");
+    expect(metricFor(m, "cat")).toMatchObject({ agentDays: 1 });
   });
   it("tolerates fields GitHub adds later", () => {
     const line = JSON.stringify({ user_login: "x", day: "2026-11-04", some_new_field: { nested: [1, 2] } });
@@ -105,6 +122,20 @@ describe("profile files and team packs", () => {
     const r = parseHubJson({ schema: "cvh.teampack/1", settings: { boardName: "Platform" }, profiles: [], metrics: [] }, "t");
     expect(r.settings).toMatchObject({ circleName: "Platform", visibility: "team", minTeam: 1, minDepartment: 3, handleSuffix: "" });
     expect(r.handleLinks).toEqual([]);
+  });
+  it("an older team pack without the lead keeps the current lead and count choice (PR #20 review)", () => {
+    const r = parseHubJson({ schema: "cvh.teampack/2", settings: { circleName: "Platform" }, profiles: [] }, "t");
+    expect(r.missingSettings).toEqual(["lead", "countLead"]);
+    const current = { ...DEFAULT_SETTINGS, lead: "lee", countLead: false };
+    expect(packSettings(r.settings!, current, r.missingSettings)).toMatchObject({ circleName: "Platform", lead: "lee", countLead: false });
+    const full = parseHubJson(JSON.parse(JSON.stringify(teamPack([], [], { ...DEFAULT_SETTINGS, lead: "ana" }))), "t");
+    expect(full.missingSettings).toEqual([]);
+    expect(packSettings(full.settings!, current, full.missingSettings)).toMatchObject({ lead: "ana", countLead: true });
+  });
+  it("drops tip ticks from a hand-made team pack", () => {
+    const pack = JSON.parse(JSON.stringify(teamPack(SAMPLE_RESPONSES.slice(0, 1), [], DEFAULT_SETTINGS)));
+    pack.profiles[0].tipMarks = { "t-1": "done" };
+    expect(parseHubJson(pack, "t").profiles[0]).not.toHaveProperty("tipMarks");
   });
   it("accepts a minor version of the current major and refuses a newer major", () => {
     expect(parseHubJson({ schema: "cvh.teampack/2.3", profiles: [] }, "t").error).toBeUndefined();

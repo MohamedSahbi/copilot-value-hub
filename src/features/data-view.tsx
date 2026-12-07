@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/states";
 import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
 import { enabledPillars, overall, scoreResponse, toRow, type HubSettings, type Response } from "@/data/assessment";
-import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
+import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
 import { cleanSuffix, handleKey, matchUsage, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
 import { MEMBERS_MAX, addMember, cleanHandle, roster } from "@/data/roster";
@@ -89,7 +89,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
           if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "item")}`);
           profiles.push(...res.profiles);
           if (res.metrics) newMetrics = mergeMetrics(newMetrics, res.metrics);
-          if (res.settings) newSettings = res.settings;
+          if (res.settings) newSettings = packSettings(res.settings, settings, res.missingSettings);
           if (res.handleLinks) newLinks = res.handleLinks;
         } else {
           if (!lower.endsWith(".csv")) { problems.push(`${file.name}: use CSV (save Excel files as CSV first)`); continue; }

@@ -48,7 +48,8 @@ export interface Roster {
 export function roster(records: Response[], s: Pick<HubSettings, "lead" | "members" | "handleSuffix">): Roster {
   const key = (h: string | undefined) => handleKey(h, s.handleSuffix);
   const lead = key(s.lead);
-  const members = new Map(s.members.map((m) => [key(m), m]));
+  // The lead is never one of their own reports, even when their handle is on the list.
+  const members = new Map(s.members.map((m) => [key(m), m] as const).filter(([k]) => k !== lead));
   const have = new Set(records.map((r) => key(r.handle)).filter(Boolean));
   const leadIds = new Set(lead ? records.filter((r) => key(r.handle) === lead).map((r) => r.id) : []);
   const active = members.size > 0;
@@ -67,6 +68,12 @@ export function countedRecords(records: Response[], s: Pick<HubSettings, "lead" 
   if (s.countLead || !s.lead) return records;
   const { leadIds } = roster(records, s);
   return leadIds.size ? records.filter((r) => !leadIds.has(r.id)) : records;
+}
+
+/** True when the lead's own handle is on the list of reports (it is not counted as a report). */
+export function leadInList(s: Pick<HubSettings, "lead" | "members" | "handleSuffix">): boolean {
+  const lead = handleKey(s.lead, s.handleSuffix);
+  return !!lead && s.members.some((m) => handleKey(m, s.handleSuffix) === lead);
 }
 
 /** Adds one handle to the list, if there is room. */

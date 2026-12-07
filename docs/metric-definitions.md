@@ -49,7 +49,7 @@ A separate **low confidence** label marks any group under 5 people (ADR-0032). I
 | Metric | Inputs | Formula | Source | Confidence |
 |---|---|---|---|---|
 | Days in report | `day` per line | Distinct days with a line for that login | Usage export | Measured |
-| Active days | `user_initiated_interaction_count`, `code_generation_activity_count`, `code_acceptance_activity_count`, `used_agent`, `used_chat` | Distinct days where any count > 0 or either flag is true | Usage export | Measured |
+| Active days | `user_initiated_interaction_count`, `code_generation_activity_count`, `code_acceptance_activity_count`, `used_agent`, `used_chat`, `used_cli`, `used_copilot_app`, `used_copilot_cloud_agent` | Distinct days where any count > 0 or any of the flags is true (step 4 adds the CLI, app and cloud agent flags, so CLI-only users count as active) | Usage export | Measured |
 | Interactions, code generations, acceptances | Same counts | Sum over the days | Usage export | Measured |
 | Used agent / chat | `used_agent`, `used_chat` | True if true on any day | Usage export | Measured |
 | Active people in a team | Matched people's active days | People with 1+ active day ÷ people matched to a usage line | Usage export | Measured |

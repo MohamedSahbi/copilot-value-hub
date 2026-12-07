@@ -162,6 +162,17 @@ export const UserMetricSchema = z.object({
   usedAgent: z.boolean().catch(false),
   usedChat: z.boolean().catch(false),
   lastDay: z.string().max(40).catch(""),
+  // Step 4 (metric definitions): left out when the export has no such field, so "missing" is never read as 0.
+  credits: z.number().finite().min(0).optional().catch(undefined),
+  locAdded: count.optional().catch(undefined),
+  locSuggested: count.optional().catch(undefined),
+  agentDays: count.optional().catch(undefined),
+  usedCli: z.boolean().optional().catch(undefined),
+  usedCloudAgent: z.boolean().optional().catch(undefined),
+  usedCodeReview: z.boolean().optional().catch(undefined),
+  skills: count.optional().catch(undefined),
+  mcpServers: count.optional().catch(undefined),
+  customAgents: count.optional().catch(undefined),
 });
 
 /** The lead's manual pairing of a usage-export login with a profile handle (ADR-0021). */
