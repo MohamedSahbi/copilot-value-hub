@@ -21,7 +21,7 @@ Combines the author's `spec-reviewer` and `security-reviewer` agents (metrics po
    - Static site only: no server code, no network calls except GoatCounter on the public build (ADR-0006, ADR-0024, ADR-0028).
    - Data in memory only; localStorage only for the handle and preferences (ADR-0022).
    - User text rendered as text, never HTML (`dangerouslySetInnerHTML`, `innerHTML`); CSV exports through `src/lib/csv.ts` (ADR-0028).
-   - No employer names, real people, secrets or tokens; sample data synthetic (ADR-0025).
+   - No real company names, real people, secrets or tokens; sample data synthetic (ADR-0025).
    - Files are untrusted input: parsed tolerantly, never executed (ADR-0027).
    - Numbers shown with empathy and adoption context, not alone (ADR-0019).
 4. **Checks.** Run the scripts that exist in `package.json` (`npm ci`, then `lint`, `test`, `build`, `test:e2e` if present). If you cannot run them, say the verdict relies on CI and file reading. Also read the PR's CI status: `gh api repos/MohamedSahbi/copilot-value-hub/commits/<head sha>/check-runs --jq '.check_runs[] | "\(.name) \(.conclusion)"'`.

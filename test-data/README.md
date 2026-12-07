@@ -28,7 +28,7 @@ The quickest way to make a profile file or team pack in the current format is to
 
 ## Rules
 
-- Synthetic only: invented handles (such as `dev-ana-sample`), invented team names, no employer names, no real people, no real exports (ADR-0025).
+- Synthetic only: invented handles (such as `dev-ana-sample`), invented team names, no real company names, no real people, no real exports (ADR-0025).
 - No secrets, tokens or links to real tenants.
 - Never loaded by the app itself or by the build; e2e tests may read these files, but unit tests keep their own small inline data.
 - When nothing changes for the user (docs, CI, refactors), the PR says "No test data: <reason>" instead.

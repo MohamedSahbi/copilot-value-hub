@@ -20,4 +20,4 @@ Test data: `test-data/…/`
 - [ ] Test data added or updated, or "No test data" with a reason
 - [ ] `pr-reviewer` run after opening and after each round of fixes; each report posted on this PR
 - [ ] Every "Later" item from the reviews added to the Backlog in `docs/planning/plan.md`
-- [ ] No employer names or real people's data (ADR-0025)
+- [ ] No real company names or real people's data (ADR-0025)

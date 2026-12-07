@@ -5,7 +5,7 @@ Each entry: decision, and why. "Proposed" = Claude's recommendation still waitin
 ## Round 1 (2026-12-07)
 1. **Value / ROI must be defined in depth.** GitHub usage metrics (NDJSON) and AI Engineering Fluency are the base for every team, whether code lives on GitHub, Azure DevOps or Bitbucket (both come from the editor, not the repo host). Value is shown through several charts that combine data.
 2. **Costs:** licence price, premium credits, training hours, practice time. v1: all four typed in. Later: licence prefilled from GitHub's public pricing (overridable), credits from the GitHub export.
-3. **Fully personal project, for everyone.** Remove all employer names and data from the repo and docs.
+3. **Fully personal project, for everyone.** No real company names or data in the repo and docs.
 4. **Port the Cowork demo:** keep React, Vite and the UI components; strip the Cowork-only plumbing (SDK, host messaging, App Builder rules).
 5. **Three levels:** developer (self-assessment, feedback, tips), team (value and what to invest in), department or company (strategy: what pays off, what to change).
 6. **One shared link per team** where everyone uploads individually and results are seen together, to avoid embarrassment and encourage sharing. Inspired by buzzword-bingo.app ("play alone or live with colleagues, no sign-up").
@@ -92,3 +92,4 @@ Each entry: decision, and why. "Proposed" = Claude's recommendation still waitin
 ## Round 11 (2026-12-07): how PRs are reviewed and tested
 66. **The reviewer posts every run** (Mohamed: "PR reviewer agent should post findings every time it runs in the PR"). Each `pr-reviewer` run adds a new PR comment, "PR review, round N", instead of one final report at the end; it never edits an earlier one. Posting that comment is its only write. The author then replies on the PR with what it fixed and what it didn't, and why. ADR-0031 (still Proposed) updated.
 67. **PRs ship test data** (Mohamed: "the PR coming with test data to check the added/changed features", in the build instructions rather than the reviewer). A PR that changes something a person can see or try adds synthetic files in `test-data/<feature>/` with a README (steps and what to expect) and fills "How to test" in the new PR template; otherwise it says "No test data" with a reason. The reviewer only flags a missing set as Should fix. Every handover prompt carries both rules.
+68. **No "employer" wording** (Mohamed, 7 Dec: the repo never held any company's names or data, and the word made it sound as if it used a company's resources). The rule now reads "no real company names or real people's data". ADR-0025 is reworded in place by the owner's choice; the decision itself is unchanged.
