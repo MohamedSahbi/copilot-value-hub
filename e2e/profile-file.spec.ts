@@ -108,3 +108,28 @@ test("forget me clears what this browser keeps and everything loaded (ADR-0022)"
   const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("cvh:") && k !== "cvh:leader-check-seen"));
   expect(kept).toEqual([]);
 });
+
+test("settings are remembered after a refresh, and the invite carries switched-off sections (decision 54, ADR-0015)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByRole("switch", { name: /Model choice/ }).click();
+  await page.getByLabel("Circle name").fill("Platform");
+  await page.getByLabel("Circle name").blur();
+  await expect(page.getByLabel("Invite link")).toHaveValue(/&off=models$/);
+
+  await page.reload();
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await expect(page.getByRole("switch", { name: /Model choice/ })).not.toBeChecked();
+  await expect(page.getByLabel("Circle name")).toHaveValue("Platform");
+});
+
+test("a member who refreshes after opening an invite keeps the Circle text", async ({ page }) => {
+  await page.goto("about:blank");
+  await page.goto("/#/?circle=Platform&view=team&min=1&off=models");
+  await expect(page).toHaveURL(/#\/$/);
+  await page.reload();
+  await page.getByRole("tab", { name: "Self-assessment" }).click();
+  await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("You're sharing with Platform.");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await expect(page.getByRole("switch", { name: /Model choice/ })).not.toBeChecked();
+});

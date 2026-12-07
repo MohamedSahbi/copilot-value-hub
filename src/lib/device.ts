@@ -1,4 +1,6 @@
 // What this browser keeps (ADR-0022): only the handle and preferences, all under the `cvh:` prefix.
+import { normalizeSettings, type HubSettings } from "@/data/assessment";
+
 export const STORAGE_PREFIX = "cvh:";
 
 /** Removes every `cvh:` key from this browser's local storage. Returns how many were removed. */
@@ -14,4 +16,20 @@ export function forgetThisDevice(storage: Storage = localStorage): number {
   } catch {
     return 0;
   }
+}
+
+/** The Circle settings are preferences, not anyone's answers, so this browser may keep them (ADR-0022). */
+export const SETTINGS_KEY = "cvh:settings";
+
+export function readSavedSettings(storage: Storage = localStorage): HubSettings | null {
+  try {
+    const raw = storage.getItem(SETTINGS_KEY);
+    return raw ? normalizeSettings(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSettings(s: HubSettings, storage: Storage = localStorage): void {
+  try { storage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* kept for this tab only */ }
 }

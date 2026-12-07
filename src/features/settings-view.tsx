@@ -76,7 +76,7 @@ function ForgetMe() {
   return (
     <section aria-labelledby="forget-h" className="rounded-lg border bg-card p-4">
       <h2 id="forget-h" className="mb-1 font-semibold">This device</h2>
-      <p className="mb-3 text-sm text-muted-foreground">This browser keeps only your GitHub handle and a few preferences. Everything else is gone when you close the tab.</p>
+      <p className="mb-3 text-sm text-muted-foreground">This browser keeps only your GitHub handle and your settings. Profiles, answers and usage data are gone when you close the tab.</p>
       <Button variant="outline" onClick={async () => {
         if (!(await confirm({
           title: "Forget me on this device?",

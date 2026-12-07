@@ -103,7 +103,7 @@ export function StorageNote() {
         <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground"><Info className="size-4" aria-hidden="true" />Kept in this tab only</Button>
       </PopoverTrigger>
       <PopoverContent className="max-w-xs text-sm">
-        Responses, usage-metric summaries and settings stay in this browser tab only. Nothing is uploaded or saved, and everything is gone when you close the tab. Save a team pack to keep them and load it again next time.
+        Responses and usage-metric summaries stay in this browser tab only. Nothing is uploaded, and they are gone when you close the tab: save a team pack to keep them. Your settings are remembered in this browser until you choose "Forget me on this device" in Settings.
       </PopoverContent>
     </Popover>
   );

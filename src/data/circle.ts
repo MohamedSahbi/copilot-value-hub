@@ -23,7 +23,13 @@ export function cleanCircleName(x: unknown): string {
   return x.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, CIRCLE_NAME_MAX).trim();
 }
 
-export interface CircleInvite { name: string; visibility: Visibility; minTeam: Floor }
+export interface CircleInvite {
+  name: string;
+  visibility: Visibility;
+  minTeam: Floor;
+  /** Sections the lead switched off (ADR-0015), so members see the same questions. */
+  off: string[];
+}
 
 /**
  * Reads an invite from the query part of a hash route, for example `?circle=Platform&view=team&min=1`.
@@ -36,12 +42,15 @@ export function readInvite(search: string): CircleInvite | null {
   const view = params.get("view");
   if (!name || !isVisibility(view)) return null;
   const min = Number(params.get("min"));
-  return { name, visibility: view, minTeam: isFloor(min) ? min : DEFAULT_TEAM_FLOOR };
+  // Section keys only: unknown ones are dropped later by `normalizeSettings`.
+  const off = [...new Set((params.get("off") ?? "").split(",").filter((k) => /^[a-z]{1,20}$/.test(k)))].slice(0, 12);
+  return { name, visibility: view, minTeam: isFloor(min) ? min : DEFAULT_TEAM_FLOOR, off };
 }
 
 /** Builds the link a lead sends to their Circle. `base` is the page address without the hash. */
 export function inviteLink(base: string, invite: CircleInvite): string {
   const params = new URLSearchParams({ circle: cleanCircleName(invite.name), view: invite.visibility, min: String(invite.minTeam) });
+  if (invite.off.length) params.set("off", invite.off.join(","));
   return `${base.split("#")[0]}#/?${params.toString()}`;
 }
 

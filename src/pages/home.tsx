@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type HubSettings, type Response } from "@/data/assessment";
+import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
+import { readSavedSettings, saveSettings } from "@/lib/device";
 import { readInvite, type CircleInvite } from "@/data/circle";
 import { matchUsage } from "@/data/matching";
 import { Board } from "@/features/board";
@@ -21,13 +22,28 @@ function guideSeen(): boolean { try { return localStorage.getItem(GUIDE_KEY) ===
 function markGuideSeen() { try { localStorage.setItem(GUIDE_KEY, "1"); } catch { /* shown again next visit */ } }
 
 // Data lives in memory only and is gone when the tab closes (ADR-0022).
-// Only preferences (handle, guide seen) use localStorage.
-// An invite link sets the Circle name and view for this tab only (ADR-0008, ADR-0010).
+// Only preferences use localStorage: the handle, "guide seen" and the Circle settings.
+// An invite link sets the Circle name, view, smallest group and sections (ADR-0008, ADR-0010, ADR-0015, ADR-0032).
 function useHubState(invite: CircleInvite | null) {
   const [state, setState] = useState<HubState>(() => {
-    const settings: HubSettings = invite ? { ...DEFAULT_SETTINGS, circleName: invite.name, visibility: invite.visibility, minTeam: invite.minTeam } : DEFAULT_SETTINGS;
+    const base = readSavedSettings() ?? DEFAULT_SETTINGS;
+    const settings: HubSettings = invite
+      ? normalizeSettings({
+          ...base, circleName: invite.name, visibility: invite.visibility, minTeam: invite.minTeam,
+          enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
+        })
+      : base;
     return { records: SAMPLE_RESPONSES, metrics: [], settings, handleLinks: [] };
   });
+  // Saved after every change, so a refresh keeps them. "Forget me" removes them.
+  // Not on the first render, unless an invite was opened: opening the page alone writes nothing
+  // (so "Forget me" stays forgotten), but a member who refreshes keeps their Circle once the address is cleared.
+  const first = useRef(true);
+  useEffect(() => {
+    const skip = first.current && !invite;
+    first.current = false;
+    if (!skip) saveSettings(state.settings);
+  }, [state.settings, invite]);
   const commit: Commit = (change) => {
     setState((cur) => change(cur));
     return true;

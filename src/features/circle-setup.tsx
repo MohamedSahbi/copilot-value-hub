@@ -42,7 +42,7 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
   const confirm = useConfirm();
   const [name, setName] = useState(settings.circleName);
   const clean = cleanCircleName(name);
-  const link = clean ? inviteLink(window.location.href, { name: clean, visibility: settings.visibility, minTeam: settings.minTeam }) : "";
+  const link = clean ? inviteLink(window.location.href, { name: clean, visibility: settings.visibility, minTeam: settings.minTeam, off: (Object.keys(settings.enabled) as (keyof typeof settings.enabled)[]).filter((k) => !settings.enabled[k]) }) : "";
 
   const saveName = () => {
     if (clean !== settings.circleName && onChange({ ...settings, circleName: clean })) onStatus(clean ? "Circle name saved." : "Circle name removed.");
@@ -114,7 +114,7 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
               <Input id="circle-link" readOnly value={link} placeholder="Add a Circle name first" aria-describedby="circle-link-hint" onFocus={(e) => e.currentTarget.select()} />
               <Button type="button" variant="outline" disabled={!link} onClick={() => void copy()}><Copy aria-hidden="true" />Copy</Button>
             </div>
-            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, what you will see and the smallest group shown. Members fill in the assessment and send you their profile file.</p>
+            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, what you will see, the smallest group shown and the sections you switched off. Members fill in the assessment and send you their profile file.</p>
           </div>
         </div>
       </div>
