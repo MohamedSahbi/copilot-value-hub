@@ -39,6 +39,8 @@ export interface Roster {
   waiting: string[];
   /** Profiles from people who are neither the lead nor on the list. Only filled when the list is active. */
   outside: Response[];
+  /** Profiles with no handle: they can't be matched to the list, so they are neither in nor out. */
+  noHandle: Response[];
   /** Ids of the lead's own profiles. */
   leadIds: Set<string>;
 }
@@ -54,7 +56,8 @@ export function roster(records: Response[], s: Pick<HubSettings, "lead" | "membe
     active,
     shared: [...members].filter(([k]) => have.has(k)).map(([, m]) => m),
     waiting: [...members].filter(([k]) => !have.has(k)).map(([, m]) => m),
-    outside: active ? records.filter((r) => !leadIds.has(r.id) && !members.has(key(r.handle))) : [],
+    outside: active ? records.filter((r) => key(r.handle) && !leadIds.has(r.id) && !members.has(key(r.handle))) : [],
+    noHandle: active ? records.filter((r) => !key(r.handle)) : [],
     leadIds,
   };
 }

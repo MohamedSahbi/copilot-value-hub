@@ -46,7 +46,8 @@ describe("who shared (ADR-0033)", () => {
     const r = roster(records, settings({ lead: "lea", members: ["ana", "bo"] }));
     expect(r.shared).toEqual(["ana"]);
     expect(r.waiting).toEqual(["bo"]);
-    expect(r.outside.map((x) => x.id)).toEqual(["3", "4"]);
+    expect(r.outside.map((x) => x.id)).toEqual(["3"]);
+    expect(r.noHandle.map((x) => x.id)).toEqual(["4"]);
   });
   it("compares handles with the handle ending removed", () => {
     const r = roster([person("1", "ana_acme")], settings({ members: ["ana"], handleSuffix: "_acme" }));

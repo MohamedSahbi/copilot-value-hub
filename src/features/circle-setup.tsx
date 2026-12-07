@@ -66,7 +66,7 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
   return (
     <fieldset className="space-y-3">
       <legend className="mb-1 text-sm font-medium">You and your direct reports</legend>
-      <p className="max-w-prose text-sm text-muted-foreground">Optional. With a list, the Team board says how many of your reports shared, and Files & data shows who you're still waiting for. The list is never in the invite link, and this browser doesn't keep it: it's saved in your team pack.</p>
+      <p className="max-w-prose text-sm text-muted-foreground">Optional. With a list, the Team board says how many of your reports shared, and Files & data shows who you're still waiting for. The list is never in the invite link. This browser forgets it when you refresh: download your team pack (Files & data) to keep it.</p>
       <div className="grid gap-1.5">
         <Label htmlFor="circle-lead">You (the lead)</Label>
         <Input id="circle-lead" value={lead} placeholder="Your GitHub handle" className="sm:w-80" autoComplete="off" spellCheck={false}
@@ -87,7 +87,7 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
           onCheckedChange={(c) => { if (onChange({ ...settings, countLead: c })) onStatus(c ? "Your answers count in the team average." : "Your answers are left out of the team average."); }} />
         <div className="grid gap-0.5">
           <Label htmlFor="circle-count-lead">Count my own answers in the team average</Label>
-          <p id="circle-count-lead-hint" className="text-xs text-muted-foreground">When off, your profile stays in Files & data and Profile & tips, but not on the Team board or Investment.</p>
+          <p id="circle-count-lead-hint" className="text-xs text-muted-foreground">When off, your profile stays in Files & data and Profile & tips, but not on the Team board or Investment.{!settings.lead && " Add your handle above first."}</p>
         </div>
       </div>
     </fieldset>

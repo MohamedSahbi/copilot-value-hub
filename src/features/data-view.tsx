@@ -162,11 +162,12 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
         {teamLevel && <p className="max-w-prose text-sm text-muted-foreground">This Circle is set to team level, so single scores and profiles are not shown. Names and handles are listed so you can manage the files and match usage data.</p>}
         {circle.active && (
           <div className="max-w-prose rounded-md border p-3 text-sm" data-testid="waiting-for">
-            <p><span className="font-medium">{circle.shared.length} of {circle.shared.length + circle.waiting.length}</span> direct reports shared.{circle.waiting.length === 0 && " Everyone is in."}</p>
+            <p><span className="font-medium">{circle.shared.length} of {circle.shared.length + circle.waiting.length}</span> direct {circle.shared.length + circle.waiting.length === 1 ? "report" : "reports"} shared.{circle.waiting.length === 0 && " Everyone is in."}</p>
             {circle.waiting.length > 0 && <>
               <p className="mt-1">Waiting for: {circle.waiting.join(", ")}</p>
               <p className="mt-1 text-muted-foreground">Sharing is a choice. Nudge kindly, once, and never chase anyone for it.</p>
             </>}
+            {circle.noHandle.length > 0 && <p className="mt-1 text-muted-foreground">{circle.noHandle.length} {circle.noHandle.length === 1 ? "profile has" : "profiles have"} no GitHub handle, so {circle.noHandle.length === 1 ? "it isn't" : "they aren't"} matched to your list. Someone on "Waiting for" may already have shared.</p>}
           </div>
         )}
         {records.length === 0 ? <EmptyState title="No profiles" description="Load files or fill in the assessment." /> : (

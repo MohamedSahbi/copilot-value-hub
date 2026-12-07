@@ -61,3 +61,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Drop `tipMarks` when reading a hand-made team pack (they are never written out, but are read into memory) | PR #19 review | 4 |
 | "Open your profile file" without a saved handle (or a file without a handle) accepts a member's file not loaded in Files & data first. Ask "Is this you?" with the name before opening | PR #19 re-review | 4 |
 | Removing the last Fluency file leaves its pre-filled stages in the answers: say they stay, or offer to clear them | PR #19 re-review | 4 |
+| Loading an older team pack without `lead` or `countLead` clears the lead's handle and turns "count my own answers" back on. Keep the current values when the pack lacks them | PR #20 review | 4 |
+| A lead who adds their own handle to the reports list counts as both Lead and a report. Leave the lead out of the list, or warn | PR #20 review | 4 |
+| The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 4 |
