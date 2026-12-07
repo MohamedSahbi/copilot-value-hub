@@ -113,3 +113,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |
 | First visit: "Try the demo" opens the leader guide while focus moves to the Team board tab behind it. Add an e2e check that focus is inside the dialog | PR #28 review | after v1 |
 | A currency label set to EUR by hand before the demo, with no costs typed, is cleared on leaving the demo: remember where the label came from instead of comparing it with "EUR" | PR #30 review | after v1 |
+| A pack in another currency loaded during the demo relabels the demo teams' invented EUR numbers until the demo is left: show demo costs only while the label is still theirs | PR #30 re-review | after v1 |

@@ -28,7 +28,7 @@
 4. **Leave the demo**: Team Heron and its 3 paid seats stay; the sample teams and their costs are gone.
 5. **Export CSV** holds the three Team Heron rows only.
 6. A demo team whose costs you change (for example Customer Portal's paid seats) counts as yours from then on, with its other invented numbers: it goes into the team pack and stays after leaving. The note on Files & data says so.
-7. Reload, **Try the demo**, and load `../numbers-and-privacy/team-pack-costs-only-usd.json`. No currency question appears (the demo's EUR is not yours): the label becomes USD.
+7. Reload, **Try the demo**, and load `../numbers-and-privacy/team-pack-costs-only-usd.json`. No currency question appears (the demo's EUR is not yours): the label becomes USD. The demo teams left keep their invented numbers under the USD label until you leave the demo; they are invented, so nothing real is mislabelled.
 
 ## 2c. Profiles only
 
