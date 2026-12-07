@@ -4,7 +4,7 @@ import { Copy, ExternalLink, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { MIN_TEAM, QUESTIONS, type Response } from "@/data/assessment";
+import { QUESTIONS, type Response } from "@/data/assessment";
 import {
   FLUENCY_COMMAND, FLUENCY_NODE, STAGE_LABELS, STAGE_VALUES, fileStage,
   type FluencySignals, type FluencySummary, type ModelStyle,
@@ -220,14 +220,14 @@ export function FluencyDetail({ r }: { r: Response }) {
 }
 
 // ---------- Team panel on the board ----------
-export function TeamFluencyPanel({ records }: { records: Response[] }) {
+export function TeamFluencyPanel({ records, floor }: { records: Response[]; floor: number }) {
   const withFile = records.filter((r) => r.fluency?.categories?.length);
   const share = `${withFile.length} of ${records.length}`;
-  if (withFile.length < MIN_TEAM) {
+  if (withFile.length < Math.max(1, floor)) {
     return (
       <section aria-labelledby="tflu-h" className="rounded-lg border bg-card p-4">
         <h2 id="tflu-h" className="mb-1 font-semibold">From AI Fluency files</h2>
-        <p className="text-sm text-muted-foreground">{share} people attached a file. This view appears from {MIN_TEAM} files, so no one stands out.</p>
+        <p className="text-sm text-muted-foreground">{share} people attached a file. {withFile.length === 0 ? "Attach one on the Self-assessment to see this view." : `This view appears from ${floor} files, the smallest group set for this Circle.`}</p>
       </section>
     );
   }

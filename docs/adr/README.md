@@ -14,7 +14,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0008](0008-circles.md) | Circles: one shared link where a team uploads together | Accepted | collaboration, naming |
 | [ADR-0009](0009-self-hosted-storage.md) | Self-hosted storage: Azure Blob share links in v1, Entra sign-in in v2 | Accepted | storage, security, self-hosted |
 | [ADR-0010](0010-visibility-chosen-openly.md) | Individual or team-level view is chosen openly when a Circle is created | Accepted | privacy, ethics, ux |
-| [ADR-0011](0011-smallest-group-size.md) | Smallest group: 3 for department views, none for a lead's own team | Accepted | privacy, analytics |
+| [ADR-0011](0011-smallest-group-size.md) | Smallest group: 3 for department views, none for a lead's own team | Superseded by ADR-0032 | privacy, analytics |
 | [ADR-0012](0012-history-and-cadence.md) | History through team packs or dated files; reassess every 6 weeks | Accepted | history, trends |
 | [ADR-0013](0013-department-roll-up.md) | Department view rolls up several teams | Accepted | scope, analytics |
 | [ADR-0014](0014-splitting-usage-data-per-team.md) | Splitting the enterprise usage export per team in the browser | Accepted | data, admin |
@@ -35,6 +35,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0029](0029-metric-definitions.md) | One document defines every formula | Accepted | analytics, transparency |
 | [ADR-0030](0030-releases-for-self-hosters.md) | Versioned releases for self-hosters | Accepted | release, self-hosted |
 | [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Proposed | process, agents, review |
+| [ADR-0032](0032-group-floors-are-a-circle-setting.md) | Group floors are a Circle setting | Accepted, supersedes ADR-0011 | privacy, analytics, ux |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)

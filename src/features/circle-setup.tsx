@@ -6,13 +6,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { HubSettings } from "@/data/assessment";
-import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility } from "@/data/circle";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText } from "@/data/circle";
+import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, floorLabel, isFloor, type Floor } from "@/data/floors";
+
+function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: string; hint: string; value: Floor; onChange: (f: Floor) => void }) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={String(value)} onValueChange={(v) => { const n = Number(v); if (isFloor(n)) onChange(n); }}>
+        <SelectTrigger id={id} className="w-full sm:w-80" aria-describedby={`${id}-hint`}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {FLOOR_OPTIONS.map((f) => <SelectItem key={f} value={String(f)}>{floorLabel(f)}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
 
 /** Circle name, the open visibility choice (ADR-0010) and the invite link (ADR-0008). */
 export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSettings; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
   const [name, setName] = useState(settings.circleName);
   const clean = cleanCircleName(name);
-  const link = clean ? inviteLink(window.location.href, { name: clean, visibility: settings.visibility }) : "";
+  const link = clean ? inviteLink(window.location.href, { name: clean, visibility: settings.visibility, minTeam: settings.minTeam }) : "";
 
   const saveName = () => {
     if (clean !== settings.circleName && onChange({ ...settings, circleName: clean })) onStatus(clean ? "Circle name saved." : "Circle name removed.");
@@ -61,6 +78,16 @@ export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSet
             </RadioGroup>
             <p id="visibility-hint" className="text-xs text-muted-foreground">Your Circle sees this before they share anything. If you change it later, tell them first.</p>
           </fieldset>
+          <fieldset className="space-y-3">
+            <legend className="mb-1 text-sm font-medium">Smallest group shown</legend>
+            <p className="max-w-prose text-sm text-muted-foreground">Your call, not ours. A team of one is still a team, and one person can lift a whole team. Groups under {LOW_CONFIDENCE_BELOW} people get a "low confidence" label; nothing is hidden by the label.</p>
+            <FloorSelect id="floor-team" label="Your own team" value={settings.minTeam}
+              hint={`Members see this before they share: "${smallTeamText(settings.minTeam)}"`}
+              onChange={(f) => { if (onChange({ ...settings, minTeam: f })) onStatus(`Own team: ${floorLabel(f).toLowerCase()}.`); }} />
+            <FloorSelect id="floor-dept" label="Views across several teams" value={settings.minDepartment}
+              hint="Used when the board shows more than one team, for example a department."
+              onChange={(f) => { if (onChange({ ...settings, minDepartment: f })) onStatus(`Several teams: ${floorLabel(f).toLowerCase()}.`); }} />
+          </fieldset>
         </div>
         <div className="space-y-5">
           <div className="flex gap-3 rounded-md bg-muted p-3 text-sm">
@@ -73,7 +100,7 @@ export function CircleSetup({ settings, onChange, onStatus }: { settings: HubSet
               <Input id="circle-link" readOnly value={link} placeholder="Add a Circle name first" aria-describedby="circle-link-hint" onFocus={(e) => e.currentTarget.select()} />
               <Button type="button" variant="outline" disabled={!link} onClick={() => void copy()}><Copy aria-hidden="true" />Copy</Button>
             </div>
-            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name and your choice. Members fill in the assessment and send you their profile file.</p>
+            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, what you will see and the smallest group shown. Members fill in the assessment and send you their profile file.</p>
           </div>
         </div>
       </div>

@@ -3,6 +3,8 @@
 // Keeps stages, evidence lines, coaching tips and aggregate counts. Drops prompts, paths, repo names,
 // per-tool latency and anything that is not a number, a stage or a short safe label.
 
+import { CliFluencyCategorySchema, CliFluencySchema } from "@/data/schemas";
+
 export const FLUENCY_COMMAND = "npx -y @rajbos/ai-engineering-fluency fluency --json > fluency.json";
 export const FLUENCY_NODE = "Node.js 22.14 or later";
 
@@ -237,14 +239,15 @@ function signalsOf(period: Record<string, unknown>, categories: FluencyCategory[
 
 /** True when the JSON looks like the `fluency --json` command output. */
 export function isCliFluency(json: unknown): boolean {
-  const o = obj(json);
-  return Array.isArray(o.categories) && o.categories.some((c) => typeof obj(c).category === "string" && num(obj(c).stage) !== undefined);
+  const r = CliFluencySchema.safeParse(json);
+  return r.success && r.data.categories.some((c) => CliFluencyCategorySchema.safeParse(c).success);
 }
 
 export function parseCliFluency(json: unknown, fileName: string): FluencySummary {
   const o = obj(json);
   const categories: FluencyCategory[] = [];
   for (const raw of o.categories as unknown[]) {
+    if (!CliFluencyCategorySchema.safeParse(raw).success) continue;
     const c = obj(raw);
     const name = typeof c.category === "string" ? repairText(c.category).trim() : "";
     const stage = num(c.stage);
@@ -273,9 +276,4 @@ export function stageAnswers(f?: FluencySummary): Record<string, string> {
 
 export function fileStage(f: FluencySummary | undefined, qid: string): number | undefined {
   return f?.categories?.find((c) => c.qid === qid)?.stage;
-}
-
-export function isFluencySummary(x: unknown): x is FluencySummary {
-  const f = obj(x);
-  return typeof f.fileName === "string" && (Array.isArray(f.categories) || Array.isArray(f.values));
 }

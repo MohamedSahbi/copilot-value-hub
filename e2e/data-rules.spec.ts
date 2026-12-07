@@ -1,0 +1,83 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+
+async function noSeriousIssues(page: Page, selector?: string) {
+  const builder = new AxeBuilder({ page }).withTags(WCAG);
+  const { violations } = await (selector ? builder.include(selector) : builder).analyze();
+  const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+});
+
+test("usage rows that don't match are listed, and the lead pairs them by hand (ADR-0021)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/#/?circle=Sample&view=person");
+  await page.getByRole("tab", { name: "Files & data" }).click();
+
+  // Synthetic usage export: one sample handle in capitals, one with an EMU-style ending, one stranger, one broken line.
+  const ndjson = [
+    { user_login: "TBROZ", day: "2026-11-02", user_initiated_interaction_count: 3 },
+    { user_login: "lvesela_acme", day: "2026-11-02", used_chat: true },
+    { user_login: "zz-ghost", day: "2026-11-02", used_agent: true },
+  ].map((l) => JSON.stringify(l)).join("\n") + "\nnot json\n";
+  await page.locator('input[type="file"]').setInputFiles({ name: "usage.ndjson", mimeType: "application/x-ndjson", buffer: Buffer.from(ndjson) });
+
+  await expect(page.getByRole("note")).toContainText("usage.ndjson: 1 line skipped: 1 not JSON");
+  const match = page.getByRole("region", { name: "Match usage data to profiles" });
+  await expect(match.getByRole("heading", { name: /Unmatched usage rows/ })).toContainText("(2)");
+
+  await match.getByLabel("Handle ending to remove").fill("_ACME");
+  await match.getByLabel("Handle ending to remove").press("Enter");
+  await expect(match.getByRole("heading", { name: /Unmatched usage rows/ })).toContainText("(1)");
+
+  await match.getByRole("combobox", { name: "Pair zz-ghost with a profile" }).click();
+  await page.getByRole("option").first().click();
+  await expect(match.getByRole("heading", { name: /Unmatched usage rows/ })).toContainText("(0)");
+  await expect(match.getByText("Every usage row matches a profile.")).toBeVisible();
+  await expect(match.getByRole("button", { name: "Remove pair for zz-ghost" })).toBeVisible();
+
+  await noSeriousIssues(page, "#match-h");
+  await noSeriousIssues(page);
+  expect(errors).toEqual([]);
+});
+
+test("team-level 'No profile of yours yet' on Profile & tips has no serious accessibility issues", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Profile & tips" }).click();
+  await expect(page.getByText("No profile of yours yet")).toBeVisible();
+  await noSeriousIssues(page);
+});
+
+test("the smallest group is the lead's choice, travels in the invite and is told to members (ADR-0032)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const circle = page.getByRole("region", { name: "Your Circle" });
+  await circle.getByLabel("Circle name").fill("Platform");
+  await circle.getByLabel("Circle name").blur();
+  await expect(circle.getByLabel("Invite link")).toHaveValue(/min=1$/);
+  await expect(circle).toContainText("If you're the only one in your team, the team average is your own answers.");
+
+  await circle.getByRole("combobox", { name: "Your own team" }).click();
+  await page.getByRole("option", { name: "Show groups of 3 or more people" }).click();
+  await expect(circle.getByLabel("Invite link")).toHaveValue(/min=3$/);
+  await noSeriousIssues(page);
+
+  await page.goto("/#/?circle=Platform&view=team&min=1");
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("If you're the only one in your team, the team average is your own answers.");
+});
+
+test("a team of one is shown on the board by default, with its head count and a low-confidence label", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Team" }).click();
+  await page.getByRole("option").nth(1).click();
+  const heat = page.getByRole("region", { name: "Score by team" });
+  await expect(heat.getByText(/Low confidence · \d+ (person|people)/).first()).toBeVisible();
+  await expect(heat.getByText(/\d+ (person|people)/).first()).toBeVisible();
+});

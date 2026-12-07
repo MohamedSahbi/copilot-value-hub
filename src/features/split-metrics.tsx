@@ -7,12 +7,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LiveStatus } from "@/components/live-status";
 import type { Response } from "@/data/assessment";
+import { describeSkipped, skippedCount, type Skipped } from "@/data/schemas";
 import { parseHandles, parseNdjson, summarizeMetrics, type NdjsonLine, type UserMetric } from "@/data/files";
 import { FileButton } from "@/features/shared";
 import { ALL, download, slug, today } from "@/features/util";
 
 export function SplitMetrics({ records, circleName, onLoad }: { records: Response[]; circleName: string; onLoad: (m: UserMetric[]) => boolean }) {
-  const [source, setSource] = useState<{ name: string; lines: NdjsonLine[]; skipped: number } | null>(null);
+  const [source, setSource] = useState<{ name: string; lines: NdjsonLine[]; skipped: Skipped } | null>(null);
   const [handlesText, setHandlesText] = useState("");
   const [team, setTeam] = useState(ALL);
   const [status, setStatus] = useState("");
@@ -47,7 +48,7 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
         <h2 id="split-in" className="font-semibold">1. Company report</h2>
         <div className="flex flex-wrap items-center gap-3">
           <FileButton label="Choose NDJSON report" accept=".ndjson,.jsonl,.json,.txt" icon={FileUp} onFiles={(f) => void onFile(f[0])} />
-          {source && <p className="text-sm"><span className="font-medium">{source.name}</span> · {source.lines.length} rows · {allUsers} users{source.skipped > 0 && ` · ${source.skipped} lines skipped`}</p>}
+          {source && <p className="text-sm"><span className="font-medium">{source.name}</span> · {source.lines.length} rows · {allUsers} users{skippedCount(source.skipped) > 0 && ` · ${describeSkipped(source.skipped, "line")}`}</p>}
         </div>
 
         <h2 className="border-t pt-4 font-semibold">2. Circle members</h2>

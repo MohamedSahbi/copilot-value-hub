@@ -1,6 +1,6 @@
 # ADR-0011: Smallest group: 3 for department views, none for a lead's own team
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0032
 - **Date:** 2026-12-07
 - **Tags:** privacy, analytics
 - **Decision log:** items 22

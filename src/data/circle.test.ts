@@ -15,10 +15,16 @@ describe("Circle name", () => {
 });
 
 describe("invite link", () => {
-  it("round-trips the name and the view through the hash query", () => {
-    const link = inviteLink("https://example.org/hub/index.html#/old?circle=x", { name: "Platform & Data", visibility: "person" });
-    expect(link).toBe("https://example.org/hub/index.html#/?circle=Platform+%26+Data&view=person");
-    expect(readInvite(link.split("#/")[1])).toEqual({ name: "Platform & Data", visibility: "person" });
+  it("round-trips the name, the view and the smallest group through the hash query", () => {
+    const link = inviteLink("https://example.org/hub/index.html#/old?circle=x", { name: "Platform & Data", visibility: "person", minTeam: 3 });
+    expect(link).toBe("https://example.org/hub/index.html#/?circle=Platform+%26+Data&view=person&min=3");
+    expect(readInvite(link.split("#/")[1])).toEqual({ name: "Platform & Data", visibility: "person", minTeam: 3 });
+  });
+
+  it("reads links made before the smallest-group setting as 'every team' (ADR-0032)", () => {
+    expect(readInvite("?circle=Platform&view=team")?.minTeam).toBe(1);
+    expect(readInvite("?circle=Platform&view=team&min=4")?.minTeam).toBe(1);
+    expect(readInvite("?circle=Platform&view=team&min=abc")?.minTeam).toBe(1);
   });
 
   it("ignores links without a name or with an unknown view", () => {
@@ -26,7 +32,7 @@ describe("invite link", () => {
     expect(readInvite("?circle=Platform")).toBeNull();
     expect(readInvite("?circle=Platform&view=all")).toBeNull();
     expect(readInvite("?circle=%20%20&view=team")).toBeNull();
-    expect(readInvite("circle=Platform&view=team")).toEqual({ name: "Platform", visibility: "team" });
+    expect(readInvite("circle=Platform&view=team")).toEqual({ name: "Platform", visibility: "team", minTeam: 1 });
   });
 });
 
@@ -41,5 +47,11 @@ describe("who sees your answers", () => {
     // Honest about the file: it still holds the answers (ADR-0010).
     expect(audienceText("Platform", "team")).toContain("The profile file you send still holds your answers");
     expect(audienceText("Platform", "person")).toContain("they'll see your name and your answers");
+  });
+
+  it("tells a member plainly what a team of one means at team level (ADR-0032)", () => {
+    expect(audienceText("Platform", "team", 1)).toContain("If you're the only one in your team, the team average is your own answers.");
+    expect(audienceText("Platform", "team", 3)).toContain("Teams with fewer than 3 people are not shown on their own.");
+    expect(audienceText("Platform", "person", 1)).not.toContain("only one in your team");
   });
 });

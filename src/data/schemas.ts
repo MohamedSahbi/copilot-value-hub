@@ -1,0 +1,186 @@
+// zod schemas for every file the hub reads (ADR-0027).
+// Parsers are tolerant: unknown fields are dropped, bad items are skipped and counted with a reason,
+// and only an unknown major version of our own files is refused.
+import { z } from "zod";
+import { ROLES, type Response } from "@/data/assessment";
+import type { FluencySummary } from "@/data/fluency";
+
+/** What a parser left out, and why. Shown to the person who loaded the file. */
+export type Skipped = Record<string, number>;
+
+export function addSkip(s: Skipped, reason: string, n = 1): Skipped {
+  s[reason] = (s[reason] ?? 0) + n;
+  return s;
+}
+
+export function skippedCount(s: Skipped): number {
+  return Object.values(s).reduce((a, b) => a + b, 0);
+}
+
+/** "3 lines skipped: 2 not JSON, 1 without a login". Empty when nothing was skipped. */
+export function describeSkipped(s: Skipped, unit: string): string {
+  const total = skippedCount(s);
+  if (!total) return "";
+  const parts = Object.entries(s).sort((a, b) => b[1] - a[1]).map(([reason, n]) => `${n} ${reason}`);
+  return `${total} ${unit}${total === 1 ? "" : "s"} skipped: ${parts.join(", ")}`;
+}
+
+// ---------- Building blocks ----------
+const text = (max: number) => z.string().transform((s) => s.slice(0, max));
+const optText = (max: number) => z.string().transform((s) => s.slice(0, max)).optional().catch(undefined);
+const count = z.number().finite().nonnegative();
+const optCount = count.optional().catch(undefined);
+const stage = z.number().int().min(1).max(4);
+const httpsUrl = z.string().max(300).refine((u) => /^https:\/\/[^\s]+$/.test(u), "https only");
+
+/** Answers keep only string or list-of-string values; anything else is dropped. */
+const answers = z.record(z.string(), z.unknown()).transform((o) => {
+  const out: Record<string, string | string[]> = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (k.length > 40) continue;
+    if (typeof v === "string") out[k] = v.slice(0, 2000);
+    else if (Array.isArray(v) && v.every((x) => typeof x === "string")) out[k] = v.slice(0, 20).map((x) => x.slice(0, 200));
+  }
+  return out;
+});
+
+// ---------- AI Fluency summary, as stored in a profile ----------
+const fluencyTip = z.object({
+  text: text(400),
+  links: z.array(z.object({ label: text(80), url: httpsUrl })).catch([]).transform((l) => l.slice(0, 4)),
+});
+const fluencyCategory = z.object({
+  qid: z.string().regex(/^f[1-6]$/),
+  name: text(80),
+  stage,
+  evidence: z.array(text(300)).catch([]).transform((l) => l.slice(0, 8)),
+  tips: z.array(fluencyTip).catch([]).transform((l) => l.slice(0, 4)),
+});
+const numberMap = z.record(z.string().max(60), count).optional().catch(undefined);
+const fluencySignals = z.object({
+  sessions: optCount, activeHours: optCount, avgTurns: optCount, multiTurnPct: optCount, surfaces: numberMap,
+  autonomousTurns: optCount, supervisedTurns: optCount, planTurns: optCount, delegationSessions: optCount,
+  toolCalls: optCount, distinctTools: optCount, toolFailPct: optCount, mcpCalls: optCount, mcpServers: optCount, mcpFailPct: optCount,
+  contextRefs: optCount, instructionRefs: optCount, models: z.array(text(60)).max(30).optional().catch(undefined),
+  avgModelsPerSession: optCount, switchPct: optCount, autoPct: optCount,
+  modelStyle: z.enum(["Model loyalist", "Mixed", "Model explorer"]).optional().catch(undefined),
+  costMix: z.object({ low: count, medium: count, high: count, unknown: count }).optional().catch(undefined),
+  premiumRequests: optCount, multiFileEditSessions: optCount, avgFilesPerEditSession: optCount, oneShotEditPct: optCount,
+  editTurns: optCount, userCorrections: optCount, sessionsWithUserCorrections: optCount, toolErrors: optCount,
+  skillCalls: optCount, skills: z.array(text(60)).max(30).optional().catch(undefined), workMix: numberMap,
+  reposWorked: optCount, reposCustomized: optCount,
+});
+export const FluencySummarySchema = z.object({
+  fileName: text(120),
+  importedAt: text(40),
+  format: z.literal("cli-fluency").optional().catch(undefined),
+  generatedAt: optText(40),
+  overallStage: stage.optional().catch(undefined),
+  overallLabel: optText(60),
+  categories: z.array(fluencyCategory).max(6).optional().catch(undefined),
+  signals: fluencySignals.optional().catch(undefined),
+  values: z.array(z.object({ key: text(80), value: z.union([z.number().finite(), text(40)]) })).max(24).optional().catch(undefined),
+}).refine((f) => !!f.categories || !!f.values, "no fluency data");
+
+// ---------- Profile (one person's self-assessment) ----------
+export const ResponseSchema = z.object({
+  id: z.string().min(1).max(80),
+  submittedAt: z.string().max(40),
+  name: text(120).catch(""),
+  handle: z.string().trim().max(60).optional().catch(undefined).transform((h) => h || undefined),
+  role: z.enum(ROLES),
+  department: text(80).catch("Unassigned").transform((d) => d.trim() || "Unassigned"),
+  team: z.string().trim().min(1).max(80),
+  seniority: text(40).catch(""),
+  environment: text(60).catch(""),
+  answers,
+  fluency: FluencySummarySchema.optional().catch(undefined),
+});
+
+/** Why a profile was left out, in words for the person loading the file. */
+export function profileProblem(x: unknown): string {
+  const o = x && typeof x === "object" ? (x as Record<string, unknown>) : null;
+  if (!o) return "not a profile";
+  if (!ROLES.includes(o.role as Response["role"])) return "unknown role";
+  if (typeof o.team !== "string" || !o.team.trim()) return "no team";
+  return "missing fields";
+}
+
+export function parseResponse(x: unknown): { ok: true; value: Response } | { ok: false; reason: string } {
+  const r = ResponseSchema.safeParse(x);
+  return r.success ? { ok: true, value: r.data as Response } : { ok: false, reason: profileProblem(x) };
+}
+
+export function parseFluencySummary(x: unknown): FluencySummary | undefined {
+  const r = FluencySummarySchema.safeParse(x);
+  return r.success ? (r.data as FluencySummary) : undefined;
+}
+
+// ---------- Usage metrics (summary per user, as kept in team packs) ----------
+export const UserMetricSchema = z.object({
+  login: z.string().trim().min(1).max(60),
+  days: count,
+  activeDays: count,
+  interactions: count.catch(0),
+  generations: count.catch(0),
+  acceptances: count.catch(0),
+  usedAgent: z.boolean().catch(false),
+  usedChat: z.boolean().catch(false),
+  lastDay: z.string().max(40).catch(""),
+});
+
+/** The lead's manual pairing of a usage-export login with a profile handle (ADR-0021). */
+export const HandleLinkSchema = z.object({ login: z.string().trim().min(1).max(60), handle: z.string().trim().min(1).max(60) });
+
+// ---------- Usage metrics NDJSON: one line per user per day, from GitHub ----------
+const loginField = z.string().trim().min(1).max(60);
+export const NdjsonLineSchema = z.looseObject({
+  user_login: loginField.optional().catch(undefined),
+  login: loginField.optional().catch(undefined),
+  user: z.union([loginField, z.looseObject({ login: loginField.optional().catch(undefined) })]).optional().catch(undefined),
+  day: z.string().max(40).optional().catch(undefined),
+});
+
+export function ndjsonLogin(line: z.infer<typeof NdjsonLineSchema>): string {
+  const u = line.user;
+  return line.user_login ?? line.login ?? (typeof u === "string" ? u : u?.login) ?? "";
+}
+
+// ---------- AI Engineering Fluency CLI export (`fluency --json`) ----------
+export const CliFluencySchema = z.looseObject({
+  categories: z.array(z.unknown()),
+  overallStage: z.number().optional().catch(undefined),
+  overallLabel: z.string().optional().catch(undefined),
+  lastUpdated: z.string().optional().catch(undefined),
+  period: z.record(z.string(), z.unknown()).optional().catch(undefined),
+});
+export const CliFluencyCategorySchema = z.looseObject({
+  category: z.string().min(1).max(120),
+  stage: z.number().finite(),
+  evidence: z.array(z.unknown()).optional().catch(undefined),
+  tips: z.array(z.unknown()).optional().catch(undefined),
+});
+
+// ---------- Our own files: profile file and team pack ----------
+export const SUPPORTED_MAJOR = 1;
+const schemaTag = (kind: "profile" | "teampack") => z.string().regex(new RegExp(`^cvh\\.${kind}/\\d+(\\.\\d+)?$`));
+
+export const ProfileFileSchema = z.looseObject({
+  schema: schemaTag("profile"),
+  exportedAt: z.string().optional().catch(undefined),
+  profile: z.unknown().optional(),
+});
+
+export const TeamPackSchema = z.looseObject({
+  schema: schemaTag("teampack"),
+  createdAt: z.string().optional().catch(undefined),
+  settings: z.unknown().optional(),
+  profiles: z.array(z.unknown()).catch([]),
+  metrics: z.array(z.unknown()).catch([]),
+  handleLinks: z.array(z.unknown()).catch([]),
+});
+
+/** The major version in a `cvh.<kind>/<major>[.<minor>]` tag. */
+export function majorOf(schema: string): number {
+  return Number(schema.split("/")[1]?.split(".")[0]);
+}
