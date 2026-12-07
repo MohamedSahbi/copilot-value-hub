@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -40,13 +40,15 @@ const SCENARIOS: Scenario[] = [
   },
 ];
 
-export function LeaderCheck({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** `returnFocusTo`: where focus goes when the guide closes. The dialog has no trigger, so without it focus would drop to the page body. */
+export function LeaderCheck({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo?: RefObject<HTMLElement | null> }) {
   const [picked, setPicked] = useState<(number | null)[]>(SCENARIOS.map(() => null));
   const done = picked.every((p) => p !== null);
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+        onCloseAutoFocus={(e) => { const el = returnFocusTo?.current; if (el) { e.preventDefault(); el.focus(); } }}>
         <DialogHeader>
           <DialogTitle>Before you read this board</DialogTitle>
           <DialogDescription>Three situations, about a minute. Nothing is scored or saved.</DialogDescription>

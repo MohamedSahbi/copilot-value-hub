@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES } from "@/data/assessment";
+import { must } from "@/test-utils";
 import { extractFluency, loginOf, metricFor, parseHandles, parseHubJson, parseNdjson, profileFile, summarizeMetrics, teamPack } from "@/data/files";
 
 const ndjson = [
@@ -49,9 +50,10 @@ describe("extractFluency (generic JSON)", () => {
       score: 3.14159, stage: "Collaborator", repoName: 4, sessionCount: 9, filePath: "/x", title: "secret",
       "C:\\Users\\me": 1, nested: { depth: 2, user_email: 5 }, list: [1, 2],
     }, "f.json");
-    const keys = out.values!.map((v) => v.key);
+    const values = must(out.values, "the kept values");
+    const keys = values.map((v) => v.key);
     expect(keys).toEqual(["score", "stage", "nested › depth"]);
-    expect(out.values![0].value).toBe(3.14);
+    expect(values[0].value).toBe(3.14);
     expect(out.fileName).toBe("f.json");
   });
 });

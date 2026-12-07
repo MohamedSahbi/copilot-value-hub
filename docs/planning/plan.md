@@ -17,7 +17,7 @@ One thread and one PR per step. Each thread ends with a handover prompt for the 
 
 | Step | What | ADRs | Status |
 |---|---|---|---|
-| 1 | Clean base: Dependabot PRs merged or closed, Vitest unit tests, Playwright + axe-core smoke test in CI | 0026 | In review |
+| 1 | Clean base: Dependabot PRs merged (#1, #6, #9), done in PR #10 and closed (#2, #4, #5, #7) or closed for Vite 8 (#8); Vitest unit tests, Playwright + axe-core smoke test in CI | 0026 | In review |
 | 2 | Circle wording ("room/solo" to Circle) and the visibility choice on the upload page. Install Impeccable first. | 0008, 0010 | Next |
 | 3 | File schemas and data rules: zod schemas, handle matching and unmatched list, group floors, tip status in the profile file + "forget me", several Fluency exports, context notes | 0027, 0021, 0011, 0022, 0005, 0018 | |
 | 4 | Metric definitions doc first, then value chain charts, Experience lens and ROI ranges | 0029, 0003, 0004 | |

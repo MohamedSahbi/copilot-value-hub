@@ -3,8 +3,9 @@ import {
   DEFAULT_SETTINGS, PILLARS, QUESTIONS, SAMPLE_RESPONSES, averageScores, enabledPillars, fromRow, levelOf,
   normalizeSettings, overall, questionScore, questionsFor, scoreResponse, toRow,
 } from "@/data/assessment";
+import { must } from "@/test-utils";
 
-const q = (kind: string) => QUESTIONS.find((x) => x.kind === kind && !x.reverse)!;
+const q = (kind: string) => must(QUESTIONS.find((x) => x.kind === kind && !x.reverse), `a ${kind} question`);
 
 describe("questionScore", () => {
   it("maps a 1 to 5 scale onto 0 to 100", () => {
@@ -15,7 +16,8 @@ describe("questionScore", () => {
   });
   it("reverses reverse-scored questions", () => {
     const rev = QUESTIONS.find((x) => x.reverse && (x.kind === "scale" || x.kind === "stars"));
-    if (rev) expect(questionScore(rev, "5")).toBe(0);
+    expect(rev).toBeDefined();
+    expect(questionScore(must(rev, "a reverse-scored question"), "5")).toBe(0);
   });
   it("returns null for missing or out-of-range answers", () => {
     const scale = q("scale");
@@ -24,8 +26,8 @@ describe("questionScore", () => {
     expect(questionScore(scale, "9")).toBeNull();
   });
   it("caps multi-choice scores at 100", () => {
-    const multi = QUESTIONS.find((x) => x.kind === "multi" && x.maxPoints)!;
-    const all = multi.options!.map((o) => o.value);
+    const multi = must(QUESTIONS.find((x) => x.kind === "multi" && x.maxPoints), "a scored multi-choice question");
+    const all = must(multi.options, "options of the multi-choice question").map((o) => o.value);
     expect(questionScore(multi, all)).toBe(100);
     expect(questionScore(multi, [])).toBe(0);
   });
@@ -72,12 +74,12 @@ describe("settings", () => {
 describe("CSV rows", () => {
   it("round-trips a person through toRow and fromRow", () => {
     const r = SAMPLE_RESPONSES[0];
-    const back = fromRow(toRow(r), "x");
+    const back = must(fromRow(toRow(r), "x"), "the row read back");
     expect(back).toMatchObject({ id: r.id, handle: r.handle, role: r.role, team: r.team, department: r.department });
     // Empty answers are dropped on purpose; everything else comes back unchanged.
     for (const [k, v] of Object.entries(r.answers)) {
       if (!QUESTIONS.some((x) => x.id === k)) continue;
-      expect(back!.answers[k]).toEqual(v === "" ? undefined : v);
+      expect(back.answers[k]).toEqual(v === "" ? undefined : v);
     }
   });
 });

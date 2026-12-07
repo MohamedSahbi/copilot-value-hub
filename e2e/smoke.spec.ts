@@ -22,3 +22,25 @@ for (const name of TABS) {
     expect(errors, "console or page errors").toEqual([]);
   });
 }
+
+test("leader guide dialog has no serious accessibility issues and returns focus when closed", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/");
+  const opener = page.getByRole("button", { name: "Before you read this board" });
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Before you read this board" });
+  await expect(dialog).toBeVisible();
+
+  const { violations } = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+
+  await dialog.getByRole("button", { name: "Skip for now" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test("leader guide opens by itself on the first visit", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("dialog", { name: "Before you read this board" })).toBeVisible();
+});
