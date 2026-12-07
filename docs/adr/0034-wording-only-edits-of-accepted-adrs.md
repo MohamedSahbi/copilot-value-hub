@@ -13,6 +13,7 @@ ADR-0001 says accepted ADRs are not rewritten: a changed decision gets a new ADR
 - Three conditions, all needed: what the ADR allows, requires or chooses stays the same; the owner approves the edit; the decision log records it with the ADR number.
 - Anything that changes what is allowed, required or chosen is not wording-only: it still needs a new ADR that supersedes the old one (ADR-0001).
 - The `decision-check` skill (step 7) and the reviewer apply this rule; when unsure, treat the edit as a change of decision.
+- An ADR that another ADR amends keeps its status and names the amending ADR on its status line, for example "Accepted, amended by ADR-0034" (ADR-0001's status values have no "amended"). Changing that status line is itself a wording-only edit.
 
 ## Consequences
 - Small fixes stay small, and every ADR still says exactly what was decided.
