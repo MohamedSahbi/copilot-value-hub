@@ -1,6 +1,6 @@
 # Test data
 
-Synthetic files for checking a feature by hand, in the running app or a PR preview. Every PR that adds or changes something a person can see or try adds its files here (see `AGENTS.md`).
+Synthetic files for checking a feature by hand, in the running app (`npm run dev`, or the public site once it is live). Every PR that adds or changes something a person can see or try adds its files here (see `AGENTS.md`).
 
 ## Layout
 
@@ -20,9 +20,9 @@ Keep the files small: a handful of people and teams is enough to show the behavi
 |---|---|---|
 | Profile file (`cvh.profile/…`) | Files & data › Load files, or Profile & tips › Open your profile file | JSON |
 | Team pack (`cvh.teampack/…`) | Files & data › Load files | JSON |
-| GitHub usage export | Files & data › Load files, or the usage split tool | NDJSON (`.ndjson`, `.jsonl`) |
+| GitHub usage export | Files & data › Load files, or Split metrics | NDJSON (`.ndjson`, `.jsonl`) |
 | AI Fluency export | Self-assessment › Attach AI Fluency file | JSON |
-| Direct reports or a handle list | Pasted in Settings › Your Circle, or in the usage split tool | Text, one handle per line (`.txt`) |
+| Direct reports or a handle list | Pasted in Settings › Your Circle, or in Split metrics | Text, one handle per line (`.txt`) |
 
 The quickest way to make a profile file or team pack in the current format is to fill the app in by hand and save it, then edit the handles and numbers.
 

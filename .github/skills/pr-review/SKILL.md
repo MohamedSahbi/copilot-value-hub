@@ -80,8 +80,9 @@ lint: ... | test: ... | build: ... | e2e: ... | CI: ...
 ### Later (not for this PR)
 ### Hand-off
 Fix list -> thread that owns PR #<n>. Later items -> Backlog in docs/planning/plan.md.
-Posted: <comment URL> | not posted: <reason>
 ```
+
+The posted comment ends with the footer from step 7. In the copy you return to whoever ran you, add a last line `Posted: <comment URL>` or `Not posted: <reason>`; it is not part of the comment.
 
 Every "Later" item must end up in the Backlog of `docs/planning/plan.md` (the author adds it in the same PR). The fix list goes to whoever owns the PR.
 
