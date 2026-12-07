@@ -1,0 +1,23 @@
+## What and why
+
+<!-- The task this PR implements (handover prompt, step or issue) and what changed. -->
+
+## How to test
+
+<!-- Steps for checking the change by hand, using the files in test-data/<feature>/ (see test-data/README.md).
+     Name the files, where to load them, and what you should see.
+     Nothing changes for the user (docs, CI, refactor)? Write "No test data: <reason>". -->
+
+Test data: `test-data/…/`
+
+1.
+2.
+
+## Checks
+
+- [ ] `npm run lint`, `npm test`, `npm run build`
+- [ ] `npm run test:e2e` (UI changes)
+- [ ] Test data added or updated, or "No test data" with a reason
+- [ ] `pr-reviewer` run after opening and after each round of fixes; each report posted on this PR
+- [ ] Every "Later" item from the reviews added to the Backlog in `docs/planning/plan.md`
+- [ ] No employer names or real people's data (ADR-0025)
