@@ -94,3 +94,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Name GoatCounter in the privacy pack when it is written: what is sent, what never is, public site only (ADR-0020, ADR-0024) | PR #25 review | after v1 |
 | ~~`release.yml`: build and test with `contents: read`, upload the archives in a second job with `contents: write`~~ Done in 5b: build job read-only, upload job writes and checks the sums | PR #25 review | 5b |
 | ~~A saved Dark theme can flash light before `main.tsx` runs: set it earlier from a small `'self'` script (the CSP allows no inline script)~~ Done in 5b: `public/theme.js` sets it before the app loads | PR #25 review | 5b |
+| Team packs still carry costs while "Costs per team" is off: leave them out of exports, or say in the Settings hint that packs still carry them | PR #27 review | after v1 |
+| "On this page" watches the whole page and compares on every DOM change: debounce it, or watch only the open tab | PR #27 review | after v1 |
+| The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner | PR #27 review | after v1 |
+| New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | after v1 |
+| Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR | PR #27 review | after v1 |
