@@ -1,4 +1,4 @@
-import { hasDemo, removeDemo } from "@/data/demo";
+import { hasDemo, mergeOverDemo, ownCosts, removeDemo } from "@/data/demo";
 import { EMPTY_COSTS, currencyChoices, hasCosts, mergeCosts, type Costs } from "@/data/costs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEF } from "@/data/definitions";
@@ -135,7 +135,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     }
     // Costs are typed in one currency and never converted: when a pack's label differs from this page's, show both and ask.
     let currency: string | undefined;
-    const pageCurrency = state.costs.currency;
+    // Only the person's own label counts: the demo's invented EUR is never weighed against a pack's.
+    const pageCurrency = ownCosts(state.costs).currency;
     // Compared with each other too, so two packs loaded together on a fresh page also ask.
     const choices = newCosts ? currencyChoices(pageCurrency, packCurrencies) : [];
     const notConverted = "Costs are not converted, so teams in another currency give wrong totals: check the numbers per team after loading.";
@@ -155,7 +156,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     let merged: ReturnType<typeof mergeCosts> | undefined;
     const ok = commit((cur) => {
       const ids = new Set(profiles.map((p) => p.id));
-      merged = newCosts ? mergeCosts(cur.costs, newCosts) : undefined;
+      merged = newCosts ? mergeOverDemo(cur.costs, newCosts) : undefined;
       return {
         records: [...cur.records.filter((c) => !ids.has(c.id)), ...profiles],
         metrics: mergeMetrics(cur.metrics, newMetrics),
@@ -205,7 +206,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         <div className="ml-auto"><StorageNote /></div>
       </div>
       <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, and CSV exports. Several files at once.</p>
-      {demoOn && <p className="text-sm text-muted-foreground" data-testid="demo-export-note">The demo's invented people, usage and costs are left out of the team pack and the CSV export: they hold only what you loaded or typed in.</p>}
+      {demoOn && <p className="text-sm text-muted-foreground" data-testid="demo-export-note">The demo's invented people, usage and costs are left out of the team pack and the CSV export: they hold only what you loaded or typed in. A demo team whose costs you changed counts as yours, with its other numbers.</p>}
       <LiveStatus>{msg ? `${msg} ${seq}` : ""}</LiveStatus>
       {skipNotes.length > 0 && (
         <div role="note" className="rounded-md border border-amber-700 p-3 text-sm">

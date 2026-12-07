@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
-import { EMPTY_COSTS, stampTime, type Costs } from "@/data/costs";
+import { EMPTY_COSTS, mergeCosts, stampTime, type Costs } from "@/data/costs";
 import type { UserMetric } from "@/data/usage";
-import { DEMO_METRICS, DEMO_PROFILE_ID, DEMO_STAMP, addDemo, hasDemo, inDemo, isSample, nothingLoaded, removeDemo, withDemo, withoutDemo } from "@/data/demo";
+import { DEMO_METRICS, DEMO_PROFILE_ID, DEMO_STAMP, addDemo, hasDemo, inDemo, isSample, mergeOverDemo, nothingLoaded, ownCosts, removeDemo, withDemo, withoutDemo } from "@/data/demo";
 
 const own: Response = { ...SAMPLE_RESPONSES[0], id: "mine-1", handle: "dev-ana-sample", name: "Ana" };
 
@@ -85,5 +85,31 @@ describe("demo usage and costs", () => {
 
   it("is older than any loaded pack, so a pack's costs replace the demo's", () => {
     expect(stampTime(DEMO_STAMP)).toBeLessThan(stampTime("2026-01-01T00:00:00Z")!);
+  });
+});
+
+describe("loading a team pack's costs during the demo", () => {
+  const demo = addDemo({ records: [] as Response[], metrics: [] as UserMetric[], costs: EMPTY_COSTS }).costs;
+
+  it("weighs the pack's currency only against your own: the demo's EUR gives way", () => {
+    expect(ownCosts(demo)).toEqual({ currency: "", teams: {}, updated: {} });
+    const res = mergeOverDemo(demo, { currency: "USD", teams: { "Team Heron": { paidSeats: 3 } } }, "2026-12-01T00:00:00Z");
+    expect(res.costs.currency).toBe("USD");
+    expect(res.costs.teams["Team Heron"]).toEqual({ paidSeats: 3 });
+    expect(res.costs.teams["Fleet Insights"]).toEqual(demo.teams["Fleet Insights"]);
+  });
+
+  it("replaces a demo team even when the pack has no stamps at all, and keeps it after leaving", () => {
+    const res = mergeOverDemo(demo, { currency: "EUR", teams: { "Customer Portal": { paidSeats: 9 } } });
+    expect(res.updated).toEqual(["Customer Portal"]);
+    expect(res.kept).toEqual([]);
+    expect(res.costs.teams["Customer Portal"]).toEqual({ paidSeats: 9 });
+    expect(ownCosts(res.costs).teams).toEqual({ "Customer Portal": { paidSeats: 9 } });
+  });
+
+  it("without the demo, works exactly like mergeCosts", () => {
+    const mine: Costs = { currency: "EUR", teams: { A: { paidSeats: 2 } }, updated: { A: "2026-12-05T00:00:00Z" } };
+    const pack: Costs = { currency: "EUR", teams: { A: { paidSeats: 7 }, B: { paidSeats: 1 } } };
+    expect(mergeOverDemo(mine, pack, "2026-11-01T00:00:00Z")).toEqual(mergeCosts(mine, pack, "2026-11-01T00:00:00Z"));
   });
 });

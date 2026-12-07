@@ -1,5 +1,5 @@
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
-import { hasCosts, type Costs, type TeamCosts } from "@/data/costs";
+import { hasCosts, mergeCosts, type Costs, type TeamCosts } from "@/data/costs";
 import type { UserMetric } from "@/data/usage";
 
 // The demo: invented teams and people, loaded only when someone asks for it (not on first open),
@@ -108,14 +108,41 @@ export function addDemo<T extends DemoParts>(cur: T): T {
   };
 }
 
+/**
+ * The person's own costs: the demo's teams left out, and the demo's currency label too unless own costs are left.
+ * A demo team whose costs the person changed has a newer stamp, so it counts as theirs, invented numbers included.
+ */
+export function ownCosts(c: Costs): Costs {
+  const keep = Object.keys(c.teams).filter((t) => !isDemoTeam(c, t));
+  const teams = Object.fromEntries(keep.map((t) => [t, c.teams[t]]));
+  const updated = Object.fromEntries(Object.entries(c.updated ?? {}).filter(([t]) => keep.includes(t)));
+  const currency = keep.length || c.currency !== DEMO_COSTS.currency ? c.currency : "";
+  return { currency, teams, updated };
+}
+
+/**
+ * Loads a team pack's costs over the page's, as `mergeCosts` does, but the demo's costs never count: a pack's
+ * team always replaces a demo team (even a pack with no stamps), and the pack's currency label is weighed only
+ * against the person's own. Demo teams the pack doesn't name stay, until the demo is left.
+ */
+export function mergeOverDemo(current: Costs, incoming: Costs, packCreatedAt = ""): ReturnType<typeof mergeCosts> {
+  const res = mergeCosts(ownCosts(current), incoming, packCreatedAt);
+  const teams = new Map(Object.entries(res.costs.teams));
+  const updated = new Map(Object.entries(res.costs.updated ?? {}));
+  let demoLeft = false;
+  for (const t of Object.keys(current.teams)) {
+    if (!isDemoTeam(current, t) || teams.has(t)) continue;
+    teams.set(t, current.teams[t]);
+    updated.set(t, DEMO_STAMP);
+    demoLeft = true;
+  }
+  const currency = res.costs.currency || (demoLeft ? current.currency : "");
+  return { ...res, costs: { currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(updated) } };
+}
+
 /** Takes the demo out again: its people, its usage rows and the costs it added. Everything the person added stays. */
 export function removeDemo<T extends DemoParts>(cur: T): T {
-  const keep = Object.keys(cur.costs.teams).filter((t) => !isDemoTeam(cur.costs, t));
-  const teams = Object.fromEntries(keep.map((t) => [t, cur.costs.teams[t]]));
-  const updated = Object.fromEntries(Object.entries(cur.costs.updated ?? {}).filter(([t]) => keep.includes(t)));
-  // The demo's currency label goes too, unless the person's own costs are left.
-  const currency = keep.length || cur.costs.currency !== DEMO_COSTS.currency ? cur.costs.currency : "";
-  return { ...cur, records: withoutDemo(cur.records), metrics: cur.metrics.filter((m) => !isDemoMetric(m)), costs: { currency, teams, updated } };
+  return { ...cur, records: withoutDemo(cur.records), metrics: cur.metrics.filter((m) => !isDemoMetric(m)), costs: ownCosts(cur.costs) };
 }
 
 /** True when any part of the demo is on the page: exports then leave it out and say so. */

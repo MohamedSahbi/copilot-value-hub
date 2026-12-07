@@ -140,6 +140,13 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   expect(pack.metrics).toEqual([]);
   expect(Object.keys(pack.costs?.teams ?? {})).toEqual(["Team Heron"]);
 
+  const [csvFile] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click()]);
+  const csv = await (await csvFile.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"));
+  const lines = csv.trim().split(/\r?\n/);
+  expect(lines).toHaveLength(4);
+  expect(csv).toContain("Team Heron");
+  expect(csv).not.toMatch(/Customer Portal|tbroz|Lucie/);
+
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
   await page.getByRole("tab", { name: "Investment" }).click();
   const costs = page.getByRole("group").filter({ hasText: "Costs per team, this month" }).first();
@@ -147,4 +154,16 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   await expect(costs).toBeVisible();
   await expect(page.getByRole("group", { name: /Team Heron/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("3");
   await expect(page.getByRole("group", { name: /Customer Portal/ })).toHaveCount(0);
+});
+
+test("a team pack in another currency loaded during the demo asks nothing: the demo's EUR is not yours", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/team-pack-costs-only-usd.json");
+  await expect(page.getByText(/Loaded costs for Tools Connectivity/).first()).toBeAttached();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Investment" }).click();
+  await expect(page.getByLabel("Currency label")).toHaveValue("USD");
 });
