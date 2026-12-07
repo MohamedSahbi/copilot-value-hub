@@ -113,3 +113,15 @@ test.describe("Circle and visibility", () => {
     await expect(page.getByRole("combobox", { name: "Respondent" })).toBeVisible();
   });
 });
+
+test("section links on the Self-assessment move to the section, not to 'Page not found'", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Self-assessment" }).click();
+  const nav = page.getByRole("navigation", { name: "Assessment sections" });
+  await nav.getByRole("link").nth(2).click();
+  await expect(page.getByText("Page not found")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
+  const id = await nav.getByRole("link").nth(2).getAttribute("href");
+  await expect(page.locator(id!)).toBeFocused();
+});

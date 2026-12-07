@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, jumpTo } from "@/lib/utils";
 import {
   AGREE, ENVIRONMENTS, ROLES, SECTIONS, SENIORITY, enabledPillars, questionsFor,
   type Answers, type FluencySummary, type HubSettings, type Question, type Response, type Role,
@@ -157,11 +157,11 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
         <p className="mb-2 text-sm font-medium tabular-nums">{answered} / {required.length} answered</p>
         <div className="mb-4 h-2 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${(answered / required.length) * 100}%` }} /></div>
         <ol className="space-y-1 text-sm">
-          <li><a href="#sec-about" className="block rounded px-2 py-1 hover:bg-muted">About you</a></li>
+          <li><a href="#sec-about" onClick={jumpTo("sec-about")} className="block rounded px-2 py-1 hover:bg-muted">About you</a></li>
           {sections.map((s) => {
             const sq = qs.filter((q) => q.section === s && !q.optional);
             const done = sq.length > 0 && sq.every((q) => answers[q.id] !== undefined && answers[q.id] !== "");
-            return <li key={s}><a href={`#sec-${s.replace(/\W+/g, "-")}`} className="flex items-center justify-between rounded px-2 py-1 hover:bg-muted">{s}{done && <span className="text-xs text-green-800 dark:text-green-300">Done</span>}</a></li>;
+            return <li key={s}><a href={`#sec-${s.replace(/\W+/g, "-")}`} onClick={jumpTo(`sec-${s.replace(/\W+/g, "-")}`)} className="flex items-center justify-between rounded px-2 py-1 hover:bg-muted">{s}{done && <span className="text-xs text-green-800 dark:text-green-300">Done</span>}</a></li>;
           })}
         </ol>
       </nav>
@@ -173,7 +173,7 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
             <p>{audienceText(settings.circleName, settings.visibility, settings.minTeam)}</p>
           </div>
         </section>
-        <fieldset id="sec-about" className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2">
+        <fieldset id="sec-about" tabIndex={-1} className="scroll-mt-20 outline-none grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2">
           <legend className="px-1 font-semibold">About you</legend>
           <div className="grid gap-1.5"><Label htmlFor="p-name">Name (optional)</Label><Input id="p-name" value={profile.name} onChange={(e) => set("name", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label htmlFor="p-handle">GitHub handle</Label>
@@ -194,7 +194,7 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
         {sections.map((s) => {
           const sq = qs.filter((q) => q.section === s);
           return (
-            <fieldset key={s} id={`sec-${s.replace(/\W+/g, "-")}`} className="space-y-5 rounded-lg border bg-card p-4">
+            <fieldset key={s} id={`sec-${s.replace(/\W+/g, "-")}`} tabIndex={-1} className="scroll-mt-20 outline-none space-y-5 rounded-lg border bg-card p-4">
               <legend className="px-1 font-semibold">{s}</legend>
               {s === "AI fluency" && <p className="text-sm text-muted-foreground">Rate yourself per category, or attach your AI Fluency file to pre-fill the same four stages.</p>}
               {s === "AI fluency" && <FluencyAttach value={fluency} onChange={setFluency} onStages={(st) => setAnswers((a) => ({ ...a, ...st, f7: a.f7 ?? "regular" }))} />}
