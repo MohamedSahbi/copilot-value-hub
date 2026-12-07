@@ -196,7 +196,7 @@ function versionError(schema: string, kind: string): string | null {
 }
 
 /** Circle settings that an older team pack may lack; loading it keeps the current values (ADR-0033). */
-const KEEP_IF_MISSING = ["lead", "countLead"] as const satisfies readonly (keyof HubSettings)[];
+const KEEP_IF_MISSING = ["lead", "countLead", "costs"] as const satisfies readonly (keyof HubSettings)[];
 
 /** Copies one setting with its own type, so no cast is needed. */
 function keepCurrent<K extends keyof HubSettings>(out: HubSettings, current: HubSettings, k: K): void {

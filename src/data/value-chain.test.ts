@@ -39,6 +39,11 @@ describe("team values (ADR-0032 floors)", () => {
     expect(a.cost?.total).toBeCloseTo(5 * 19 + 12 * 0.04 + 6 * 50 + 12 * 50);
     expect(a.roi?.people).toBe(3);
   });
+  it("uses no costs at all when costs per team are switched off in Settings", () => {
+    const { rows } = teamValues(records, [], { currency: "EUR", teams: { Alpha: { paidSeats: 5, licencePrice: 19, hourlyCost: 50 } } }, { ...settings, costs: false });
+    expect(rows[0].costs).toEqual({});
+    expect(rows[0].cost).toBeNull();
+  });
   it("names the missing inputs and shows no ROI without them", () => {
     const { rows } = teamValues(records, [], { currency: "", teams: { Alpha: { paidSeats: 5 } } }, settings);
     expect(rows[0].cost).toBeNull();

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OnThisPage } from "@/components/on-this-page";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
 import { readSavedSettings, saveSettings } from "@/lib/device";
 import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
@@ -121,6 +122,7 @@ export function HomePage() {
   const [seen, setSeen] = useState(guideSeen);
   const [guideOpen, setGuideOpen] = useState(false);
   const guideButton = useRef<HTMLButtonElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   const onBoardTab = tab === "board" || tab === "invest";
   const showGuide = settings.leaderCheck && onBoardTab && (guideOpen || !seen);
   const closeGuide = () => { markGuideSeen(); setSeen(true); setGuideOpen(false); };
@@ -134,7 +136,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <div ref={pageRef} className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList aria-label="Views" className="flex flex-wrap group-data-[orientation=horizontal]/tabs:h-auto">
@@ -170,6 +172,7 @@ export function HomePage() {
         <TabsContent value="settings" className="pt-3"><Tab><SettingsView settings={settings} profileCount={realProfiles} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></Tab></TabsContent>
         <TabsContent value="data" className="pt-3"><Tab><DataView state={state} commit={commit} onOpenProfile={openProfile} realProfiles={realProfiles} /></Tab></TabsContent>
       </Tabs>
+      <OnThisPage root={pageRef} tab={tab} />
       <LeaderCheck open={showGuide} onClose={closeGuide} returnFocusTo={guideButton} />
     </div>
   );

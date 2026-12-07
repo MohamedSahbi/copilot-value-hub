@@ -25,7 +25,7 @@ One thread and one PR per step. Each thread ends with a handover prompt for the 
 | 4a | `docs/metric-definitions.md` (every formula, source, confidence), every "How this is calculated" panel in its wording, credits, lines and agent days read from the usage export, radar text alternative, small step 4 Backlog fixes (decisions 57–62) | 0029, 0005 | Done (PR #21) |
 | 4b | Typed costs per team (with hourly cost), question bank v2 with three unscored Experience questions, value chain charts (training vs Fluency change, credits vs output, paid vs active seats), Experience lens, ROI range. Impeccable init with Mohamed first | 0003, 0004, 0016 | Done (PR #22) |
 | 5a | Ship: code-split the bundle (first load 1,213 kB to 561 kB, 366 to 179 kB gzip), GoatCounter on the public build (fixed page names, named events, never the address), footer (repo, mohamedsahbi.com, running version), Light / Dark / System, release-please (0.x, conventional commits, squash merges), release assets with SHA-256 checksums, Pages deploy from each release, CI and process Backlog items | 0024, 0030, 0006, 0028, 0022, 0031 | In review |
-| 5b | Numbers and privacy fixes from the Backlog (decision 69) | 0032, 0033, 0029 | In review |
+| 5b | Numbers and privacy fixes from the Backlog (decision 69); Mohamed's additions: a Settings switch for costs per team, "What to do next" on Investment, "On this page" (decisions 82-84) | 0032, 0033, 0029 | In review |
 
 Step 5 is two PRs (decision 69): 5a ships, 5b fixes numbers and privacy items. Six Backlog items moved to "after v1". Versions stay below 1.0 (decision 70).
 

@@ -51,3 +51,11 @@ Choose **Dark** in the header and reload with a light OS theme: the page never s
 ## 9. Section links
 
 On **Self-assessment**, right-click a section link › Open in new tab: the new tab opens that section, not "Page not found".
+
+## 10. Costs per team switch, "What to do next" and "On this page"
+
+No files needed: the built-in sample is enough.
+
+1. **Investment**: beside the chart, "What to do next" shows one card per group (for example **Scale**: Customer Portal, Tools Connectivity) with its advice once. The numbers per team are in the "Per team" table below. Team names on the chart don't overlap.
+2. **Settings** › Leader tools › switch off **Costs per team**. Investment has no cost inputs, and the seats, training and return on investment cards say they need costs per team. Reload: still off. Switch it on again: the costs come back.
+3. On a normal screen, the **On this page** button sits in the bottom-right corner: it lists the sections of the open tab; pick one to jump there. On a screen 1700 px wide or more, the list stays open in the right margin and marks where you are.

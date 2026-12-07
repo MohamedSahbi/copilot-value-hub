@@ -79,7 +79,8 @@ export function teamValues(records: Response[], metrics: UserMetric[], costs: Co
   const all = teams.map((team): TeamValue => {
     const members = people.filter((r) => r.team === team);
     const ms = useMetrics ? members.map((r) => metricFor(metrics, r.handle)).filter((m): m is UserMetric => !!m) : [];
-    const c = (Object.hasOwn(costs.teams, team) ? costs.teams[team] : undefined) ?? {};
+    // Costs per team switched off in Settings: no money on the page, even from a loaded team pack.
+    const c = (settings.costs && Object.hasOwn(costs.teams, team) ? costs.teams[team] : undefined) ?? {};
     // With too few matched people the credits stay hidden, so they don't go into the cost either:
     // otherwise they could be worked out from the total (ADR-0032). The typed credit total is used instead.
     const creditsHeld = ms.length > 0 && ms.length < floor && sumOf(ms, "credits") !== undefined;

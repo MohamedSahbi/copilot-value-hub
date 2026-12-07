@@ -55,11 +55,11 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
         {hidden > 0 && <p className="text-xs text-muted-foreground">Left out: {hidden} team{hidden > 1 ? "s" : ""} where fewer than {floor} people shared.</p>}
       </div>
 
-      <CostInputs rows={rows} costs={costs} onCosts={onCosts} />
+      {settings.costs ? <CostInputs rows={rows} costs={costs} onCosts={onCosts} /> : <p className="rounded-md border p-3 text-sm text-muted-foreground">{COSTS_OFF}</p>}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard id="seats" step="Adoption" title="Paid vs active seats"
-          locked={!useMetrics ? "Add the usage export (Files & data) to see paid vs active seats." : rows.every((r) => !r.seats) ? "Type paid seats above to see paid vs active seats." : undefined}
+          locked={!settings.costs ? COSTS_OFF_CARD : !useMetrics ? "Add the usage export (Files & data) to see paid vs active seats." : rows.every((r) => !r.seats) ? "Type paid seats above to see paid vs active seats." : undefined}
           lens={<><LensStrip counts={lensAll} only={["confidence"]} />{voicesAt(0)}</>}
           how={[DEF.seatsActive, DEF.seatsIdle, DEF.activeDays, DEF.people]}>
           <SeatBars rows={rows.filter((r) => r.seats)} money={money} />
@@ -68,7 +68,7 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
         </ChartCard>
 
         <ChartCard id="train" step="Depth" title="Training hours vs change in Fluency stage"
-          locked={!settings.enabled.fluency ? "AI fluency is switched off for this Circle (Settings), so there is no change in stage to show." : rows.every((r) => r.trainingPerPerson === undefined) ? "Type training hours above to see whether training moved Fluency." : rows.every((r) => !r.stageChange) ? "Load the previous team pack too (Files & data): a change needs two assessments per person." : undefined}
+          locked={!settings.costs ? COSTS_OFF_CARD : !settings.enabled.fluency ? "AI fluency is switched off for this Circle (Settings), so there is no change in stage to show." : rows.every((r) => r.trainingPerPerson === undefined) ? "Type training hours above to see whether training moved Fluency." : rows.every((r) => !r.stageChange) ? "Load the previous team pack too (Files & data): a change needs two assessments per person." : undefined}
           lens={<><LensStrip counts={lensAll} only={["confidence", "flow"]} />{voicesAt(1)}</>}
           how={[DEF.trainingVsStage, DEF.stageChange, DEF.people]}>
           <Scatter label="Training hours vs change in Fluency stage" xLabel="Training hours per person" yLabel="Change in stage"
@@ -87,7 +87,7 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
           <Held notes={heldNotes("output")} />
         </ChartCard>
 
-        <ChartCard id="roi" step="Outcome" title="Return on investment, as a range"
+        <ChartCard id="roi" step="Outcome" title="Return on investment, as a range" locked={!settings.costs ? COSTS_OFF_CARD : undefined}
           lens={<><LensStrip counts={lensAll} only={["frustration"]} note={painCount ? `${painCount} ${painCount === 1 ? "person" : "people"} wrote down a frustration.` : undefined} />{voicesAt(3)}</>}
           how={[DEF.monthlyCost, DEF.hoursSaved, DEF.roi, DEF.breakEven, DEF.roiEstimated]}>
           {rows.some((r) => r.roi && r.cost) && <RoiRanges rows={rows.filter((r) => r.roi && r.cost)} money={money} />}
@@ -97,6 +97,10 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
     </section>
   );
 }
+
+/** Shown where a chart or the inputs need costs per team while they are switched off. */
+const COSTS_OFF = "Costs per team are switched off for this Circle (Settings), so paid seats, training hours and return on investment are not shown.";
+const COSTS_OFF_CARD = "Needs costs per team, which are switched off for this Circle (Settings).";
 
 function sumLens(list: LensCount[][]): LensCount[] {
   const out = new Map<string, LensCount>();

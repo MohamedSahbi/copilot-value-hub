@@ -133,7 +133,7 @@ describe("profile files and team packs", () => {
   });
   it("an older team pack without the lead keeps the current lead and count choice (PR #20 review)", () => {
     const r = parseHubJson({ schema: "cvh.teampack/2", settings: { circleName: "Platform" }, profiles: [] }, "t");
-    expect(r.missingSettings).toEqual(["lead", "countLead"]);
+    expect(r.missingSettings).toEqual(["lead", "countLead", "costs"]);
     const current = { ...DEFAULT_SETTINGS, lead: "lee", countLead: false };
     expect(packSettings(r.settings!, current, r.missingSettings)).toMatchObject({ circleName: "Platform", lead: "lee", countLead: false });
     const full = parseHubJson(JSON.parse(JSON.stringify(teamPack([], [], { ...DEFAULT_SETTINGS, lead: "ana" }))), "t");
