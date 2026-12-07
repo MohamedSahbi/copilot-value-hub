@@ -1,5 +1,5 @@
 import { EMPTY_COSTS, currencyChoices, hasCosts, mergeCosts, type Costs } from "@/data/costs";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
 import { Download, FileUp, Link2Off, Package, Trash2 } from "lucide-react";
@@ -32,7 +32,10 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
 }
 
 /** `realProfiles`: profiles people shared (not the sample); a view change from a team pack then needs a confirm (ADR-0010). */
-export function DataView({ state, commit, onOpenProfile, realProfiles }: { state: HubState; commit: Commit; onOpenProfile: (id: string) => void; realProfiles: number }) {
+/** `incoming`: files picked or dropped on the landing page, read here once when the tab opens. */
+export function DataView({ state, commit, onOpenProfile, realProfiles, incoming, onIncomingRead }: {
+  state: HubState; commit: Commit; onOpenProfile: (id: string) => void; realProfiles: number; incoming?: File[] | null; onIncomingRead?: () => void;
+}) {
   const { records, metrics, settings } = state;
   const pillars = enabledPillars(settings);
   // Team level: files are listed so the lead can manage them, but no single scores or profiles (ADR-0010).
@@ -169,6 +172,17 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
       announce(`Loaded ${parts.join(", ")}.`);
     }
   };
+
+  // Read the landing page's files once. The ref keeps the latest reader, so the effect runs only when new files arrive.
+  const read = useRef(onFiles);
+  const handled = useRef<File[] | null>(null);
+  useEffect(() => { read.current = onFiles; });
+  useEffect(() => {
+    if (!incoming?.length || handled.current === incoming) return;
+    handled.current = incoming;
+    onIncomingRead?.();
+    void read.current(incoming);
+  }, [incoming, onIncomingRead]);
 
   const name = slug(settings.circleName || "circle");
 

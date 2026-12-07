@@ -1,6 +1,6 @@
 # Footer, theme switch and usage statistics (step 5a)
 
-**What it checks:** the footer links and running version, the Light / Dark / System switch, tabs that load on first open, and GoatCounter on the public build only (ADR-0024). No files to load: everything here uses the built-in sample and an invented invite.
+**What it checks:** the footer links and running version, the Light / Dark / System switch, tabs that load on first open, and GoatCounter on the public build only (ADR-0024). No files to load: everything here uses the built-in sample (click **Try the demo** on the landing page first) and an invented invite.
 
 ## 1. Footer and theme (`npm run dev`)
 

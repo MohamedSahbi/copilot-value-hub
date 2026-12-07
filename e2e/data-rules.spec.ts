@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openDemo } from "./demo";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -18,6 +19,7 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/#/?circle=Sample&view=person");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
 
   // Synthetic usage export: one sample handle in capitals, one with an EMU-style ending, one stranger, one broken line.
@@ -49,6 +51,7 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
 
 test("team-level 'No profile of yours yet' on Profile & tips has no moderate, serious or critical accessibility issues", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await expect(page.getByText("No profile of yours yet")).toBeVisible();
   await noSeriousIssues(page);
@@ -56,6 +59,7 @@ test("team-level 'No profile of yours yet' on Profile & tips has no moderate, se
 
 test("the smallest group is the lead's choice, travels in the invite and is told to members (ADR-0032)", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
   await circle.getByLabel("Circle name").fill("Platform");
@@ -70,12 +74,14 @@ test("the smallest group is the lead's choice, travels in the invite and is told
 
   await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team&min=1");
+  await openDemo(page);
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("If you're the only one in your team, the team average is your own answers.");
 });
 
 test("a team under the floor can't be reached through the filters, and shows once the lead lowers the floor (ADR-0032)", async ({ page }) => {
   // The sample Circle holds several teams, so the "several teams" floor (3) applies. Data Platform has 1 person.
   await page.goto("/");
+  await openDemo(page);
   const heat = page.getByRole("region", { name: "Score by team" });
   await expect(heat).toContainText("Hidden: 1 team where fewer than 3 people shared");
   await page.getByRole("combobox", { name: "Team" }).click();
@@ -95,6 +101,7 @@ test("a team under the floor can't be reached through the filters, and shows onc
 test("at team level, narrowing a team to one person by role shows no score at all (ADR-0010, ADR-0032)", async ({ page }) => {
   // The sample Circle: Tools Connectivity has one tech lead among 3 people.
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("combobox", { name: "Team" }).click();
   await page.getByRole("option", { name: "Tools Connectivity" }).click();
   await page.getByRole("combobox", { name: "Role" }).click();
@@ -108,6 +115,7 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
   await circle.getByLabel("You (the lead)").fill("@TBroz");
@@ -131,6 +139,7 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
 
   // The lead is remembered, the list of reports is not.
   await page.reload();
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await expect(circle.getByLabel("You (the lead)")).toHaveValue("tbroz");
   await expect(circle.getByLabel("Your direct reports")).toHaveValue("");
@@ -141,6 +150,7 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
 test("the lead's handle and the Self-assessment handle prefill each other (PR #20 review)", async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("cvh:handle", "ana-dev"); sessionStorage.setItem("seeded", "1"); } });
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
   await circle.getByRole("button", { name: "Use ana-dev, the handle from your Self-assessment" }).click();
@@ -150,6 +160,7 @@ test("the lead's handle and the Self-assessment handle prefill each other (PR #2
   // The other way: a browser with no saved handle remembers the lead's for the Self-assessment.
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await circle.getByLabel("You (the lead)").fill("lee-lead");
   await circle.getByLabel("You (the lead)").blur();

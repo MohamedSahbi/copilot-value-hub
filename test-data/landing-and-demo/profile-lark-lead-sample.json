@@ -1,0 +1,22 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-05T10:00:00Z",
+  "profile": {
+    "id": "r-lark-lead-sample",
+    "handle": "lark-lead-sample",
+    "submittedAt": "2026-12-05T10:00:00Z",
+    "name": "Lark Example",
+    "role": "Tech lead",
+    "department": "Example Dept",
+    "team": "Team Heron",
+    "seniority": "Principal",
+    "environment": "VS Code",
+    "answers": {
+      "u1": "most",
+      "u2": "3",
+      "x1": "4",
+      "x2": "3",
+      "x3": "2"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openDemo } from "./demo";
 
 async function serious(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -12,6 +13,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the footer links to the source, the maintainer's site and this version's release, in new tabs", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   const nav = page.getByRole("navigation", { name: "About this site" });
   await expect(nav.getByRole("link", { name: /Source on GitHub/ })).toHaveAttribute("href", "https://github.com/MohamedSahbi/copilot-value-hub");
   await expect(nav.getByRole("link", { name: /mohamedsahbi\.com/ })).toHaveAttribute("href", "https://mohamedsahbi.com");
@@ -28,6 +30,7 @@ for (const scheme of ["light", "dark"] as const) {
   test(`System follows the OS (${scheme}) and the page has no moderate, serious or critical accessibility issues`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/");
+    await openDemo(page);
     await expect(page.getByRole("combobox", { name: "Theme" })).toContainText("System");
     await expect(page.locator("html")).toHaveClass(scheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b).*$/);
     expect(await serious(page)).toEqual([]);
@@ -37,6 +40,7 @@ for (const scheme of ["light", "dark"] as const) {
 test("choosing Light or Dark overrides the OS, is kept after a reload, and Forget me clears it", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
+  await openDemo(page);
   const theme = page.getByRole("combobox", { name: "Theme" });
   await theme.click();
   await page.getByRole("option", { name: "Light" }).click();
@@ -48,6 +52,7 @@ test("choosing Light or Dark overrides the OS, is kept after a reload, and Forge
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
   await expect(theme).toContainText("Light");
 
+  await openDemo(page);
   await theme.click();
   await page.getByRole("option", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);

@@ -1,6 +1,6 @@
 # Numbers and privacy fixes (step 5b)
 
-**What it checks:** a missing number is named, never shown as 0; costs-only team packs; two currencies; "Is this you?"; two Fluency machines; and the lead's handle. All files are synthetic: invented handles, names and teams (ADR-0025). Run `npm run dev` and open the app.
+**What it checks:** a missing number is named, never shown as 0; costs-only team packs; two currencies; "Is this you?"; two Fluency machines; and the lead's handle. All files are synthetic: invented handles, names and teams (ADR-0025). Run `npm run dev` and open the app. It opens on the landing page: click **Try the demo** first, and again after each reload, to get the sample teams these steps use.
 
 | File | What it is |
 | --- | --- |
@@ -55,7 +55,7 @@ On **Self-assessment**, right-click a section link › Open in new tab: the new 
 
 ## 10. Costs per team switch, "What to do next" and "On this page"
 
-No files needed: the built-in sample is enough.
+No files needed: the built-in sample is enough (**Try the demo** on the landing page).
 
 1. **Investment**: beside the chart, "What to do next" shows one card per group (for example **Scale**: Customer Portal, Tools Connectivity) with its advice once. The numbers per team are in the "Per team" table below. Team names on the chart don't overlap.
 2. **Settings** › Leader tools › switch off **Costs per team**. Investment has no cost inputs, and the seats, training and return on investment cards say they need costs per team. Reload: still off. Switch it on again: the costs come back.

@@ -2,6 +2,10 @@
 
 Synthetic files for checking a feature by hand, in the running app (`npm run dev`, or the public site once it is live). Every PR that adds or changes something a person can see or try adds its files here (see `AGENTS.md`).
 
+## The app starts empty
+
+Since the landing page (decision 85), the app opens with nothing loaded. When a README says "the built-in sample" or starts on a tab, click **Try the demo** first (after every reload too). An invite link skips the landing page; its empty Team board offers **Try the demo** as well.
+
 ## Layout
 
 One folder per feature, named after what it tests, for example `test-data/costs-per-team/` or `test-data/usage-export-matching/`. Reuse and extend a folder when a later PR changes the same feature, rather than starting a new one.

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { openDemo } from "./demo";
 
 // Step 4a: metric definitions in the app (ADR-0029) and the radar's text alternative.
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -16,6 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the radar chart has its scores as a table for screen readers", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   const table = page.getByRole("table", { name: /scores 0 to 100/ }).first();
   await expect(table).toBeAttached();
   await expect(table.getByRole("rowheader").first()).toBeAttached();
@@ -24,6 +26,7 @@ test("the radar chart has its scores as a table for screen readers", async ({ pa
 
 test("credits and lines added are read from the usage export, with the definition beside them", async ({ page }) => {
   await page.goto("/#/?circle=Sample&view=person");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   const ndjson = [
     { user_login: "dev-one", day: "2026-11-02", ai_credits_used: 1.5, loc_added_sum: 40, used_cli: true },
@@ -46,6 +49,7 @@ test("credits and lines added are read from the usage export, with the definitio
 
 test("a lead whose own handle is on the reports list is told it counts as Lead", async ({ page }) => {
   await page.goto("/");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
   await circle.getByLabel("You (the lead)").fill("tbroz");
@@ -70,6 +74,7 @@ test("a Fluency context note shows only when a Fluency file is attached", async 
   await page.addInitScript(() => localStorage.setItem("cvh:handle", "samx"));
   const file = (data: unknown) => ({ name: "profile-samx.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
   await page.goto("/#/?circle=Platform&view=team");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await page.locator('input[type="file"]').setInputFiles(file(profile(undefined)));
   await expect(page.getByRole("heading", { name: "Sam Example" })).toBeVisible();
@@ -77,6 +82,7 @@ test("a Fluency context note shows only when a Fluency file is attached", async 
 
   await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team");
+  await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await page.locator('input[type="file"]').setInputFiles(file(profile([{ fileName: "fluency.json", importedAt: "2026-11-01T10:00:00Z", format: "cli-fluency", categories: [{ qid: "f1", name: "Prompt Engineering", stage: 2, evidence: [], tips: [] }] }])));
   await expect(page.getByText("My second laptop has no export.")).toBeVisible();
@@ -85,6 +91,7 @@ test("a Fluency context note shows only when a Fluency file is attached", async 
 
 test("'About how many hours a week?' appears only under 'More than 8 hours' (decision 59)", async ({ page }) => {
   await page.goto("/#/?circle=Sample&view=team");
+  await openDemo(page);
   await expect(page.getByRole("spinbutton", { name: "About how many hours a week?" })).toHaveCount(0);
   await page.getByText("More than 8 hours", { exact: true }).click();
   const box = page.getByRole("spinbutton", { name: "About how many hours a week?" });

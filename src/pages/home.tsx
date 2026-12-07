@@ -3,7 +3,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OnThisPage } from "@/components/on-this-page";
-import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
+import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
+import { DEMO_PROFILE_ID, inDemo, isSample, nothingLoaded, withDemo, withoutDemo } from "@/data/demo";
+import { DemoBanner, Landing, type StartTab } from "@/features/landing";
 import { readSavedSettings, saveSettings } from "@/lib/device";
 import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -31,7 +33,6 @@ function Tab({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LoadingState />}>{children}</Suspense>;
 }
 
-const SAMPLE_IDS = new Set(SAMPLE_RESPONSES.map((r) => r.id));
 const GUIDE_KEY = "cvh:leader-check-seen";
 function guideSeen(): boolean { try { return localStorage.getItem(GUIDE_KEY) === "1"; } catch { return false; } }
 function markGuideSeen() { try { localStorage.setItem(GUIDE_KEY, "1"); } catch { /* shown again next visit */ } }
@@ -54,7 +55,8 @@ function useHubState(invite: CircleInvite | null) {
   const [state, setState] = useState<HubState>(() => {
     const base = saved ?? DEFAULT_SETTINGS;
     const settings: HubSettings = invite && !otherCircle ? withInvite(base, invite) : base;
-    return { records: SAMPLE_RESPONSES, metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS };
+    // Empty until the person loads files, fills in the assessment or asks for the demo.
+    return { records: [], metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS };
   });
   // Saved after every change, so a refresh keeps them. "Forget me" removes them.
   // Not on the first render, unless an invite was opened: opening the page alone writes nothing
@@ -102,7 +104,7 @@ export function HomePage() {
   }, [invite, otherCircle, confirm, commit]);
   const { records, settings } = state;
   // Profiles people shared, not the built-in sample: a view switch after these are loaded needs a confirm (ADR-0010).
-  const realProfiles = records.filter((r) => !SAMPLE_IDS.has(r.id)).length;
+  const realProfiles = records.filter((r) => !isSample(r)).length;
   // Usage rows matched to profiles by handle, suffix and the lead's manual pairs (ADR-0021).
   const metrics = useMemo(() => matchUsage(state.metrics, records, settings.handleSuffix, state.handleLinks).metrics, [state.metrics, records, settings.handleSuffix, state.handleLinks]);
   // The lead and direct reports (ADR-0033): who shared, and whether the lead's own answers count.
@@ -112,8 +114,15 @@ export function HomePage() {
   // Someone who opens an invite link came to fill in the assessment.
   // A Self-assessment section link opened in a new tab lands on that tab too.
   const [tab, setTab] = useState(invite || pendingAnchor()?.startsWith("sec-") ? "fill" : "board");
+  // The landing page shows while nothing is loaded and the person hasn't picked a way in yet.
+  // Someone who opens an invite or a section link already knows where they are going.
+  const [entered, setEntered] = useState(() => !!invite || !!pendingAnchor());
+  const landing = !entered && nothingLoaded(state);
+  const demo = inDemo(records);
+  // Files picked or dropped on the landing page, read by Files & data once it opens.
+  const [incoming, setIncoming] = useState<File[] | null>(null);
   // A fixed page name per tab, never the address: an invite in it names a Circle (ADR-0024).
-  useEffect(() => { countPage(tab as PageId); }, [tab]);
+  useEffect(() => { countPage(landing ? "start" : tab as PageId); }, [tab, landing]);
   useEffect(() => { if (invite) track("invite-opened"); }, [invite]);
   const [profileId, setProfileId] = useState<string | null>(null);
   // Profiles filled in on this tab: the only ones Profile & tips opens at team level.
@@ -124,8 +133,41 @@ export function HomePage() {
   const guideButton = useRef<HTMLButtonElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const onBoardTab = tab === "board" || tab === "invest";
-  const showGuide = settings.leaderCheck && onBoardTab && (guideOpen || !seen);
+  const showGuide = !landing && records.length > 0 && settings.leaderCheck && onBoardTab && (guideOpen || !seen);
   const closeGuide = () => { markGuideSeen(); setSeen(true); setGuideOpen(false); };
+
+  // Switching between the landing page and the tabs removes the button that had focus: move focus to the
+  // open tab, or to the landing page's heading, so keyboard and screen reader users keep their place.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    const target = landing ? document.getElementById("landing-h") : pageRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    target?.focus();
+  }, [landing, tab, demo]);
+  const start = (to: StartTab) => { refocus.current = true; setEntered(true); setTab(to); };
+  const startDemo = () => {
+    commit((cur) => ({ ...cur, records: withDemo(cur.records) }));
+    refocus.current = true;
+    setEntered(true); setTab("board");
+    track("demo-opened");
+  };
+  const openDemoProfile = () => {
+    // At team level Profile & tips opens only your own profile: the sample profile stands in for yours (ADR-0010).
+    setOwnIds((cur) => new Set(cur).add(DEMO_PROFILE_ID));
+    setProfileId(DEMO_PROFILE_ID); setTab("profile");
+  };
+  const leaveDemo = () => {
+    commit((cur) => ({ ...cur, records: withoutDemo(cur.records) }));
+    setOwnIds((cur) => new Set([...cur].filter((id) => id !== DEMO_PROFILE_ID)));
+    if (profileId && isSample({ id: profileId })) setProfileId(null);
+    // Back to the landing page when nothing of the person's own is left.
+    refocus.current = true;
+    setEntered(false); setTab("board");
+  };
+  const loadFromLanding = (files: File[]) => { refocus.current = true; setIncoming(files); setEntered(true); setTab("data"); };
+
+  if (landing) return <Landing circleName={settings.circleName} onStart={start} onFiles={loadFromLanding} onDemo={startDemo} />;
 
   const submit = (r: Response) => {
     const ok = commit((cur) => ({ ...cur, records: [...cur.records, r] }));
@@ -137,6 +179,7 @@ export function HomePage() {
 
   return (
     <div ref={pageRef} className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      {demo && <DemoBanner onOpenProfile={openDemoProfile} onLeave={leaveDemo} />}
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList aria-label="Views" className="flex flex-wrap group-data-[orientation=horizontal]/tabs:h-auto">
@@ -153,10 +196,10 @@ export function HomePage() {
             {settings.circleName && <p className="text-sm font-medium">Circle: {settings.circleName}</p>}
           </div>
         </div>
-        <TabsContent value="board" className="pt-3"><Board records={counted} metrics={metrics} settings={settings} onOpenProfile={openProfile} reports={reports} leadLeftOut={counted.length < records.length} /></TabsContent>
+        <TabsContent value="board" className="pt-3"><Board onDemo={demo ? undefined : startDemo} records={counted} metrics={metrics} settings={settings} onOpenProfile={openProfile} reports={reports} leadLeftOut={counted.length < records.length} /></TabsContent>
         <TabsContent value="invest" className="pt-3"><Tab><Investment records={counted} metrics={metrics} settings={settings} costs={state.costs} onCosts={(costs) => commit((cur) => ({ ...cur, costs }))} /></Tab></TabsContent>
         <TabsContent value="fill" className="pt-3"><Tab><Assessment records={records} settings={settings} onSubmit={submit} /></Tab></TabsContent>
-        <TabsContent value="profile" className="pt-3"><Tab><Profile records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
+        <TabsContent value="profile" className="pt-3"><Tab><Profile onOpenDemo={demo ? openDemoProfile : undefined} records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
           onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))}
           onOpenOwn={(r) => {
             commit((cur) => ({ ...cur, records: [...cur.records.filter((x) => x.id !== r.id), r] }));
@@ -170,7 +213,7 @@ export function HomePage() {
           })} />
         </Tab></TabsContent>
         <TabsContent value="settings" className="pt-3"><Tab><SettingsView settings={settings} profileCount={realProfiles} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></Tab></TabsContent>
-        <TabsContent value="data" className="pt-3"><Tab><DataView state={state} commit={commit} onOpenProfile={openProfile} realProfiles={realProfiles} /></Tab></TabsContent>
+        <TabsContent value="data" className="pt-3"><Tab><DataView incoming={incoming} onIncomingRead={() => setIncoming(null)} state={state} commit={commit} onOpenProfile={openProfile} realProfiles={realProfiles} /></Tab></TabsContent>
       </Tabs>
       <OnThisPage root={pageRef} tab={tab} />
       <LeaderCheck open={showGuide} onClose={closeGuide} returnFocusTo={guideButton} />

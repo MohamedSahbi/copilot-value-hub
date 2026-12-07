@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { DEF } from "@/data/definitions";
 import { FolderOpen, Lightbulb, UserRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,8 +23,9 @@ import { track } from "@/lib/stats";
 import { useConfirm } from "@/hooks/use-confirm";
 
 /** `ownIds`: profiles filled in on this tab. At team level only those can be opened here (ADR-0010). */
-export function Profile({ records, metrics, settings, ownIds, selectedId, onSelect, onUpdate, onOpenOwn }: {
-  records: Response[]; metrics: UserMetric[]; settings: HubSettings; ownIds: ReadonlySet<string>; selectedId: string | null;
+/** `onOpenDemo`: while the demo is on, opens its sample profile in place of your own. */
+export function Profile({ records, metrics, settings, ownIds, selectedId, onSelect, onUpdate, onOpenOwn, onOpenDemo }: {
+  records: Response[]; metrics: UserMetric[]; settings: HubSettings; ownIds: ReadonlySet<string>; selectedId: string | null; onOpenDemo?: () => void;
   onSelect: (id: string) => void; onUpdate: (r: Response) => void; onOpenOwn: (r: Response) => void;
 }) {
   const teamLevel = settings.visibility === "team";
@@ -35,7 +37,8 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
       {teamLevel
         ? <EmptyState icon={UserRound} title="No profile of yours yet" description="This Circle is set to team level, so this tab shows only your own profile. Fill in the assessment, or open the profile file you saved last time to get back to your tips." />
         : <EmptyState icon={UserRound} title="No profile yet" description="Fill in the assessment, or open the profile file you saved last time." />}
-      <div className="flex justify-center"><OpenOwnProfile onOpen={onOpenOwn} sharedId={sharedId} suffix={settings.handleSuffix} /></div>
+      <div className="flex flex-wrap justify-center gap-2"><OpenOwnProfile onOpen={onOpenOwn} sharedId={sharedId} suffix={settings.handleSuffix} />
+        {onOpenDemo && <Button variant="secondary" onClick={onOpenDemo}>Open the sample profile</Button>}</div>
     </div>
   );
   const pillars = enabledPillars(settings);
