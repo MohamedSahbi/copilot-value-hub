@@ -1,0 +1,103 @@
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Download, FileUp, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LiveStatus } from "@/components/live-status";
+import type { Response } from "@/data/assessment";
+import { parseHandles, parseNdjson, summarizeMetrics, type NdjsonLine, type UserMetric } from "@/data/files";
+import { FileButton } from "@/features/shared";
+import { ALL, download, slug, today } from "@/features/util";
+
+export function SplitMetrics({ records, boardName, onLoad }: { records: Response[]; boardName: string; onLoad: (m: UserMetric[]) => boolean }) {
+  const [source, setSource] = useState<{ name: string; lines: NdjsonLine[]; skipped: number } | null>(null);
+  const [handlesText, setHandlesText] = useState("");
+  const [team, setTeam] = useState(ALL);
+  const [status, setStatus] = useState("");
+  const teams = useMemo(() => [...new Set(records.map((r) => r.team))].sort(), [records]);
+  const handles = parseHandles(handlesText);
+  const wanted = new Set(handles.map((h) => h.toLowerCase()));
+  const kept = source ? source.lines.filter((l) => wanted.has(l.login.toLowerCase())) : [];
+  const found = new Set(kept.map((l) => l.login.toLowerCase()));
+  const missing = handles.filter((h) => !found.has(h.toLowerCase()));
+  const allUsers = source ? new Set(source.lines.map((l) => l.login.toLowerCase())).size : 0;
+
+  const onFile = async (file: File) => {
+    try {
+      const parsed = parseNdjson(await file.text());
+      if (!parsed.lines.length) { toast.error("No user rows found. Use a users-1-day or users-28-day NDJSON report."); return; }
+      setSource({ name: file.name, ...parsed });
+      setStatus(`Loaded ${parsed.lines.length} rows.`);
+    } catch {
+      toast.error("This file could not be read.");
+    }
+  };
+
+  const fillFromResponses = () => {
+    const list = records.filter((r) => (team === ALL || r.team === team) && r.handle).map((r) => r.handle!);
+    setHandlesText(list.join("\n"));
+    setStatus(`${list.length} handles added.`);
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <section aria-labelledby="split-in" className="space-y-5 rounded-lg border bg-card p-4">
+        <h2 id="split-in" className="font-semibold">1. Company report</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <FileButton label="Choose NDJSON report" accept=".ndjson,.jsonl,.json,.txt" icon={FileUp} onFiles={(f) => void onFile(f[0])} />
+          {source && <p className="text-sm"><span className="font-medium">{source.name}</span> · {source.lines.length} rows · {allUsers} users{source.skipped > 0 && ` · ${source.skipped} lines skipped`}</p>}
+        </div>
+
+        <h2 className="border-t pt-4 font-semibold">2. Room members</h2>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="grid gap-1">
+            <Label htmlFor="split-team" className="text-xs text-muted-foreground">Team</Label>
+            <Select value={team} onValueChange={setTeam}>
+              <SelectTrigger id="split-team" size="sm" className="min-w-44"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value={ALL}>All teams</SelectItem>{teams.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <Button variant="outline" size="sm" onClick={fillFromResponses}>Use handles from responses</Button>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="split-handles">GitHub handles</Label>
+          <Textarea id="split-handles" rows={8} value={handlesText} onChange={(e) => setHandlesText(e.target.value)} placeholder="one per line, or comma-separated" />
+          <p className="text-xs text-muted-foreground tabular-nums">{handles.length} handles</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="split-out" className="space-y-4 rounded-lg border bg-card p-4">
+        <h2 id="split-out" className="font-semibold">3. Slice</h2>
+        {!source || handles.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Needs a report and at least one handle.</p>
+        ) : (
+          <>
+            <dl className="grid grid-cols-3 gap-3 text-sm">
+              <div className="rounded-md border p-3"><dt className="text-muted-foreground">Users kept</dt><dd className="text-2xl font-semibold tabular-nums">{found.size}</dd></div>
+              <div className="rounded-md border p-3"><dt className="text-muted-foreground">Rows kept</dt><dd className="text-2xl font-semibold tabular-nums">{kept.length}</dd></div>
+              <div className="rounded-md border p-3"><dt className="text-muted-foreground">Users left out</dt><dd className="text-2xl font-semibold tabular-nums">{allUsers - found.size}</dd></div>
+            </dl>
+            {missing.length > 0 && (
+              <div className="rounded-md border border-amber-700 p-3 text-sm">
+                <p className="font-medium">Not in the report ({missing.length})</p>
+                <p className="mt-1 break-words text-muted-foreground">{missing.join(", ")}</p>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={!kept.length} onClick={() => {
+                download(`metrics-slice-${slug(boardName || (team !== ALL ? team : "room"))}-${today()}.ndjson`, kept.map((l) => l.raw).join("\n") + "\n", "application/x-ndjson");
+                setStatus(`Slice with ${found.size} users downloaded.`);
+              }}><Download aria-hidden="true" />Download slice</Button>
+              <Button variant="outline" disabled={!kept.length} onClick={() => {
+                if (onLoad(summarizeMetrics(kept))) { toast.success(`Usage metrics for ${found.size} users loaded into the board`); setStatus(`Loaded ${found.size} users into the board.`); }
+              }}><Upload aria-hidden="true" />Load slice into this board</Button>
+            </div>
+          </>
+        )}
+      </section>
+      <LiveStatus>{status}</LiveStatus>
+    </div>
+  );
+}

@@ -1,0 +1,83 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type Response } from "@/data/assessment";
+import { Board } from "@/features/board";
+import { Investment } from "@/features/investment";
+import { Assessment } from "@/features/assessment-form";
+import { Profile } from "@/features/profile-view";
+import { SplitMetrics } from "@/features/split-metrics";
+import { SettingsView } from "@/features/settings-view";
+import { DataView, type Commit, type HubState } from "@/features/data-view";
+import { LeaderCheck } from "@/features/leader-check";
+import { Button } from "@/components/ui/button";
+
+const GUIDE_KEY = "cvh:leader-check-seen";
+function guideSeen(): boolean { try { return localStorage.getItem(GUIDE_KEY) === "1"; } catch { return false; } }
+function markGuideSeen() { try { localStorage.setItem(GUIDE_KEY, "1"); } catch { /* shown again next visit */ } }
+
+// Data lives in memory only and is gone when the tab closes (ADR-0022).
+// Only preferences (handle, guide seen) use localStorage.
+function useHubState() {
+  const [state, setState] = useState<HubState>({ records: SAMPLE_RESPONSES, metrics: [], settings: DEFAULT_SETTINGS });
+  const commit: Commit = (change) => {
+    setState((cur) => change(cur));
+    return true;
+  };
+  return { state, commit };
+}
+
+export function HomePage() {
+  const { state, commit } = useHubState();
+  const { records, metrics, settings } = state;
+  const [tab, setTab] = useState("board");
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const openProfile = (id: string) => { setProfileId(id); setTab("profile"); };
+  const [seen, setSeen] = useState(guideSeen);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const onBoardTab = tab === "board" || tab === "invest";
+  const showGuide = settings.leaderCheck && onBoardTab && (guideOpen || !seen);
+  const closeGuide = () => { markGuideSeen(); setSeen(true); setGuideOpen(false); };
+
+  const submit = (r: Response) => {
+    const ok = commit((cur) => ({ ...cur, records: [...cur.records, r] }));
+    if (ok) toast.success("Saved. Here is your profile — download your profile file to share it.");
+    setProfileId(r.id); setTab("profile");
+    return true;
+  };
+
+  return (
+    <div id="work" tabIndex={-1} className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 outline-none sm:px-6">
+      <Tabs value={tab} onValueChange={setTab}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList aria-label="Views" className="flex h-auto flex-wrap">
+            <TabsTrigger value="board">Team board</TabsTrigger>
+            <TabsTrigger value="invest">Investment</TabsTrigger>
+            <TabsTrigger value="fill">Self-assessment</TabsTrigger>
+            <TabsTrigger value="profile">Profile & tips</TabsTrigger>
+            <TabsTrigger value="split">Split metrics</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsTrigger value="data">Files & data</TabsTrigger>
+          </TabsList>
+          <div className="flex items-center gap-3">
+            {settings.leaderCheck && onBoardTab && <Button variant="ghost" size="sm" onClick={() => setGuideOpen(true)}>Before you read this board</Button>}
+            {settings.boardName && <p className="text-sm font-medium">{settings.boardName}</p>}
+          </div>
+        </div>
+        <TabsContent value="board" className="pt-3"><Board records={records} metrics={metrics} settings={settings} onOpenProfile={openProfile} /></TabsContent>
+        <TabsContent value="invest" className="pt-3"><Investment records={records} metrics={metrics} settings={settings} /></TabsContent>
+        <TabsContent value="fill" className="pt-3"><Assessment records={records} settings={settings} onSubmit={submit} /></TabsContent>
+        <TabsContent value="profile" className="pt-3"><Profile records={records} metrics={metrics} settings={settings} selectedId={profileId} onSelect={setProfileId} /></TabsContent>
+        <TabsContent value="split" className="pt-3">
+          <SplitMetrics records={records} boardName={settings.boardName} onLoad={(m) => commit((cur) => {
+            const keys = new Set(m.map((x) => x.login.toLowerCase()));
+            return { ...cur, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m] };
+          })} />
+        </TabsContent>
+        <TabsContent value="settings" className="pt-3"><SettingsView settings={settings} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></TabsContent>
+        <TabsContent value="data" className="pt-3"><DataView state={state} commit={commit} onOpenProfile={openProfile} /></TabsContent>
+      </Tabs>
+      <LeaderCheck open={showGuide} onClose={closeGuide} />
+    </div>
+  );
+}

@@ -1,0 +1,120 @@
+import { useRef } from "react";
+import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts";
+import { ChevronDown, Info, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { cn } from "@/lib/utils";
+import { ALL } from "@/features/util";
+import { CONFIDENT_TEAM, LEVEL_TONE, PILLARS, levelOf, type PillarId, type PillarScores } from "@/data/assessment";
+
+export function LevelBadge({ score }: { score: number | null | undefined }) {
+  if (score === null || score === undefined) return <span className="text-sm text-muted-foreground">–</span>;
+  const level = levelOf(score);
+  return (
+    <Badge variant="outline" className={cn("gap-1.5 border-transparent", LEVEL_TONE[level].cell)}>
+      <span className={cn("size-2 rounded-full", LEVEL_TONE[level].dot)} aria-hidden="true" />
+      {level} · {score}
+    </Badge>
+  );
+}
+
+export function ConfidenceBadge({ n }: { n: number }) {
+  if (n >= CONFIDENT_TEAM) return null;
+  return <Badge variant="outline" className="border-amber-700 text-amber-900 dark:text-amber-200">Low confidence · {n}</Badge>;
+}
+
+export function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
+  return (
+    <div className="grid gap-1">
+      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger size="sm" className="min-w-40" aria-label={label}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>All</SelectItem>
+          {options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+const radarConfig = {
+  person: { label: "Selected", color: "var(--chart-1)" },
+  team: { label: "Team average", color: "var(--chart-2)" },
+  org: { label: "All respondents", color: "var(--chart-4)" },
+} satisfies ChartConfig;
+
+export function PillarRadar({ series, title, pillars }: { series: { key: keyof typeof radarConfig; scores: PillarScores }[]; title: string; pillars: PillarId[] }) {
+  const shown = PILLARS.filter((p) => pillars.includes(p.id));
+  if (shown.length < 3) return null;
+  const data = shown.map((p) => {
+    const row: Record<string, string | number> = { pillar: p.short };
+    for (const s of series) row[s.key] = s.scores[p.id] ?? 0;
+    return row;
+  });
+  return (
+    <figure className="space-y-2" aria-label={title}>
+      <figcaption className="text-sm font-medium">{title}</figcaption>
+      <ChartContainer config={radarConfig} className="mx-auto aspect-square max-h-80" aria-hidden="true">
+        <RadarChart data={data} outerRadius="72%">
+          <PolarGrid />
+          <PolarAngleAxis dataKey="pillar" tick={{ fill: "var(--foreground)", fontSize: 11 }} />
+          <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+          <ChartTooltip content={<ChartTooltipContent />} />
+          {series.map((s, i) => (
+            <Radar key={s.key} dataKey={s.key} stroke={`var(--color-${s.key})`} fill={`var(--color-${s.key})`} fillOpacity={i === 0 ? 0.3 : 0.06} strokeWidth={2} />
+          ))}
+          {series.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+        </RadarChart>
+      </ChartContainer>
+    </figure>
+  );
+}
+
+export function FileButton({ label, accept, multiple, icon: Icon, variant = "default", onFiles }: {
+  label: string; accept: string; multiple?: boolean; icon: LucideIcon; variant?: "default" | "outline"; onFiles: (files: File[]) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input ref={ref} type="file" accept={accept} multiple={multiple} className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={(e) => { const list = e.target.files ? [...e.target.files] : []; if (list.length) onFiles(list); e.target.value = ""; }} />
+      <Button type="button" variant={variant} onClick={() => ref.current?.click()}><Icon aria-hidden="true" />{label}</Button>
+    </>
+  );
+}
+
+export function StorageNote() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground"><Info className="size-4" aria-hidden="true" />Kept in this tab only</Button>
+      </PopoverTrigger>
+      <PopoverContent className="max-w-xs text-sm">
+        Responses, usage-metric summaries and settings stay in this browser tab only. Nothing is uploaded or saved, and everything is gone when you close the tab. Save a team pack to keep them and load it again next time.
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Expandable "How this is calculated" panel shown under each chart or score. */
+export function HowCalculated({ children, label = "How this is calculated" }: { children: ReactNode; label?: string }) {
+  return (
+    <Collapsible className="mt-3 border-t pt-2">
+      <CollapsibleTrigger asChild>
+        <Button variant="ghost" size="sm" className="group -ml-2 gap-1.5 text-muted-foreground">
+          <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />{label}
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="space-y-1.5 pt-1 text-sm [&_li]:ml-4 [&_li]:list-disc">
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}

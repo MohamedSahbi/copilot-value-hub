@@ -1,0 +1,60 @@
+# Decision log
+
+Each entry: decision, and why. "Proposed" = Claude's recommendation still waiting for Mohamed.
+
+## Round 1 (2026-12-07)
+1. **Value / ROI must be defined in depth.** GitHub usage metrics (NDJSON) and AI Engineering Fluency are the base for every team, whether code lives on GitHub, Azure DevOps or Bitbucket (both come from the editor, not the repo host). Value is shown through several charts that combine data.
+2. **Costs:** licence price, premium credits, training hours, practice time. v1: all four typed in. Later: licence prefilled from GitHub's public pricing (overridable), credits from the GitHub export.
+3. **Fully personal project, for everyone.** Remove all employer names and data from the repo and docs.
+4. **Port the Cowork demo:** keep React, Vite and the UI components; strip the Cowork-only plumbing (SDK, host messaging, App Builder rules).
+5. **Three levels:** developer (self-assessment, feedback, tips), team (value and what to invest in), department or company (strategy: what pays off, what to change).
+6. **One shared link per team** where everyone uploads individually and results are seen together, to avoid embarrassment and encourage sharing. Inspired by buzzword-bingo.app ("play alone or live with colleagues, no sign-up").
+7. **Individual vs team-level view is management's choice.** We don't judge; always put empathy and human adoption next to the numbers.
+
+## Round 2 (2026-12-07)
+8. **Value chain is the backbone:** Investment → Adoption → Depth → Output → Outcome. ROI shown as a range with a confidence label (solid: seats and credits; estimated: time saved; measured: only where PR data exists).
+9. **Visibility (individual or team-level) is set when the shared link is created and shown on the upload page** before anyone shares.
+10. **No backend run by the maintainer.** Nobody's data is ever hosted by us.
+11. **MIT licence.**
+12. **Board works with the assessment alone.** Each chart says which file unlocks it.
+13. **Not called "rooms".**
+
+## Round 3 (2026-12-07)
+14. **Name: Circle.** Works for one squad or many squads.
+15. **Experience lens** across all five value steps: confidence, frustration, trust in output, wellbeing nudge (local only).
+16. **v1: share links for storage. Entra sign-in in v2.** Design the storage and auth layer so it can be extended.
+17. **Azure Blob only in v1**, storage layer pluggable so others (S3, SharePoint) can be added.
+18. **Two ways to run it:**
+    - **Public site (try it):** stateless. Loads files, shows the board, forgets. It can download a team pack that the team uploads again next time for history, comparison and an evolution timeline. Never linked to storage.
+    - **Self-hosted (internal):** the only way to link to the company's own storage (share links in v1, Entra identity in v2).
+19. **Question bank:** one fixed bank, overridable with one JSON file, versioned so old answers still compare. The bank evolves as AI evolves.
+
+## Round 4 (2026-12-07)
+20. **Decision format: one file per decision** in `docs/adr/NNNN-short-name.md`, plus an index `docs/adr/README.md` (one line per ADR: ID, title, status, tags). Agents read the index first and open only the ADRs they need. ADRs are not rewritten; a changed decision gets a new ADR that supersedes the old one. Why: the portal's single decision record is 908 lines, so every check loads all of it.
+21. **Reuse portal skills and agents, reviewed before copying.** Now: `decision-check` (adapted to the ADR index) and `system-design`. When coding starts: `report-bug`, `systematic-debugging`, `ui-verify`, agents planner, spec-reviewer, tester, security-reviewer. Not copied: Terraform, SQL, ingestion, upstream skills.
+22. **Smallest group:** department and higher views show a group only with 3+ people, "low confidence" flag below 5. **No floor for a team lead viewing their own team.**
+23. **History:** reassess every 6 weeks by default (configurable). On the public site the team pack is a file the lead downloads and uploads again; nothing is saved, it lives in the browser only. Self-hosted: dated files in storage.
+24. **Department roll-up:** several team packs dropped in (public), or several Circles linked (self-hosted). Storage layout for self-hosted (one account or many) to be discussed later.
+25. **Static website only for now**, loading data in the browser. A backend only if a real need shows up.
+
+## Round 5 (2026-12-07)
+26. **Splitting usage data per team:** the enterprise admin downloads a slice for the team (Split metrics page, in the browser) and gives it to the lead, who loads it on the public site. Nothing is hosted. Self-hosted automation: decide when we get there.
+27. **Sections on/off:** chosen by the Circle's creator, carried in the share link; a JSON file sets defaults when self-hosted.
+28. **Tips:** one file in the repo, updated by PRs; a monthly GitHub workflow flags tips older than the latest Copilot changelog entries.
+29. **Developer's file:** the developer sees everything before sharing. They can edit only their self-assessment. The AI Fluency export and NDJSON data cannot be modified. They can add **context notes** when they feel the data is inaccurate (for example, working on several laptops).
+
+## Round 6 (2026-12-07)
+30. **Several machines:** a developer can attach one Fluency export per machine; the tool adds them together, plus their context note.
+31. **Fluency is optional per person:** it can't be edited, but it can be left out entirely (consent yes, edits no).
+
+## Round 7 (2026-12-07): architecture review
+32. **Trust model: coaching, not audit.** Files can be edited outside the tool and we can't prove otherwise without a server. Every number is labelled by source; mismatches between Fluency and NDJSON are flagged.
+33. **Privacy pack in the repo** for works councils and GDPR: what is collected, where it goes, what is never collected, DPIA starter.
+34. **Matching people (kept simple):** handles lowercased automatically; one optional setting for a handle suffix to strip (for example EMU `_suffix`); a short "unmatched files" list where the lead pairs a file with a handle by hand.
+35. **Browser keeps nothing but the handle and preferences**; data lives in memory and is gone when the tab closes. A "forget me on this device" button clears the rest. To come back to tips, the developer re-opens their own profile file (tips are inside it). v1: copy tips as a Markdown checklist (pastes into To Do, Planner, Jira, GitHub issues). Direct to-do integrations: v2 or later.
+36. **English first**, text ready for translation.
+37. **Usage statistics for the tool: GoatCounter (proposed),** public site only: cookieless page views plus feature events (for example "board opened", "Fluency attached"), never handles, file contents or numbers. Named in the privacy pack. Off by default in self-hosted builds (one build setting).
+38. **Pilot dropped** from the project. Mohamed handles any pilot separately. No pilot-based definition of done in the repo.
+39. **ADR-0027 to 0030 accepted** (file formats and parsers, browser security, metric definitions doc, releases).
+40. **Tech stack revisited (accepted):** keep React, TypeScript, Vite, Tailwind/shadcn, Recharts, hash routing, Zustand; remove Cowork packages, unused controls, TanStack Query, xlsx, bun.lock; add zod, Vitest, Playwright + axe-core, typescript-eslint, Dependabot, release-please. Next.js and Primer React rejected. See ADR-0026.
+41. **UI/UX skill (proposed): Impeccable** (pbakaus/impeccable, Apache-2.0), installed in the repo with `npx impeccable install` when UI work starts; `/impeccable init` writes PRODUCT.md. Anthropic Design plugin (accessibility-review, ux-copy) as a complement.

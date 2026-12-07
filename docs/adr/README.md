@@ -1,0 +1,40 @@
+# Architecture decision records
+
+Read this index first, then open only the ADRs you need. One file per decision; accepted ADRs are never rewritten, a new ADR supersedes them (ADR-0001).
+
+| ID | Title | Status | Tags |
+|---|---|---|---|
+| [ADR-0001](0001-record-decisions-as-adrs.md) | Record decisions as one ADR file each, with an index | Accepted | process, agents |
+| [ADR-0002](0002-three-levels-of-use.md) | Three levels of use: developer, team, department or company | Accepted | scope, audience |
+| [ADR-0003](0003-value-chain-and-experience-lens.md) | Value is shown as a five-step chain with an Experience lens | Accepted | value, analytics, charts |
+| [ADR-0004](0004-costs-and-roi-as-a-range.md) | Cost inputs, and ROI shown as a range with a confidence label | Accepted | value, cost, roi |
+| [ADR-0005](0005-data-sources-and-optionality.md) | Data sources: assessment always, usage export and Fluency optional | Accepted | data, privacy |
+| [ADR-0006](0006-static-site-no-maintainer-backend.md) | Static website only; the maintainer never hosts anyone's data | Accepted | architecture, hosting, privacy |
+| [ADR-0007](0007-two-ways-to-run.md) | Two ways to run it: public try-out site and self-hosted | Accepted | hosting, deployment |
+| [ADR-0008](0008-circles.md) | Circles: one shared link where a team uploads together | Accepted | collaboration, naming |
+| [ADR-0009](0009-self-hosted-storage.md) | Self-hosted storage: Azure Blob share links in v1, Entra sign-in in v2 | Accepted | storage, security, self-hosted |
+| [ADR-0010](0010-visibility-chosen-openly.md) | Individual or team-level view is chosen openly when a Circle is created | Accepted | privacy, ethics, ux |
+| [ADR-0011](0011-smallest-group-size.md) | Smallest group: 3 for department views, none for a lead's own team | Accepted | privacy, analytics |
+| [ADR-0012](0012-history-and-cadence.md) | History through team packs or dated files; reassess every 6 weeks | Accepted | history, trends |
+| [ADR-0013](0013-department-roll-up.md) | Department view rolls up several teams | Accepted | scope, analytics |
+| [ADR-0014](0014-splitting-usage-data-per-team.md) | Splitting the enterprise usage export per team in the browser | Accepted | data, admin |
+| [ADR-0015](0015-sections-on-or-off.md) | Sections can be switched on or off per Circle | Accepted | configuration |
+| [ADR-0016](0016-question-bank.md) | One versioned question bank, overridable with one JSON file | Accepted | content, assessment |
+| [ADR-0017](0017-tips.md) | Tips live in the repo, are checked monthly, and copy out as a checklist | Accepted | content, growth |
+| [ADR-0018](0018-developer-profile-file.md) | The developer's profile file: full preview, editable self-assessment, context notes | Accepted | privacy, data, ux |
+| [ADR-0019](0019-trust-model.md) | Trust model: a coaching tool, not an audit tool | Accepted | security, data, ethics |
+| [ADR-0020](0020-privacy-pack.md) | A privacy pack for works councils and GDPR | Accepted | privacy, compliance, adoption |
+| [ADR-0021](0021-matching-people.md) | Matching people across files by GitHub handle, kept simple | Accepted | data, identity |
+| [ADR-0022](0022-browser-keeps-almost-nothing.md) | The browser keeps only the handle and preferences | Accepted | privacy, storage |
+| [ADR-0023](0023-language.md) | English first, ready for translation | Accepted | i18n |
+| [ADR-0024](0024-usage-statistics.md) | Usage statistics with GoatCounter on the public site only | Accepted | analytics, privacy |
+| [ADR-0025](0025-personal-open-source.md) | Personal open-source project under MIT, named copilot-value-hub | Accepted | governance, licence |
+| [ADR-0026](0026-tech-stack.md) | Tech stack: a small static React app, with the demo's extras removed | Accepted | architecture, frontend, security, maintenance |
+| [ADR-0027](0027-file-formats-and-parsers.md) | Versioned file formats and tolerant parsers | Accepted | data, formats |
+| [ADR-0028](0028-browser-security.md) | Browser security rules | Accepted | security |
+| [ADR-0029](0029-metric-definitions.md) | One document defines every formula | Accepted | analytics, transparency |
+| [ADR-0030](0030-releases-for-self-hosters.md) | Versioned releases for self-hosters | Accepted | release, self-hosted |
+
+## Open, to be decided later
+- Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)
+- Automating the usage data split for self-hosted (ADR-0014)

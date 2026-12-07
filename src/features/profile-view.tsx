@@ -1,0 +1,163 @@
+import { Download, Lightbulb, UserRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EmptyState } from "@/components/states";
+import { cn } from "@/lib/utils";
+import {
+  MIN_TEAM, PATH, lowContext, PILLARS, PILLAR_TIPS, QUESTIONS, audienceOf, averageScores, enabledPillars, overall, scoreResponse,
+  type HubSettings, type Response,
+} from "@/data/assessment";
+import { metricFor, profileFile, type UserMetric } from "@/data/files";
+import { HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
+import { GrowthPlan } from "@/features/growth-plan";
+import { FluencyDetail } from "@/features/fluency-view";
+import { download, slug } from "@/features/util";
+
+export function Profile({ records, metrics, settings, selectedId, onSelect }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings; selectedId: string | null; onSelect: (id: string) => void }) {
+  const r = records.find((x) => x.id === selectedId) ?? records[records.length - 1];
+  if (!r) return <EmptyState icon={UserRound} title="No profile yet" description="Fill in the assessment to see your profile and tips." />;
+  const pillars = enabledPillars(settings);
+  const shownPillars = PILLARS.filter((p) => pillars.includes(p.id));
+  const score = (x: Response) => scoreResponse(x, pillars, settings.mindsetQuestions);
+  const s = score(r);
+  const teamMembers = records.filter((x) => x.team === r.team);
+  const teamAvg = teamMembers.length >= MIN_TEAM ? averageScores(teamMembers.map(score)) : {};
+  const orgAvg = averageScores(records.map(score));
+  const prev = r.handle ? records.filter((x) => x.handle?.toLowerCase() === r.handle!.toLowerCase() && x.id !== r.id && x.submittedAt < r.submittedAt).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] : undefined;
+  const prevS = prev ? score(prev) : undefined;
+  const m = settings.enabled.metrics ? metricFor(metrics, r.handle) : undefined;
+  const aud = audienceOf(r.role);
+  const ranked = PILLARS.filter((p) => s[p.id] !== undefined).sort((a, b) => s[a.id]! - s[b.id]!);
+  const focus = ranked.filter((p) => s[p.id]! < 60).slice(0, 3);
+  const strengths = [...ranked].reverse().filter((p) => s[p.id]! >= 80).slice(0, 2);
+  const used = (r.answers.a1 as string[] | undefined) ?? [];
+  const fluencyQs = QUESTIONS.filter((q) => q.section === "AI fluency" && q.pillar);
+  const stageIdx = (v: unknown) => ["skeptic", "explorer", "collaborator", "strategist"].indexOf(String(v));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold">{r.name || "Anonymous"}</h2>
+          <p className="text-sm text-muted-foreground">{r.handle && `@${r.handle} · `}{r.role} · {r.team} · {r.department}{r.seniority && ` · ${r.seniority}`} · {new Date(r.submittedAt).toLocaleDateString()}</p>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <LevelBadge score={overall(s)} />
+          <Button variant="outline" size="sm" onClick={() => download(`profile-${slug(r.handle || r.name || "anonymous")}-${r.submittedAt.slice(0, 10)}.json`, JSON.stringify(profileFile(r), null, 2), "application/json")}>
+            <Download aria-hidden="true" />Download profile file
+          </Button>
+          <div className="grid gap-1">
+            <Label htmlFor="pick" className="text-xs text-muted-foreground">Respondent</Label>
+            <Select value={r.id} onValueChange={onSelect}>
+              <SelectTrigger id="pick" size="sm" className="min-w-56"><SelectValue /></SelectTrigger>
+              <SelectContent>{records.map((x) => <SelectItem key={x.id} value={x.id}>{x.name || "Anonymous"} · {x.team}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      <GrowthPlan key={r.id} r={r} scores={s} pillars={pillars} />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <section className="space-y-6 rounded-lg border bg-card p-4">
+          <div className="grid gap-6 md:grid-cols-2">
+            <PillarRadar pillars={pillars} title="Your profile vs team and all respondents" series={[{ key: "person", scores: s }, { key: "team", scores: teamAvg }, { key: "org", scores: orgAvg }]} />
+            <Table>
+              <TableCaption className="sr-only">Your score per perspective</TableCaption>
+              <TableHeader><TableRow><TableHead scope="col">Perspective</TableHead><TableHead scope="col">You</TableHead>{prevS && <TableHead scope="col" className="text-right">Since last time</TableHead>}<TableHead scope="col" className="text-right">Team</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {shownPillars.map((p) => (
+                  <TableRow key={p.id}><TableHead scope="row" className="font-normal">{p.label}</TableHead><TableCell><LevelBadge score={s[p.id]} /></TableCell>{prevS && <TableCell className="text-right tabular-nums">{s[p.id] !== undefined && prevS[p.id] !== undefined ? `${s[p.id]! - prevS[p.id]! > 0 ? "+" : ""}${s[p.id]! - prevS[p.id]!}` : "–"}</TableCell>}<TableCell className="text-right tabular-nums">{teamAvg[p.id] ?? "–"}</TableCell></TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <HowCalculated>
+            <ul className="space-y-1.5">
+              <li>Each perspective is the average of your answers in it, on a 0–100 scale. The levels (40, 60, 80) are fixed lines chosen for this tool, not a benchmark.</li>
+              <li>Team average appears only when your team has {MIN_TEAM} or more responses.</li>
+              <li>"Since last time" compares with your previous assessment under the same GitHub handle.</li>
+              <li>The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months.</li>
+            </ul>
+          </HowCalculated>
+          {m && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {m && (
+                <div>
+                  <h3 className="mb-2 text-sm font-medium">Usage metrics</h3>
+                  <dl className="grid grid-cols-2 gap-2 text-sm">
+                    {([["Active days", `${m.activeDays} / ${m.days}`], ["Interactions", m.interactions], ["Code generations", m.generations], ["Agent / chat", `${m.usedAgent ? "Yes" : "No"} / ${m.usedChat ? "Yes" : "No"}`]] as const).map(([k, v]) => (
+                      <div key={k} className="rounded-md border p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+            </div>
+          )}
+          {settings.enabled.adoption && <div>
+            <h3 className="mb-3 text-sm font-medium">Adoption path</h3>
+            <ol className="flex flex-wrap items-center gap-2">
+              {PATH.map((step, i) => {
+                const on = step.features.some((f) => used.includes(f));
+                return (
+                  <li key={step.id} className="flex items-center gap-2">
+                    <span className={cn("rounded-full border px-3 py-1 text-sm", on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground")}>
+                      {step.label}<span className="sr-only">{on ? " (in use)" : " (not yet)"}</span>
+                    </span>
+                    {i < PATH.length - 1 && <span aria-hidden="true" className="text-muted-foreground">→</span>}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>}
+          {settings.enabled.fluency && <div>
+            <h3 className="mb-3 text-sm font-medium">AI fluency stages</h3>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {fluencyQs.map((q) => {
+                const idx = stageIdx(r.answers[q.id]);
+                return (
+                  <li key={q.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span>{q.prompt}</span>
+                    <span className="flex items-center gap-1" aria-label={idx >= 0 ? q.options![idx].label : "Not answered"}>
+                      {[0, 1, 2, 3].map((i) => <span key={i} className={cn("h-2 w-6 rounded-sm", i <= idx ? "bg-primary" : "bg-muted")} aria-hidden="true" />)}
+                      <span className="ml-1 w-20 text-xs">{idx >= 0 ? q.options![idx].label : "–"}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>}
+        </section>
+
+        <section aria-labelledby="tips-h" className="space-y-4 rounded-lg border bg-card p-4">
+          <h2 id="tips-h" className="flex items-center gap-2 font-semibold"><Lightbulb className="size-4 text-primary" aria-hidden="true" />Focus areas</h2>
+          {lowContext(r) && (
+            <p className="rounded-md border p-3 text-sm">You had a light or atypical month for hands-on work. Usage-related scores will be lower, and that is expected. Pick at most one tip for now.</p>
+          )}
+          {focus.length === 0 && <p className="text-sm">No gaps below 60. Keep sharing what works.</p>}
+          {focus.length > 0 && (
+            <ol className="space-y-3">
+              {focus.map((p) => (
+                <li key={p.id} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2"><span className="text-sm font-medium">{p.label}</span><LevelBadge score={s[p.id]} /></div>
+                  <p className="text-sm">{PILLAR_TIPS[p.id].low[aud]}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+          {focus.length > 0 && <p className="text-xs text-muted-foreground">Ordered by your lowest perspectives under 60. Ideas to try, not targets.</p>}
+          {strengths.length > 0 && (
+            <div className="border-t pt-3">
+              <h3 className="mb-2 text-sm font-medium">Strengths</h3>
+              <ul className="space-y-1.5 text-sm">{strengths.map((p) => <li key={p.id}><span className="font-medium">{p.label}:</span> {PILLAR_TIPS[p.id].high}</li>)}</ul>
+            </div>
+          )}
+        </section>
+      </div>
+      {settings.enabled.fluency && <FluencyDetail r={r} />}
+    </div>
+  );
+}
+

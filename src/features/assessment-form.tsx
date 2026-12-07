@@ -1,0 +1,204 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { FileUp, Star, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import {
+  AGREE, ENVIRONMENTS, ROLES, SECTIONS, SENIORITY, enabledPillars, questionsFor,
+  type Answers, type FluencySummary, type HubSettings, type Question, type Response, type Role,
+} from "@/data/assessment";
+import { extractFluency } from "@/data/files";
+import { readTextFile, stageAnswers } from "@/data/fluency";
+import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
+import { FileButton } from "@/features/shared";
+
+const HANDLE_KEY = "cvh:handle";
+const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,38})$/;
+function readHandle(): string { try { return localStorage.getItem(HANDLE_KEY) ?? ""; } catch { return ""; } }
+function saveHandle(h: string) { try { if (h) localStorage.setItem(HANDLE_KEY, h); } catch { /* handle is a convenience only */ } }
+
+function FluencyAttach({ value, onChange, onStages }: { value?: FluencySummary; onChange: (v?: FluencySummary) => void; onStages: (a: Record<string, string>) => void }) {
+  const onFile = async (file: File) => {
+    try {
+      const summary = extractFluency(JSON.parse(await readTextFile(file)), file.name);
+      if (!summary.categories?.length && !summary.values?.length) { toast.error("No fluency scores found in this file. Use the command above to create it."); return; }
+      onChange(summary);
+      const stages = stageAnswers(summary);
+      onStages(stages);
+      toast.success(summary.categories?.length
+        ? `Read ${summary.categories.length} categories from ${file.name}. Ratings below are pre-filled; change any you disagree with.`
+        : `Kept ${summary.values?.length ?? 0} values from ${file.name}`);
+    } catch {
+      toast.error("This file could not be read as JSON.");
+    }
+  };
+  return (
+    <div className="space-y-3 rounded-md border border-dashed p-3">
+      {!value ? (
+        <>
+          <div className="flex flex-wrap items-center gap-3">
+            <FileButton label="Attach AI Fluency file (optional)" accept=".json,application/json" variant="outline" icon={FileUp} onFiles={(f) => void onFile(f[0])} />
+            <span className="text-xs text-muted-foreground">Kept: stages, tips and counts. Dropped: prompts, paths, repo names.</span>
+          </div>
+          <FluencyCommandTip />
+        </>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-medium">{value.fileName}</p>
+            <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)}><X aria-hidden="true" />Remove</Button>
+          </div>
+          <FluencyFileSummary f={value} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function QuestionInput({ q, value, onChange }: { q: Question; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
+  const id = `q-${q.id}`;
+  if (q.kind === "text") {
+    return <Textarea id={id} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} rows={2} />;
+  }
+  if (q.kind === "stars") {
+    const n = Number(value ?? 0);
+    return (
+      <div role="radiogroup" aria-labelledby={`${id}-label`} className="flex gap-1">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <button key={i} type="button" role="radio" aria-checked={n === i} aria-label={`${i} of 5 stars`}
+            className="rounded p-1 focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onChange(String(i))}>
+            <Star className={cn("size-7", i <= n ? "fill-amber-500 text-amber-700" : "text-muted-foreground")} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    );
+  }
+  if (q.kind === "scale") {
+    return (
+      <RadioGroup value={(value as string) ?? ""} onValueChange={onChange} aria-labelledby={`${id}-label`} className="grid grid-cols-5 gap-1">
+        {AGREE.map((label, i) => (
+          <Label key={label} htmlFor={`${id}-${i}`} className="flex cursor-pointer flex-col items-center gap-1.5 rounded-md border p-2 text-center text-xs font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-muted">
+            <RadioGroupItem id={`${id}-${i}`} value={String(i + 1)} />{label}
+          </Label>
+        ))}
+      </RadioGroup>
+    );
+  }
+  if (q.kind === "multi") {
+    const list = Array.isArray(value) ? value : [];
+    return (
+      <div role="group" aria-labelledby={`${id}-label`} className="grid gap-2 sm:grid-cols-2">
+        {q.options!.map((o) => (
+          <Label key={o.value} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 font-normal has-[[data-state=checked]]:border-primary">
+            <Checkbox checked={list.includes(o.value)} disabled={!list.includes(o.value) && !!q.maxPick && list.length >= q.maxPick}
+              onCheckedChange={(c) => onChange(c ? [...list, o.value] : list.filter((x) => x !== o.value))} />
+            {o.label}
+          </Label>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <RadioGroup value={(value as string) ?? ""} onValueChange={onChange} aria-labelledby={`${id}-label`} className={cn("grid gap-2", q.section === "AI fluency" ? "sm:grid-cols-4" : "sm:grid-cols-2")}>
+      {q.options!.map((o) => (
+        <Label key={o.value} htmlFor={`${id}-${o.value}`} className="flex cursor-pointer items-start gap-2 rounded-md border p-2 font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-muted">
+          <RadioGroupItem id={`${id}-${o.value}`} value={o.value} className="mt-0.5" />
+          <span><span className="block text-sm">{o.label}</span>{o.hint && <span className="block text-xs text-muted-foreground">{o.hint}</span>}</span>
+        </Label>
+      ))}
+    </RadioGroup>
+  );
+}
+
+export function Assessment({ records, settings, onSubmit }: { records: Response[]; settings: HubSettings; onSubmit: (r: Response) => boolean }) {
+  const [profile, setProfile] = useState(() => ({ name: "", handle: readHandle(), role: "" as Role | "", department: "", team: "", seniority: "", environment: "" }));
+  const [answers, setAnswers] = useState<Answers>({});
+  const [fluency, setFluency] = useState<FluencySummary | undefined>();
+  const pillars = enabledPillars(settings);
+  const qs = questionsFor(profile.role || "Developer", pillars, settings.mindsetQuestions);
+  const sections = SECTIONS.filter((s) => qs.some((q) => q.section === s));
+  const handleOk = profile.handle.trim() === "" || HANDLE_RE.test(profile.handle.trim());
+  const required = qs.filter((q) => !q.optional);
+  const answered = required.filter((q) => { const v = answers[q.id]; return Array.isArray(v) ? q.kind === "multi" : !!v; }).length;
+  const profileOk = !!profile.role && profile.department.trim() !== "" && profile.team.trim() !== "" && handleOk;
+  const departments = [...new Set(records.map((r) => r.department))];
+  const teams = [...new Set(records.map((r) => r.team))];
+  const set = (k: keyof typeof profile, v: string) => setProfile((p) => ({ ...p, [k]: v }));
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileOk) return;
+    const r: Response = {
+      id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: profile.name.trim(),
+      handle: profile.handle.trim() || undefined, fluency: settings.enabled.fluency ? fluency : undefined,
+      role: profile.role as Role, department: profile.department.trim(), team: profile.team.trim(),
+      seniority: profile.seniority, environment: profile.environment, answers,
+    };
+    saveHandle(profile.handle.trim());
+    if (onSubmit(r)) { setAnswers({}); setFluency(undefined); }
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <nav aria-label="Assessment sections" className="lg:sticky lg:top-20 lg:self-start">
+        <p className="mb-2 text-sm font-medium tabular-nums">{answered} / {required.length} answered</p>
+        <div className="mb-4 h-2 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${(answered / required.length) * 100}%` }} /></div>
+        <ol className="space-y-1 text-sm">
+          <li><a href="#sec-about" className="block rounded px-2 py-1 hover:bg-muted">About you</a></li>
+          {sections.map((s) => {
+            const sq = qs.filter((q) => q.section === s && !q.optional);
+            const done = sq.length > 0 && sq.every((q) => answers[q.id] !== undefined && answers[q.id] !== "");
+            return <li key={s}><a href={`#sec-${s.replace(/\W+/g, "-")}`} className="flex items-center justify-between rounded px-2 py-1 hover:bg-muted">{s}{done && <span className="text-xs text-green-800 dark:text-green-300">Done</span>}</a></li>;
+          })}
+        </ol>
+      </nav>
+      <div className="min-w-0 space-y-8">
+        <fieldset id="sec-about" className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2">
+          <legend className="px-1 font-semibold">About you</legend>
+          <div className="grid gap-1.5"><Label htmlFor="p-name">Name (optional)</Label><Input id="p-name" value={profile.name} onChange={(e) => set("name", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="p-handle">GitHub handle</Label>
+            <Input id="p-handle" value={profile.handle} onChange={(e) => set("handle", e.target.value)} aria-invalid={!handleOk} aria-describedby="p-handle-help" autoComplete="username" />
+            <p id="p-handle-help" className={cn("text-xs", handleOk ? "text-muted-foreground" : "text-red-800 dark:text-red-300")}>{handleOk ? "Links your answers to usage metrics" : "Letters, numbers, - and _ only"}</p></div>
+          <div className="grid gap-1.5"><Label htmlFor="p-role">Role *</Label>
+            <Select value={profile.role} onValueChange={(v) => set("role", v)}><SelectTrigger id="p-role" className="w-full"><SelectValue placeholder="Choose role" /></SelectTrigger>
+              <SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
+          <div className="grid gap-1.5"><Label htmlFor="p-dept">Department *</Label><Input id="p-dept" list="dl-dept" value={profile.department} onChange={(e) => set("department", e.target.value)} /><datalist id="dl-dept">{departments.map((d) => <option key={d} value={d} />)}</datalist></div>
+          <div className="grid gap-1.5"><Label htmlFor="p-team">Team *</Label><Input id="p-team" list="dl-team" value={profile.team} onChange={(e) => set("team", e.target.value)} /><datalist id="dl-team">{teams.map((d) => <option key={d} value={d} />)}</datalist></div>
+          <div className="grid gap-1.5"><Label htmlFor="p-sen">Seniority</Label>
+            <Select value={profile.seniority} onValueChange={(v) => set("seniority", v)}><SelectTrigger id="p-sen" className="w-full"><SelectValue placeholder="Choose" /></SelectTrigger>
+              <SelectContent>{SENIORITY.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
+          <div className="grid gap-1.5"><Label htmlFor="p-env">Main environment</Label>
+            <Select value={profile.environment} onValueChange={(v) => set("environment", v)}><SelectTrigger id="p-env" className="w-full"><SelectValue placeholder="Choose" /></SelectTrigger>
+              <SelectContent>{ENVIRONMENTS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
+        </fieldset>
+        {sections.map((s) => {
+          const sq = qs.filter((q) => q.section === s);
+          return (
+            <fieldset key={s} id={`sec-${s.replace(/\W+/g, "-")}`} className="space-y-5 rounded-lg border bg-card p-4">
+              <legend className="px-1 font-semibold">{s}</legend>
+              {s === "AI fluency" && <p className="text-sm text-muted-foreground">Rate yourself per category, or attach your AI Fluency file to pre-fill the same four stages.</p>}
+              {s === "AI fluency" && <FluencyAttach value={fluency} onChange={setFluency} onStages={(st) => setAnswers((a) => ({ ...a, ...st, f7: a.f7 ?? "regular" }))} />}
+              {sq.map((q) => (
+                <div key={q.id} className="space-y-2">
+                  <p id={`q-${q.id}-label`} className="text-sm font-medium">{q.prompt}{q.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}</p>
+                  <QuestionInput q={q} value={answers[q.id]} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
+                </div>
+              ))}
+            </fieldset>
+          );
+        })}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={!profileOk} aria-describedby="submit-help">Submit and see my profile</Button>
+          {!profileOk && <p id="submit-help" className="text-sm text-muted-foreground">Role, department and team are required{handleOk ? "" : ", and the GitHub handle needs fixing"}.</p>}
+        </div>
+      </div>
+    </form>
+  );
+}
+
