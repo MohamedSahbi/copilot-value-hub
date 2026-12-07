@@ -18,6 +18,7 @@
 - Licence prices in a data file in the repo, with currency; no BI exports in v1.
 
 ## Later
+- Rename to a tool-neutral name (for example "AI Value Hub") if other AI tools are added (decision 42)
 - Self-hosted storage layout (one storage account or several), Circles per department
 - Self-hosted automation for splitting usage data
 - Pilot: dropped from this project; Mohamed handles it separately
