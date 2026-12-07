@@ -68,8 +68,9 @@ export const STATS_NOTE =
 let lastPage: string | undefined;
 /** Count a page view for a tab. A second call for the same tab in a row is not counted again. */
 export function countPage(id: PageId) {
-  const name = PAGES[id];
-  if (!code || name === lastPage) return;
+  // A tab missing from PAGES sends nothing, never a made-up name.
+  const name = Object.hasOwn(PAGES, id) ? PAGES[id] : undefined;
+  if (!code || !name || name === lastPage) return;
   lastPage = name;
   send(countUrl(code, name, false));
 }

@@ -19,7 +19,7 @@ The board follows one chain: **Investment → Adoption → Depth → Output → 
 
 ## Try it
 
-The public site runs the latest release: **https://mohamedsahbi.com/copilot-value-hub/** (GitHub Pages).
+The public site runs the latest release: **https://mohamedsahbi.com/copilot-value-hub/** (GitHub Pages, deployed by `.github/workflows/pages.yml` from each release tag; the `github-pages` environment needs a `v*` tag rule).
 
 ## Self-host a release
 

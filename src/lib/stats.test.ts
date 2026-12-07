@@ -50,8 +50,10 @@ describe("GoatCounter statistics (ADR-0024)", () => {
     expect(sent).toEqual([]);
   });
 
-  it("refuses an event name that is not in the list", () => {
+  it("refuses an event name that is not in the list, and a tab that has no page name", () => {
     track("handle-octocat" as never);
+    countPage("new-tab" as never);
+    countPage("__proto__" as never);
     expect(sent).toEqual([]);
   });
 

@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const raw = process.env.VITE_GOATCOUNTER_CODE ?? env.VITE_GOATCOUNTER_CODE;
   const code = cleanStatsCode(raw);
-  if (raw && !code) throw new Error(`VITE_GOATCOUNTER_CODE "${raw}" is not a GoatCounter site code (lowercase letters, digits, dashes).`);
+  if (raw?.trim() && !code) throw new Error(`VITE_GOATCOUNTER_CODE "${raw}" is not a GoatCounter site code (lowercase letters, digits, dashes).`);
   // The running version in the footer: package.json, which release-please raises in each release PR (ADR-0030).
   const version = (JSON.parse(readFileSync(path.resolve(__dirname, "package.json"), "utf8")) as { version: string }).version;
   return {

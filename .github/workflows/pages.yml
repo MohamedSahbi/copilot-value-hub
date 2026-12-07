@@ -3,6 +3,8 @@ name: Public site
 # Deploys the latest release to GitHub Pages: the public try-out site (ADR-0007), so it always runs a tagged
 # version and the footer's version link is right. The only build with usage statistics (ADR-0024): set the
 # GOATCOUNTER_CODE repository variable to the GoatCounter site code; leave it empty to deploy without them.
+# It deploys from a release tag, so the github-pages environment must allow tags: Settings > Environments >
+# github-pages > Deployment branches and tags > add the tag rule `v*` (GitHub allows only the default branch at first).
 on:
   release:
     types: [published]
