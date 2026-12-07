@@ -103,3 +103,37 @@ test("at team level, narrowing a team to one person by role shows no score at al
   await expect(page.getByText(/responses · overall –$/)).toBeVisible();
   await expect(page.getByText(/Low confidence · 1 person/)).toHaveCount(0);
 });
+
+test("the lead lists direct reports: who shared, who we wait for, files from outside (ADR-0033)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const circle = page.getByRole("region", { name: "Your Circle" });
+  await circle.getByLabel("You (the lead)").fill("@TBroz");
+  await circle.getByLabel("Your direct reports").fill("lvesela, mholub\nnobody-yet <b>");
+  await circle.getByLabel("Your direct reports").blur();
+  await expect(circle.getByText("Not GitHub handles, left out: <b>.")).toBeVisible();
+  await circle.getByRole("switch", { name: "Count my own answers in the team average" }).click();
+  await noSeriousIssues(page, "#circle-h");
+
+  await page.getByRole("tab", { name: "Team board" }).click();
+  await expect(page.getByTestId("circle-count")).toContainText("2 of 3 direct reports shared.");
+  await expect(page.getByTestId("circle-count")).toContainText("Your own answers are left out");
+
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await expect(page.getByTestId("waiting-for")).toContainText("Waiting for: nobody-yet");
+  await expect(page.getByRole("rowheader", { name: /Tomáš Brož/ })).toContainText("Lead");
+  await expect(page.getByText("Not in your Circle").first()).toBeVisible();
+  await page.getByRole("button", { name: "Add to Circle: akrejci" }).click();
+  await expect(page.getByTestId("waiting-for")).toContainText("3 of 4");
+  await noSeriousIssues(page);
+
+  // The lead is remembered, the list of reports is not.
+  await page.reload();
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await expect(circle.getByLabel("You (the lead)")).toHaveValue("tbroz");
+  await expect(circle.getByLabel("Your direct reports")).toHaveValue("");
+  expect(await page.evaluate(() => localStorage.getItem("cvh:settings"))).not.toContain("lvesela");
+  expect(errors).toEqual([]);
+});

@@ -2,6 +2,7 @@ import type { FluencySummary } from "@/data/fluency";
 import { cleanCircleName, isVisibility, type Visibility } from "@/data/circle";
 import { DEFAULT_DEPARTMENT_FLOOR, DEFAULT_TEAM_FLOOR, isFloor, type Floor } from "@/data/floors";
 import { cleanSuffix } from "@/data/matching";
+import { cleanHandle, cleanMembers } from "@/data/roster";
 export type { FluencySummary } from "@/data/fluency";
 
 // Question bank, scoring, tips and sample responses for the Copilot value self-assessment.
@@ -356,6 +357,12 @@ export interface HubSettings {
   minDepartment: Floor;
   /** A handle ending to strip before matching, for example an EMU `_acme` (ADR-0021). Empty = none. */
   handleSuffix: string;
+  /** The lead's GitHub handle (ADR-0033). Empty = not set. */
+  lead: string;
+  /** The lead's direct reports' handles, up to 50 (ADR-0033). Never in the invite link, never saved in the browser. */
+  members: string[];
+  /** Whether the lead's own profile counts in the team averages (ADR-0033). */
+  countLead: boolean;
 }
 export const SECTION_TOGGLES: { key: SectionKey; label: string }[] = [
   ...PILLARS.map((p) => ({ key: p.id as SectionKey, label: p.label })),
@@ -371,6 +378,9 @@ export const DEFAULT_SETTINGS: HubSettings = {
   minTeam: DEFAULT_TEAM_FLOOR,
   minDepartment: DEFAULT_DEPARTMENT_FLOOR,
   handleSuffix: "",
+  lead: "",
+  members: [],
+  countLead: true,
 };
 export function normalizeSettings(x: unknown): HubSettings {
   // `boardName` is the pre-Circle name, still read from older team packs.
@@ -393,6 +403,9 @@ export function normalizeSettings(x: unknown): HubSettings {
     minTeam: isFloor(o.minTeam) ? o.minTeam : DEFAULT_SETTINGS.minTeam,
     minDepartment: isFloor(o.minDepartment) ? o.minDepartment : DEFAULT_SETTINGS.minDepartment,
     handleSuffix: cleanSuffix(o.handleSuffix),
+    lead: cleanHandle(o.lead),
+    members: cleanMembers(o.members),
+    countLead: typeof o.countLead === "boolean" ? o.countLead : true,
   };
 }
 export function enabledPillars(s: HubSettings): PillarId[] {

@@ -4,11 +4,14 @@ import { Copy, HeartHandshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useConfirm, type ConfirmOptions } from "@/hooks/use-confirm";
 import type { HubSettings } from "@/data/assessment";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
+import { MEMBERS_MAX, cleanHandle, cleanMembers, rejectedMembers } from "@/data/roster";
 import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, floorLabel, isFloor, type Floor } from "@/data/floors";
 
 /** The confirm shown when the view changes after people shared their profiles: no hidden switch (ADR-0010). */
@@ -33,6 +36,61 @@ function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: 
       </Select>
       <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p>
     </div>
+  );
+}
+
+/** The lead and their direct reports (ADR-0033). The list is never in the invite and not remembered by this browser. */
+function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSettings; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
+  const [lead, setLead] = useState(settings.lead);
+  const leadOk = !lead.trim() || cleanHandle(lead) !== "";
+  const saveLead = () => {
+    if (!leadOk) return;
+    const h = cleanHandle(lead);
+    setLead(h);
+    if (h !== settings.lead && onChange({ ...settings, lead: h })) onStatus(h ? `Lead set to ${h}.` : "Lead removed.");
+  };
+  const joined = settings.members.join("\n");
+  const [text, setText] = useState(joined);
+  // A team pack or "Add to Circle" can change the list: show the new one.
+  const [shown, setShown] = useState(joined);
+  if (shown !== joined) { setShown(joined); setText(joined); }
+  const bad = rejectedMembers(text);
+  const tooMany = new Set(text.split(/[\s,;]+/).map(cleanHandle).filter(Boolean)).size > MEMBERS_MAX;
+  const saveMembers = () => {
+    const list = cleanMembers(text);
+    // Keep what was typed while some of it isn't a handle, so the lead sees what was left out.
+    setShown(list.join("\n"));
+    if (bad.length === 0) setText(list.join("\n"));
+    if (list.join("\n") !== joined && onChange({ ...settings, members: list })) onStatus(`${list.length} direct ${list.length === 1 ? "report" : "reports"} in your Circle.`);
+  };
+  return (
+    <fieldset className="space-y-3">
+      <legend className="mb-1 text-sm font-medium">You and your direct reports</legend>
+      <p className="max-w-prose text-sm text-muted-foreground">Optional. With a list, the Team board says how many of your reports shared, and Files & data shows who you're still waiting for. The list is never in the invite link, and this browser doesn't keep it: it's saved in your team pack.</p>
+      <div className="grid gap-1.5">
+        <Label htmlFor="circle-lead">You (the lead)</Label>
+        <Input id="circle-lead" value={lead} placeholder="Your GitHub handle" className="sm:w-80" autoComplete="off" spellCheck={false}
+          aria-invalid={!leadOk} aria-describedby="circle-lead-hint" onChange={(e) => setLead(e.target.value)} onBlur={saveLead} />
+        <p id="circle-lead-hint" className={leadOk ? "text-xs text-muted-foreground" : "text-xs text-destructive"}>{leadOk ? "Your profile gets a Lead tag." : "That isn't a GitHub handle: letters, digits, - and _ only."}</p>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="circle-members">Your direct reports</Label>
+        <Textarea id="circle-members" value={text} rows={4} className="sm:w-80" placeholder={"One GitHub handle per line"} spellCheck={false}
+          aria-invalid={bad.length > 0} aria-describedby="circle-members-hint" onChange={(e) => setText(e.target.value)} onBlur={saveMembers} />
+        <p id="circle-members-hint" className={bad.length ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+          {bad.length ? `Not GitHub handles, left out: ${bad.slice(0, 5).join(", ")}${bad.length > 5 ? "…" : ""}.` : `Up to ${MEMBERS_MAX}, one per line or separated by commas.`}
+          {tooMany && ` Only the first ${MEMBERS_MAX} are kept.`}
+        </p>
+      </div>
+      <div className="flex items-start gap-3">
+        <Switch id="circle-count-lead" checked={settings.countLead} aria-describedby="circle-count-lead-hint"
+          onCheckedChange={(c) => { if (onChange({ ...settings, countLead: c })) onStatus(c ? "Your answers count in the team average." : "Your answers are left out of the team average."); }} />
+        <div className="grid gap-0.5">
+          <Label htmlFor="circle-count-lead">Count my own answers in the team average</Label>
+          <p id="circle-count-lead-hint" className="text-xs text-muted-foreground">When off, your profile stays in Files & data and Profile & tips, but not on the Team board or Investment.</p>
+        </div>
+      </div>
+    </fieldset>
   );
 }
 
@@ -83,6 +141,7 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
               onChange={(e) => setTeam(e.target.value)} onBlur={saveTeam} />
             <p id="circle-team-hint" className="text-xs text-muted-foreground">You and your direct reports. The invite fills this in on the Self-assessment, so everyone uses the same team name and your team isn't split by a typo.</p>
           </div>
+          <LeadAndReports settings={settings} onChange={onChange} onStatus={onStatus} />
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">What will you see?</legend>
             <RadioGroup value={settings.visibility} aria-describedby="visibility-hint"

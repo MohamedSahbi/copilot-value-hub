@@ -39,6 +39,7 @@ export function readSavedSettings(storage: Storage = localStorage): HubSettings 
   }
 }
 
+/** The list of direct reports names people, so it is never saved here (ADR-0033): it travels in the team pack. */
 export function saveSettings(s: HubSettings, storage: Storage = localStorage): void {
-  try { storage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* kept for this tab only */ }
+  try { storage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, members: [] })); } catch { /* kept for this tab only */ }
 }
