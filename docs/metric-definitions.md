@@ -181,7 +181,8 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
   - **Idle seat cost** (when the export is loaded).
 - Missing input: the panel lists each team without an ROI and what it still needs, and shows no ROI for it. An hourly cost of 0 counts as missing.
 - Each value comes from its own group (people matched to the usage export, people with two assessments, people who answered time saved). When that group is under the Circle's floor, the value is hidden with a note, so no one's own numbers show (ADR-0032).
-- When a team pack is loaded, costs already typed on the page win; the pack fills teams with no costs yet and the currency when none is set.
+- When team packs are loaded, the most recent costs per team win: costs typed on the page are stamped when typed, a pack's by its own stamp or the date the pack was made. Loading last month's pack for history never replaces this month's costs, in any order. The currency on the page wins when set.
+- When the people matched to the usage export are under the floor, their credits are hidden and left out of the cost too (the typed credit total is used), so they can't be worked out from the total.
 
 ### Experience lens (across all steps)
 

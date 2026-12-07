@@ -14,21 +14,34 @@ export interface TeamCosts {
 }
 
 /** All typed costs of a Circle: one currency label and one set of inputs per team. In memory and the team pack only (ADR-0022). */
-export interface Costs { currency: string; teams: Record<string, TeamCosts> }
+/**
+ * All typed costs of a Circle: one currency label and one set of inputs per team.
+ * `updated` holds when each team's costs were last typed (ISO time), so the newest costs win when packs are loaded.
+ * In memory and the team pack only (ADR-0022).
+ */
+export interface Costs { currency: string; teams: Record<string, TeamCosts>; updated?: Record<string, string> }
 export const EMPTY_COSTS: Costs = { currency: "", teams: {} };
 export const COST_KEYS = ["paidSeats", "licencePrice", "creditPrice", "creditTotal", "trainingHours", "practiceHours", "hourlyCost"] as const satisfies readonly (keyof TeamCosts)[];
 
+const own = <T,>(o: Record<string, T> | undefined, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+
 /**
- * Costs after loading a team pack: what is typed on this page wins; the pack fills teams with no costs yet
- * and the currency when none is set. An older pack loaded for history never overwrites this month's numbers.
+ * Costs after loading a team pack. Per team, the costs typed most recently win: costs typed on this page
+ * are stamped when typed, a pack's by its own stamp or else the pack's `createdAt`. Loading last month's
+ * pack for history (ADR-0012) never replaces this month's numbers, and loading packs in any order gives the same result.
  */
-export function mergeCosts(current: Costs, incoming: Costs): { costs: Costs; added: string[]; kept: string[] } {
-  const has = (c: Costs, t: string) => Object.hasOwn(c.teams, t) && Object.keys(c.teams[t]).length > 0;
-  const added: string[] = [], kept: string[] = [];
-  const teams: Record<string, TeamCosts> = { ...current.teams };
+export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""): { costs: Costs; updated: string[]; kept: string[] } {
+  const filled = (c: TeamCosts | undefined) => !!c && Object.keys(c).length > 0;
+  const updated: string[] = [], kept: string[] = [];
+  const teams = new Map(Object.entries(current.teams));
+  const stamps = new Map(Object.entries(current.updated ?? {}));
   for (const [t, v] of Object.entries(incoming.teams)) {
-    if (has(current, t)) { if (Object.keys(v).length) kept.push(t); }
-    else if (Object.keys(v).length) { teams[t] = v; added.push(t); }
+    if (!filled(v)) continue;
+    const inAt = own(incoming.updated, t) ?? packCreatedAt;
+    const curAt = stamps.get(t) ?? "";
+    if (!filled(teams.get(t)) || inAt > curAt) { teams.set(t, v); stamps.set(t, inAt); updated.push(t); }
+    else kept.push(t);
   }
-  return { costs: { currency: current.currency || incoming.currency, teams }, added, kept };
+  // Maps, then Object.fromEntries: a team called "__proto__" stays an ordinary key (ADR-0027).
+  return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps) }, updated, kept };
 }

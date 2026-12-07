@@ -256,5 +256,11 @@ export function parseCosts(x: unknown): Costs {
       entries.push([team, clean]);
     }
   }
-  return { currency, teams: Object.fromEntries(entries) };
+  const updated: [string, string][] = [];
+  if (o.updated && typeof o.updated === "object" && !Array.isArray(o.updated)) {
+    for (const [team, at] of Object.entries(o.updated as Record<string, unknown>).slice(0, 100)) {
+      if (typeof at === "string" && at.length <= 40 && entries.some(([t]) => t === team)) updated.push([team, at]);
+    }
+  }
+  return { currency, teams: Object.fromEntries(entries), ...(updated.length ? { updated: Object.fromEntries(updated) } : {}) };
 }

@@ -112,12 +112,31 @@ describe("PR #22 review", () => {
   it("an hourly cost of 0 counts as missing", () => {
     expect(monthlyCost({ paidSeats: 1, licencePrice: 1, creditTotal: 1, trainingHours: 0, practiceHours: 0, hourlyCost: 0 })).toEqual({ missing: ["hourly cost"] });
   });
-  it("a loaded team pack never overwrites costs typed on the page", async () => {
+  it("the newest costs per team win, whatever order packs are loaded in (ADR-0012)", async () => {
+    const { mergeCosts, EMPTY_COSTS } = await import("@/data/costs");
+    const oct = { currency: "EUR", teams: { A: { paidSeats: 5 }, B: { paidSeats: 2 } } };
+    const nov = { currency: "EUR", teams: { A: { paidSeats: 9 } } };
+    const octFirst = mergeCosts(mergeCosts(EMPTY_COSTS, oct, "2026-10-31").costs, nov, "2026-11-30");
+    const novFirst = mergeCosts(mergeCosts(EMPTY_COSTS, nov, "2026-11-30").costs, oct, "2026-10-31");
+    expect(octFirst.costs.teams).toEqual({ A: { paidSeats: 9 }, B: { paidSeats: 2 } });
+    expect(novFirst.costs.teams).toEqual(octFirst.costs.teams);
+    expect(octFirst.updated).toEqual(["A"]);
+    expect(novFirst.kept).toEqual(["A"]);
+    expect(novFirst.updated).toEqual(["B"]);
+  });
+  it("costs typed on the page win over a pack made before they were typed", async () => {
     const { mergeCosts } = await import("@/data/costs");
-    const r = mergeCosts({ currency: "EUR", teams: { A: { paidSeats: 5 }, C: {} } }, { currency: "USD", teams: { A: { paidSeats: 9 }, B: { paidSeats: 2 }, C: { hourlyCost: 40 } } });
-    expect(r.costs).toEqual({ currency: "EUR", teams: { A: { paidSeats: 5 }, B: { paidSeats: 2 }, C: { hourlyCost: 40 } } });
-    expect(r.added).toEqual(["B", "C"]);
+    const typed = { currency: "EUR", teams: { A: { paidSeats: 5 } }, updated: { A: "2026-12-07T10:00:00Z" } };
+    const r = mergeCosts(typed, { currency: "USD", teams: { A: { paidSeats: 9 }, C: { hourlyCost: 40 } } }, "2026-11-30T00:00:00Z");
+    expect(r.costs.teams).toEqual({ A: { paidSeats: 5 }, C: { hourlyCost: 40 } });
+    expect(r.costs.currency).toBe("EUR");
     expect(r.kept).toEqual(["A"]);
-    expect(mergeCosts({ currency: "", teams: {} }, { currency: "USD", teams: {} }).costs.currency).toBe("USD");
+  });
+  it("a team called __proto__ stays an ordinary key", async () => {
+    const { mergeCosts, EMPTY_COSTS } = await import("@/data/costs");
+    const incoming = JSON.parse('{"currency":"","teams":{"__proto__":{"paidSeats":1}}}');
+    const r = mergeCosts(EMPTY_COSTS, incoming, "2026-11-30");
+    expect(Object.getPrototypeOf(r.costs.teams)).toBe(Object.prototype);
+    expect(Object.hasOwn(r.costs.teams, "__proto__")).toBe(true);
   });
 });

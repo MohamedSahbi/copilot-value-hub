@@ -77,3 +77,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which | PR #22 review | 5 |
 | "Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits | PR #22 review | 5 |
 | Flag a usage export covering much more or less than a month next to the value chain (decision 58) | PR #22 review | 5 |
+| Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead | PR #22 re-review | 5 |
+| Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | 5 |

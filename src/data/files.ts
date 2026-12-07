@@ -226,8 +226,9 @@ export interface ParsedImport {
   metrics?: UserMetric[];
   settings?: HubSettings;
   handleLinks?: HandleLink[];
-  /** Typed costs from a team pack (step 4b). */
+  /** Typed costs from a team pack (step 4b), and when the pack was made. */
   costs?: Costs;
+  createdAt?: string;
   /** Settings an older team pack does not hold. The current values are kept for these. */
   missingSettings?: (keyof HubSettings)[];
   /** Items left out, by reason. */
@@ -285,7 +286,7 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
     const raw = pack.data.settings && typeof pack.data.settings === "object" ? pack.data.settings as Record<string, unknown> : {};
     const missingSettings = KEEP_IF_MISSING.filter((k) => !(k in raw));
     const costs = pack.data.costs === undefined ? undefined : parseCosts(pack.data.costs);
-    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), missingSettings, handleLinks, ...(costs ? { costs } : {}), skipped };
+    return { profiles, metrics, settings: normalizeSettings(pack.data.settings), missingSettings, handleLinks, ...(costs ? { costs } : {}), ...(pack.data.createdAt ? { createdAt: pack.data.createdAt } : {}), skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];

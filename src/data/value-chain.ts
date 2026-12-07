@@ -72,7 +72,9 @@ export function teamValues(records: Response[], metrics: UserMetric[], costs: Co
     const members = people.filter((r) => r.team === team);
     const ms = useMetrics ? members.map((r) => metricFor(metrics, r.handle)).filter((m): m is UserMetric => !!m) : [];
     const c = (Object.hasOwn(costs.teams, team) ? costs.teams[team] : undefined) ?? {};
-    const res = monthlyCost(c, sumOf(ms, "credits"));
+    // With too few matched people the credits stay hidden, so they don't go into the cost either:
+    // otherwise they could be worked out from the total (ADR-0032). The typed credit total is used instead.
+    const res = monthlyCost(c, ms.length > 0 && ms.length < floor ? undefined : sumOf(ms, "credits"));
     const cost = "cost" in res ? res.cost : null;
     const ch = changes.filter((x) => x.team === team);
     // Each value comes from its own group (matched people, people who reassessed, people who answered).

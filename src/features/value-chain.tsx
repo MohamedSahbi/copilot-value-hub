@@ -115,7 +115,8 @@ function CostInputs({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs;
     const n = raw.trim() === "" ? undefined : Number(raw);
     const cur = { ...((Object.hasOwn(costs.teams, team) ? costs.teams[team] : undefined) ?? {}) };
     if (n === undefined || !Number.isFinite(n) || n < 0) delete cur[key]; else cur[key] = n;
-    onCosts({ ...costs, teams: { ...costs.teams, [team]: cur } });
+    // Stamp when this team's costs were typed, so a later-loaded older pack never replaces them.
+    onCosts({ ...costs, teams: { ...costs.teams, [team]: cur }, updated: { ...costs.updated, [team]: new Date().toISOString() } });
   };
   return (
     // Open at first when nothing is typed yet; after that the lead decides. Not tied to the data, so it never closes while typing.

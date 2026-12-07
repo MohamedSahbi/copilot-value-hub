@@ -79,7 +79,7 @@ describe("PR #22 review: floors from every loaded person (ADR-0032)", () => {
       p("2", "Alpha", "a2", { d1: "1-2" }), p("3", "Alpha", "a3", {}),
       p("4", "Beta", "b1", {}), p("5", "Beta", "b2", {}), p("6", "Beta", "b3", {}),
     ];
-    const costs = { currency: "", teams: { Alpha: { paidSeats: 5, licencePrice: 19, creditTotal: 10, trainingHours: 3, practiceHours: 3, hourlyCost: 50 } } };
+    const costs = { currency: "", teams: { Alpha: { paidSeats: 5, licencePrice: 19, creditPrice: 1, creditTotal: 10, trainingHours: 3, practiceHours: 3, hourlyCost: 50 } } };
     const { rows } = teamValues(records, [m("a1", { credits: 4, locAdded: 100 })], costs, settings);
     const a = rows.find((r) => r.team === "Alpha")!;
     expect(a.stageChange).toBeNull();
@@ -88,6 +88,8 @@ describe("PR #22 review: floors from every loaded person (ADR-0032)", () => {
     expect(a.held.output).toMatch(/matched to the usage export/);
     expect(a.seats).toBeNull();
     expect(a.roi).toBeNull(); // 2 people answered time saved, under 3
+    // The hidden credits (4) are not in the cost: the typed credit total (10) is used instead.
+    expect(a.cost?.credits).toBe(10);
     expect(a.held.roi).toMatch(/answered how much time they save/);
   });
 });
