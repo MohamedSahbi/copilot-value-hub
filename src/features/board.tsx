@@ -294,7 +294,7 @@ export function Board({ records, metrics, settings, onOpenProfile }: { records: 
           <section aria-labelledby="voice-h" className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="voice-h" className="font-semibold">Voices</h2>
-              {hiddenVoices > 0 && <p className="text-xs text-muted-foreground">Comments from {hiddenVoices} people in teams under {floor} people hidden</p>}
+              {hiddenVoices > 0 && <p className="text-xs text-muted-foreground">{teamLevel && role !== ALL ? `Comments from ${hiddenVoices} people hidden: too few people with this role in their team` : `Comments from ${hiddenVoices} people in teams under ${floor} people hidden`}</p>}
             </div>
             {voices.length === 0 ? <p className="text-sm text-muted-foreground">No comments in this selection.</p> : (
               <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

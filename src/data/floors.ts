@@ -67,6 +67,7 @@ export function voiceVisible(
 ): boolean {
   if (teamSize < floor) return false;
   if (!teamLevel || !roleFiltered) return true;
+  // `boardFloor` already raises the floor to 2 here; max(2, …) is kept as a guard so this rule holds on its own.
   return shown.filter((x) => x.team === r.team).length >= Math.max(2, floor);
 }
 
