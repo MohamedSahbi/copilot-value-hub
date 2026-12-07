@@ -11,6 +11,8 @@ Part 1 is in the app today (step 4a). Part 2 was agreed on 7 Dec 2026 (decisions
 - **Usage export**: GitHub's per-user Copilot usage metrics, NDJSON, one line per person per day. Optional. Field names follow GitHub's [metrics API fields](https://docs.github.com/en/copilot/reference/copilot-usage-metrics/metrics-api-fields).
 - **Fluency**: the AI Engineering Fluency CLI export (`fluency --json`), one per machine, last 30 days. Optional.
 - **Typed in**: numbers the lead types on the Investment page (costs, seats). Kept in memory and in the team pack only.
+- **Loaded files**: counts of the profiles and files loaded on the page (head counts, responses).
+- **This tool**: a fixed setting chosen for this tool, not a measurement.
 
 **Confidence labels** (ADR-0004). A number takes the label of its weakest input.
 - **Solid**: counted, not estimated: typed-in costs and seats, credits from the usage export.
@@ -36,8 +38,9 @@ A separate **low confidence** label marks any group under 5 people (ADR-0032). I
 | Perspective score, per person | Their answer scores in that perspective (leader mindset questions only when switched on) | A person's score for a perspective is the average of their answered questions in it. Switched-off perspectives are left out. | Self-reported | Estimated |
 | Team or selection score | People's perspective scores; shown only at or above the floor | A team or selection score is the average of its people's scores. | Self-reported | Estimated |
 | Level | A score | Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80 and over Great. Fixed lines chosen for this tool, not a benchmark. | Self-reported | Estimated |
+| Rounding | Scores | Person scores, team averages and the overall score are rounded to whole numbers; a team average is taken over its people's rounded scores. | Self-reported | Estimated |
 | What the scores mean | All scores | Self-reported. It shows how people experience Copilot today, not how well they perform. | Self-reported | Estimated |
-| Low confidence label | Group size | Groups under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything. | Counted | Solid |
+| Low confidence label | Group size (counted profiles) | Groups under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything. | Loaded files | Solid |
 | Since last time | This and the previous assessment under the same handle: this score minus the previous one | "Since last time" compares with your previous assessment under the same GitHub handle. | Self-reported | Estimated |
 | Fair comparison | Since last time | The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months. | Self-reported | Estimated |
 | Top priorities | Selection scores | The three perspectives with the lowest average in the current selection. | Self-reported | Estimated |
@@ -54,6 +57,8 @@ The overall score of a person is the average of their perspective scores. Team a
 | Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|---|
 | Active days | `user_initiated_interaction_count`, `code_generation_activity_count`, `code_acceptance_activity_count`, `used_agent`, `used_chat`, `used_cli`, `used_copilot_app`, `used_copilot_cloud_agent` (or the older `used_copilot_coding_agent`) | Active days: days with at least one prompt, generation or acceptance, or with agent, chat, CLI, Copilot app or cloud agent use. | Usage export | Measured |
+| AI credits | `ai_credits_used` per day | AI credits: the sum of ai_credits_used over the days in the report. GitHub counts it for usage analysis, not for invoices. | Usage export | Solid |
+| Lines added | `loc_added_sum` per day | Lines added: the sum of loc_added_sum, lines added in the editor with Copilot, agent edits included. Lines are activity, not value: deleting code can be the best work of the week. | Usage export | Measured |
 | Missing people | Profiles with no matched usage line | People without a usage line are left out of these numbers; they never count as zero. | Usage export | n/a |
 
 Also per person: days in report (distinct days with a line), interactions, code generations and acceptances (sums over the days), used agent / chat (true on any day). Read in step 4 for the value chain: credits (sum of `ai_credits_used`), lines added (sum of `loc_added_sum`), lines suggested (sum of `loc_suggested_to_add_sum`), agent days (days with `used_agent` or cloud agent), CLI, cloud agent and active code review use (true on any day), and the highest daily `distinct_skill_use_count`, `distinct_mcp_use_count` and `distinct_custom_agent_use_count` (a lower bound for the period). A field the export does not have is left out, never read as 0.
@@ -62,12 +67,12 @@ Also per person: days in report (distinct days with a line), interactions, code 
 
 | Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|---|
-| Dot | Team, number of responses | One dot is one team. A bigger dot means more responses. | Counted | Solid |
+| Dot | Team, number of responses | One dot is one team. A bigger dot means more responses. | Loaded files | Solid |
 | Usage, with the usage export | Matched people's active days | Usage (across): share of the team's matched people who used Copilot on at least one day in the report period. It counts whether people use it, not how much. | Usage export | Measured |
 | Usage, without it | Credits & usage scores | Usage (across): team average of the self-reported Credits & usage score. Load the usage export to use real activity instead. | Self-reported | Estimated |
 | Value | Delivery value and Experience scores | Value (up): each person's average of Delivery value and Experience, then averaged over the team. Self-reported. | Self-reported | Estimated |
 | Spread | Same, per person | Grey lines: lowest to highest person in the team. A long line means people work very differently, so look at people, not the average. | Self-reported | Estimated |
-| Split | Usage, value | Dashed lines at 60: a fixed split chosen for this tool, not an industry benchmark. | Fixed | n/a |
+| Split | Usage, value | Dashed lines at 60: a fixed split chosen for this tool, not an industry benchmark. | This tool (a fixed setting) | n/a |
 | Context first | c1, c2 | Context first: when half or more of a team say last month had little hands-on engineering or was not typical (admin, leave, new role), low usage is not treated as a problem. | Self-reported | Estimated |
 
 Quadrants: Scale (usage and value 60 or more), Coach (high usage, low value), Unblock (low usage, high value), Check in (both low). Context first replaces a low-usage quadrant. A quadrant takes the confidence of its weakest input.
@@ -78,7 +83,7 @@ Quadrants: Scale (usage and value 60 or more), Coach (high usage, low value), Un
 |---|---|---|---|---|
 | Stages and tips | The extension's scoring | Stages and tips are the extension's own scoring from local Copilot session logs, last 30 days, one file per machine. Work outside Copilot, or on a machine with no file, is not included. | Fluency | Measured |
 | Several machines | One file per machine | Several files are added together: counts add up, rates are weighted by sessions, and each category shows the highest stage. The files cover the same days, so they can't be split by day. | Fluency | Measured |
-| Model behaviour | Models per session, switch rate, distinct models | Model behaviour: model loyalist when one model is used or fewer than 15% of sessions switch; model explorer when 40% or more switch or 6 or more models are used; otherwise Mixed. None of these is better; they suit different work. | Fluency | Measured |
+| Model behaviour | Models per session, switch rate, distinct models | Model behaviour: model loyalist when one model is used, or fewer than 15% of sessions switch and sessions use under 1.3 models on average; otherwise model explorer when 40% or more of sessions switch or 6 or more models are used; otherwise Mixed. None of these is better; they suit different work. | Fluency | Measured |
 | Edits right first time | Edit turns, edit turns with no retry | Edits right first time: edit turns needing no retry or self-correction, divided by all edit turns. | Fluency | Measured |
 | What is kept | The file | Kept from the file: stages, evidence lines, tips and counts. Dropped: prompts, file paths, repo names, timings per tool. | Fluency | n/a |
 | Team stage counts | People with a file | Counts people per stage as scored by the extension, only for those who attached a file. People without a file are not counted as low. | Fluency | Measured |
@@ -99,15 +104,17 @@ Merge details: distinct counts (tools, MCP servers, repos) take the highest file
 
 ## 2. Value chain, Experience lens and ROI (agreed, built in step 4b)
 
-### Inputs the lead types in (Investment page, per team, for the period)
+### Inputs the lead types in (Investment page, per team, per month)
+
+The period is **one month**: every input is for one month, and the usage export should cover about one month (GitHub's 28-day report fits). A different length is not converted; the panel says so when the export covers far more or less than a month.
 
 | Input | Unit | Note |
 |---|---|---|
 | Paid seats | seats | Licences paid for this Circle |
 | Licence price | money per seat per month | Prefilled later from public pricing (ADR-0004) |
-| AI credits | money per credit, or a money total | With the usage export, credits are counted from `ai_credits_used` and only the price is typed |
-| Training hours | hours in the period | Hours spent in training |
-| Practice time | hours in the period | Protected practice hours |
+| AI credits | money per credit, or a money total | With the usage export, credits are counted from `ai_credits_used` and only the price is typed; without it, the month's credit total is typed |
+| Training hours | hours in the month | Hours spent in training |
+| Practice time | hours in the month | Protected practice hours |
 | Hourly cost | money per hour | Turns hours (training, practice, time saved) into money (decision 57). Without it there is no ROI |
 | Currency | text label, for example EUR | Display only, no conversion |
 
@@ -143,7 +150,7 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
 | Agent days share | Days with `used_agent` or cloud agent ÷ active days | Usage export | Measured |
 | Skills, MCP, custom agents | Max over days of `distinct_skill_use_count`, `distinct_mcp_use_count`, `distinct_custom_agent_use_count` (a lower bound: days can overlap) | Usage export | Measured |
 
-"Training hours vs change in Fluency stage" chart: one dot per team; across = training hours per person in the period (typed per team, decision 58); up = change in stage. Needs two assessments (load the previous team pack too). Unlocked by: the previous team pack, and training hours.
+"Training hours vs change in Fluency stage" chart: one dot per team; across = training hours per person in the month (typed per team, decision 58); up = change in stage. Needs two assessments (load the previous team pack too). Unlocked by: the previous team pack, and training hours.
 
 ### Output (step 4)
 

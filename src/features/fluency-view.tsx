@@ -58,7 +58,9 @@ export function FluencyFileSummary({ f }: { f: FluencySummary }) {
 
 function StageBar({ stage, label = true }: { stage?: number; label?: boolean }) {
   return (
-    <span className="flex items-center gap-1" aria-label={stage ? STAGE_LABELS[stage - 1] : "Not available"}>
+    <span className="flex items-center gap-1">
+      {/* A span can't carry aria-label (axe aria-prohibited-attr): the stage is given as hidden text instead. */}
+      <span className="sr-only">{stage ? STAGE_LABELS[stage - 1] : "Not available"}</span>
       {[1, 2, 3, 4].map((i) => <span key={i} className={cn("h-2 w-5 rounded-sm", stage && i <= stage ? "bg-primary" : "bg-muted")} aria-hidden="true" />)}
       {label && <span className="ml-1 w-20 text-xs" aria-hidden="true">{stage ? STAGE_LABELS[stage - 1] : "–"}</span>}
     </span>

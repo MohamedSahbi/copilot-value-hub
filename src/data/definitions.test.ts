@@ -17,3 +17,16 @@ describe("metric definitions (ADR-0029)", () => {
     expect(DEF.level).toContain("under 40 Needs support, 40–59 Developing, 60–79 Good, 80 and over Great");
   });
 });
+
+describe("model behaviour wording matches the code", () => {
+  it("loyalist, explorer and Mixed use the thresholds the sentence names", async () => {
+    const { modelStyleOf } = await import("@/data/fluency");
+    expect(modelStyleOf(1.5, 50, 1)).toBe("Model loyalist"); // one model
+    expect(modelStyleOf(1.2, 14, 7)).toBe("Model loyalist"); // under 15% switch and under 1.3 models
+    expect(modelStyleOf(1.5, 10, 3)).toBe("Mixed"); // under 15% switch but 1.3 or more models
+    expect(modelStyleOf(2, 40, 3)).toBe("Model explorer");
+    expect(modelStyleOf(1.5, 20, 6)).toBe("Model explorer");
+    expect(DEF.modelStyle).toContain("fewer than 15% of sessions switch and sessions use under 1.3 models on average");
+    expect(DEF.modelStyle).toContain("40% or more of sessions switch or 6 or more models");
+  });
+});

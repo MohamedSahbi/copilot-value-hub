@@ -172,7 +172,7 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
               <HowCalculated>
                 <ul className="space-y-1.5">
                   <li>{DEF.answerScore}</li>
-                  <li>{DEF.pillarScore} {DEF.teamScore}</li>
+                  <li>{DEF.pillarScore} {DEF.teamScore} {DEF.rounding}</li>
                   <li>{DEF.level}</li>
                   <li>{DEF.selfReported}</li>
                   <li>{floor === 1 ? "Every team is shown, even if 1 person shared." : `Teams where fewer than ${floor} people shared are hidden.`} {deptView ? "The profiles are from several teams, so that setting applies." : "The profiles are from one team."}{teamLevel && role !== ALL ? " A role filter at team level needs at least 2 people." : ""} Change it in Settings, under Your Circle.</li>

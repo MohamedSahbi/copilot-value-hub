@@ -86,7 +86,7 @@ export function PillarRadar({ series, title, pillars }: { series: { key: keyof t
         </thead>
         <tbody>
           {shown.map((p) => (
-            <tr key={p.id}><th scope="row">{p.label}</th>{series.map((s) => <td key={s.key}>{s.scores[p.id] ?? "No answer"}</td>)}</tr>
+            <tr key={p.id}><th scope="row">{p.label}</th>{series.map((s) => <td key={s.key}>{s.scores[p.id] ?? "No score"}</td>)}</tr>
           ))}
         </tbody>
       </table>

@@ -99,6 +99,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
           <HowCalculated>
             <ul className="space-y-1.5">
               <li>{DEF.answerScore} {DEF.pillarScore}</li>
+              <li>{DEF.rounding}</li>
               <li>{DEF.level}</li>
               <li>Team average appears only when your team has {teamMin} or more responses.</li>
               <li>{DEF.sinceLast}</li>
@@ -118,7 +119,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
                     ))}
                   </dl>
                   <HowCalculated>
-                    <ul className="space-y-1.5"><li>{DEF.activeDays}</li></ul>
+                    <ul className="space-y-1.5"><li>{DEF.activeDays}</li>{m.credits !== undefined && <li>{DEF.credits}</li>}{m.locAdded !== undefined && <li>{DEF.linesAdded}</li>}</ul>
                   </HowCalculated>
                 </div>
               )}

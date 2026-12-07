@@ -299,7 +299,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles }: { state
             </Table>
             <div className="px-4 pb-3">
               <HowCalculated>
-                <ul className="space-y-1.5"><li>{DEF.activeDays}</li><li>{DEF.usageMissing}</li></ul>
+                <ul className="space-y-1.5"><li>{DEF.activeDays}</li><li>{DEF.credits}</li><li>{DEF.linesAdded}</li><li>{DEF.usageMissing}</li></ul>
               </HowCalculated>
             </div>
           </div>
