@@ -123,5 +123,12 @@ test("section links on the Self-assessment move to the section, not to 'Page not
   await expect(page.getByText("Page not found")).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
   const id = await nav.getByRole("link").nth(2).getAttribute("href");
-  await expect(page.locator(id!)).toBeFocused();
+  expect(id).toMatch(/^#sec-/);
+  await expect(page.locator(id ?? "")).toBeFocused();
+
+  // The skip link has the same fix.
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Page not found")).toHaveCount(0);
+  await expect(page.locator("#work")).toBeFocused();
 });

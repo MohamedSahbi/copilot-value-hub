@@ -92,7 +92,7 @@ export function HomePage() {
   };
 
   return (
-    <div id="work" tabIndex={-1} className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 outline-none sm:px-6">
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList aria-label="Views" className="flex flex-wrap group-data-[orientation=horizontal]/tabs:h-auto">

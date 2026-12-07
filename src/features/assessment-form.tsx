@@ -21,6 +21,8 @@ import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
 import { FileButton } from "@/features/shared";
 import { readSavedHandle, saveHandle } from "@/lib/device";
 
+/** The id of a section's fieldset, used by the section list. */
+const sectionId = (section: string) => `sec-${section.replace(/\W+/g, "-")}`;
 const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,38})$/;
 
 /** One AI Fluency export per machine (ADR-0005). The developer can leave Fluency out, but not edit it. */
@@ -161,7 +163,7 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
           {sections.map((s) => {
             const sq = qs.filter((q) => q.section === s && !q.optional);
             const done = sq.length > 0 && sq.every((q) => answers[q.id] !== undefined && answers[q.id] !== "");
-            return <li key={s}><a href={`#sec-${s.replace(/\W+/g, "-")}`} onClick={jumpTo(`sec-${s.replace(/\W+/g, "-")}`)} className="flex items-center justify-between rounded px-2 py-1 hover:bg-muted">{s}{done && <span className="text-xs text-green-800 dark:text-green-300">Done</span>}</a></li>;
+            return <li key={s}><a href={`#${sectionId(s)}`} onClick={jumpTo(sectionId(s))} className="flex items-center justify-between rounded px-2 py-1 hover:bg-muted">{s}{done && <span className="text-xs text-green-800 dark:text-green-300">Done</span>}</a></li>;
           })}
         </ol>
       </nav>
@@ -194,7 +196,7 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
         {sections.map((s) => {
           const sq = qs.filter((q) => q.section === s);
           return (
-            <fieldset key={s} id={`sec-${s.replace(/\W+/g, "-")}`} tabIndex={-1} className="scroll-mt-20 outline-none space-y-5 rounded-lg border bg-card p-4">
+            <fieldset key={s} id={sectionId(s)} tabIndex={-1} className="scroll-mt-20 outline-none space-y-5 rounded-lg border bg-card p-4">
               <legend className="px-1 font-semibold">{s}</legend>
               {s === "AI fluency" && <p className="text-sm text-muted-foreground">Rate yourself per category, or attach your AI Fluency file to pre-fill the same four stages.</p>}
               {s === "AI fluency" && <FluencyAttach value={fluency} onChange={setFluency} onStages={(st) => setAnswers((a) => ({ ...a, ...st, f7: a.f7 ?? "regular" }))} />}

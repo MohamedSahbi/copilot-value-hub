@@ -64,3 +64,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Loading an older team pack without `lead` or `countLead` clears the lead's handle and turns "count my own answers" back on. Keep the current values when the pack lacks them | PR #20 review | 4 |
 | A lead who adds their own handle to the reports list counts as both Lead and a report. Leave the lead out of the list, or warn | PR #20 review | 4 |
 | The lead's handle in the Circle and the Self-assessment handle are saved separately. Prefill one from the other | PR #20 review | 4 |
+| "Open in new tab" on a Self-assessment section link opens `#sec-…` as a route ("Page not found"). Have the router treat `#sec-*` and `#work` as in-page anchors | PR #20 review | 5 |
