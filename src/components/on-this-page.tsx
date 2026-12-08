@@ -70,7 +70,7 @@ export function OnThisPage({ root, tab }: { root: RefObject<HTMLElement | null>;
 
   if (entries.length < MIN_ENTRIES) return null;
   // Read when there are sections to list: entries are only set by an effect, so the shell and its header slot are
-  // on the page by then. Without a slot (a page outside the shell), the button sits fixed in the same top-right spot.
+  // on the page by then. Without a slot (a page outside the shell), the button sits fixed top right, just below the header.
   const slot = document.getElementById(HEADER_SLOT);
   const button = (
     <div className="min-[1700px]:hidden">
