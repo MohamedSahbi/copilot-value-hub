@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { DEF } from "@/data/definitions";
-import { FolderOpen, Lightbulb, UserRound } from "lucide-react";
+import { FolderOpen, HeartHandshake, Lightbulb, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,7 +8,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
 import {
-  PATH, lowContext, PILLARS, PILLAR_TIPS, QUESTIONS, audienceOf, averageScores, enabledPillars, overall, scoreResponse,
+  PATH, lowContext, PILLARS, PILLAR_TIPS, QUESTIONS, WELLBEING_NOTE, audienceOf, averageScores, enabledPillars, needsWellbeingNote, overall, scoreResponse,
   type HubSettings, type Response,
 } from "@/data/assessment";
 import { MAX_FILE_MB, metricFor, parseHubJson, tooBig, type UserMetric } from "@/data/files";
@@ -83,6 +83,14 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
           )}
         </div>
       </div>
+
+      {/* Only on your own profile (the demo's sample profile counts once opened as yours): a lead opening someone's profile never sees it. */}
+      {ownIds.has(r.id) && needsWellbeingNote(r.answers) && (
+        <aside aria-label="A note for you" data-testid="wellbeing-note" className="flex max-w-prose gap-3 rounded-lg border bg-muted p-4 text-sm">
+          <HeartHandshake className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+          <p>{WELLBEING_NOTE}</p>
+        </aside>
+      )}
 
       <GrowthPlan key={r.id} r={r} scores={s} pillars={pillars} canEdit={ownIds.has(r.id)} onMarks={(tipMarks) => onUpdate({ ...r, tipMarks: Object.keys(tipMarks).length ? tipMarks : undefined })} />
 

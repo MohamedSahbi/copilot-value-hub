@@ -38,8 +38,9 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | Step | What | ADRs | Status |
 |---|---|---|---|
 | A1 | Empty start: a landing page (assess yourself, set up a Circle, load files, try the demo); the demo with a sample profile and "Leave the demo" (decisions 85-86) | 0010, 0022, 0024 | Done (PR #28) |
-| A1b | UX fixes: "On this page" moves from the bottom-right corner to the top right, in the sticky header; Score by team fits on screen without sideways scrolling (decisions 88-89) | | In review |
+| A1b | UX fixes: "On this page" moves from the bottom-right corner to the top right, in the sticky header; Score by team fits on screen without sideways scrolling (decisions 88-89) | | Done (PR #31) |
 | A2 | Fuller demo: invented usage and costs per team, so Investment and the value chain show; exports leave the demo out (decision 87) | 0022, 0025 | Done (PR #30) |
+| A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | In review |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -89,13 +90,13 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~`packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy~~ Done in 5b: typed per-key copy | PR #21 review | 5b |
 | ~~`definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check~~ Done in 5b: reverse check, and every definition is used | PR #21 review | 5b |
 | Value chain charts have native SVG `<title>` tooltips only; add a keyboard-reachable hover layer (dataviz skill) and a dark-mode screenshot check | Step 4b | after v1 |
-| Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number) | PR #22 review | after v1 |
+| ~~Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number)~~ Done in A6 (decision 97) | PR #22 review | after v1 |
 | ~~Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off~~ Done in 5b | PR #22 review | 5b |
 | ~~Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which~~ Done in 5b: both use the latest per person | PR #22 review | 5b |
 | ~~"Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits~~ Done in 5b: says the export has no credits | PR #22 review | 5b |
 | Flag a usage export covering much more or less than a month next to the value chain (decision 58) | PR #22 review | after v1 |
 | ~~Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead~~ Done in 5b: says no one matched | PR #22 re-review | 5b |
-| Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | after v1 |
+| ~~Voices take the first comments in load order, so one team can fill every card: rotate across teams~~ Done in A6 (decision 98) | PR #22 re-review | after v1 |
 | ~~The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs~~ Done in 5b: asks which label to use | PR #22 third review | 5b |
 | A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too | PR #22 third review | after v1 |
 | ~~When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total~~ Done in 5b: says they are held back for a small group | PR #22 third review | 5b |

@@ -742,3 +742,15 @@ export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   bank: QUESTION_BANK_VERSION,
   answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
 }));
+
+/**
+ * A kind note on the developer's own profile when Copilot often frustrates them (x3: agree or more) or they say
+ * they lack time to practise (n1: disagree or less). Not a score, never counted, never shown to anyone else (ADR-0003).
+ */
+export function needsWellbeingNote(answers: Record<string, unknown>): boolean {
+  const n = (k: string) => Number(answers[k]);
+  return n("x3") >= 4 || (Number.isFinite(n("n1")) && n("n1") >= 1 && n("n1") <= 2);
+}
+
+/** The wording Mohamed chose for the wellbeing note (decision 97). */
+export const WELLBEING_NOTE = "It sounds like Copilot isn't making work easier right now. That's not on you. Talk it through with your lead: practice time or a better setup often helps.";

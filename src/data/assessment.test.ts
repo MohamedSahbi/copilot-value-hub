@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS, PILLARS, QUESTIONS, SAMPLE_RESPONSES, averageScores, enabledPillars, fromRow, levelOf,
-  normalizeSettings, overall, questionScore, questionsFor, scoreResponse, toRow,
+  needsWellbeingNote, normalizeSettings, overall, questionScore, questionsFor, scoreResponse, toRow,
 } from "@/data/assessment";
 import { must } from "@/test-utils";
 
@@ -135,3 +135,18 @@ describe("CSV keeps the question bank version (PR #22 review)", () => {
     expect(fromRow({ ...toRow(SAMPLE_RESPONSES[0]), bank: "two" }, "x").bank).toBeUndefined();
   });
 });
+
+describe("needsWellbeingNote (A6)", () => {
+  it("shows when Copilot often frustrates or there is no time to practise", () => {
+    expect(needsWellbeingNote({ x3: "4" })).toBe(true);
+    expect(needsWellbeingNote({ x3: "5" })).toBe(true);
+    expect(needsWellbeingNote({ n1: "2" })).toBe(true);
+    expect(needsWellbeingNote({ n1: "1", x3: "1" })).toBe(true);
+  });
+  it("stays away otherwise, and when the answers are missing", () => {
+    expect(needsWellbeingNote({ x3: "3", n1: "3" })).toBe(false);
+    expect(needsWellbeingNote({})).toBe(false);
+    expect(needsWellbeingNote({ n1: "" })).toBe(false);
+  });
+});
+
