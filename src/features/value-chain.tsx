@@ -1,6 +1,6 @@
 // Value chain on the Investment tab (ADR-0003, ADR-0004, step 4b): typed costs, three combined charts,
 // the Experience lens beside each, and ROI as a range. Every number's wording comes from DEF (ADR-0029).
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { MessageSquareQuote } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -296,8 +296,8 @@ function SeatBars({ rows, money }: { rows: TeamValue[]; money: (n: number) => st
                 <span className="font-medium">{r.team}</span>
                 <span className="tabular-nums text-muted-foreground">{s.active} of {s.paid} active{s.idle ? ` · ${s.idle} idle${s.idleCost !== undefined ? ` (${money(s.idleCost)})` : ""}` : ""}</span>
               </div>
-              <div className="relative h-3 rounded-sm bg-[var(--viz-mid)]" style={{ width: `${(s.paid / max) * 100}%` }} title={`${s.paid} paid seats`}>
-                <div className="absolute inset-y-0 left-0 rounded-sm bg-[var(--viz-1)]" style={{ width: `${(Math.min(s.active, s.paid) / Math.max(1, s.paid)) * 100}%` }} title={`${s.active} active`} />
+              <div className="relative h-3 rounded-sm bg-[var(--viz-mid)]" style={{ width: `${(s.paid / max) * 100}%` }}>
+                <div className="absolute inset-y-0 left-0 rounded-sm bg-[var(--viz-1)]" style={{ width: `${(Math.min(s.active, s.paid) / Math.max(1, s.paid)) * 100}%` }} />
               </div>
               {s.moreActiveThanPaid && <p className="text-xs text-muted-foreground">More active people than paid seats: the export holds people outside this team's seats.</p>}
             </li>
@@ -322,6 +322,16 @@ interface Point { id: string; x: number; y: number; note: string }
 function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
   label: string; xLabel: string; yLabel: string; points: Point[]; fmtX: (v: number) => string; fmtY: (v: number) => string; zeroY?: boolean;
 }) {
+  // The dot under the pointer or keyboard focus: its tooltip shows the same numbers as the table (dataviz: hover layer).
+  const [active, setActive] = useState<string | null>(null);
+  // The drawn width, so the hit area stays at least 24 px across on a phone too (the viewBox scales it down).
+  const [drawn, setDrawn] = useState(440);
+  const observe = useCallback((el: SVGSVGElement | null) => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setDrawn(e.contentRect.width || 440));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   if (!points.length) return <p className="text-sm text-muted-foreground">No team has both numbers yet.</p>;
   const W = 440, H = 260, L = 48, R = 16, T = 16, B = 40;
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
@@ -331,26 +341,61 @@ function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
   const pad = (yMax - yMin) * 0.15; yMax += pad; if (yMin < 0) yMin -= pad;
   const x = (v: number) => L + (v / xMax) * (W - L - R);
   const y = (v: number) => T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B);
+  const shown = points.find((p) => p.id === active);
+  const hitR = Math.max(12, (12 * W) / Math.max(1, drawn));
+  const describe = (p: Point) => `${p.id}: ${xLabel} ${fmtX(p.x)}, ${yLabel} ${fmtY(p.y)}${p.note ? `, ${p.note}` : ""}`;
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-hidden="true">
-        <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="stroke-border" />
-        <line x1={L} x2={L} y1={T} y2={H - B} className="stroke-border" />
-        {zeroY && yMin < 0 && <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="stroke-muted-foreground" strokeDasharray="4 4" />}
-        <text x={L} y={H - B + 14} textAnchor="middle" className="fill-muted-foreground text-[10px]">0</text>
-        <text x={W - R} y={H - B + 14} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtX(xMax)}</text>
-        <text x={L - 6} y={y(yMax) + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtY(yMax)}</text>
-        <text x={L - 6} y={y(yMin) + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtY(yMin)}</text>
-        <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" className="fill-foreground text-[11px]">{xLabel} →</text>
-        <text x={12} y={(T + H - B) / 2} textAnchor="middle" transform={`rotate(-90 12 ${(T + H - B) / 2})`} className="fill-foreground text-[11px]">{yLabel} →</text>
-        {placeLabels(points, x, y, W).map(({ p, tx, ty, anchor }) => (
-          <g key={p.id}>
-            <circle cx={x(p.x)} cy={y(p.y)} r={12} fill="transparent"><title>{`${p.id}: ${xLabel} ${fmtX(p.x)}, ${yLabel} ${fmtY(p.y)}${p.note ? `, ${p.note}` : ""}`}</title></circle>
-            <circle cx={x(p.x)} cy={y(p.y)} r={6} fill="var(--viz-1)" className="pointer-events-none stroke-card" strokeWidth={2} />
-            <text x={tx} y={ty} textAnchor={anchor} className="pointer-events-none fill-foreground text-[11px] font-medium">{p.id}</text>
+      <div className="relative" onPointerLeave={() => setActive(null)}>
+        {/* Each dot can be reached with Tab and read out; the table below holds the same numbers for screen readers. */}
+        <svg ref={observe} viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" role="group" aria-label={label}>
+          <g aria-hidden="true">
+            <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="stroke-border" />
+            <line x1={L} x2={L} y1={T} y2={H - B} className="stroke-border" />
+            {zeroY && yMin < 0 && <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="stroke-muted-foreground" strokeDasharray="4 4" />}
+            <text x={L} y={H - B + 14} textAnchor="middle" className="fill-muted-foreground text-[10px]">0</text>
+            <text x={W - R} y={H - B + 14} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtX(xMax)}</text>
+            <text x={L - 6} y={y(yMax) + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtY(yMax)}</text>
+            <text x={L - 6} y={y(yMin) + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">{fmtY(yMin)}</text>
+            <text x={(L + W - R) / 2} y={H - 6} textAnchor="middle" className="fill-foreground text-[11px]">{xLabel} →</text>
+            <text x={12} y={(T + H - B) / 2} textAnchor="middle" transform={`rotate(-90 12 ${(T + H - B) / 2})`} className="fill-foreground text-[11px]">{yLabel} →</text>
           </g>
-        ))}
-      </svg>
+          {placeLabels(points, x, y, W).map(({ p, tx, ty, anchor }) => {
+            const on = p.id === active;
+            return (
+              // The label carries the team and both numbers, so the tooltip is not linked again (it would be read twice).
+              <g key={p.id} role="img" tabIndex={0} aria-label={describe(p)} data-testid="chart-dot"
+                className="group/dot cursor-default outline-none"
+                onPointerEnter={() => setActive(p.id)} onFocus={() => setActive(p.id)} onBlur={() => setActive((a) => (a === p.id ? null : a))}
+                onKeyDown={(e) => {
+                  // Escape hides the tooltip only; focus and its ring stay. Enter or Space brings it back.
+                  if (e.key === "Escape") setActive(null);
+                  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActive(p.id); }
+                }}>
+                {/* Hit area: at least 24 px across on screen, larger than the 12 px dot, so the pointer need not land dead-centre. */}
+                <circle cx={x(p.x)} cy={y(p.y)} r={hitR} fill="transparent" />
+                {/* Focus ring from :focus-visible alone, so it never depends on the tooltip; hover adds a softer ring. */}
+                <circle cx={x(p.x)} cy={y(p.y)} r={10} fill="none" strokeWidth={2} data-focus-ring=""
+                  className={`pointer-events-none ${on ? "stroke-foreground/40" : "stroke-transparent"} group-focus-visible/dot:stroke-ring`} />
+                <circle cx={x(p.x)} cy={y(p.y)} r={on ? 7 : 6} fill="var(--viz-1)" data-testid="chart-dot-mark" className="pointer-events-none stroke-card" strokeWidth={2} />
+                <text x={tx} y={ty} textAnchor={anchor} aria-hidden="true" className="pointer-events-none fill-foreground text-[11px] font-medium">{p.id}</text>
+              </g>
+            );
+          })}
+        </svg>
+        {shown && (
+          // Values lead, the team name follows (dataviz: tooltips). Text only, never HTML (ADR-0028).
+          // Near an edge the tooltip opens towards the middle, so it stays on screen on a phone.
+          <div role="tooltip" data-testid="chart-tooltip"
+            className={`pointer-events-none absolute z-10 w-max max-w-56 -translate-y-full rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md ${x(shown.x) / W < 0.3 ? "-translate-x-4" : x(shown.x) / W > 0.7 ? "-translate-x-[calc(100%-1rem)]" : "-translate-x-1/2"}`}
+            style={{ left: `${(x(shown.x) / W) * 100}%`, top: `calc(${(y(shown.y) / H) * 100}% - 14px)` }}>
+            <p><span className="font-semibold tabular-nums">{fmtY(shown.y)}</span> <span className="text-muted-foreground">{lowerFirst(yLabel)}</span></p>
+            <p><span className="font-semibold tabular-nums">{fmtX(shown.x)}</span> <span className="text-muted-foreground">{lowerFirst(xLabel)}</span></p>
+            <p className="mt-0.5 font-medium">{shown.id}</p>
+            {shown.note && <p className="text-muted-foreground">{shown.note}</p>}
+          </div>
+        )}
+      </div>
       <table className="sr-only">
         <caption>{label}</caption>
         <thead><tr><th scope="col">Team</th><th scope="col">{xLabel}</th><th scope="col">{yLabel}</th><th scope="col">Note</th></tr></thead>
@@ -359,6 +404,9 @@ function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
     </div>
   );
 }
+
+/** "Lines added" → "lines added", but "AI credits" stays: an acronym keeps its capitals. */
+const lowerFirst = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 
 /** Picks a label spot per dot (right, left, above, below) that doesn't overlap a label already placed or leave the plot. */
 function placeLabels(points: Point[], x: (v: number) => number, y: (v: number) => number, width: number) {
@@ -397,9 +445,9 @@ function RoiRanges({ rows, money }: { rows: TeamValue[]; money: (n: number) => s
               </div>
               <div className="relative h-4" aria-hidden="true">
                 <div className="absolute inset-y-[7px] right-0 left-0 rounded bg-[var(--viz-mid)]" />
-                <div className="absolute inset-y-0 w-px bg-foreground" style={{ left: at(0) }} title="Break-even (0%)" />
+                <div className="absolute inset-y-0 w-px bg-foreground" style={{ left: at(0) }} />
                 <div className="absolute inset-y-[5px] rounded bg-[var(--viz-1)] opacity-60" style={{ left: at(roi.roi[0]), width: `calc(${at(roi.roi[2])} - ${at(roi.roi[0])})` }} />
-                <div className="absolute top-0 size-4 -translate-x-1/2 rounded-full border-2 border-card bg-[var(--viz-1)]" style={{ left: at(roi.roi[1]) }} title={`Expected ${pct(roi.roi[1])}`} />
+                <div className="absolute top-0 size-4 -translate-x-1/2 rounded-full border-2 border-card bg-[var(--viz-1)]" style={{ left: at(roi.roi[1]) }} />
               </div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground sm:grid-cols-3">
                 <div><dt className="inline">Cost: </dt><dd className="inline tabular-nums text-foreground">{money(cost.total)}</dd></div>
