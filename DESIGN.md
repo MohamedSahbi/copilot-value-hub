@@ -54,6 +54,11 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: 1.33
+  button:
+    fontFamily: "Geist Variable, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 500
+    lineHeight: 1.43
 rounded:
   sm: "0.3rem"
   md: "0.4rem"
@@ -69,7 +74,7 @@ components:
   button-primary:
     backgroundColor: "{colors.growth-green}"
     textColor: "{colors.on-growth-green}"
-    typography: "{typography.body}"
+    typography: "{typography.button}"
     rounded: "{rounded.md}"
     height: "36px"
     padding: "8px 16px"
@@ -100,9 +105,17 @@ components:
     rounded: "{rounded.md}"
     height: "36px"
   badge:
+    backgroundColor: "{colors.growth-green}"
+    textColor: "{colors.on-growth-green}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "2px 8px"
+  badge-outline:
+    backgroundColor: "transparent"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
+    padding: "2px 8px"
 ---
 
 # Design
@@ -128,12 +141,13 @@ One accent and a neutral scale. Light and dark themes share every role; dark swa
 - **Hairline** (`hairline`): card and table borders. **Control Edge** (`control-edge`) is darker so inputs, checkboxes and switches meet the 3:1 non-text contrast rule.
 - **Alarm Red** (`alarm-red`): destructive actions and errors only.
 - **Value chain colours** (`viz-blue`, `viz-red`, `viz-neutral`): diverging scale for the value chain charts, validated with the dataviz skill for each theme. Kept apart from Growth Green so a chart never reads as a button.
+- **Status tints** (Tailwind amber and red, `-700` borders with `-900` text): amber for caution (an Estimated number, a low head count, "Not in your Circle"), red for "Needs review". They mark a state, not a brand, so they are not a second accent.
 - **Score levels** (`LEVEL_TONE` in `src/data/assessment.ts`): Needs support (red tint), Developing (amber), Good (sky), Great (green), each as a pale fill with dark text plus a coloured dot. The level name is always written or read out too.
 
 ### Named Rules
 
 - **Colour never carries meaning alone.** Every coloured score, badge or bar has its words beside it (or in its accessible name).
-- **One green.** No second accent. A new feature that "needs" a brand colour uses Growth Green or none.
+- **One green.** No second accent. A new feature that "needs" a brand colour uses Growth Green or none. Status tints and score levels are states, not accents.
 
 ## Typography
 
@@ -145,7 +159,7 @@ One family, Geist Variable, for everything; tabular figures (`tabular-nums`) whe
 - **Body** (0.875rem / 400): almost all text, form labels, table cells.
 - **Label** (0.75rem / 500): badges, table headers, sources, confidence labels, head counts.
 
-Headings are short sentences in sentence case. No all-caps, no letter-spaced labels.
+Headings are short sentences in sentence case. Small eyebrow labels (label size, uppercase, wide tracking) appear only as group headers inside a panel, such as "On this page" and the value chain step names; never for headings or buttons.
 
 ## Layout
 
@@ -157,18 +171,18 @@ Headings are short sentences in sentence case. No all-caps, no letter-spaced lab
 
 ## Elevation & Depth
 
-Flat, with tonal layers. Cards are separated by a hairline border and a white (or `night-card`) fill, not by shadow. Shadows appear only where something floats over the page: `shadow-xs` on outline buttons, `shadow-md` to `shadow-lg` on popovers, menus and dialogs.
+Flat, with tonal layers. Cards are separated by a hairline border and a white (or `night-card`) fill, not by shadow. Shadows stay small: `shadow-xs` gives outline buttons and inputs a slight lift, `shadow-sm` marks the open "On this page" box, and `shadow-md` to `shadow-lg` are for what floats over the page (popovers, menus, dialogs).
 
 ## Shapes
 
-Soft but not round: `--radius` is 0.5rem. Buttons and inputs use `md` (0.4rem), cards and panels `lg` (0.5rem), small chips `sm`. `full` is only for dots, the theme switch and avatars-like markers. No pill-shaped buttons.
+Soft but not round: `--radius` is 0.5rem. Buttons and inputs use `md` (0.4rem), cards and panels `lg` (0.5rem), small chips `sm`. `full` is for badges (pills), dots and the theme switch. No pill-shaped buttons.
 
 ## Components
 
 - **Buttons**: 36 px high (`sm` 32 px, `lg` 40 px), medium weight, `md` corners. Primary is Growth Green; outline, secondary and ghost carry the rest; destructive only for removing data. Focus shows a 2 px outline in the ring colour, offset 2 px. One primary button per card.
 - **Cards and panels**: hairline border, `lg` corners, 16 px padding, a title (`h2`) and, under it, a one-line pencil-grey explanation of what the card shows and which file unlocks it.
 - **Inputs**: 36 px high, Control Edge border, labels above, help text below in pencil grey.
-- **Badges**: label size, `md` corners; outline by default. Confidence badges (Solid, Measured, Estimated, low head count) and score levels use them.
+- **Badges**: label size, pill-shaped (`full`). The component's default is the green fill; on screens they are almost always `outline`, or carry a status tint or score level. Confidence badges (Solid, Measured, Estimated, low head count) and score levels use them.
 - **Score cell**: the level's pale fill and dark text; the overall score gets an inset outline instead of a different shape.
 - **Demo bar**: a quiet-wash strip with a green edge above the tabs while the demo is on, with "Open the sample profile" and "Leave the demo".
 - **Empty states**: say what is missing, which file or step fills it, and offer the next action as a button (often "Try the demo").

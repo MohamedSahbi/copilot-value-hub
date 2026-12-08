@@ -110,6 +110,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner~~ Done: the button moved to the header, top right (decision 88) | PR #27 review | after v1 |
 | New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | after v1 |
 | ~~Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR~~ Done in A3 (`actionlint` job in `ci.yml`) | PR #27 review | after v1 |
+| `pr-body.ts`: decide whether "How to test" needs a numbered step (a filled `Test data:` line with empty `1.`/`2.` passes today) | PR #33 review | after v1 |
+| Make "PR body / how-to-test" and "CI / actionlint" required checks in branch protection (owner setting) | PR #33 review | Mohamed |
 | With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path | PR #27 re-review | after v1 |
 | The three-label currency warning shows before the load is committed: show it only once the load succeeds | PR #27 re-review | after v1 |
 | ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |

@@ -33,6 +33,21 @@ describe("checkPrBody", () => {
     expect(checkPrBody("## How to test\n\n1.\n\n## Checks\n\n- [x] lint").ok).toBe(false);
   });
 
+  it("keeps sub-headings inside the section", () => {
+    expect(checkPrBody("## How to test\n\n### Steps\n1. Load it\n\n## Checks")).toEqual({ ok: true, how: "steps" });
+    expect(checkPrBody("## How to test\n\n### Steps\n\n## Checks\n- [x] lint").ok).toBe(false);
+  });
+
+  it("fails the copied placeholder reason", () => {
+    expect(checkPrBody("No test data: <reason>").ok).toBe(false);
+    expect(checkPrBody("## How to test\n\nNo test data: <reason>").ok).toBe(false);
+  });
+
+  it("accepts a bold or quoted No test data line", () => {
+    expect(checkPrBody("**No test data:** docs only")).toEqual({ ok: true, how: "no-test-data" });
+    expect(checkPrBody("> No test data: CI only")).toEqual({ ok: true, how: "no-test-data" });
+  });
+
   it("handles Windows line ends", () => {
     expect(checkPrBody("## How to test\r\n\r\n1. Load the file.\r\n")).toEqual({ ok: true, how: "steps" });
   });
