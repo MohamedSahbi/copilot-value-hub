@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-08
 - **Tags:** metrics, multi-tool
-- **Decision log:** items 115, 116, 118, 120
+- **Decision log:** items 115, 116, 118, 120, 133, 134
 
 ## Context
 No cross-vendor phase standard exists. GitHub publishes per-person adoption phases for Copilot only (since May 2026); Microsoft's Frontier Firm phases describe organisations; Claude Code and Cursor publish usage signals but no phases. Human-automation research treats automation as a continuum of levels (Parasuraman, Sheridan and Wickens, 2000); NBER w35275 finds output grows with each tool generation (autocomplete, sync agents, async agents).
