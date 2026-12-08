@@ -171,6 +171,14 @@ export function floorLabel(f: Floor): string {
 
 /** "How it works" under the setting in Settings, in plain words (ADR-0044). `n` is the Circle's number. */
 export function smallTeamsHow(n: number): string[] {
+  if (n === 1) {
+    return [
+      "Every team gets its own row, even a team of one. If you're the only one in your team, the team average is your own answers.",
+      `Teams under ${LOW_CONFIDENCE_BELOW} people get a "low confidence" label. It hides nothing.`,
+      "A person's choice comes first: if someone shared when the number was higher, the higher number applies while their answers are loaded.",
+      "The number is in the invite link, so members see it before they share.",
+    ];
+  }
   return [
     `Teams with fewer than ${n} people don't get a row of their own. They are combined into one "${COMBINED_LABEL}" row, for example "${combinedLabel(2, n)}".`,
     `If the small teams together are still under ${n}, the next smallest team joins that row. That way no team can be worked out by subtracting the other rows from the total.`,
@@ -180,4 +188,9 @@ export function smallTeamsHow(n: number): string[] {
     "A person's choice comes first: if someone shared when the number was higher, the higher number applies while their answers are loaded.",
     "The number is in the invite link, so members see it before they share. Pick 1 to show every team, even a team of one.",
   ];
+}
+
+/** The fewest people a team needs before your own profile shows its average: someone to compare with, and N (ADR-0044, decision 130). */
+export function teamAverageMin(settings: Pick<HubSettings, "minTeam" | "minDepartment">, records: { team: string; sharedWith?: CircleSnapshot }[]): number {
+  return Math.max(2, groupFloor(settings, records));
 }

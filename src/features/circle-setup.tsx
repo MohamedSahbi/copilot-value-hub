@@ -12,7 +12,7 @@ import type { CircleSnapshot, HubSettings } from "@/data/assessment";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
 import { MEMBERS_MAX, cleanHandle, cleanMembers, leadInList, rejectedMembers } from "@/data/roster";
-import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, agreedAbove, agreedFloor, floorLabel, isFloor, settingFloor, smallTeamsHow, type Floor } from "@/data/floors";
+import { FLOOR_OPTIONS, agreedAbove, agreedFloor, floorLabel, isFloor, settingFloor, smallTeamsHow, type Floor } from "@/data/floors";
 import { HowCalculated } from "@/features/shared";
 import { track } from "@/lib/stats";
 import { readSavedHandle, rememberLeadHandle } from "@/lib/device";
@@ -144,7 +144,7 @@ export function CircleSetup({ settings, profileCount, records = [], onChange, on
   return (
     <section aria-labelledby="circle-h" className="rounded-lg border bg-card p-4">
       <h2 id="circle-h" className="font-semibold">Your Circle</h2>
-      <p className="mb-4 max-w-prose text-sm text-muted-foreground">A Circle is the group of people who share their profiles with you. It can be one squad or several.</p>
+      <p className="mb-4 max-w-prose text-sm text-muted-foreground">A Circle is the people who share their profiles with you. It can be one squad or several.</p>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-5">
           <div className="grid gap-1.5">
@@ -183,15 +183,15 @@ export function CircleSetup({ settings, profileCount, records = [], onChange, on
           </fieldset>
           <div className="space-y-3" data-testid="small-teams">
             <FloorSelect id="floor-team" label={`Hide teams with fewer than ${settings.minTeam} ${settings.minTeam === 1 ? "person" : "people"}`} value={settings.minTeam}
-              hint={`Smaller teams are combined into one "Small teams combined" row, so totals still count everyone. You can lower it to 1, 2 or 3; with 1, a team of one shows that person's own answers. Teams under ${LOW_CONFIDENCE_BELOW} people get a "low confidence" label. Members see: "${smallTeamText(settings.minTeam)}"`}
+              hint={`Members see this before they share: "${smallTeamText(settings.minTeam)}"`}
               onChange={(f) => { if (onChange({ ...settings, minTeam: f, minDepartment: f })) onStatus(`Hide teams with fewer than ${f} ${f === 1 ? "person" : "people"}.`); }} />
             <HowCalculated label="How it works">
-              <ul className="max-w-prose space-y-1" data-testid="small-teams-how">{smallTeamsHow(settings.minTeam).map((t) => <li key={t}>{t}</li>)}</ul>
+              <ul className="max-w-prose space-y-1" data-testid="small-teams-how">{smallTeamsHow(own).map((t) => <li key={t}>{t}</li>)}</ul>
             </HowCalculated>
             {mixed && <p className="max-w-prose text-sm text-muted-foreground" data-testid="mixed-note">Saved earlier with {settings.minTeam} for one team and {settings.minDepartment} for several teams. Picking a number here sets both.</p>}
             {above > 0 && agreed !== undefined && (
               <p role="note" className="max-w-prose rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200" data-testid="agreed-note">
-                {above} {above === 1 ? "person" : "people"} shared when it was {agreed}, so {agreed} still applies while their answers are loaded. Ask them to share again to use {own}.
+                {above} {above === 1 ? "person" : "people"} shared when it was higher (up to {agreed}), so {agreed} still applies while their answers are loaded. Ask them to share again to use {own}.
               </p>
             )}
           </div>

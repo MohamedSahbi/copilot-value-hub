@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, normalizeSettings } from "@/data/assessment";
-import { agreedAbove, smallTeamsHow, boardFloor, combineSmallTeams, combinedNote, groupFloor, isDepartmentView, lowConfidence, voiceAuthor, voiceVisible } from "@/data/floors";
+import { agreedAbove, smallTeamsHow, teamAverageMin, boardFloor, combineSmallTeams, combinedNote, groupFloor, isDepartmentView, lowConfidence, voiceAuthor, voiceVisible } from "@/data/floors";
 import type { CircleSnapshot } from "@/data/assessment";
 
 const team = (t: string) => ({ team: t });
@@ -136,5 +136,24 @@ describe("how it works, in Settings", () => {
     expect(text).toContain('"Small teams combined (2 teams, 3 people)"');
     expect(text).toContain("Totals count everyone");
     expect(text).not.toMatch(/floor|group/i);
+  });
+});
+
+describe("how it works with N = 1", () => {
+  it("says every team is shown, with no combined row", () => {
+    const text = smallTeamsHow(1).join(" ");
+    expect(text).toContain("Every team gets its own row");
+    expect(text).not.toContain("Small teams combined");
+    expect(text).not.toMatch(/1 people/);
+  });
+});
+
+describe("team average on your own profile", () => {
+  it("needs 2 people, and follows the higher number people agreed to", () => {
+    const one = { ...DEFAULT_SETTINGS, minTeam: 1 as const, minDepartment: 1 as const };
+    expect(teamAverageMin(one, [team("A")])).toBe(2);
+    const low = { ...DEFAULT_SETTINGS, minTeam: 2 as const, minDepartment: 2 as const };
+    const shared = { team: "A", sharedWith: { name: "Platform", visibility: "team" as const, minTeam: 5 as const } };
+    expect(teamAverageMin(low, [shared, team("A")])).toBe(5);
   });
 });

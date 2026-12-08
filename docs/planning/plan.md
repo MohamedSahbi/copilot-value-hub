@@ -181,3 +181,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | DESIGN.md: describe the Investment quadrant pills (pale fill, dark `-100` text) and the green "done" mark on the Self-assessment, or point to them as a fill pattern like Score levels | PR #41 review round 2 | later |
 | Value chain: combine teams under N into one row too, as the board and the Investment chart do, instead of leaving them out (costs per team are summed for the combined row) | A9 (decision 131) | B3 |
 | A Department filter leaves out people whose team is in the "Small teams combined" row with teams from other departments; the board says so. Decide if boards need more than that | A9 | B2 |
+| A team really named "Small teams combined" collides with the combined row (and the Investment row key `r.team`): key rows by `unit.key` and reserve or suffix that name | PR #42 review round 1 | B2 |

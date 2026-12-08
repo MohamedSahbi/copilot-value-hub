@@ -130,7 +130,7 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
       </div>
 
       {note && <p className="text-sm text-muted-foreground" data-testid="combined-note">{note}</p>}
-      {leftOut > 0 && <p className="text-sm text-muted-foreground" data-testid="left-out-note">{leftOut} {leftOut === 1 ? "person is" : "people are"} left out of this view: their team has fewer than {floor} people in it.{dept !== ALL && role === ALL ? ` All departments shows them in the "${COMBINED_LABEL}" row.` : ""}</p>}
+      {leftOut > 0 && <p className="text-sm text-muted-foreground" data-testid="left-out-note">Some people are left out of this view, so no team under {floor} people can be worked out.{dept !== ALL && role === ALL ? ` All departments shows them in the "${COMBINED_LABEL}" row.` : ""}</p>}
 
       {filtered.length < floor || filtered.length === 0 ? (
         <EmptyState title={matched.length === 0 ? "No responses match these filters" : `This view needs at least ${floor} people`} description={matched.length === 0 ? "Widen the filters." : `Widen the filters or add more profiles. Teams with fewer than ${floor} people are hidden. Change in Settings, under Your Circle.`} />
@@ -157,13 +157,13 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
                       <TableRow key={t.unit.key} data-testid={t.unit.combined ? "combined-row" : undefined}>
                         <TableHead scope="row" className="font-normal whitespace-normal">
                           {t.unit.combined ? (
-                            <span className="font-medium">{COMBINED_LABEL}</span>
+                            <span className="font-medium">{t.unit.label}</span>
                           ) : (
                             <button type="button" className="text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => { setDept(t.depts[0]); setTeam(t.unit.teams[0]); }}>
                               {t.unit.label}
                             </button>
                           )}
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.unit.combined ? `${t.unit.teams.length} teams: ${t.unit.teams.join(", ")}` : t.depts.join(", ")} · {t.n} {t.n === 1 ? "person" : "people"}<ConfidenceBadge n={t.n} compact /></div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.unit.combined ? t.unit.teams.join(", ") : t.depts.join(", ")} · {t.n} {t.n === 1 ? "person" : "people"}<ConfidenceBadge n={t.n} compact /></div>
                         </TableHead>
                         {shownPillars.map((p) => {
                           const v = t.s[p.id];

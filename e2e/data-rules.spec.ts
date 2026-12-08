@@ -86,7 +86,8 @@ test("small teams are combined into one row that can't be picked in the Team fil
   const heat = page.getByRole("region", { name: "Score by team" });
   await expect(page.getByTestId("combined-note")).toHaveText("2 teams under 5 people are combined. Change in Settings.");
   const combined = heat.getByRole("rowheader", { name: /Small teams combined/ });
-  await expect(combined).toContainText("2 teams: Data Platform, Tools Connectivity · 5 people");
+  await expect(combined).toContainText("Small teams combined (2 teams, 5 people)");
+  await expect(combined).toContainText("Data Platform, Tools Connectivity · 5 people");
   await expect(heat.getByRole("rowheader")).toHaveCount(4);
   await expect(page.getByText("20 of 20 responses")).toBeVisible();
   await page.getByRole("combobox", { name: "Team" }).click();

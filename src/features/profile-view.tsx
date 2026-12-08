@@ -13,6 +13,7 @@ import {
 } from "@/data/assessment";
 import { MAX_FILE_MB, metricFor, parseHubJson, tooBig, type UserMetric } from "@/data/files";
 import { handleKey } from "@/data/matching";
+import { teamAverageMin } from "@/data/floors";
 import { readSavedHandle as savedHandle } from "@/lib/device";
 import { NoteCallout, ProfileFileDialog } from "@/features/profile-file";
 import { HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
@@ -46,8 +47,9 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
   const score = (x: Response) => scoreResponse(x, pillars, settings.mindsetQuestions);
   const s = score(r);
   const teamMembers = records.filter((x) => x.team === r.team);
-  // A team average needs someone to compare with, and respects the Circle's smallest group (ADR-0032).
-  const teamMin = Math.max(2, settings.minTeam);
+  // A team average needs someone to compare with, and follows "Hide teams with fewer than N people",
+  // including a higher number people agreed to (ADR-0044, decision 130).
+  const teamMin = teamAverageMin(settings, records);
   const teamAvg = teamMembers.length >= teamMin ? averageScores(teamMembers.map(score)) : {};
   const orgAvg = averageScores(records.map(score));
   const prev = r.handle ? records.filter((x) => x.handle?.toLowerCase() === r.handle!.toLowerCase() && x.id !== r.id && x.submittedAt < r.submittedAt).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] : undefined;

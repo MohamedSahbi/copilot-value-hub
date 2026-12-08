@@ -19,11 +19,12 @@ Part 1 is in the app today (step 4a). Part 2 was agreed on 7 Dec 2026 (decisions
 - **Measured**: recorded by a tool: usage export activity, Fluency counts and stages.
 - **Estimated**: a person's own judgement: every Self-assessment answer, including time saved.
 
-A separate **low confidence** label marks any group under 5 people (ADR-0032). It never hides anything.
+A separate **low confidence** label marks any team or selection under 5 people (ADR-0032). It never hides anything.
 
-**Group rules for every team or department number**
+**Rules for every team or department number**
 - People counted: `countedRecords` (leaves the lead out when they chose so, ADR-0033).
-- Smallest group shown: the Circle's floor (ADR-0032), decided from all loaded profiles, never from the filters. At team level, a role filter needs 2 or more people.
+- "Hide teams with fewer than N people" (ADR-0044): N is 5 by default, and a Circle can lower it to 1, 2 or 3. If someone shared when N was higher, that higher number applies while their answers are loaded (decision 130). N is decided from all loaded profiles, never from the filters. At team level, a role filter needs 2 or more people.
+- Teams under N are combined into one "Small teams combined (2 teams, 5 people)" row. If that row is still under N, the next smallest team joins it, so no team can be worked out from the total. Totals count everyone; a whole Circle under N shows only the empty state. Filters pick rows and never split them, and every number on the board comes from the rows shown.
 - People without a file are left out of that file's numbers; they never count as zero.
 
 ---
@@ -36,7 +37,7 @@ A separate **low confidence** label marks any group under 5 people (ADR-0032). I
 |---|---|---|---|---|
 | Answer score | One answer | Every answer becomes 0–100. Agree scales and stars: 1 is 0, 2 is 25, 3 is 50, 4 is 75, 5 is 100; a reversed statement counts 100 minus that. Choice questions have fixed points per option. The tool checklist adds up its points out of 12, capped at 100. | Self-reported | Estimated |
 | Perspective score, per person | Their answer scores in that perspective (leader mindset questions only when switched on) | A person's score for a perspective is the average of their answered questions in it. Switched-off perspectives are left out. | Self-reported | Estimated |
-| Team or selection score | People's perspective scores; shown only at or above the floor | A team or selection score is the average of its people's scores. | Self-reported | Estimated |
+| Team or selection score | People's perspective scores; shown only for teams of N or more, or the combined row | A team or selection score is the average of its people's scores. | Self-reported | Estimated |
 | Level | A score | Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80 and over Great. Fixed lines chosen for this tool, not a benchmark. | Self-reported | Estimated |
 | Rounding | Scores | Person scores, team averages and the overall score are rounded to whole numbers; a team average is taken over its people's rounded scores. | Self-reported | Estimated |
 | What the scores mean | All scores | Self-reported. It shows how people experience Copilot today, not how well they perform. | Self-reported | Estimated |
@@ -50,7 +51,7 @@ A separate **low confidence** label marks any group under 5 people (ADR-0032). I
 | Fluency stage counts (board) | Self-rated stages f1–f6 | How many people rate themselves at each stage, per category (pre-filled from their AI Fluency file when attached, then confirmed by them). Counted only, no score. Every stage is a normal place to be. | Self-reported | Estimated |
 | Time saved per week (board) | d1 | Each person's own estimate, counted. On this panel it is not turned into hours or money: estimates vary with the kind of work and the week. | Self-reported | Estimated |
 
-The overall score of a person is the average of their perspective scores. Team average on your own profile appears only when the team has max(2, floor) or more responses. Work context (c1, c2): low context means hands-on time a quarter or less, or a month that was admin-heavy, away or new; it is context, never a score.
+The overall score of a person is the average of their perspective scores. Team average on your own profile appears only when the team has max(2, N) or more responses. Work context (c1, c2): low context means hands-on time a quarter or less, or a month that was admin-heavy, away or new; it is context, never a score.
 
 ### Usage export
 
@@ -180,9 +181,9 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
   - **Break-even hours**: C ÷ (people × 4.33 × hourly cost) = hours each person must save per week to cover the cost; plus "N of M people say they save at least that".
   - **Idle seat cost** (when the export is loaded).
 - Missing input: the panel lists each team without an ROI and what it still needs, and shows no ROI for it. An hourly cost of 0 counts as missing.
-- Each value comes from its own group (people matched to the usage export, people with two assessments, people who answered time saved). When that group is under the Circle's floor, the value is hidden with a note, so no one's own numbers show (ADR-0032).
+- Each value comes from its own set of people (people matched to the usage export, people with two assessments, people who answered time saved). When those people are fewer than N, the value is hidden with a note, so no one's own numbers show (ADR-0032).
 - When team packs are loaded, the most recent costs per team win: costs typed on the page are stamped when typed (clearing a team's costs is stamped too, so an older pack does not fill it again), a pack's by its own stamp or the date the pack was made. Loading last month's pack for history never replaces this month's costs, in any order. The currency on the page wins when set.
-- When the people matched to the usage export are under the floor, their credits are hidden and left out of the cost too (the typed credit total is used), so they can't be worked out from the total.
+- When fewer than N people are matched to the usage export, their credits are hidden and left out of the cost too (the typed credit total is used), so they can't be worked out from the total.
 
 ### Experience lens (across all steps)
 
@@ -196,7 +197,7 @@ New questions in the Experience section, **unscored**: they don't change the Exp
 | Flow | e2 (existing) | Answer distribution |
 | Wellbeing | No stored answer. A private nudge on the developer's own profile when frustration is high or practice time is none. Never on the board (ADR-0003). | Text only |
 
-Each chain chart has an Experience strip beside it (share agree / neutral / disagree for the lens that fits that step) and up to two Voices from the same selection, under the same floors. Counts, not averages.
+Each chain chart has an Experience strip beside it (share agree / neutral / disagree for the lens that fits that step) and up to two Voices from the same selection, under the same N. Counts, not averages.
 
 ---
 

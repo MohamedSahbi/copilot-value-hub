@@ -165,10 +165,10 @@ function Quadrants({ records, metrics, settings }: { records: Response[]; metric
         <h2 id="inv-teams-h" className="font-semibold">Per team</h2>
         <div className="overflow-x-auto rounded-lg border bg-card">
           <Table>
-            <TableCaption className="sr-only">Usage, value, work context and group per team</TableCaption>
+            <TableCaption className="sr-only">Usage, value, work context and quadrant per team</TableCaption>
             <TableHeader><TableRow>
               <TableHead scope="col">Team</TableHead><TableHead scope="col" className="text-right">Usage</TableHead>
-              <TableHead scope="col" className="text-right">Value</TableHead><TableHead scope="col">Work context</TableHead><TableHead scope="col">Group</TableHead>
+              <TableHead scope="col" className="text-right">Value</TableHead><TableHead scope="col">Work context</TableHead><TableHead scope="col">Quadrant</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {rows.map((r) => (

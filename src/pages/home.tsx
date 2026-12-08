@@ -97,7 +97,7 @@ export function HomePage() {
     asked.current = true;
     void confirm({
       title: `Join the Circle "${invite.name}"?`,
-      description: `This browser is set up for the Circle "${otherCircle}". Joining replaces its name, team, view, smallest group and sections on this device. No answers or files change.`,
+      description: `This browser is set up for the Circle "${otherCircle}". Joining replaces its name, team, view, the team size it hides and its sections on this device. No answers or files change.`,
       confirmLabel: `Join ${invite.name}`, cancelLabel: `Keep ${otherCircle}`,
     }).then((join) => {
       if (join) commit((cur) => ({ ...cur, settings: withInvite(cur.settings, invite) }));
