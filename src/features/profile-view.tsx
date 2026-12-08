@@ -8,7 +8,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
 import {
-  PATH, lowContext, PILLARS, PILLAR_TIPS, QUESTIONS, WELLBEING_NOTE, audienceOf, averageScores, enabledPillars, needsWellbeingNote, overall, scoreResponse,
+  PATH, lowContext, PILLARS, PILLAR_TIPS, QUESTIONS, WELLBEING_NOTE, audienceOf, averageScores, enabledPillars, overall, wellbeingNote, scoreResponse,
   type HubSettings, type Response,
 } from "@/data/assessment";
 import { MAX_FILE_MB, metricFor, parseHubJson, tooBig, type UserMetric } from "@/data/files";
@@ -59,6 +59,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
   const strengths = [...ranked].reverse().filter((p) => s[p.id]! >= 80).slice(0, 2);
   const used = (r.answers.a1 as string[] | undefined) ?? [];
   const fluencyQs = QUESTIONS.filter((q) => q.section === "AI fluency" && q.pillar);
+  const note = wellbeingNote(r.answers, settings.enabled);
   const stageIdx = (v: unknown) => ["skeptic", "explorer", "collaborator", "strategist"].indexOf(String(v));
 
   return (
@@ -85,10 +86,10 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
       </div>
 
       {/* Only on your own profile (the demo's sample profile counts once opened as yours): a lead opening someone's profile never sees it. */}
-      {ownIds.has(r.id) && needsWellbeingNote(r.answers) && (
+      {ownIds.has(r.id) && note && (
         <aside aria-label="A note for you" data-testid="wellbeing-note" className="flex max-w-prose gap-3 rounded-lg border bg-muted p-4 text-sm">
           <HeartHandshake className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p>{WELLBEING_NOTE}</p>
+          <p>{WELLBEING_NOTE[note]}</p>
         </aside>
       )}
 

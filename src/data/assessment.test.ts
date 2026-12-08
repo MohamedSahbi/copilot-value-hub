@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS, PILLARS, QUESTIONS, SAMPLE_RESPONSES, averageScores, enabledPillars, fromRow, levelOf,
-  needsWellbeingNote, normalizeSettings, overall, questionScore, questionsFor, scoreResponse, toRow,
+  normalizeSettings, wellbeingNote, overall, questionScore, questionsFor, scoreResponse, toRow,
 } from "@/data/assessment";
 import { must } from "@/test-utils";
 
@@ -136,17 +136,21 @@ describe("CSV keeps the question bank version (PR #22 review)", () => {
   });
 });
 
-describe("needsWellbeingNote (A6)", () => {
-  it("shows when Copilot often frustrates or there is no time to practise", () => {
-    expect(needsWellbeingNote({ x3: "4" })).toBe(true);
-    expect(needsWellbeingNote({ x3: "5" })).toBe(true);
-    expect(needsWellbeingNote({ n1: "2" })).toBe(true);
-    expect(needsWellbeingNote({ n1: "1", x3: "1" })).toBe(true);
+describe("wellbeingNote (A6)", () => {
+  it("frustration first, then no time to practise", () => {
+    expect(wellbeingNote({ x3: "4" })).toBe("frustration");
+    expect(wellbeingNote({ x3: "5", n1: "1" })).toBe("frustration");
+    expect(wellbeingNote({ n1: "2" })).toBe("time");
+    expect(wellbeingNote({ x3: "3", n1: "1" })).toBe("time");
   });
   it("stays away otherwise, and when the answers are missing", () => {
-    expect(needsWellbeingNote({ x3: "3", n1: "3" })).toBe(false);
-    expect(needsWellbeingNote({})).toBe(false);
-    expect(needsWellbeingNote({ n1: "" })).toBe(false);
+    expect(wellbeingNote({ x3: "3", n1: "3" })).toBeUndefined();
+    expect(wellbeingNote({})).toBeUndefined();
+    expect(wellbeingNote({ n1: "" })).toBeUndefined();
+  });
+  it("does not read a section the Circle switched off (ADR-0015)", () => {
+    expect(wellbeingNote({ x3: "5" }, { experience: false })).toBeUndefined();
+    expect(wellbeingNote({ x3: "5", n1: "1" }, { experience: false })).toBe("time");
+    expect(wellbeingNote({ n1: "1" }, { enablement: false })).toBeUndefined();
   });
 });
-

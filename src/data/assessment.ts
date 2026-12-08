@@ -744,13 +744,19 @@ export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
 }));
 
 /**
- * A kind note on the developer's own profile when Copilot often frustrates them (x3: agree or more) or they say
- * they lack time to practise (n1: disagree or less). Not a score, never counted, never shown to anyone else (ADR-0003).
+ * A kind note on the developer's own profile (ADR-0003): "frustration" when Copilot often frustrates them
+ * (x3: agree or more), else "time" when they lack time to practise (n1: disagree or less). A section switched off
+ * for the Circle is not read (ADR-0015). Not a score, never counted, never shown to anyone else.
  */
-export function needsWellbeingNote(answers: Record<string, unknown>): boolean {
-  const n = (k: string) => Number(answers[k]);
-  return n("x3") >= 4 || (Number.isFinite(n("n1")) && n("n1") >= 1 && n("n1") <= 2);
+export function wellbeingNote(answers: Record<string, unknown>, enabled: Partial<Record<SectionKey, boolean>> = {}): keyof typeof WELLBEING_NOTE | undefined {
+  const n = (k: string) => (answers[k] === undefined || answers[k] === "" ? NaN : Number(answers[k]));
+  if (enabled.experience !== false && n("x3") >= 4) return "frustration";
+  if (enabled.enablement !== false && n("n1") >= 1 && n("n1") <= 2) return "time";
+  return undefined;
 }
 
-/** The wellbeing note (decision 97): the first of three drafts put to Mohamed. */
-export const WELLBEING_NOTE = "It sounds like Copilot isn't making work easier right now. That's not on you. Talk it through with your lead: practice time or a better setup often helps.";
+/** The wellbeing notes (decision 97). Frustration: the first of three drafts put to Mohamed. Time: a second, for "no time to practise". */
+export const WELLBEING_NOTE = {
+  frustration: "It sounds like Copilot isn't making work easier right now. That's not on you. Talk it through with your lead: practice time or a better setup often helps.",
+  time: "Little time to practise is common, and it's not on you. Ask your lead for protected practice time: even an hour a sprint makes a difference.",
+} as const;
