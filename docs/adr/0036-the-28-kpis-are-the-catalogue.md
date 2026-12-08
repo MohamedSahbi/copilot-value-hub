@@ -12,8 +12,8 @@ A KPI review (8 Dec 2026) graded 28 KPIs against published research and four Git
 - The portal shows only the 28 KPIs (INV, ADO, DEP, OUT, OC, EXP) in `docs/metric-definitions.md` Part 3. A new KPI needs a graded source, or an exact formula with its reasoning, and an ADR.
 - The repo is the single source of truth: each KPI's formula, window, smallest group, label, pair and evidence live in Part 3. `docs/specs/boards-and-kpis.md` keeps the build rules.
 - The portal gets a Reference page listing each KPI's definition, formula and references, generated from the same wording as `src/data/definitions.ts`.
-- Typed-in costs stay Solid (ADR-0004), so break-even hours stay Solid.
-- The ROI range adds the realisation share r (the share of saved time that becomes delivered work), with no default: no ROI is shown until the person sets it.
+- Typed-in costs stay Solid (ADR-0004), so break-even hours stay Solid (decision 119).
+- The ROI range adds the realisation share r (the share of saved time that becomes delivered work), with no default: no ROI is shown until the person sets it (proposed answer, decision 119; gates B3).
 
 ## Consequences
 - Existing sentences in `metric-definitions.md` Parts 1 and 2 stay word for word (the unit test checks them); Part 3 is added.

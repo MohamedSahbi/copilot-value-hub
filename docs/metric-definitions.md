@@ -234,7 +234,7 @@ Every KPI is shown with its value, label, window and quality pair together, and 
 - **Estimated**: self-reported, typed in, forecast or modelled. A derived value takes the weakest label of its inputs.
 - **Active**: at least one day with any surface in the window. **Engaged**: phase 1 or higher, using a surface on 2 or more days in 28 (GitHub's rule).
 - **Phases**: 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate: how much work a person hands to AI, not skill. One universal scale for every tool (ADR-0043); vendor phases such as GitHub's `ai_adoption_phase` are a versioned translation beside it. Phases are ordered categories: never averaged; a person's overall phase is their reach, a team's single number the median.
-- **Min group**: the smallest number of people (or merged PRs) a value may be shown for; below it the tile says "Not enough data". The Circle's floor (ADR-0032) applies on top.
+- **Min group**: below this many people the value carries the **low confidence** label (it never hides anything, ADR-0032); only the Circle's floor hides a value. A minimum in merged PRs is different: a ratio over fewer PRs says "Not enough data", because it is not a group of people but too few events.
 - **No data is never zero**. A missing field gives "no data" and names the file that fills it.
 - **Baseline**: set on the scope's first import; trends compare a scope with itself or with a matched cohort, never rank scopes. Cross-team charts sort alphabetically, never by value.
 - **Evidence grades** (from the Evidence base): A randomised trial, B large telemetry study, C large survey, D case study or practitioner talk. Sessions S1 to S4 are the GitHub Universe 2026 talks.
@@ -330,7 +330,7 @@ ROI = (h × c × n × w × r − C) ÷ C
 
 h = hours saved per person per week, w = weeks in the period, r = share of saved time that becomes delivered work. Value stories (OC-06) sit beside the range, never added to it.
 
-| Detail | Built today (Part 2) | KPI review | Decided (ADR-0036) |
+| Detail | Built today (Part 2) | KPI review | Proposed (ADR-0036, decision 119) |
 |---|---|---|---|
 | Realisation share r | Not in the formula (r = 1 in effect) | Required, no default; the user sets and owns it | Add r with no default; no ROI until it is set. Gartner's "time saved isn't value realised" and METR's perception gap support it |
 | Break-even label | Solid (typed inputs count as Solid, ADR-0004) | Estimated (hourly cost typed by hand) | Keep the repo's rule: typed costs are Solid by ADR-0004 |

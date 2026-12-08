@@ -92,7 +92,7 @@ INV-04 idle seats is worded on the boards as the first step of the ADO-01 funnel
 5. Invent export field names. If a field in section 3 is marked VERIFY and you can't confirm it from the official docs or a real sample, stop and ask.
 6. Treat "no data" as zero in any calculation.
 
-**Stop and ask when:** a formula needs a field that isn't in section 3; a test fixture contradicts the spec; a design choice would show data about fewer than 5 people; or a change would alter a published KPI definition.
+**Stop and ask when:** a formula needs a field that isn't in section 3; a test fixture contradicts the spec; a design choice would show data about fewer people than the Circle's floor (ADR-0032); or a change would alter a published KPI definition.
 
 ## 2. Canonical data model
 
@@ -147,7 +147,7 @@ A generic CSV adapter (backlog, second tool) accepts the columns `login, date, t
 
 | GitHub field | Canonical field | Rule |
 |---|---|---|
-| `user_login` | `person_key` | Hash with the workspace salt; discard the login after hashing except in the person's own view |
+| `user_login` | `person_key` | Open (decision 117, proposed: keep the handle inside a Circle and hash it only in exports and team packs). Do not build hashing at import before Mohamed answers |
 | Record date (1-day reports); `report_start_day`, `report_end_day` (28-day reports) | `date` | VERIFY the per-record date field name. Prefer 1-day reports; 28-day reports contain a record per day in the window |
 | `used_chat` | `surfaces += chat` |  |
 | `used_agent` | `surfaces += ide_agent` | IDE agent mode; excludes code review |
@@ -271,10 +271,10 @@ All items ask about the **last two weeks**. A person can retake it at most once 
 
 Each rule lives in shared code that every view calls, and each has a unit test. A view that bypasses these functions fails review.
 
-1. **Minimum group.** One function, `guardAggregate(values, kind)`, returns `null` with a reason when there are fewer than 5 people, or fewer than 20 merged PRs for PR ratios. Every KPI goes through it. _(8 Dec: the Circle's floor, ADR-0032, applies on top.)_
+1. **Minimum group.** One function, `guardAggregate(values, kind)`, returns `null` with a reason when the group is under the Circle's floor (ADR-0032: own team 1 by default, departments 3), or when a PR ratio has fewer than 20 merged PRs. Groups under 5 people are shown with the low-confidence label, never hidden (decision 46). Every KPI goes through it. _(8 Dec: the Circle's floor, ADR-0032, applies on top.)_
 2. **No back-calculation.** When one team in a breakdown is suppressed and the parent total is shown, suppress at least one more team or hide the breakdown, so the hidden team can't be found by subtraction.
-3. **Pseudonymise at import.** Logins are hashed with the workspace salt in the adapter. Raw logins stay in memory only for the person's own view and are never written to a team pack.
-4. **No ranking.** Team and department views have no per-person tables, no leaderboards and no sorting by a person-level metric. Team comparisons are sorted alphabetically.
+3. **Pseudonymise what travels.** _(8 Dec: open, decision 117.)_ Proposed: handles stay inside a Circle for matching (ADR-0021, ADR-0033); exports and team packs carry a salted hash. Until Mohamed answers, keep today's handling.
+4. **No ranking.** No leaderboards and no sorting by a person-level metric in any view. Person rows appear only in a Circle whose creator chose the each-person view (ADR-0010), and then in alphabetical order. Team comparisons are sorted alphabetically.
 5. **Usage is diagnostic, never a target.** No goal-setting on Adoption, Depth or credit KPIs (ADO-01 to ADO-03, DEP-01 to DEP-03, INV-05). Goals are allowed only on Outcome and Experience KPIs (8 Dec, D-10: one exception, a private personal phase goal the developer sets on /me, never shown to managers or counted in team numbers; no team phase goals). Usage tiles carry the caption "diagnostic signal, not a performance measure". Atlassian's 2026 survey found 41% of developers use AI more than needed because they feel it's expected.
 6. **Safe exports.** A team pack holds only aggregates that passed rule 1, plus quadrant and stage for people who opted in. It is schema-checked before it is saved.
 7. **Licence review.** A named list of idle seats is available only through an explicit "licence review export" with a confirmation step. It is never part of a team pack or a dashboard.
@@ -288,7 +288,7 @@ The phase tests P-01 to P-10 in section 4 are also required. Numbers in these te
 | ID | Given | When | Then |
 |---|---|---|---|
 | AT-01 | A Copilot record where `used_copilot_code_review_active` is null | The adapter parses it | No `code_review_active` surface is added, a warning is logged, and no value is set to 0 |
-| AT-02 | A team with 4 active people | Any person-based KPI is shown for that team | The tile shows "Not enough data" and no number |
+| AT-02 | A team with 4 active people and the default own-team floor of 1 | Any person-based KPI is shown for that team | The number shows with the low-confidence label and the head count; with a floor of 5 the tile says "Not enough data" and shows no number |
 | AT-03 | A department with teams A (12 people), B (9) and C (3), with the total shown | The team breakdown renders | C is suppressed and so is one more team; or the breakdown is hidden |
 | AT-04 | OUT-01 is shown on any card | The card renders | OUT-04 and OC-03 appear in the same card, or a "pair missing: import delivery data" note does |
 | AT-05 | A ratio computed from a Solid input and an Estimated input | Its label is set | The label is Estimated |
@@ -326,7 +326,7 @@ Each item blocks the release shown. _(8 Dec: releases map to the new steps: R1 �
 | V-07 | Is a median of daily medians good enough for review times, or should values be weighted by merged PR counts? | R2 | Compare both on sample data; document the choice |
 | V-08 | Do the self-assessment thresholds place people sensibly? | After R3 | Collect consented, anonymous pairs of scores and telemetry phases; review after 100 or more |
 | V-09 | Is the full SEI AI Adoption Maturity Model published, and does it change the levels? | R4 | SEI website |
-| V-10 | Which second tool should R5 support? | R5 (D-07 in the Delivery plan) | Ask users through the repo's issues |
+| V-10 | Which second tool should R5 support? | R5 (the second-tool Backlog row in `docs/planning/plan.md`) | Ask users through the repo's issues |
 
 ## 11. Checks and decisions that gate the steps
 
@@ -335,7 +335,7 @@ V items are facts an agent can check against a real export or official docs; D i
 | ID | Type | Question | Gates | Who |
 |---|---|---|---|---|
 | — | Decision | Matching people: GitHub handle inside a Circle, or salted hash (section 12) | A0 | Mohamed |
-| — | Decision | ROI realisation share r with no default; typed costs stay Solid | D0 (ADR-0036) | Mohamed |
+| — | Decision | ROI realisation share r with no default; typed costs stay Solid (proposed, decision 119) | B3 | Mohamed |
 | D-01 | Decision | Privacy stance (pseudonymisation, minimum group, opt-in sharing): enough for EU works councils? | B4 | Data protection officer, works council |
 | D-02 | Decision | Copilot CLI counted as Delegate (GitHub's rule) or Pair | A0 | Mohamed |
 | D-03 | Decision | Which delivery systems the outcome script supports first (GitHub, Azure DevOps, Jira) | O1 | Pilot teams |

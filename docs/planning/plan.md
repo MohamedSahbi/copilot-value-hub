@@ -56,7 +56,7 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | D0 | Docs into the repo: ADR-0035 to ADR-0043, `metric-definitions.md` Part 3 with the 28 KPIs, the design spec, this plan | Mohamed's plan choice (8 Dec) | all | In review |
 | B0 | First visit and Reference: the intent question; routes `/me`, `/team`, `/value`, `/project` (placeholders) and `/explore` (today's tabs); a Reference page with every KPI's definition, formula and references. Its e2e checks focus on first visit (from the Backlog) | D0 | 0036, 0037 | Next |
 | A0 | Adapter layer: canonical rows for the usage export, Fluency export and profiles; `Scope`; baseline in the team pack; universal phase per tool with the GitHub mapping as versioned data and a mismatch warning count. Also: the oldest-export note, and the panel notes missing from `definitions.ts` (from the Backlog) | D0; V-01 to V-03, V-11; matching people, D-02, D-08 | 0038, 0039, 0042, 0043 | |
-| B1 | `/me`: quick pass of 6 questions with a provisional quadrant, own phase, change since last time, 1–2 tips; "Sharpen this result"; own credits privately; phase per tool with "How GitHub classifies you", beside the self-assessment, never merged; private phase goal | B0; D-05, D-09 | 0037, 0043 | |
+| B1 | `/me`: quick pass of 6 questions with a provisional quadrant, own phase, change since last time, 1–2 tips; "Sharpen this result"; own credits privately; phase per tool with "How GitHub classifies you", beside the self-assessment, never merged; private phase goal | B0, A0; D-05, D-09 | 0037, 0043 | |
 | B2 | `/team`: DEP-01 movement, ADO-01 funnel, ADO-03, OUT-03 with OUT-04 where data exists, EXP-05, playbook cards; optional "show in GitHub's terms" | B0, A0; D-06 | 0038, 0043 | |
 | B4 | `/project`: project scope (repos + roster), repo-level report adapter, delivery tiles against the project's baseline, credits range as context | B0, A0; D-01 | 0039 | |
 | O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs) | A0; V-04 to V-07; D-03 | 0042 | |
@@ -134,10 +134,10 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner~~ Done: the button moved to the header, top right (decision 88) | PR #27 review | after v1 |
 | New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | A0 |
 | ~~Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR~~ Done in A3 (`actionlint` job in `ci.yml`) | PR #27 review | after v1 |
-| `pr-body.ts`: decide whether "How to test" needs a numbered step (a filled `Test data:` line with empty `1.`/`2.` passes today) | PR #33 review | after v1 |
+| `pr-body.ts`: decide whether "How to test" needs a numbered step (a filled `Test data:` line with empty `1.`/`2.` passes today) | PR #33 review | CI/docs PR (`ci/pr-body-edge-cases`) |
 | Make "PR body / how-to-test" and "CI / actionlint" required checks in branch protection (owner setting) | PR #33 review | Mohamed |
-| `pr-body.ts` edge cases: `**No test data**: reason` (colon outside the bold) fails; `` No test data: `<reason>` `` in backticks passes; a bare `###` line counts as a step (round 3) | PR #33 review | after v1 |
-| DESIGN.md status tints: mention dark `-200` text, amber/red borders on notes (`data-view.tsx`, `split-metrics.tsx`) and wrong answers (`leader-check.tsx`) | PR #33 review | after v1 |
+| `pr-body.ts` edge cases: `**No test data**: reason` (colon outside the bold) fails; `` No test data: `<reason>` `` in backticks passes; a bare `###` line counts as a step (round 3) | PR #33 review | CI/docs PR (`ci/pr-body-edge-cases`) |
+| DESIGN.md status tints: mention dark `-200` text, amber/red borders on notes (`data-view.tsx`, `split-metrics.tsx`) and wrong answers (`leader-check.tsx`) | PR #33 review | CI/docs PR (`ci/pr-body-edge-cases`) |
 | ~~With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~The three-label currency warning shows before the load is committed: show it only once the load succeeds~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |
@@ -147,14 +147,14 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header | PR #31 review | B0, if boards use the header |
 | ~~Phones still scroll Score by team sideways~~ Dropped: Score by team goes with `/explore` (decision 124); boards never scroll sideways | PR #31 review | dropped |
 | ~~Whichever of PR #30 and PR #31 merges second: check decisions 87-89 are in order and the plan rows show the real status~~ Done in PR #31: 87-89 in order, A1, A1b and A2 rows up to date | PR #31 review | A1b |
-| The "no profile here" checks can disagree: Investment uses counted records, the load message uses all records, so a team whose only member is a lead who does not count their own answers gets a wrong Investment note. Use the same records in both, or word the note for that case | PR #34 review round 4 | after v1 |
-| The load message names teams with no profile only when a pack replaced their costs; teams whose newer costs were kept, or whose costs were only cleared, are named only on Investment | PR #34 review round 4 | after v1 |
+| ~~The "no profile here" checks can disagree: Investment uses counted records, the load message uses all records, so a team whose only member is a lead who does not count their own answers gets a wrong Investment note. Use the same records in both, or word the note for that case~~ Dropped: Investment goes with `/explore` (decision 124) | PR #34 review round 4 | dropped |
+| ~~The load message names teams with no profile only when a pack replaced their costs; teams whose newer costs were kept, or whose costs were only cleared, are named only on Investment~~ Dropped: Investment goes with `/explore` (decision 124) | PR #34 review round 4 | dropped |
 | After the release PR is next updated, check its body ends with the "No test data" footer and "PR body / how-to-test" passes | PR #37 review | after v1 |
 | What's new: a feature added and reverted in one release shows only as Added (the revert has no PR link and is taken for a duplicate). Never de-duplicate Reverts entries, or match by words only against BREAKING CHANGES notes | PR #38 review round 4 | after v1 |
 | "Files loaded in this tab" leaves out Profile & tips › Open your profile file and the AI Fluency file attached on the Self-assessment. Add them if people ask | Step A8 | after v1 |
 | "Files loaded in this tab" says "costs" even when every team kept newer costs already on the page; say "costs (newer ones kept)" to match the load message | PR #39 review | after v1 |
-| Plan and backlog data for projects from Azure DevOps and Jira (milestones, due dates, items) to track schedule; delivered in small steps after the boards | Boards decision 14 | after B4, O1 |
-| Self-hosted edition: company storage, scheduled connector jobs, sign-in; its egress ADR ("no egress outside the deployment", server-side salt). Parked; ADR-0042 keeps it cheap | Boards decision 13 | after A0 |
+| Plan and backlog data for projects from Azure DevOps and Jira (milestones, due dates, items) to track schedule; delivered in small steps after the boards | Decision 114 | after B4, O1 |
+| Self-hosted edition: company storage, scheduled connector jobs, sign-in; its egress ADR ("no egress outside the deployment", server-side salt). Parked; ADR-0042 keeps it cheap | Decision 113 | after A0 |
 | Opt-in local telemetry for exact per-repo credits (Measured, with coverage %) | ADR-0039 | after B4, D-01 |
 | Value-stream bottleneck view and review load (OUT-05) | KPI review | after O1 |
 | Experiment log with stop or scale rules | KPI review | after B2 |
@@ -169,3 +169,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | PR complexity score to normalise PRs (LLM judge), no agreed method yet | KPI review | after O1 |
 | Industry benchmarks, dated and labelled Estimated | ADR-0038 | after B3 |
 | PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted | ADR-0035 | after D0 |
+| When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index | PR #40 review | after D0 is accepted |
+| List the open owner decisions (matching people 117, D-02, D-08, r) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |

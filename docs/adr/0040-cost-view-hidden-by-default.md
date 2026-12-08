@@ -11,7 +11,7 @@ Some leaders want cost figures. If the portal hides them, people build their own
 
 ## Decision
 - INV-01 to INV-06 show only when a Circle turns the cost view on. The existing "Costs per team" switch in Settings becomes this switch, and its default changes to off. Members are told openly ("Your lead can see cost for this team").
-- Cost shows only for scopes at or above the floor; never per person, never a list of heavy users; INV-05's p90 is hidden in small groups.
+- Cost shows only for scopes at or above the floor; never per person, never a list of heavy users; INV-05's p90 is hidden in small groups. Because the own-team floor can be 1 (ADR-0032), a cost tile for a group of one person is hidden, whatever the floor.
 - Each cost tile sits beside its value pair and carries its formula and label.
 - A developer can always see their own credits by model, privately.
 - INV-04's fact also appears, without cost, as the first step of ADO-01 ("people with access who haven't started yet").
