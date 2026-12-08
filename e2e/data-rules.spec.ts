@@ -188,3 +188,31 @@ test("the lead's handle and the Self-assessment handle prefill each other (PR #2
   await circle.getByLabel("You (the lead)").blur();
   expect(await page.evaluate(() => localStorage.getItem("cvh:handle"))).toBe("lee-lead");
 });
+
+test("a page with no Circle is offered the one the loaded profile files were shared with; a Circle already set is kept", async ({ page }) => {
+  const files = ["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`);
+  await page.goto("/");
+  await page.locator('input[type="file"]').first().setInputFiles(files);
+  const dialog = page.getByRole("alertdialog", { name: 'Use the Circle "Payments"?' });
+  await expect(dialog).toContainText("team level, teams with fewer than 5 people hidden");
+  await noSeriousIssues(page);
+  await dialog.getByRole("button", { name: "Use Payments" }).click();
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const circle = page.getByRole("region", { name: "Your Circle" });
+  await expect(circle.getByLabel("Circle name")).toHaveValue("Payments");
+  await expect(circle.getByRole("combobox", { name: "Hide teams with fewer than 5 people" })).toBeVisible();
+});
+
+test("a Circle already set is never changed by a loaded profile file", async ({ page }) => {
+  const files = ["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Set up your Circle" }).click();
+  await page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name").fill("Mine");
+  await page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name").blur();
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles(files);
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(2)");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await expect(page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name")).toHaveValue("Mine");
+});

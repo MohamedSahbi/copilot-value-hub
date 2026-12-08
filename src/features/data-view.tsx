@@ -25,6 +25,7 @@ import { parseCsv, toCsv } from "@/lib/csv";
 import { track } from "@/lib/stats";
 import { addFileEntries, fileEntry, outcomeFor, type Added, type FileEntry } from "@/data/file-history";
 import { FileHistory } from "@/features/file-history";
+import { circleQuestion, offerCircle, withCircle } from "@/data/circle-from-files";
 
 /** `files`: the files loaded in this tab, newest first. Memory only: never saved, never in a pack or export (ADR-0022). */
 export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs; files: FileEntry[] }
@@ -144,8 +145,15 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
     // A pack with costs only (no profiles or usage) still loads its costs.
     if (!goesAhead) return;
+    // A page with no Circle yet is offered the one the loaded profiles were shared with. A Circle already set never changes here.
+    const offered = newSettings ? undefined : offerCircle(settings, profiles);
+    let tookCircle = false;
+    if (offered) {
+      const q = circleQuestion(offered);
+      if (await confirm({ ...q, confirmLabel: `Use ${offered.name.trim()}`, cancelLabel: "Not now" })) { newSettings = withCircle(settings, offered); tookCircle = true; }
+    }
     // No hidden switch (ADR-0010): a team pack that would change the view asks first.
-    if (newSettings && newSettings.visibility !== settings.visibility && (realProfiles > 0 || profiles.length > 0)) {
+    if (newSettings && !tookCircle && newSettings.visibility !== settings.visibility && (realProfiles > 0 || profiles.length > 0)) {
       const label = (v: string) => (v === "team" ? "team level" : "each person");
       const keep = !(await confirm({
         title: `This team pack is set to ${label(newSettings.visibility)}. Use it?`,
