@@ -176,3 +176,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | When a Circle's creator lowers the minimum team size below what a member agreed to (the `minTeam` in their profile file), show the lead a note and keep that member's answers under the size they agreed to, or ask them again | PR #40 review round 3 | A9 |
 | "Small teams combined" row: pick a label for when a team at or above N joins it (AT-03), and check it with Mohamed | PR #40 review round 4 | A9 |
 | "Small teams combined" row: decide whether its comments (Voices) show and whether it can be picked in the Team filter (ADR-0032 rules) | PR #40 review round 4 | A9 |
+| A9 acceptance test: the whole Circle together under N (for example two teams of 2 with N = 5) shows only the empty state, with no total and no combined row (ADR-0044) | PR #40 review round 5 | A9 |

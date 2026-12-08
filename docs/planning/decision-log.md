@@ -151,7 +151,7 @@ Taken by Mohamed on 8 Dec in the "Boards and KPI handover" review (a KPI review 
 104. **One question on the first visit** (ADR-0037): "What do you want to know?", four answers, each opening a board.
 105. **One route per board** (ADR-0037): `/me`, `/team`, `/value`, `/project`, one board per PR; the old tabs stay at `/explore` until the last board ships.
 106. **A quick pass first** (ADR-0037). Developers answer 6 questions (F1, F2, F6, B1, B4, B5) and get a provisional result; "Sharpen this result" adds the rest.
-107. **Progress against the group's own baseline** (ADR-0038). Headline tiles show the change; the level sits underneath. Cross-team views sort alphabetically.
+107. **Progress against the team's or project's own baseline** (ADR-0038). Headline tiles show the change; the level sits underneath. Cross-team views sort alphabetically.
 108. **One `Scope` entity** (ADR-0039) covers team, project and department; every KPI takes a scope and a time window.
 109. **A project is repos plus a roster** (ADR-0039). Credits are allocated from people as an Estimated range; Solid only when the project is one GitHub cost center.
 110. **No project budget KPI** (ADR-0040). AI budgets stay in GitHub billing.
