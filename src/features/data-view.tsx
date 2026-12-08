@@ -146,11 +146,12 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     // A pack with costs only (no profiles or usage) still loads its costs.
     if (!goesAhead) return;
     // A page with no Circle yet is offered the one the loaded profiles were shared with. A Circle already set never changes here.
-    const offered = newSettings ? undefined : offerCircle(settings, profiles);
+    // The profiles already on the page count too, so their members' choices are kept.
+    const offered = newSettings ? undefined : offerCircle(settings, [...state.records, ...profiles]);
     let tookCircle = false;
     if (offered) {
       const q = circleQuestion(offered);
-      if (await confirm({ ...q, confirmLabel: `Use ${offered.name.trim()}`, cancelLabel: "Not now" })) { newSettings = withCircle(settings, offered); tookCircle = true; }
+      if (await confirm({ ...q, confirmLabel: `Use ${offered.name}`, cancelLabel: "Not now" })) { newSettings = withCircle(settings, offered); tookCircle = true; }
     }
     // No hidden switch (ADR-0010): a team pack that would change the view asks first.
     if (newSettings && !tookCircle && newSettings.visibility !== settings.visibility && (realProfiles > 0 || profiles.length > 0)) {

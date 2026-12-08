@@ -184,3 +184,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | A Department filter leaves out people whose team is in the "Small teams combined" row with teams from other departments; the board says so. Decide if boards need more than that | A9 | B2 |
 | A team really named "Small teams combined" collides with the combined row (and the Investment row key `r.team`): key rows by `unit.key` and reserve or suffix that name | PR #42 review round 1 | B2 |
 | Settings with N = 1 reads "Hide teams with fewer than 1 person": say "Show every team" for 1, as the option does | PR #42 review round 2 | B0 |
+| After "Not now", the Circle question comes back on every later load of profile files in the same tab: remember "Not now" for the tab, in memory only, if it annoys people | PR #44 review round 1 | B0 |
+| When loaded files name more than one Circle, say so in the question (for example "1 file was shared with Ops") | PR #44 review round 1 | B0 |
+| The Circle question could also fill "Your team" when every offered profile has the same team (ask Mohamed) | PR #44 review round 1 | B0 |

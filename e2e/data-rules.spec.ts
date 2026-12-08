@@ -203,6 +203,14 @@ test("a page with no Circle is offered the one the loaded profile files were sha
   await expect(circle.getByRole("combobox", { name: "Hide teams with fewer than 5 people" })).toBeVisible();
 });
 
+test("Not now leaves Settings as they were", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').first().setInputFiles(["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`));
+  await page.getByRole("alertdialog", { name: 'Use the Circle "Payments"?' }).getByRole("button", { name: "Not now" }).click();
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await expect(page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name")).toHaveValue("");
+});
+
 test("a Circle already set is never changed by a loaded profile file", async ({ page }) => {
   const files = ["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`);
   await page.goto("/");
