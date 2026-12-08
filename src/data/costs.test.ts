@@ -40,6 +40,10 @@ describe("mergeCosts: a cleared team", () => {
     expect(mergeCosts(page, { currency: "EUR", teams: { A: {} } }, DEC).costs.teams.A).toEqual({ paidSeats: 5 });
   });
 
+  it("a clear loaded on a page with no costs for the team is named as cleared", () => {
+    expect(mergeCosts(EMPTY_COSTS, cleared).cleared).toEqual(["A"]);
+  });
+
   it("a pack with only a stamped clear still counts as costs to load", () => {
     expect(hasCostsOrClears(cleared)).toBe(true);
     expect(hasCostsOrClears({ currency: "EUR", teams: { A: {} } })).toBe(false);

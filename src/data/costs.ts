@@ -63,6 +63,7 @@ export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""):
       // Nothing here to clear, but keep the clear and its stamp, so an older pack loaded later does not fill the team.
       teams.set(t, {});
       stamps.set(t, inStamp!);
+      cleared.push(t);
       continue;
     }
     if (!curHeld || inAt > curAt) {

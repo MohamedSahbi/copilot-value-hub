@@ -65,6 +65,19 @@ test("a team whose costs were cleared is not filled again by an older team pack"
   await expect(seats).toHaveValue("");
 });
 
+test("a newer pack holding only a clear empties older costs and says so", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').first().setInputFiles(HERON.map(fileOf));
+  await load(page, [DIR + "team-pack-october-costs.json"]);
+  await openCosts(page);
+  const seats = page.getByRole("group", { name: /Team Heron/ }).getByLabel("Paid seats", { exact: true });
+  await expect(seats).toHaveValue("9");
+  await load(page, [DIR + "team-pack-heron-cleared.json"]);
+  await expect(page.getByText("Loaded cleared costs for Team Heron").first()).toBeAttached();
+  await openCosts(page);
+  await expect(seats).toHaveValue("");
+});
+
 test("three currency labels: the warning comes after the load and points to the label, or to Settings when costs are off", async ({ page }) => {
   await page.goto("/");
   await openDemo(page);

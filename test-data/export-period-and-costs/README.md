@@ -6,6 +6,7 @@
 | --- | --- |
 | `usage-90-days.ndjson` | A usage export for two sample handles (`tbroz`, `lvesela`) from 1 September to 29 November 2026: 90 days |
 | `team-pack-october-costs.json` | A costs-only team pack made on 31 October 2026, with 9 paid seats for Team Heron |
+| `team-pack-heron-cleared.json` | A costs-only team pack made on 6 December 2026 that clears Team Heron's costs |
 | `team-pack-costs-only-gbp.json` | A costs-only team pack in GBP for Data Platform: the third currency label |
 
 ## 1. An export much longer than a month
@@ -20,6 +21,7 @@
 2. **Investment** › "Costs per team, this month": type 3 in Team Heron's **Paid seats**, leave the box, then empty it and leave it again.
 3. **Files & data** › load `team-pack-october-costs.json`. The message says the newer costs on this page were kept for Team Heron, and on **Investment** its paid seats box stays empty.
 4. Before this change, the October pack filled the box with 9.
+5. Type 4 in Team Heron's **Paid seats** again, then load `team-pack-heron-cleared.json` (a pack holding only a clear, newer than October). If you typed 4 after 6 December, it stays (yours is newer). On a fresh page with the profiles and October's pack loaded first, it empties the box and the message says "cleared costs for Team Heron".
 
 ## 3. Three currency labels
 
