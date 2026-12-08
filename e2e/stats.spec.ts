@@ -76,3 +76,16 @@ test("the landing page and the demo send only their fixed names to GoatCounter",
   expect(names).toEqual(expect.arrayContaining(["false:/start", "true:demo-opened", "false:/team-board"]));
   for (const url of sent) expect(new URL(url).origin).toBe("https://e2e-stats.goatcounter.com");
 });
+
+test("What's new and its feedback button send only their fixed names to GoatCounter", async ({ page }) => {
+  const sent = await outside(page, PUBLIC);
+  await page.goto(`${PUBLIC}/#/whats-new`);
+  await expect(page.getByRole("heading", { level: 1, name: "What's new" })).toBeVisible();
+  // The click is counted, but GitHub's form is not opened from the test.
+  const feedback = page.getByRole("link", { name: /Send feedback on GitHub/ });
+  await feedback.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault()));
+  await feedback.click();
+  await expect.poll(() => sent.length).toBeGreaterThanOrEqual(2);
+  const names = sent.filter((s) => s.includes("goatcounter")).map((s) => new URL(s).searchParams).map((q) => `${q.get("e")}:${q.get("p")}`);
+  expect(names).toEqual(["false:/whats-new", "true:feedback-opened"]);
+});

@@ -1,0 +1,37 @@
+name: Feedback
+description: An idea, a problem or a question about Copilot Value Hub
+title: "Feedback: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. This issue is public: please don't paste names, GitHub handles, team or company names, numbers from your files, or screenshots that show them. Describe what happened in your own words, or use the demo's invented data.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback?
+      options:
+        - An idea or a wish
+        - Something doesn't work
+        - Something is unclear
+        - A question
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Tell us more
+      description: What you tried, what you expected and what happened. For an idea, what it would help you do.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the app?
+      description: For example "Investment, Value chain" or "Self-assessment on a phone".
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Filled in when you come from the app's footer.

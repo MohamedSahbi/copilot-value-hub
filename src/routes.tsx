@@ -1,6 +1,10 @@
-import type { ReactElement } from "react";
+import { Suspense, lazy, type ReactElement } from "react";
 import { HomeIcon, type LucideIcon } from "lucide-react";
 import { HomePage } from "@/pages/home";
+import { LoadingState } from "@/components/states";
+
+// Loads on first visit, so the app's first screen does not carry the release history.
+const WhatsNewPage = lazy(() => import("@/pages/whats-new").then((m) => ({ default: m.WhatsNewPage })));
 
 export interface AppRoute {
   /** "/" is the index route; others are paths under the shell. */
@@ -19,4 +23,5 @@ export interface AppRoute {
 // the nav can never drift out of sync. `not-found` is wired in App.tsx.
 export const routes: AppRoute[] = [
   { path: "/", element: <HomePage />, label: "Home", icon: HomeIcon },
+  { path: "whats-new", element: <Suspense fallback={<LoadingState />}><WhatsNewPage /></Suspense> },
 ];

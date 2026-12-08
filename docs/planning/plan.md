@@ -43,7 +43,8 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A3 | Docs and CI: DESIGN.md from the current look (Impeccable `document`), a PR check for "How to test" or "No test data:", actionlint in CI (decisions 90-92) | 0030 | Done (PR #33) |
 | A4 | Numbers: flag an export far from a month, a cleared team stays cleared, honest currency labels with the demo and with three labels (decisions 93-95) | 0022, 0029 | Done (PR #34) |
 | A5 | Charts: hover and keyboard tooltips on the value chain dots, dark mode checked in the browser (decision 96) | 0028 | Done (PR #35) |
-| A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | In review |
+| A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | Done (PR #36) |
+| A7 | What's new page: release history from CHANGELOG.md, Coming next, and feedback through a GitHub issue form (decision 100) | 0024, 0028, 0030 | In review |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
