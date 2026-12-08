@@ -10,13 +10,18 @@ test.beforeEach(async ({ page }) => {
 test("Files & data lists each loaded file with what it added, newest first, and the list can be cleared", async ({ page }) => {
   await page.goto("/");
   await page.locator('input[type="file"]').first().setInputFiles([
-    `${DIR}/profile-finch-dev-sample.json`, `${DIR}/usage-team-finch-one-broken-line.ndjson`, `${DIR}/broken-profile.json`,
+    `${DIR}/profile-finch-dev-sample.json`, `${DIR}/usage-team-finch-one-broken-line.ndjson`, `${DIR}/broken-profile.json`, `${DIR}/team-pack-newer-version.json`,
   ]);
   const list = page.getByTestId("file-history");
-  await expect(page.getByRole("heading", { name: /^Files loaded in this tab/ })).toContainText("(3)");
-  const items = list.getByRole("listitem");
-  await expect(items).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: /^Files loaded in this tab/ })).toContainText("(4)");
+  let items = list.getByRole("listitem");
+  await expect(items).toHaveCount(4);
   // Newest first: the last file picked is on top.
+  // A file turned away before it is read is listed too.
+  await expect(items.nth(0)).toContainText("team-pack-newer-version.json");
+  await expect(items.nth(0)).toContainText("Not loaded");
+  await expect(items.nth(0)).toContainText("made by a newer version");
+  items = list.getByRole("listitem").filter({ hasNotText: "team-pack-newer-version.json" });
   await expect(items.nth(0)).toContainText("broken-profile.json");
   await expect(items.nth(0)).toContainText("Not loaded");
   await expect(items.nth(0)).toContainText("could not be read");

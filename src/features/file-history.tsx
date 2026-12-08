@@ -16,7 +16,8 @@ const OUTCOME: Record<FileOutcome, { label: string; className: string }> = {
 /** "Files loaded in this tab": which files are already in, newest first (ADR-0022: memory only). */
 export function FileHistory({ files, onClear }: { files: readonly FileEntry[]; onClear: () => void }) {
   const [all, setAll] = useState(false);
-  if (!files.length) return null;
+  // After "Clear this list", the next files start folded again.
+  if (!files.length) { if (all) setAll(false); return null; }
   const shown = all ? files : files.slice(0, SHOWN);
   return (
     <section aria-labelledby="files-h" className="space-y-2">

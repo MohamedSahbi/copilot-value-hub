@@ -27,8 +27,11 @@ export function addFileEntries(cur: readonly FileEntry[], add: readonly FileEntr
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** What one file added to the page. */
+export interface Added { profiles?: number; users?: number; costs?: boolean; settings?: boolean }
+
 /** What one file added, for example "3 profiles, usage for 2 users, costs". */
-export function describeAdded(p: { profiles?: number; users?: number; costs?: boolean; settings?: boolean }): string {
+export function describeAdded(p: Added): string {
   const parts = [
     p.profiles ? plural(p.profiles, "profile") : "",
     p.users ? `usage for ${plural(p.users, "user")}` : "",
@@ -36,6 +39,17 @@ export function describeAdded(p: { profiles?: number; users?: number; costs?: bo
     p.settings ? "Circle settings" : "",
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : "nothing new";
+}
+
+/**
+ * Loaded, partly loaded or not loaded, with the words for the list. `reasons`: every problem or skipped part for
+ * this file, without its name. A file that added nothing is "Not loaded", whatever the reason.
+ */
+export function outcomeFor(added: Added, reasons: readonly string[]): { outcome: FileOutcome; detail: string } {
+  const what = describeAdded(added);
+  const why = reasons.join("; ");
+  if (what === "nothing new") return { outcome: "not-loaded", detail: why || "nothing to load" };
+  return why ? { outcome: "partly", detail: `${what}; ${why}` } : { outcome: "loaded", detail: what };
 }
 
 /** A file size people can read: bytes, KB or MB. */

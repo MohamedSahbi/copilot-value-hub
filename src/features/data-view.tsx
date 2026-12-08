@@ -23,7 +23,7 @@ import { FileButton, HowCalculated, LevelBadge, StorageNote } from "@/features/s
 import { download, slug, today } from "@/features/util";
 import { parseCsv, toCsv } from "@/lib/csv";
 import { track } from "@/lib/stats";
-import { addFileEntries, describeAdded, fileEntry, type FileEntry } from "@/data/file-history";
+import { addFileEntries, fileEntry, outcomeFor, type Added, type FileEntry } from "@/data/file-history";
 import { FileHistory } from "@/features/file-history";
 
 /** `files`: the files loaded in this tab, newest first. Memory only: never saved, never in a pack or export (ADR-0022). */
@@ -84,29 +84,32 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     const packCurrencies = new Set<string>();
     const problems: string[] = [];
     const notes: string[] = [];
-    // One line per file for "Files loaded in this tab": what it added, what was left out, or why it wasn't read.
-    const entries: FileEntry[] = [];
+    // Per file for "Files loaded in this tab": what it added, and every reason, without the file name.
+    const read: { file: File; added: Added; reasons: string[] }[] = [];
     for (const [fi, file] of files.entries()) {
       const lower = file.name.toLowerCase();
-      const before = { problems: problems.length, notes: notes.length };
-      const added: Parameters<typeof describeAdded>[0] = {};
+      const added: Added = {};
+      const reasons: string[] = [];
+      read.push({ file, added, reasons });
+      const problem = (m: string) => { reasons.push(m); problems.push(`${file.name}: ${m}`); };
+      const note = (m: string) => { reasons.push(m); notes.push(`${file.name}: ${m}`); };
       try {
         const usageFile = lower.endsWith(".ndjson") || lower.endsWith(".jsonl");
         const limit = usageFile ? MAX_USAGE_MB : MAX_FILE_MB;
-        if (tooBig(file, limit)) { problems.push(`${file.name}: larger than ${limit} MB, not loaded`); continue; }
+        if (tooBig(file, limit)) { problem(`larger than ${limit} MB, not loaded`); continue; }
         if (usageFile) {
           const res = await readUsageFile(file);
-          if (!res.rows) problems.push(`${file.name}: no user rows`);
-          if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "line")}`);
+          if (!res.rows) problem("no user rows");
+          if (skippedCount(res.skipped)) note(describeSkipped(res.skipped, "line"));
           newMetrics = mergeMetrics(newMetrics, res.metrics);
           added.users = res.metrics.length;
         } else if (lower.endsWith(".json")) {
           const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
-          if (res.error) { problems.push(`${file.name}: ${res.error}`); continue; }
+          if (res.error) { problem(res.error); continue; }
           // A pack with only cleared teams still counts: a newer clear empties older costs here.
           const packCosts = res.costs && hasCostsOrClears(res.costs) ? res.costs : undefined;
-          if (!res.profiles.length && !res.metrics?.length && !packCosts) problems.push(`${file.name}: no profiles found`);
-          if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "item")}`);
+          if (!res.profiles.length && !res.metrics?.length && !packCosts) problem("no profiles found");
+          if (skippedCount(res.skipped)) note(describeSkipped(res.skipped, "item"));
           profiles.push(...res.profiles);
           if (res.metrics) newMetrics = mergeMetrics(newMetrics, res.metrics);
           Object.assign(added, { profiles: res.profiles.length, users: res.metrics?.length, costs: !!packCosts, settings: !!res.settings });
@@ -118,23 +121,24 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
             if (packCosts.currency) packCurrencies.add(packCosts.currency);
           }
         } else {
-          if (!lower.endsWith(".csv")) { problems.push(`${file.name}: use CSV (save Excel files as CSV first)`); continue; }
+          if (!lower.endsWith(".csv")) { problem("use CSV (save Excel files as CSV first)"); continue; }
           const rows = parseCsv(await file.text());
           const res = parseHubJson(rows, `imp-${Date.now().toString(36)}-${fi}`);
-          if (!res.profiles.length) problems.push(`${file.name}: no rows with a known role and a team`);
-          else if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "row")}`);
+          if (!res.profiles.length) problem("no rows with a known role and a team");
+          else if (skippedCount(res.skipped)) note(describeSkipped(res.skipped, "row"));
           profiles.push(...res.profiles);
           added.profiles = res.profiles.length;
         }
       } catch {
-        problems.push(`${file.name}: could not be read`);
+        problem("could not be read");
       }
-      // The reason without the file name, which the list already shows.
-      const why = [...problems.slice(before.problems), ...notes.slice(before.notes)].map((m) => m.slice(file.name.length + 2)).join("; ");
-      const what = describeAdded(added);
-      if (what === "nothing new") entries.push(fileEntry(file, "not-loaded", why || "nothing to load"));
-      else entries.push(why ? fileEntry(file, "partly", `${what}; ${why}`) : fileEntry(file, "loaded", what));
     }
+    // Nothing to load means a pack's Circle settings are not applied either: list them only when the load goes ahead.
+    const goesAhead = profiles.length > 0 || newMetrics.length > 0 || !!newCosts;
+    const entries = read.map(({ file, added, reasons }) => {
+      const { outcome, detail } = outcomeFor(goesAhead ? added : { ...added, settings: false }, reasons);
+      return fileEntry(file, outcome, detail);
+    });
     if (entries.length) commit((cur) => ({ ...cur, files: addFileEntries(cur.files, entries) }));
     if (problems.length) toast.error(problems.join(" · "));
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);

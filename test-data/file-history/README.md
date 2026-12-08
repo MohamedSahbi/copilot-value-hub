@@ -7,12 +7,14 @@
 | `profile-finch-dev-sample.json` | A profile file for Fin Example, Team Finch, handle `finch-dev-sample` |
 | `usage-team-finch-one-broken-line.ndjson` | Two days of usage for `finch-dev-sample`, with one line that is not JSON |
 | `broken-profile.json` | A JSON file cut off halfway, so it cannot be read |
+| `team-pack-newer-version.json` | A team pack from a newer version of the app (`cvh.teampack/9`), turned away before it is read |
 
 ## 1. The list of loaded files
 
 1. Run `npm run dev` and open the app (a private window, or "Forget me on this device" first).
-2. On the landing page, drop or choose all three files at once.
-3. Files & data opens. Under the buttons, **Files loaded in this tab (3)** lists, newest first:
+2. On the landing page, drop or choose all four files at once.
+3. Files & data opens. Under the buttons, **Files loaded in this tab (4)** lists, newest first:
+   - `team-pack-newer-version.json`: **Not loaded**, "This team pack was made by a newer version…"
    - `broken-profile.json`: **Not loaded**, "could not be read"
    - `usage-team-finch-one-broken-line.ndjson`: **Partly loaded**, "usage for 1 user; 1 line skipped: 1 not JSON"
    - `profile-finch-dev-sample.json`: **Loaded**, "1 profile"
