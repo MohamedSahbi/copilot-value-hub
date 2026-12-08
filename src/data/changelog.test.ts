@@ -28,6 +28,9 @@ const SAMPLE = `# Changelog
 
 * keep \`costs\` cleared ([#47](https://github.com/o/r/issues/47)) ([0a1b2c3](https://github.com/o/r/commit/0a1b2c3)), closes [#40](https://github.com/o/r/issues/40)
 
+* update dependencies ([#60](https://github.com/o/r/issues/60))
+* update dependencies ([#61](https://github.com/o/r/issues/61))
+
 ### Reverts
 
 * "feat: a thing that went wrong" ([1234567](https://github.com/o/r/commit/1234567))
@@ -54,12 +57,14 @@ describe("parseChangelog", () => {
     expect(releases[0].changes).toEqual([
       { kind: "changed", text: "Team packs v3", pr: 50 },
       { kind: "removed", text: "Remove the old export", pr: 52 },
-      { kind: "removed", text: "Drop the v1 profile file" },
+      { kind: "removed", text: "Drop the v1 profile file", pr: 53 },
       { kind: "added", text: "Investment: costs per team", pr: 51 },
       { kind: "added", text: "Wider cards", pr: 54 },
       { kind: "added", text: "Shorter questions on a phone", pr: 48 },
       { kind: "removed", text: "Remove the old export button", pr: 49 },
       { kind: "fixed", text: "Keep costs cleared", pr: 47 },
+      { kind: "fixed", text: "Update dependencies", pr: 60 },
+      { kind: "fixed", text: "Update dependencies", pr: 61 },
       { kind: "removed", text: "A thing that went wrong" },
       { kind: "other", text: "Tidy up" },
     ]);
@@ -67,7 +72,7 @@ describe("parseChangelog", () => {
 
   it("groups a release's changes in display order", () => {
     expect(groupChanges(releases[0].changes).map((g) => [g.label, g.items.length])).toEqual([
-      ["Added", 3], ["Changed", 1], ["Removed", 4], ["Fixed", 1], ["Other", 1],
+      ["Added", 3], ["Changed", 1], ["Removed", 4], ["Fixed", 3], ["Other", 1],
     ]);
   });
 

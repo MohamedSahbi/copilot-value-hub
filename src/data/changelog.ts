@@ -94,9 +94,12 @@ export function parseChangelog(md: string): Release[] {
     if (item) {
       const change = toChange(section, item[1]);
       // A breaking change is listed twice: under BREAKING CHANGES and under its own type. Keep the first.
-      // Matched by PR number, or by its words when the breaking note has no PR link.
-      const twice = (c: Change) => (change?.pr !== undefined && c.pr === change.pr) || c.text.toLowerCase() === change?.text.toLowerCase();
-      if (change && !current.changes.some(twice)) current.changes.push(change);
+      if (!change) continue;
+      // Matched by PR number; by its words only when one of the two has no PR link (two PRs can share a title).
+      const twice = (c: Change) => (c.pr !== undefined && change.pr !== undefined ? c.pr === change.pr : c.text.toLowerCase() === change.text.toLowerCase());
+      const kept = current.changes.find(twice);
+      if (!kept) current.changes.push(change);
+      else if (kept.pr === undefined && change.pr !== undefined) kept.pr = change.pr;
     }
   }
   return releases;
