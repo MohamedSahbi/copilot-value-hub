@@ -102,3 +102,68 @@ test("leaving the demo keeps your own files and the tabs, with focus on the open
   await expect(page.getByRole("tabpanel")).toContainText("Team Heron");
   await expect(page.getByRole("tabpanel")).not.toContainText("Customer Portal");
 });
+
+test("the demo brings invented usage and costs, so Investment shows seats, credits and the ROI range", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("tab", { name: "Investment" }).click();
+  await expect(page.getByLabel("Currency label")).toHaveValue("EUR");
+  await expect(page.getByRole("table", { name: "Paid vs active seats per team" }).getByRole("row", { name: /Customer Portal/ })).toContainText("5");
+  await expect(page.getByRole("table", { name: "AI credits vs lines added" })).toBeAttached();
+  await expect(page.getByRole("region", { name: "Return on investment, as a range" }).getByText("Estimated", { exact: true })).toBeVisible();
+  await noSeriousIssues(page);
+});
+
+test("a team pack saved during the demo holds only your own data, and leaving keeps the costs you typed", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await expect(page.getByRole("button", { name: "Save team pack" })).toBeDisabled();
+  await page.locator('input[type="file"]').setInputFiles(FILES.slice(0, 3));
+  await expect(page.getByTestId("demo-export-note")).toContainText("left out of the team pack and the CSV export");
+
+  await page.getByRole("tab", { name: "Investment" }).click();
+  // With costs on the page, the cost inputs start folded.
+  await page.getByText("Costs per team, this month").click();
+  const heron = page.getByRole("group", { name: /Team Heron/ });
+  await heron.getByLabel("Paid seats", { exact: true }).fill("3");
+  await heron.getByLabel("Paid seats", { exact: true }).blur();
+
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
+  const pack = JSON.parse(await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"))) as {
+    profiles: { handle?: string }[]; metrics: unknown[]; costs?: { currency: string; teams: Record<string, unknown> };
+  };
+  expect(pack.profiles.map((p) => p.handle).sort()).toEqual(["kite-dev-sample", "lark-lead-sample", "wren-dev-sample"]);
+  expect(pack.metrics).toEqual([]);
+  expect(Object.keys(pack.costs?.teams ?? {})).toEqual(["Team Heron"]);
+
+  const [csvFile] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click()]);
+  const csv = await (await csvFile.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"));
+  const lines = csv.trim().split(/\r?\n/);
+  expect(lines).toHaveLength(4);
+  expect(csv).toContain("Team Heron");
+  expect(csv).not.toMatch(/Customer Portal|tbroz|Lucie/);
+
+  await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
+  await page.getByRole("tab", { name: "Investment" }).click();
+  const costs = page.getByRole("group").filter({ hasText: "Costs per team, this month" }).first();
+  if (!(await page.getByRole("group", { name: /Team Heron/ }).isVisible())) await page.getByText("Costs per team, this month").click();
+  await expect(costs).toBeVisible();
+  await expect(page.getByRole("group", { name: /Team Heron/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("3");
+  await expect(page.getByRole("group", { name: /Customer Portal/ })).toHaveCount(0);
+});
+
+test("a team pack in another currency loaded during the demo asks nothing: the demo's EUR is not yours", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/team-pack-costs-only-usd.json");
+  await expect(page.getByText(/Loaded costs for Tools Connectivity/).first()).toBeAttached();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Investment" }).click();
+  await expect(page.getByLabel("Currency label")).toHaveValue("USD");
+});

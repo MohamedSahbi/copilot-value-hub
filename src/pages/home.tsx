@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OnThisPage } from "@/components/on-this-page";
 import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
-import { DEMO_PROFILE_ID, inDemo, isSample, nothingLoaded, withDemo, withoutDemo } from "@/data/demo";
+import { DEMO_PROFILE_ID, addDemo, hasDemo, isSample, nothingLoaded, removeDemo } from "@/data/demo";
 import { DemoBanner, Landing, type StartTab } from "@/features/landing";
 import { readSavedSettings, saveSettings } from "@/lib/device";
 import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
@@ -118,7 +118,7 @@ export function HomePage() {
   // Someone who opens an invite or a section link already knows where they are going.
   const [entered, setEntered] = useState(() => !!invite || !!pendingAnchor());
   const landing = !entered && nothingLoaded(state);
-  const demo = inDemo(records);
+  const demo = hasDemo(state);
   // Files picked or dropped on the landing page, read by Files & data once it opens.
   const [incoming, setIncoming] = useState<File[] | null>(null);
   // A fixed page name per tab, never the address: an invite in it names a Circle (ADR-0024).
@@ -147,7 +147,7 @@ export function HomePage() {
   }, [landing, tab, demo]);
   const start = (to: StartTab) => { refocus.current = true; setEntered(true); setTab(to); };
   const startDemo = () => {
-    commit((cur) => ({ ...cur, records: withDemo(cur.records) }));
+    commit(addDemo);
     refocus.current = true;
     setEntered(true); setTab("board");
     track("demo-opened");
@@ -158,7 +158,7 @@ export function HomePage() {
     setProfileId(DEMO_PROFILE_ID); setTab("profile");
   };
   const leaveDemo = () => {
-    commit((cur) => ({ ...cur, records: withoutDemo(cur.records) }));
+    commit(removeDemo);
     setOwnIds((cur) => new Set([...cur].filter((id) => id !== DEMO_PROFILE_ID)));
     if (profileId && isSample({ id: profileId })) setProfileId(null);
     // Back to the landing page when nothing of the person's own is left.
