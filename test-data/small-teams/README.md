@@ -42,10 +42,17 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 ## 5. Someone shared at 5
 
-1. Load `department-12-9-3-2.json`, set the number to **3** in Settings, then load both `profile-disputes-*-shared-at-5.json` files in **Files & data**.
+1. Load `department-12-9-3-2.json`. In **Settings**, type the Circle name **Payments** and set the number to **3**. Then load both `profile-disputes-*-shared-at-5.json` files in **Files & data**.
 2. **Settings** shows: "2 people shared when it was higher (up to 5), so 5 still applies while their answers are loaded. Ask them to share again to use 3."
 3. **Team board** combines teams under 5 again (Disputes 2, Fraud Rules 2, Refunds 3).
 
 ## 6. The demo
 
 1. **Try the demo**. Customer Portal, Fleet Insights and Cloud Automation (5 people each) have their own rows; Tools Connectivity (3) and Data Platform (2) are in "Small teams combined (2 teams, 5 people)".
+
+## 7. A Circle from the files you load
+
+1. Open the app in a fresh private window. On the landing page, **Choose files** › both `profile-disputes-*-shared-at-5.json`.
+2. A question asks: Use the Circle "Payments"? "These profiles were shared with "Payments": team level, teams with fewer than 5 people hidden. This page has no Circle yet."
+3. **Use Payments**: Settings › Your Circle shows the name Payments, team level and "Hide teams with fewer than 5 people". **Not now** leaves Settings as they were.
+4. With a Circle name already typed in Settings, loading the same files asks nothing and changes nothing.

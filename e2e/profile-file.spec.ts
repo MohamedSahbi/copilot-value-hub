@@ -77,6 +77,8 @@ test("switching the view after people shared their profiles asks first (ADR-0010
   await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", { ...oldProfile, schema: "cvh.profile/2", circle: { name: "Platform", visibility: "team", minTeam: 5 } }));
+  // This page has no Circle yet, so it offers the file's one; keep the page as it is.
+  await page.getByRole("alertdialog", { name: 'Use the Circle "Platform"?' }).getByRole("button", { name: "Not now" }).click();
   await expect(page.getByText("Loaded 1 profiles").first()).toBeVisible();
 
   await page.getByRole("tab", { name: "Settings" }).click();
