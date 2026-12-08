@@ -15,7 +15,7 @@ export function BoardPage({ id }: { id: BoardId }) {
   const b = boardById(id);
   const { state, commit, setOwnIds } = useHub();
   const navigate = useNavigate();
-  // A tab that needs data would open empty: then the demo leads, and the tab's own button waits until something is loaded.
+  // A tab that needs data would open empty: then the board's own button says "Load your own files" and opens Files and data.
   // The demo is offered only on an empty page, so a real Circle never gets invented people mixed into its numbers.
   const blank = nothingLoaded(state);
   const empty = !!b.meanwhile.needsData && blank;

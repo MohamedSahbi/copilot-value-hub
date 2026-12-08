@@ -45,6 +45,10 @@ for (const q of QUESTIONS) {
     const more = page.getByRole("navigation", { name: "More" });
     for (const name of ["Reference", "Files and data", "Settings"]) await expect(more.getByRole("link", { name })).toBeVisible();
     await noSeriousIssues(page);
+    // Same order on every board: your own step first, then the demo (decision 142).
+    const ownBox = await page.getByRole("link", { name: q.meanwhile }).boundingBox();
+    const demoBox = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
+    expect(ownBox!.x).toBeLessThan(demoBox!.x);
     await page.getByRole("link", { name: q.meanwhile }).click();
     await expect(page.getByRole("tab", { name: q.tab, exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
