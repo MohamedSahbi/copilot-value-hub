@@ -18,6 +18,7 @@ export const STAGE_LABELS: Record<RoadmapStage, { title: string; hint: string }>
 };
 
 export const ROADMAP: RoadmapItem[] = [
+  { stage: "next", title: "Small groups hidden by default", detail: "Teams under 5 people are hidden until the Circle chooses a smaller group size in Settings." },
   { stage: "next", title: "Start with one question", detail: "The first visit asks what you want to know and opens a board for it: you, your team, value for the investment, or a project." },
   { stage: "next", title: "A Reference page for every number", detail: "Each number on the boards with its definition, formula and the research behind it." },
   { stage: "next", title: "A quicker self-assessment", detail: "Six questions give you a first result; answer the rest when you want a sharper one." },
