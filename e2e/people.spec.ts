@@ -17,6 +17,17 @@ test("the wellbeing note shows on your own profile only, never on someone else's
   const { violations } = await new AxeBuilder({ page }).include('[data-testid="wellbeing-note"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
 
+  // With Experience switched off the frustration answer is not read: the note for "no time to practise" shows (n1 = 2).
+  // With Time & enablement off too, nothing is read and no note shows (ADR-0015).
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByRole("switch", { name: /^Experience/ }).click();
+  await page.getByRole("tab", { name: "Profile & tips" }).click();
+  await expect(note).toContainText("Little time to practise is common");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByRole("switch", { name: /^Time & enablement/ }).click();
+  await page.getByRole("tab", { name: "Profile & tips" }).click();
+  await expect(page.getByTestId("wellbeing-note")).toHaveCount(0);
+
   // A lead looking at another person's profile (each person view) never sees the note, even when it would apply.
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("radio", { name: /Each person/ }).click();
