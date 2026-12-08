@@ -192,3 +192,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `HubProvider` rebuilds its value on every navigation: memoise it if the boards re-render heavily | PR #46 review round 1 | B1 or B2 |
 | Boards decide "empty" by "nothing loaded": with only costs loaded the Team board tab still opens empty, as does Investment with one self-assessment. Each board says which file fills each tile | PR #46 review round 5 | B2, B3 |
 | `/project` "Try the demo" opens the Team board, which shows teams, not a project: picture a project in the demo | PR #46 review round 6 | B4 |
+| Put decision 141 ("never a bare number or label without its context") in DESIGN.md's do's and don'ts, so every board review checks it | PR #46 review round 8 | B1 |
+| The guide's phone-fit test checks 375x667 only: add 320x568 if the text grows again | PR #46 review round 8 | later |

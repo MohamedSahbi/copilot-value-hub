@@ -16,7 +16,7 @@ const SCENARIOS: Scenario[] = [
     situation: "A team's Copilot usage score is 45 out of 100. Last month they were mostly in meetings and admin. What now?",
     options: [
       { label: "Push the team to use it more", right: false },
-      { label: "Compare with this team's next cycle", right: true },
+      { label: "Compare with this team's next month", right: true },
       { label: "Move their credits to another team", right: false },
     ],
     why: "Usage follows the work. Compare a team with itself over time, not with other teams.",
