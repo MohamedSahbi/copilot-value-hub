@@ -135,10 +135,10 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner~~ Done: the button moved to the header, top right (decision 88) | PR #27 review | after v1 |
 | New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | A0 |
 | ~~Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR~~ Done in A3 (`actionlint` job in `ci.yml`) | PR #27 review | after v1 |
-| `pr-body.ts`: decide whether "How to test" needs a numbered step (a filled `Test data:` line with empty `1.`/`2.` passes today) | PR #33 review | CI/docs PR (`ci/pr-body-edge-cases`) |
+| ~~`pr-body.ts`: decide whether "How to test" needs a numbered step~~ Done: a step is any line besides "Test data:", numbered or not; a "Test data:" line alone fails | PR #33 review | CI/docs PR |
 | Make "PR body / how-to-test" and "CI / actionlint" required checks in branch protection (owner setting) | PR #33 review | Mohamed |
-| `pr-body.ts` edge cases: `**No test data**: reason` (colon outside the bold) fails; `` No test data: `<reason>` `` in backticks passes; a bare `###` line counts as a step (round 3) | PR #33 review | CI/docs PR (`ci/pr-body-edge-cases`) |
-| DESIGN.md status tints: mention dark `-200` text, amber/red borders on notes (`data-view.tsx`, `split-metrics.tsx`) and wrong answers (`leader-check.tsx`) | PR #33 review | CI/docs PR (`ci/pr-body-edge-cases`) |
+| ~~`pr-body.ts` edge cases: colon outside the bold, `<reason>` in backticks, a bare `###` line~~ Done: all three handled, with unit tests | PR #33 review | CI/docs PR |
+| ~~DESIGN.md status tints: dark `-200` text, amber and red borders on notes, wrong answers~~ Done: the Status tints line describes amber, red and green as used | PR #33 review | CI/docs PR |
 | ~~With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~The three-label currency warning shows before the load is committed: show it only once the load succeeds~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |
@@ -177,3 +177,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | "Small teams combined" row: pick a label for when a team at or above N joins it (AT-03), and check it with Mohamed | PR #40 review round 4 | A9 |
 | "Small teams combined" row: decide whether its comments (Voices) show and whether it can be picked in the Team filter (ADR-0032 rules) | PR #40 review round 4 | A9 |
 | A9 acceptance test: the whole Circle together under N (for example two teams of 2 with N = 5) shows only the empty state, with no total and no combined row (ADR-0044) | PR #40 review round 5 | A9 |
+| `pr-body.ts`: give `NO_TEST_DATA` and the empty-item patterns one shared list-marker prefix (`+`, `1.`, `1)`, checkboxes), so `1. No test data: <reason>` or an empty `1. [ ]` no longer counts as a step | PR #41 review round 2 | later |
+| DESIGN.md: describe the Investment quadrant pills (pale fill, dark `-100` text) and the green "done" mark on the Self-assessment, or point to them as a fill pattern like Score levels | PR #41 review round 2 | later |

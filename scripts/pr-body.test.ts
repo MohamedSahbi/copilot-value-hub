@@ -62,4 +62,41 @@ describe("checkPrBody", () => {
     expect(checkPrBody(changelog).ok).toBe(false);
     expect(checkPrBody(changelog + config["pull-request-footer"])).toEqual({ ok: true, how: "no-test-data" });
   });
+
+  it("accepts the colon outside the bold: **No test data**: reason", () => {
+    expect(checkPrBody("**No test data**: docs only")).toEqual({ ok: true, how: "no-test-data" });
+    expect(checkPrBody("__No test data__: CI only")).toEqual({ ok: true, how: "no-test-data" });
+    expect(checkPrBody("**No test data**:").ok).toBe(false);
+  });
+
+  it("fails the placeholder reason in backticks or quotes", () => {
+    expect(checkPrBody("No test data: `<reason>`").ok).toBe(false);
+    expect(checkPrBody('No test data: "<reason>"').ok).toBe(false);
+  });
+
+  it("does not count a bare heading line as a step", () => {
+    expect(checkPrBody("## How to test\n\n###\n\n## Checks").ok).toBe(false);
+    expect(checkPrBody("## How to test\n\n###\n1. Load it")).toEqual({ ok: true, how: "steps" });
+  });
+
+  it("needs a step besides the Test data line", () => {
+    expect(checkPrBody("## How to test\n\nTest data: `test-data/charts/`\n\n1.\n2.\n\n## Checks").ok).toBe(false);
+    expect(checkPrBody("## How to test\n\nTest data: `test-data/charts/`\n\n1. Load both files on Files & data.")).toEqual({ ok: true, how: "steps" });
+    expect(checkPrBody("## How to test\n\nLoad both files on Files & data and open Investment.")).toEqual({ ok: true, how: "steps" });
+  });
+
+  it("does not count a decorated Test data line as a step", () => {
+    expect(checkPrBody("## How to test\n\n**Test data:** `test-data/x/`\n\n1.\n2.").ok).toBe(false);
+    expect(checkPrBody("## How to test\n\n- Test data: `test-data/x/`\n> Test data: x").ok).toBe(false);
+  });
+
+  it("does not count other empty list items as steps", () => {
+    expect(checkPrBody("## How to test\n\n1)\n- [ ]\n+\n* [x]").ok).toBe(false);
+  });
+
+  it("needs a reason with letters or numbers", () => {
+    expect(checkPrBody("No test data: -").ok).toBe(false);
+    expect(checkPrBody("No test data: (<reason>)").ok).toBe(false);
+    expect(checkPrBody("No test data: CI only")).toEqual({ ok: true, how: "no-test-data" });
+  });
 });
