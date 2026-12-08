@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("two machines with the same stages both attach; removing the last file says its stages stay, and can clear them", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Self-assessment" }).click();
   const input = page.locator('input[type="file"]');
@@ -42,7 +42,7 @@ test("two machines with the same stages both attach; removing the last file says
 });
 
 test("a pack with costs only loads them, and a pack in another currency asks which label to use", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   const input = page.locator('input[type="file"]');
@@ -61,7 +61,7 @@ test("a pack with costs only loads them, and a pack in another currency asks whi
 });
 
 test("two packs in different currencies loaded together on a fresh page also ask (PR #27 review)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles([fileOf("team-pack-costs-only-eur.json"), fileOf("team-pack-costs-only-usd.json")]);
@@ -73,7 +73,7 @@ test("two packs in different currencies loaded together on a fresh page also ask
 });
 
 test("usage without credits: gaps are named, never shown as 0, idle seats or a silent fallback", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles([fileOf("usage-customer-portal-no-credits.ndjson"), fileOf("team-pack-costs-only-eur.json")]);
@@ -94,7 +94,7 @@ test("usage without credits: gaps are named, never shown as 0, idle seats or a s
 });
 
 test("switching Experience and AI fluency off takes their lens and stage change out of the value chain (ADR-0015)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("switch", { name: /^Experience/ }).click();

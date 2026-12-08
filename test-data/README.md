@@ -4,7 +4,7 @@ Synthetic files for checking a feature by hand, in the running app (`npm run dev
 
 ## The app starts empty
 
-Since the landing page (decision 85), the app opens with nothing loaded. When a README says "the built-in sample" or starts on a tab, click **Try the demo** first (after every reload too). An invite link skips the landing page; its empty Team board offers **Try the demo** as well.
+The app opens with nothing loaded, on "Start with your question" (step B0). Today's tabs are under **Open every view** (`#/explore`). When a README says "the built-in sample" or starts on a tab, click **Try the demo** first (after every reload too): on the question page it opens the tabs with the demo. An invite link skips the question; its empty Team board offers **Try the demo** as well.
 
 ## Layout
 

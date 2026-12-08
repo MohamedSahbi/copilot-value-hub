@@ -12,7 +12,7 @@ import type { CircleSnapshot, HubSettings } from "@/data/assessment";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
 import { MEMBERS_MAX, cleanHandle, cleanMembers, leadInList, rejectedMembers } from "@/data/roster";
-import { FLOOR_OPTIONS, agreedAbove, agreedFloor, floorLabel, isFloor, settingFloor, smallTeamsHow, type Floor } from "@/data/floors";
+import { FLOOR_OPTIONS, agreedAbove, agreedFloor, floorLabel, isFloor, settingFloor, settingLabel, smallTeamsHow, type Floor } from "@/data/floors";
 import { HowCalculated } from "@/features/shared";
 import { track } from "@/lib/stats";
 import { readSavedHandle, rememberLeadHandle } from "@/lib/device";
@@ -182,9 +182,9 @@ export function CircleSetup({ settings, profileCount, records = [], onChange, on
             <p id="visibility-hint" className="text-xs text-muted-foreground">Your Circle sees this before they share anything. If you change it later, tell them first.</p>
           </fieldset>
           <div className="space-y-3" data-testid="small-teams">
-            <FloorSelect id="floor-team" label={`Hide teams with fewer than ${settings.minTeam} ${settings.minTeam === 1 ? "person" : "people"}`} value={settings.minTeam}
+            <FloorSelect id="floor-team" label={settingLabel(settings.minTeam)} value={settings.minTeam}
               hint={`Members see this before they share: "${smallTeamText(settings.minTeam)}"`}
-              onChange={(f) => { if (onChange({ ...settings, minTeam: f, minDepartment: f })) onStatus(`Hide teams with fewer than ${f} ${f === 1 ? "person" : "people"}.`); }} />
+              onChange={(f) => { if (onChange({ ...settings, minTeam: f, minDepartment: f })) onStatus(`${settingLabel(f)}.`); }} />
             <HowCalculated label="How it works">
               <ul className="max-w-prose space-y-1" data-testid="small-teams-how">{smallTeamsHow(own).map((t) => <li key={t}>{t}</li>)}</ul>
             </HowCalculated>

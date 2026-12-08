@@ -3,13 +3,13 @@
 - **Status:** Accepted, amends ADR-0002
 - **Date:** 2026-12-08
 - **Tags:** ux, navigation
-- **Decision log:** items 104, 105, 106
+- **Decision log:** items 104, 105, 106, 139
 
 ## Context
 A first visit shows seven tabs and a 37-question assessment before any result. Leads, VPs, developers and project leads need different first numbers.
 
 ## Decision
-- The landing page asks "What do you want to know?" with four answers: Where am I with AI? (`/me`), How is my team doing? (`/team`), Is AI paying off? (`/value`), How is AI helping my project? (`/project`).
+- The landing page asks one question, under the heading "Start with your question", with four answers: Where am I with AI? (`/me`), How is my team doing? (`/team`), Is AI paying off? (`/value`), How is AI helping my project? (`/project`).
 - Each board shows five or six headline tiles from the 28 KPIs (ADR-0036); the rest sit under "Go deeper". Every board links to Reference, Files and data, and Settings.
 - Boards ship one per PR. The current tab page moves to `/explore` and is removed after the last board ships, except Files and data and Settings.
 - Developers start with a quick pass of 6 questions (F1, F2, F6, B1, B4, B5) and a provisional result; "Sharpen this result" adds the rest.

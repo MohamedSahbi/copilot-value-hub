@@ -179,7 +179,7 @@ Soft but not round: `--radius` is 0.5rem. Buttons and inputs use `md` (0.4rem), 
 
 ## Components
 
-- **Buttons**: 36 px high (`sm` 32 px, `lg` 40 px), medium weight, `md` corners. Primary is Growth Green; outline, secondary and ghost carry the rest; destructive only for removing data. Focus shows a 2 px outline in the ring colour, offset 2 px. One primary button per card.
+- **Buttons**: 36 px high (`sm` 32 px, `lg` 40 px), medium weight, `md` corners. Primary is Growth Green; outline, secondary and ghost carry the rest; destructive only for removing data. Focus shows a 2 px outline in the ring colour, offset 2 px. One primary button per card. When a card offers your own next step and the demo, your step comes first as the primary button and **Try the demo** sits next to it as secondary, in that order everywhere.
 - **Cards and panels**: hairline border, `lg` corners, 16 px padding, a title (`h2`) and, under it, a one-line pencil-grey explanation of what the card shows and which file unlocks it.
 - **Inputs**: 36 px high, Control Edge border, labels above, help text below in pencil grey.
 - **Badges**: label size, pill-shaped (`full`). The component's default is the green fill; on screens they are almost always `outline`, or carry a status tint or score level. Confidence badges (Solid, Measured, Estimated, low head count) and score levels use them.

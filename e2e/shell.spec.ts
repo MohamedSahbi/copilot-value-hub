@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the footer links to the source, the maintainer's site and this version's release, in new tabs", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   const nav = page.getByRole("navigation", { name: "About this site" });
   await expect(nav.getByRole("link", { name: /Source on GitHub/ })).toHaveAttribute("href", "https://github.com/MohamedSahbi/copilot-value-hub");
@@ -29,7 +29,7 @@ test("the footer links to the source, the maintainer's site and this version's r
 for (const scheme of ["light", "dark"] as const) {
   test(`System follows the OS (${scheme}) and the page has no moderate, serious or critical accessibility issues`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/");
+    await page.goto("/#/explore");
     await openDemo(page);
     await expect(page.getByRole("combobox", { name: "Theme" })).toContainText("System");
     await expect(page.locator("html")).toHaveClass(scheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b).*$/);
@@ -39,7 +39,7 @@ for (const scheme of ["light", "dark"] as const) {
 
 test("choosing Light or Dark overrides the OS, is kept after a reload, and Forget me clears it", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   const theme = page.getByRole("combobox", { name: "Theme" });
   await theme.click();
@@ -72,7 +72,7 @@ test("a saved Dark theme is set before the app code runs, so it never flashes li
   await page.addInitScript(() => localStorage.setItem("cvh:theme", "dark"));
   // Hold the app back: only the small theme script can have set the class.
   await page.route(/\/assets\/index-[^/]+\.js$/, (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/#/explore");
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(page.locator("#root")).toBeEmpty();
 });

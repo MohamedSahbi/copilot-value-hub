@@ -18,8 +18,8 @@ export const STAGE_LABELS: Record<RoadmapStage, { title: string; hint: string }>
 };
 
 export const ROADMAP: RoadmapItem[] = [
-  { stage: "next", title: "Start with one question", detail: "The first visit asks what you want to know and opens a board for it: you, your team, value for the investment, or a project." },
-  { stage: "next", title: "A Reference page for every number", detail: "Each number on the boards with its definition, formula and the research behind it." },
+  { stage: "now", title: "Start with one question", detail: "The first visit asks what you want to know and opens a board for it: you, your team, value for the investment, or a project. The boards fill in one by one." },
+  { stage: "now", title: "A Reference page for every number", detail: "Each number on the boards with its definition, formula and the research behind it." },
   { stage: "next", title: "A quicker self-assessment", detail: "Six questions give you a first result; answer the rest when you want a sharper one." },
   { stage: "next", title: "Progress against your own starting point", detail: "Boards show how a team or project changed since its first data, not how it ranks against others." },
   { stage: "later", title: "Cost only when a Circle turns it on", detail: "Costs stay hidden until the Circle switches them on, and members are told when it is." },

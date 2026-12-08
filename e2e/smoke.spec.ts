@@ -13,7 +13,7 @@ for (const name of TABS) {
     // Skip the one-time leader guide so it doesn't cover the page.
     await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
     // Team level (the default) shows no one else's profile, so open Profile & tips as "each person" to check a full profile.
-    await page.goto(name === "Profile & tips" ? "/#/?circle=Sample&view=person" : "/");
+    await page.goto(name === "Profile & tips" ? "/#/?circle=Sample&view=person" : "/#/explore");
     await openDemo(page);
     await page.getByRole("tab", { name }).click();
     await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
@@ -28,7 +28,7 @@ for (const name of TABS) {
 
 test("leader guide dialog has no moderate, serious or critical accessibility issues and returns focus when closed", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   const opener = page.getByRole("button", { name: "Before you read this board" });
   await opener.click();
@@ -46,7 +46,7 @@ test("leader guide dialog has no moderate, serious or critical accessibility iss
 
 test("leader guide shows one short situation at a time and fits a phone screen", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
   const dialog = page.getByRole("dialog", { name: "Before you read this board" });
   await expect(dialog).toBeVisible();
@@ -68,7 +68,7 @@ test("leader guide shows one short situation at a time and fits a phone screen",
 });
 
 test("leader guide opens by itself on the first visit and returns focus when closed", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   // Not on the landing page: it opens once there is a board to read.
   await expect(page.getByRole("dialog", { name: "Before you read this board" })).toHaveCount(0);
   await page.getByRole("button", { name: "Try the demo" }).click();
@@ -85,7 +85,7 @@ test.describe("Circle and visibility", () => {
   });
 
   test("Settings sets up a Circle at team level by default, with the coaching note and an invite link", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/#/explore");
     await openDemo(page);
     await page.getByRole("tab", { name: "Settings" }).click();
     const circle = page.getByRole("region", { name: "Your Circle" });
@@ -125,7 +125,7 @@ test.describe("Circle and visibility", () => {
   });
 
   test("team level hides names and single profiles; each person shows them", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/#/explore");
     await openDemo(page);
     const people = page.getByRole("region", { name: /Respondents/ });
     await expect(people).toContainText("names and single profiles are not shown");
@@ -150,7 +150,7 @@ test.describe("Circle and visibility", () => {
 
 test("section links on the Self-assessment move to the section, not to 'Page not found'", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Self-assessment" }).click();
   const nav = page.getByRole("navigation", { name: "Assessment sections" });
@@ -170,7 +170,7 @@ test("section links on the Self-assessment move to the section, not to 'Page not
 
 test("a Self-assessment section link opened in a new tab lands on that section, not on 'Page not found' (PR #20 review)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Self-assessment" }).click();
   const href = await page.getByRole("navigation", { name: "Assessment sections" }).getByRole("link").nth(2).getAttribute("href");
@@ -181,14 +181,14 @@ test("a Self-assessment section link opened in a new tab lands on that section, 
   await expect(fresh.getByText("Page not found")).toHaveCount(0);
   await expect(fresh.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
   await expect(fresh.locator(href!)).toBeFocused();
-  expect(new URL(fresh.url()).hash).toBe("#/");
+  expect(new URL(fresh.url()).hash).toBe("#/explore");
 });
 
 for (const width of [1280, 1024]) {
   test(`Score by team shows every column at ${width} px, with no sideways scrolling`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/#/explore");
     await openDemo(page);
     const wrap = page.getByTestId("score-table");
     await expect(wrap.getByRole("columnheader", { name: "Overall" })).toBeVisible();
@@ -201,7 +201,7 @@ for (const width of [1280, 1024]) {
 test("Score by team still fits at 1024 px with the usage export loaded (its widest, with 'Active in metrics')", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.setViewportSize({ width: 1024, height: 900 });
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/usage-customer-portal-no-credits.ndjson");

@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the wellbeing note shows on your own profile only, never on someone else's", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   // The sample profile stands in for your own, and says Copilot often frustrates it.
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Open the sample profile" }).click();

@@ -46,7 +46,7 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | Done (PR #36) |
 | A7 | What's new page: release history from CHANGELOG.md, Coming next, and feedback through a GitHub issue form (decision 100) | 0024, 0028, 0030 | Done (PR #38) |
 | A8 | Mohamed's request (8 Dec): "Files loaded in this tab" on Files & data (memory only, newest first, what each file added or why not); a shorter "Before you read this board", one situation per screen so it fits a phone | 0022, 0028 | Done (PR #39) |
-| A9 | Small teams: the Settings block becomes "Hide teams with fewer than N people", 5 by default, lowerable to 1, 2 or 3; teams under N are combined into a "Small teams combined" row; the board says how many and where to change it; invite links without `min` mean 5; saved values stay (decisions 126–127). Own small PR with tests and test data, before B0, after ADR-0044 is accepted | 0044, 0032 | In review |
+| A9 | Small teams: the Settings block becomes "Hide teams with fewer than N people", 5 by default, lowerable to 1, 2 or 3; teams under N are combined into a "Small teams combined" row; the board says how many and where to change it; invite links without `min` mean 5; saved values stay (decisions 126–127). Own small PR with tests and test data, before B0, after ADR-0044 is accepted | 0044, 0032 | Done (PR #42, PR #44) |
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -55,7 +55,7 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | Step | What | Depends on | ADRs | Status |
 |---|---|---|---|---|
 | D0 | Docs into the repo: ADR-0035 to ADR-0043, `metric-definitions.md` Part 3 with the 28 KPIs, the design spec, this plan | Mohamed's plan choice (8 Dec) | all | Done (PR #40) |
-| B0 | First visit and Reference: the intent question; routes `/me`, `/team`, `/value`, `/project` (placeholders) and `/explore` (today's tabs); a Reference page with every KPI's definition, formula and references. Its e2e checks focus on first visit (from the Backlog) | D0 | 0036, 0037 | Next |
+| B0 | First visit and Reference: the intent question; routes `/me`, `/team`, `/value`, `/project` (placeholders) and `/explore` (today's tabs); a Reference page with every KPI's definition, formula and references. Its e2e checks focus on first visit (from the Backlog). Also: the PRODUCT.md line, the ADR index marks, "Show every team", the three Circle-question items from PR #44 (decision 136) | D0 | 0036, 0037 | In review (`feat/first-visit-and-reference`) |
 | A0 | Adapter layer: canonical rows for the usage export, Fluency export and profiles; `Scope`; baseline in the team pack; universal phase per tool with the GitHub mapping as versioned data and a mismatch warning count. Also: the oldest-export note, and the panel notes missing from `definitions.ts` (from the Backlog) | D0; V-01 to V-03, V-11 (matching people, D-02 and D-08 decided 8 Dec) | 0038, 0039, 0042, 0043, 0045 | |
 | B1 | `/me`: quick pass of 6 questions with a provisional quadrant, own phase, change since last time, 1–2 tips; "Sharpen this result"; own credits privately; phase per tool with "How GitHub classifies you", beside the self-assessment, never merged; private phase goal | B0, A0; D-05, D-09 | 0037, 0043 | |
 | B2 | `/team`: DEP-01 movement, ADO-01 funnel, ADO-03, OUT-03 with OUT-04 where data exists, EXP-05, playbook cards; optional "show in GitHub's terms" | B0, A0; D-06 | 0038, 0043 | |
@@ -142,10 +142,10 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~The three-label currency warning shows before the load is committed: show it only once the load succeeds~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |
-| First visit: check focus lands inside whatever opens first (today the leader guide after "Try the demo") | PR #28 review | B0 |
+| ~~First visit: check focus lands inside whatever opens first (today the leader guide after "Try the demo")~~ Done in B0: a new page focuses its heading unless it placed focus itself; the guide keeps focus after "Try the demo" (`e2e/first-visit.spec.ts`) | PR #28 review | B0 |
 | ~~A currency label set to EUR by hand before the demo, with no costs typed, is cleared on leaving the demo: remember where the label came from instead of comparing it with "EUR"~~ Done in A4 | PR #30 review | after v1 |
 | ~~A pack in another currency loaded during the demo relabels the demo teams' invented EUR numbers until the demo is left: show demo costs only while the label is still theirs~~ Done in A4 | PR #30 re-review | after v1 |
-| Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header | PR #31 review | B0, if boards use the header |
+| Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header. B0's pages don't use the header, so it stays | PR #31 review | B1 or B2, if a board uses the header |
 | ~~Phones still scroll Score by team sideways~~ Dropped: Score by team goes with `/explore` (decision 124); boards never scroll sideways | PR #31 review | dropped |
 | ~~Whichever of PR #30 and PR #31 merges second: check decisions 87-89 are in order and the plan rows show the real status~~ Done in PR #31: 87-89 in order, A1, A1b and A2 rows up to date | PR #31 review | A1b |
 | ~~The "no profile here" checks can disagree: Investment uses counted records, the load message uses all records, so a team whose only member is a lead who does not count their own answers gets a wrong Investment note. Use the same records in both, or word the note for that case~~ Dropped: Investment goes with `/explore` (decision 124) | PR #34 review round 4 | dropped |
@@ -169,8 +169,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Agent-fleet observability, once the exports offer it | KPI review | later |
 | PR complexity score to normalise PRs (LLM judge), no agreed method yet | KPI review | after O1 |
 | Industry benchmarks, dated and labelled Estimated | ADR-0038 | after B3 |
-| PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted | ADR-0035 | B0 (ADR-0035 accepted 8 Dec) |
-| When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index | PR #40 review | B0 (accepted 8 Dec) |
+| ~~PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted~~ Done in B0 | ADR-0035 | B0 |
+| ~~When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index~~ Done in B0 | PR #40 review | B0 |
 | List the open owner decision r (decision 119; matching people, D-02 and D-08 were decided 8 Dec) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |
 | ~~When ADR-0044 is accepted, mark ADR-0032 "defaults and small-team display superseded by ADR-0044" in the ADR index~~ Done in A9 | PR #40 review round 2 | A9 |
 | ~~When a Circle's creator lowers the minimum team size below what a member agreed to, show the lead a note~~ Done in A9: the higher number a member agreed to applies while their answers are loaded, and Settings says so (decision 130) | PR #40 review round 3 | A9 |
@@ -183,7 +183,14 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Value chain: combine teams under N into one row too, as the board and the Investment chart do, instead of leaving them out (costs per team are summed for the combined row) | A9 (decision 131) | B3 |
 | A Department filter leaves out people whose team is in the "Small teams combined" row with teams from other departments; the board says so. Decide if boards need more than that | A9 | B2 |
 | A team really named "Small teams combined" collides with the combined row (and the Investment row key `r.team`): key rows by `unit.key` and reserve or suffix that name | PR #42 review round 1 | B2 |
-| Settings with N = 1 reads "Hide teams with fewer than 1 person": say "Show every team" for 1, as the option does | PR #42 review round 2 | B0 |
-| After "Not now", the Circle question comes back on every later load of profile files in the same tab: remember "Not now" for the tab, in memory only, if it annoys people | PR #44 review round 1 | B0 |
-| When loaded files name more than one Circle, say so in the question (for example "1 file was shared with Ops") | PR #44 review round 1 | B0 |
-| The Circle question could also fill "Your team" when every offered profile has the same team (ask Mohamed) | PR #44 review round 1 | B0 |
+| ~~Settings with N = 1 reads "Hide teams with fewer than 1 person": say "Show every team" for 1, as the option does~~ Done in B0 | PR #42 review round 2 | B0 |
+| ~~After "Not now", the Circle question comes back on every later load of profile files in the same tab: remember "Not now" for the tab, in memory only~~ Done in B0 | PR #44 review round 1 | B0 |
+| ~~When loaded files name more than one Circle, say so in the question (for example "1 file was shared with Ops")~~ Done in B0 | PR #44 review round 1 | B0 |
+| ~~The Circle question could also fill "Your team" when every offered profile has the same team~~ Done in B0: Mohamed said yes (decision 136) | PR #44 review round 1 | B0 |
+| Reference ships the whole `metric-definitions.md` (Parts 1 to 3, about 46 KB) in its chunk: cut it to Part 3 at build time | PR #46 review round 1 | later |
+| The Reference page leaves out the break-even "Detail" table, which holds "no ROI until r is set": put that rule in Part 3 in plain words | PR #46 review round 1 | B3 |
+| `HubProvider` rebuilds its value on every navigation: memoise it if the boards re-render heavily | PR #46 review round 1 | B1 or B2 |
+| Boards decide "empty" by "nothing loaded": with only costs loaded the Team board tab still opens empty, as does Investment with one self-assessment. Each board says which file fills each tile | PR #46 review round 5 | B2, B3 |
+| `/project` "Try the demo" opens the Team board, which shows teams, not a project: picture a project in the demo | PR #46 review round 6 | B4 |
+| Put decision 141 ("never a bare number or label without its context") in DESIGN.md's do's and don'ts, so every board review checks it | PR #46 review round 8 | B1 |
+| The guide's phone-fit test checks 375x667 only: add 320x568 if the text grows again | PR #46 review round 8 | later |

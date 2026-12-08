@@ -13,16 +13,16 @@ interface Scenario {
 // Short on purpose: one situation per screen, so it fits a phone without scrolling.
 const SCENARIOS: Scenario[] = [
   {
-    situation: "Usage is 45 after an admin-heavy month. What now?",
+    situation: "A team's Copilot usage score is 45 out of 100. Last month they were mostly in meetings and admin. What now?",
     options: [
       { label: "Push the team to use it more", right: false },
-      { label: "Compare with this team's next cycle", right: true },
+      { label: "Compare with this team's next month", right: true },
       { label: "Move their credits to another team", right: false },
     ],
     why: "Usage follows the work. Compare a team with itself over time, not with other teams.",
   },
   {
-    situation: "Team of 3: one person pulls the scores down. What now?",
+    situation: "A team has 3 people. One person's low answers pull the whole team's score down. What now?",
     options: [
       { label: "Talk to that person", right: false },
       { label: "Talk with the whole team", right: true },
@@ -31,7 +31,7 @@ const SCENARIOS: Scenario[] = [
     why: "Small teams point to individuals. People answered to get help, not to be singled out.",
   },
   {
-    situation: "A team lands in “Check in”. Cut their credits?",
+    situation: "On the Investment chart, a team lands in “Check in”: they use Copilot little and say it helps them little. Cut their AI credits?",
     options: [
       { label: "Yes, it's wasted spend", right: false },
       { label: "Not yet: ask what blocks them", right: true },

@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, normalizeSettings } from "@/data/assessment";
-import { agreedAbove, smallTeamsHow, teamAverageMin, boardFloor, combineSmallTeams, combinedNote, groupFloor, isDepartmentView, lowConfidence, voiceAuthor, voiceVisible } from "@/data/floors";
+import { agreedAbove, settingLabel, smallTeamsHow, teamAverageMin, boardFloor, combineSmallTeams, combinedNote, groupFloor, isDepartmentView, lowConfidence, voiceAuthor, voiceVisible } from "@/data/floors";
 import type { CircleSnapshot } from "@/data/assessment";
 
 const team = (t: string) => ({ team: t });
 
 describe("hide teams with fewer than N people (ADR-0044)", () => {
+  it("labels the setting \"Show every team\" for 1 (PR #42 review)", () => {
+    expect(settingLabel(1)).toBe("Show every team");
+    expect(settingLabel(5)).toBe("Hide teams with fewer than 5 people");
+  });
   it("starts at 5 for one team", () => {
     expect(groupFloor(DEFAULT_SETTINGS, [team("A")])).toBe(5);
   });

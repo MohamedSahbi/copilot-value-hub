@@ -5,7 +5,7 @@
 - **KPIs:** `docs/metric-definitions.md` Part 3 (the formulas live there, not here)
 - **Plan:** steps D0 to B5 in `docs/planning/plan.md`
 
-The portal opens on one question ("What do you want to know?"), routes to one of four boards built only from the 28 evidence-backed KPIs, and leads with added value and progress against each team's or project's own baseline. Cost stays hidden by default. This spec moves the 8 Dec 2026 handover and the KPI review's build spec into the repo; where they differ, the ADRs win. Sections 1 to 4 and 7 to 10 keep the build spec's numbers for traceability (5 and 6 are in `metric-definitions.md` Part 3). Changes made on 8 Dec are marked _(8 Dec: …)_. Talks S1 to S4 are GitHub Universe 2026 sessions, described without company names (ADR-0025).
+The portal opens on one question ("What do you want to know?"; _(8 Dec: the heading reads "Start with your question", decision 139)_), routes to one of four boards built only from the 28 evidence-backed KPIs, and leads with added value and progress against each team's or project's own baseline. Cost stays hidden by default. This spec moves the 8 Dec 2026 handover and the KPI review's build spec into the repo; where they differ, the ADRs win. Sections 1 to 4 and 7 to 10 keep the build spec's numbers for traceability (5 and 6 are in `metric-definitions.md` Part 3). Changes made on 8 Dec are marked _(8 Dec: …)_. Talks S1 to S4 are GitHub Universe 2026 sessions, described without company names (ADR-0025).
 
 ## Boards: what each audience sees first
 

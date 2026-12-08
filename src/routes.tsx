@@ -1,10 +1,14 @@
 import { Suspense, lazy, type ReactElement } from "react";
 import { HomeIcon, type LucideIcon } from "lucide-react";
 import { HomePage } from "@/pages/home";
+import { FirstVisitPage } from "@/pages/first-visit";
+import { BoardPage } from "@/pages/board";
 import { LoadingState } from "@/components/states";
 
 // Loads on first visit, so the app's first screen does not carry the release history.
 const WhatsNewPage = lazy(() => import("@/pages/whats-new").then((m) => ({ default: m.WhatsNewPage })));
+// Carries the metric definitions document: loaded only when someone opens it.
+const ReferencePage = lazy(() => import("@/pages/reference").then((m) => ({ default: m.ReferencePage })));
 
 export interface AppRoute {
   /** "/" is the index route; others are paths under the shell. */
@@ -22,6 +26,13 @@ export interface AppRoute {
 // map over `routes` (e.g. filter to entries with a `label`) so the router and
 // the nav can never drift out of sync. `not-found` is wired in App.tsx.
 export const routes: AppRoute[] = [
-  { path: "/", element: <HomePage />, label: "Home", icon: HomeIcon },
+  // The first visit asks one question; each answer opens a board (ADR-0037). Today's tabs stay at /explore until the boards replace them.
+  { path: "/", element: <FirstVisitPage />, label: "Home", icon: HomeIcon },
+  { path: "me", element: <BoardPage key="me" id="me" /> },
+  { path: "team", element: <BoardPage key="team" id="team" /> },
+  { path: "value", element: <BoardPage key="value" id="value" /> },
+  { path: "project", element: <BoardPage key="project" id="project" /> },
+  { path: "explore", element: <HomePage /> },
+  { path: "reference", element: <Suspense fallback={<LoadingState />}><ReferencePage /></Suspense> },
   { path: "whats-new", element: <Suspense fallback={<LoadingState />}><WhatsNewPage /></Suspense> },
 ];

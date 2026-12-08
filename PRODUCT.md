@@ -19,6 +19,7 @@ Map what an organisation invests in GitHub Copilot (licences, AI credits, traini
 
 ## Positioning
 
+- A value and progress board, never a spend or punishment board (ADR-0035).
 - A coaching tool, never a performance appraisal (ADR-0019).
 - Everything runs in the browser; the maintainer never hosts anyone's data (ADR-0006). Teams share files in a Circle instead of uploading to a service.
 - Every number says where it comes from and how sure it is (Solid, Measured, Estimated), and ROI is always a range (ADR-0004, ADR-0029).

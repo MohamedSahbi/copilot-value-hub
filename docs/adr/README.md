@@ -5,7 +5,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | ID | Title | Status | Tags |
 |---|---|---|---|
 | [ADR-0001](0001-record-decisions-as-adrs.md) | Record decisions as one ADR file each, with an index | Accepted, amended by ADR-0034 | process, agents |
-| [ADR-0002](0002-three-levels-of-use.md) | Three levels of use: developer, team, department or company | Accepted | scope, audience |
+| [ADR-0002](0002-three-levels-of-use.md) | Three levels of use: developer, team, department or company | Accepted, amended by ADR-0037 | scope, audience |
 | [ADR-0003](0003-value-chain-and-experience-lens.md) | Value is shown as a five-step chain with an Experience lens | Accepted | value, analytics, charts |
 | [ADR-0004](0004-costs-and-roi-as-a-range.md) | Cost inputs, and ROI shown as a range with a confidence label | Accepted | value, cost, roi |
 | [ADR-0005](0005-data-sources-and-optionality.md) | Data sources: assessment always, usage export and Fluency optional | Accepted | data, privacy |
@@ -32,7 +32,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0026](0026-tech-stack.md) | Tech stack: a small static React app, with the demo's extras removed | Accepted | architecture, frontend, security, maintenance |
 | [ADR-0027](0027-file-formats-and-parsers.md) | Versioned file formats and tolerant parsers | Accepted | data, formats |
 | [ADR-0028](0028-browser-security.md) | Browser security rules | Accepted | security |
-| [ADR-0029](0029-metric-definitions.md) | One document defines every formula | Accepted | analytics, transparency |
+| [ADR-0029](0029-metric-definitions.md) | One document defines every formula | Accepted, amended by ADR-0036 | analytics, transparency |
 | [ADR-0030](0030-releases-for-self-hosters.md) | Versioned releases for self-hosters | Accepted | release, self-hosted |
 | [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Accepted | process, agents, review |
 | [ADR-0032](0032-group-floors-are-a-circle-setting.md) | Group floors are a Circle setting | Accepted, supersedes ADR-0011; defaults and small-team display superseded by ADR-0044 | privacy, analytics, ux |

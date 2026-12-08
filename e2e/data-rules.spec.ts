@@ -50,7 +50,7 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
 });
 
 test("team-level 'No profile of yours yet' on Profile & tips has no moderate, serious or critical accessibility issues", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await expect(page.getByText("No profile of yours yet")).toBeVisible();
@@ -58,7 +58,7 @@ test("team-level 'No profile of yours yet' on Profile & tips has no moderate, se
 });
 
 test("hide teams with fewer than N people: 5 by default, travels in the invite and is told to members (ADR-0044)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
@@ -81,7 +81,7 @@ test("hide teams with fewer than N people: 5 by default, travels in the invite a
 
 test("small teams are combined into one row that can't be picked in the Team filter, and show on their own once N is lowered (ADR-0044)", async ({ page }) => {
   // The sample Circle: Customer Portal, Fleet Insights and Cloud Automation have 5 people each; Tools Connectivity 3 and Data Platform 2.
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   const heat = page.getByRole("region", { name: "Score by team" });
   await expect(page.getByTestId("combined-note")).toHaveText("2 teams under 5 people are combined. Change in Settings.");
@@ -109,7 +109,7 @@ test("small teams are combined into one row that can't be picked in the Team fil
 });
 
 test("a whole Circle under N shows only the empty state, with no total and no combined row (ADR-0044)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/small-teams/circle-two-teams-of-two.json");
   await page.getByRole("tab", { name: "Team board" }).click();
   await expect(page.getByText("Fewer than 5 people have shared so far")).toBeVisible();
@@ -122,7 +122,7 @@ test("a whole Circle under N shows only the empty state, with no total and no co
 
 test("at team level, narrowing a team to one person by role shows no score at all (ADR-0010, ADR-0032)", async ({ page }) => {
   // The sample Circle: Fleet Insights has one engineering manager among 5 people.
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("combobox", { name: "Team" }).click();
   await page.getByRole("option", { name: "Fleet Insights" }).click();
@@ -136,7 +136,7 @@ test("at team level, narrowing a team to one person by role shows no score at al
 test("the lead lists direct reports: who shared, who we wait for, files from outside (ADR-0033)", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
@@ -171,7 +171,7 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
 
 test("the lead's handle and the Self-assessment handle prefill each other (PR #20 review)", async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("cvh:handle", "ana-dev"); sessionStorage.setItem("seeded", "1"); } });
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
@@ -191,10 +191,13 @@ test("the lead's handle and the Self-assessment handle prefill each other (PR #2
 
 test("a page with no Circle is offered the one the loaded profile files were shared with; a Circle already set is kept", async ({ page }) => {
   const files = ["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`);
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles(files);
   const dialog = page.getByRole("alertdialog", { name: 'Use the Circle "Payments"?' });
   await expect(dialog).toContainText("team level, teams with fewer than 5 people hidden");
+  await expect(dialog).toContainText('Your team: "Disputes".');
+  // Axe reads colours mid fade-in as too light: wait for the dialog to finish opening.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   await noSeriousIssues(page);
   await dialog.getByRole("button", { name: "Use Payments" }).click();
   await page.getByRole("tab", { name: "Settings" }).click();
@@ -204,7 +207,7 @@ test("a page with no Circle is offered the one the loaded profile files were sha
 });
 
 test("Not now leaves Settings as they were", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles(["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`));
   await page.getByRole("alertdialog", { name: 'Use the Circle "Payments"?' }).getByRole("button", { name: "Not now" }).click();
   await page.getByRole("tab", { name: "Settings" }).click();
@@ -213,7 +216,7 @@ test("Not now leaves Settings as they were", async ({ page }) => {
 
 test("a Circle already set is never changed by a loaded profile file", async ({ page }) => {
   const files = ["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`);
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.getByRole("button", { name: "Set up your Circle" }).click();
   await page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name").fill("Mine");
   await page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name").blur();
