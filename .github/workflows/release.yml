@@ -43,7 +43,7 @@ jobs:
         run: |
           name="copilot-value-hub-$TAG"
           # A list of every file inside, so a self-hoster can check the files they serve.
-          (cd dist && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../files.sha256 && mv ../files.sha256 SHA256SUMS)
           mkdir -p out
           (cd dist && zip -qrX "../out/$name.zip" .)
           tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='1970-01-01' -C dist -czf "out/$name.tar.gz" .
