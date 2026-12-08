@@ -18,10 +18,16 @@ export const STAGE_LABELS: Record<RoadmapStage, { title: string; hint: string }>
 };
 
 export const ROADMAP: RoadmapItem[] = [
-  { stage: "next", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
-  { stage: "next", title: "Score by team on a phone", detail: "One card per team on small screens, instead of a table you scroll sideways." },
-  { stage: "next", title: "Clearer notes on mixed usage exports", detail: "When several months of usage are loaded, the note names the oldest export and offers to drop it." },
+  { stage: "next", title: "Small teams combined", detail: "Teams under 5 people are combined into one row by default. The Circle can choose a smaller size in Settings." },
+  { stage: "next", title: "Start with one question", detail: "The first visit asks what you want to know and opens a board for it: you, your team, value for the investment, or a project." },
+  { stage: "next", title: "A Reference page for every number", detail: "Each number on the boards with its definition, formula and the research behind it." },
+  { stage: "next", title: "A quicker self-assessment", detail: "Six questions give you a first result; answer the rest when you want a sharper one." },
+  { stage: "next", title: "Progress against your own starting point", detail: "Boards show how a team or project changed since its first data, not how it ranks against others." },
+  { stage: "later", title: "Cost only when a Circle turns it on", detail: "Costs stay hidden until the Circle switches them on, and members are told when it is." },
+  { stage: "later", title: "A board for projects", detail: "A project lead picks repos and people and sees delivery against the project's own baseline." },
+  { stage: "later", title: "Delivery data from your own systems", detail: "A small kit turns GitHub or Azure DevOps delivery data into team-week rows for lead time and quality." },
+  { stage: "later", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
+  { stage: "later", title: "More AI tools than Copilot", detail: "One phase scale for every tool, starting with a simple file any tool can fill." },
   { stage: "later", title: "Self-hosted Circles with shared storage", detail: "A company can keep its Circles in its own Azure storage with share links, and later with Entra ID sign-in." },
-  { stage: "later", title: "Splitting usage data per team, automated", detail: "Self-hosted copies can split the enterprise usage export per team without doing it by hand." },
   { stage: "later", title: "Other languages", detail: "The app is written in English and ready for translation." },
 ];
