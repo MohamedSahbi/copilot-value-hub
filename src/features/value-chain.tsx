@@ -35,6 +35,11 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
   const shown = useMemo(() => shownCosts(costs), [costs]);
   const { rows, floor, hidden } = useMemo(() => teamValues(records, metrics, shown, settings), [records, metrics, shown, settings]);
   const period = useMemo(() => usagePeriod(metrics), [metrics]);
+  // Teams with costs but no profile on the page (a costs-only pack loaded first): say so, never drop them silently.
+  const noProfiles = useMemo(() => {
+    const known = new Set(records.map((r) => r.team));
+    return Object.keys(shown.teams).filter((t) => Object.keys(shown.teams[t]).length > 0 && !known.has(t)).sort();
+  }, [records, shown]);
   // Whole amounts from 100 up, cents below: a range of 1,667 to 3,572 reads better than 1,667.05.
   const money = (n: number) => `${n >= 100 ? num(Math.round(n)) : n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${costs.currency ? ` ${costs.currency}` : ""}`;
   const useMetrics = settings.enabled.metrics && metrics.length > 0;
@@ -64,7 +69,7 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
         )}
       </div>
 
-      {settings.costs ? <CostInputs rows={rows} costs={costs} onCosts={onCosts} /> : <p className="rounded-md border p-3 text-sm text-muted-foreground">{COSTS_OFF}</p>}
+      {settings.costs ? <CostInputs rows={rows} costs={costs} onCosts={onCosts} noProfiles={noProfiles} /> : <p className="rounded-md border p-3 text-sm text-muted-foreground">{COSTS_OFF}</p>}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard id="seats" step="Adoption" title="Paid vs active seats"
@@ -120,8 +125,11 @@ function sumLens(list: LensCount[][]): LensCount[] {
   return [...out.values()];
 }
 
+/** "A", "A and B", "A, B and C". */
+const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
 // ---------- Inputs ----------
-function CostInputs({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs; onCosts: (c: Costs) => void }) {
+function CostInputs({ rows, costs, onCosts, noProfiles }: { rows: TeamValue[]; costs: Costs; onCosts: (c: Costs) => void; noProfiles: string[] }) {
   const [open, setOpen] = useState(() => rows.every((r) => !r.cost));
   // Ids from the row index, not the team name: two names can clean up to the same text.
   const base = useId();
@@ -145,6 +153,11 @@ function CostInputs({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs;
         <Input id="cost-currency" value={costs.currency} maxLength={8} placeholder="for example EUR" onChange={(e) => { const { demoCurrency: _demo, ...rest } = costs; void _demo; onCosts({ ...rest, currency: e.target.value.slice(0, 8) }); }} />
       </div>
       {demoCostsHidden(costs) && <p className="mt-2 max-w-prose text-sm text-muted-foreground" data-testid="demo-costs-hidden">The demo's invented costs are in EUR, so they are left out while the label says {costs.currency.trim()}. Leave the demo, or set the label back to EUR to see them.</p>}
+      {noProfiles.length > 0 && (
+        <p className="mt-2 max-w-prose rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200" data-testid="costs-no-profiles">
+          Costs are loaded for {listOf(noProfiles)}, but no one from {noProfiles.length === 1 ? "that team" : "those teams"} has shared a profile on this page, so {noProfiles.length === 1 ? "it is" : "they are"} not shown. Load their profiles or team pack in Files &amp; data, or check that the team names match.
+        </p>
+      )}
       <div className="mt-4 space-y-4">
         {rows.map((r, ti) => (
           <fieldset key={r.team} className="rounded-md border p-3">

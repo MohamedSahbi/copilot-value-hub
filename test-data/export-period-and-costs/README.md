@@ -35,3 +35,9 @@
 1. Fresh page: **Try the demo**. On **Investment** the label is EUR, set by the demo. **Files & data** › load the three Team Heron profiles, then **Leave the demo**: on **Investment** the label is empty again.
 2. Fresh page: **Try the demo**, load the three Team Heron profiles, and on **Investment** type `EUR` over the label yourself (delete it and type it again). **Leave the demo**: the label stays EUR, because you typed it.
 3. **Try the demo**, then type `USD` as the label on **Investment**: the demo teams' invented costs are left out and a note says why. Type `EUR` again and they are back.
+
+## 5. Costs for teams with no profile here
+
+1. Fresh page (no demo): load the three `../landing-and-demo/profile-*.json` files, then `../numbers-and-privacy/team-pack-costs-only-eur.json`.
+2. The message says there are no profiles from Customer Portal and Fleet Insights yet. On **Investment**, an amber note under the currency label names those teams: their costs are kept and show once their profiles are loaded (or try the demo, whose people are in those teams).
+

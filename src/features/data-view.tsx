@@ -170,6 +170,10 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       // The newest costs per team win; say which teams took the pack's and which kept the newer ones here.
       const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings",
         merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.cleared.length && `cleared costs for ${merged.cleared.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
+      // Costs for a team with no profile here load but show nowhere yet: say so in the same message.
+      const known = new Set([...state.records, ...profiles].map((r) => r.team));
+      const waiting = (merged?.updated ?? []).filter((t) => !known.has(t));
+      if (waiting.length) parts.push(`no profiles from ${waiting.join(", ")} yet, so their costs show once those are loaded`);
       toast.success(`Loaded ${parts.join(", ")}`);
       if (choices.length > 2) {
         // Point to where the label can change, in both states of the "Costs per team" switch.

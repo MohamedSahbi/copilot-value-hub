@@ -140,3 +140,14 @@ test("the demo's own label goes when the demo is left", async ({ page }) => {
   await openCosts(page);
   await expect(page.getByLabel("Currency label")).toHaveValue("");
 });
+
+test("costs for teams with no profile on the page are named, not dropped silently", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').first().setInputFiles(HERON.map(fileOf));
+  await load(page, ["test-data/numbers-and-privacy/team-pack-costs-only-eur.json"]);
+  await expect(page.getByText("no profiles from Customer Portal, Fleet Insights yet").first()).toBeAttached();
+  await openCosts(page);
+  const note = page.getByTestId("costs-no-profiles");
+  await expect(note).toContainText("Costs are loaded for Customer Portal and Fleet Insights, but no one from those teams has shared a profile");
+  await noIssues(page);
+});
