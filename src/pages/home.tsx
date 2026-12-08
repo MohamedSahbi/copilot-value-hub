@@ -12,6 +12,7 @@ import { useConfirm } from "@/hooks/use-confirm";
 import { matchUsage } from "@/data/matching";
 import { countedRecords, roster } from "@/data/roster";
 import { EMPTY_COSTS } from "@/data/costs";
+import { addFileEntries } from "@/data/file-history";
 import { Board } from "@/features/board";
 import type { Commit, HubState } from "@/features/data-view";
 import { LoadingState } from "@/components/states";
@@ -56,7 +57,7 @@ function useHubState(invite: CircleInvite | null) {
     const base = saved ?? DEFAULT_SETTINGS;
     const settings: HubSettings = invite && !otherCircle ? withInvite(base, invite) : base;
     // Empty until the person loads files, fills in the assessment or asks for the demo.
-    return { records: [], metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS };
+    return { records: [], metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS, files: [] };
   });
   // Saved after every change, so a refresh keeps them. "Forget me" removes them.
   // Not on the first render, unless an invite was opened: opening the page alone writes nothing
@@ -207,9 +208,9 @@ export function HomePage() {
             setProfileId(r.id);
           }} /></Tab></TabsContent>
         <TabsContent value="split" className="pt-3"><Tab>
-          <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m) => commit((cur) => {
+          <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m, entry) => commit((cur) => {
             const keys = new Set(m.map((x) => x.login.toLowerCase()));
-            return { ...cur, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m] };
+            return { ...cur, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m], files: addFileEntries(cur.files, [entry]) };
           })} />
         </Tab></TabsContent>
         <TabsContent value="settings" className="pt-3"><Tab><SettingsView settings={settings} profileCount={realProfiles} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></Tab></TabsContent>

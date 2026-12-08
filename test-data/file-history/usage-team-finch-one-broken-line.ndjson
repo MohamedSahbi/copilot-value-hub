@@ -1,0 +1,3 @@
+{"user_login": "finch-dev-sample", "day": "2026-11-03", "user_initiated_interaction_count": 5, "code_generation_activity_count": 6, "code_acceptance_activity_count": 2, "used_chat": true, "used_agent": false, "loc_added_sum": 40}
+this line is not JSON
+{"user_login": "finch-dev-sample", "day": "2026-11-04", "user_initiated_interaction_count": 2, "code_generation_activity_count": 3, "code_acceptance_activity_count": 1, "used_chat": true, "used_agent": true, "loc_added_sum": 12}

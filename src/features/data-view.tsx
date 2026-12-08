@@ -23,8 +23,11 @@ import { FileButton, HowCalculated, LevelBadge, StorageNote } from "@/features/s
 import { download, slug, today } from "@/features/util";
 import { parseCsv, toCsv } from "@/lib/csv";
 import { track } from "@/lib/stats";
+import { addFileEntries, describeAdded, fileEntry, type FileEntry } from "@/data/file-history";
+import { FileHistory } from "@/features/file-history";
 
-export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs }
+/** `files`: the files loaded in this tab, newest first. Memory only: never saved, never in a pack or export (ADR-0022). */
+export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs; files: FileEntry[] }
 export type Commit = (change: (s: HubState) => HubState) => boolean;
 
 function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
@@ -81,8 +84,12 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     const packCurrencies = new Set<string>();
     const problems: string[] = [];
     const notes: string[] = [];
+    // One line per file for "Files loaded in this tab": what it added, what was left out, or why it wasn't read.
+    const entries: FileEntry[] = [];
     for (const [fi, file] of files.entries()) {
       const lower = file.name.toLowerCase();
+      const before = { problems: problems.length, notes: notes.length };
+      const added: Parameters<typeof describeAdded>[0] = {};
       try {
         const usageFile = lower.endsWith(".ndjson") || lower.endsWith(".jsonl");
         const limit = usageFile ? MAX_USAGE_MB : MAX_FILE_MB;
@@ -92,6 +99,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (!res.rows) problems.push(`${file.name}: no user rows`);
           if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "line")}`);
           newMetrics = mergeMetrics(newMetrics, res.metrics);
+          added.users = res.metrics.length;
         } else if (lower.endsWith(".json")) {
           const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
           if (res.error) { problems.push(`${file.name}: ${res.error}`); continue; }
@@ -101,6 +109,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "item")}`);
           profiles.push(...res.profiles);
           if (res.metrics) newMetrics = mergeMetrics(newMetrics, res.metrics);
+          Object.assign(added, { profiles: res.profiles.length, users: res.metrics?.length, costs: !!packCosts, settings: !!res.settings });
           if (res.settings) newSettings = packSettings(res.settings, settings, res.missingSettings);
           if (res.handleLinks) newLinks = res.handleLinks;
           // Several packs at once merge in turn: the newest costs per team win, whatever the order.
@@ -115,11 +124,18 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (!res.profiles.length) problems.push(`${file.name}: no rows with a known role and a team`);
           else if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "row")}`);
           profiles.push(...res.profiles);
+          added.profiles = res.profiles.length;
         }
       } catch {
         problems.push(`${file.name}: could not be read`);
       }
+      // The reason without the file name, which the list already shows.
+      const why = [...problems.slice(before.problems), ...notes.slice(before.notes)].map((m) => m.slice(file.name.length + 2)).join("; ");
+      const what = describeAdded(added);
+      if (what === "nothing new") entries.push(fileEntry(file, "not-loaded", why || "nothing to load"));
+      else entries.push(why ? fileEntry(file, "partly", `${what}; ${why}`) : fileEntry(file, "loaded", what));
     }
+    if (entries.length) commit((cur) => ({ ...cur, files: addFileEntries(cur.files, entries) }));
     if (problems.length) toast.error(problems.join(" · "));
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
     // A pack with costs only (no profiles or usage) still loads its costs.
@@ -158,6 +174,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       const ids = new Set(profiles.map((p) => p.id));
       merged = newCosts ? mergeOverDemo(cur.costs, newCosts) : undefined;
       return {
+        ...cur,
         records: [...cur.records.filter((c) => !ids.has(c.id)), ...profiles],
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: newSettings ?? cur.settings,
@@ -226,6 +243,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           <ul className="mt-1 list-disc pl-5">{skipNotes.map((n) => <li key={n}>{n}</li>)}</ul>
         </div>
       )}
+
+      <FileHistory files={state.files} onClear={() => { if (commit((cur) => ({ ...cur, files: [] }))) announce("List of loaded files cleared."); }} />
 
       <section aria-labelledby="resp-h" className="space-y-2">
         <h2 id="resp-h" className="font-semibold">Profiles <span className="font-normal text-muted-foreground tabular-nums">({records.length})</span></h2>
