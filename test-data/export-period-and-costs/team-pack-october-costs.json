@@ -1,0 +1,19 @@
+{
+  "schema": "cvh.teampack/2",
+  "createdAt": "2026-10-31T09:00:00Z",
+  "settings": {},
+  "profiles": [],
+  "metrics": [],
+  "handleLinks": [],
+  "costs": {
+    "currency": "EUR",
+    "teams": {
+      "Team Heron": {
+        "paidSeats": 9,
+        "licencePrice": 39,
+        "creditPrice": 0.04,
+        "hourlyCost": 65
+      }
+    }
+  }
+}
