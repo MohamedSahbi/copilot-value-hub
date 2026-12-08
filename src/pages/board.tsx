@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { BookOpen, FolderOpen, PlayCircle, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { boardById, type BoardId } from "@/data/boards";
-import { DEMO_PROFILE_ID, addDemo, hasDemo, nothingLoaded } from "@/data/demo";
+import { DEMO_PROFILE_ID, addDemo, nothingLoaded } from "@/data/demo";
 import { useHub } from "@/features/hub-context";
 import { countPage, track } from "@/lib/stats";
 
@@ -16,8 +16,9 @@ export function BoardPage({ id }: { id: BoardId }) {
   const { state, commit, setOwnIds } = useHub();
   const navigate = useNavigate();
   // A tab that needs data would open empty: then the demo leads, and the tab's own button waits until something is loaded.
-  const empty = !!b.meanwhile.needsData && nothingLoaded(state);
-  const demo = hasDemo(state);
+  // The demo is offered only on an empty page, so a real Circle never gets invented people mixed into its numbers.
+  const blank = nothingLoaded(state);
+  const empty = !!b.meanwhile.needsData && blank;
   const tryDemo = () => {
     commit(addDemo);
     track("demo-opened");
@@ -26,7 +27,7 @@ export function BoardPage({ id }: { id: BoardId }) {
     navigate("/explore", { state: { tab: b.demoTab, profile: b.demoTab === "profile" ? DEMO_PROFILE_ID : undefined } });
   };
   const own = <Button variant={empty ? "outline" : "default"} asChild><Link to="/explore" state={{ tab: empty ? "data" : b.meanwhile.tab }}>{empty ? "Load your own files" : b.meanwhile.label}</Link></Button>;
-  const demoButton = !demo && <Button variant={empty ? "default" : "secondary"} onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>;
+  const demoButton = blank && <Button variant={empty ? "default" : "secondary"} onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>;
   useEffect(() => { countPage(id); }, [id]);
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
@@ -55,7 +56,7 @@ export function BoardPage({ id }: { id: BoardId }) {
           {empty ? <>{demoButton}{own}</> : <>{own}{demoButton}</>}
           <p className="w-full text-sm text-muted-foreground">
             {empty ? "Nothing is loaded yet. " : "Today's views already answer part of this question. "}
-            {!demo && "The demo shows invented teams and people, so you can picture this board."}
+            {blank && "The demo shows invented teams and people, so you can picture this board."}
           </p>
         </div>
       </section>

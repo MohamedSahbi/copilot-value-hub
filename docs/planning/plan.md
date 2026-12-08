@@ -191,3 +191,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | The Reference page leaves out the break-even "Detail" table, which holds "no ROI until r is set": put that rule in Part 3 in plain words | PR #46 review round 1 | B3 |
 | `HubProvider` rebuilds its value on every navigation: memoise it if the boards re-render heavily | PR #46 review round 1 | B1 or B2 |
 | Boards decide "empty" by "nothing loaded": with only costs loaded the Team board tab still opens empty, as does Investment with one self-assessment. Each board says which file fills each tile | PR #46 review round 5 | B2, B3 |
+| `/project` "Try the demo" opens the Team board, which shows teams, not a project: picture a project in the demo | PR #46 review round 6 | B4 |

@@ -94,6 +94,17 @@ test("what is loaded stays when you go back to the question and open another boa
   await expect(page.getByRole("tabpanel")).toContainText("Customer Portal");
 });
 
+test("a board doesn't offer the demo over your own files", async ({ page }) => {
+  await page.goto("/#/explore");
+  await page.locator('input[type="file"]').first().setInputFiles("test-data/first-visit/profile-runbooks-shared-with-ops.json");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
+  await page.getByRole("link", { name: "Copilot Value Hub" }).click();
+  await page.getByRole("link", { name: /Is AI paying off\?/ }).click();
+  await expect(page.getByRole("link", { name: "Open Investment" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
+});
+
 test("an invite link still opens the self-assessment, not the question", async ({ page }) => {
   await page.goto("/#/?circle=Platform&view=team");
   await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
