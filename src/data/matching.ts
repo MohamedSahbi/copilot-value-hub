@@ -8,10 +8,17 @@ export interface HandleLink { login: string; handle: string }
 
 export const SUFFIX_MAX = 30;
 
-/** Drops the in-memory match key before a usage row is saved or matched again. */
+/** Drops the in-memory match key before a usage row is matched again. */
 export function withoutMatchKey(m: UserMetric): UserMetric {
   const out = { ...m };
   delete out.matchKey;
+  return out;
+}
+
+/** A usage row as it is saved: no match key and no file name, which are memory only. */
+export function forSaving(m: UserMetric): UserMetric {
+  const out = withoutMatchKey(m);
+  delete out.file;
   return out;
 }
 

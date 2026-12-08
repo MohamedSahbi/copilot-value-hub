@@ -213,3 +213,32 @@ describe("version 2 files (step 3b)", () => {
     expect(Object.prototype).not.toHaveProperty("polluted");
   });
 });
+
+describe("team pack with canonical rows, scopes and the secret (A0)", () => {
+  it("round-trips activity, scopes and the secret; file names and match keys stay out", async () => {
+    const { teamPack, parseHubJson } = await import("@/data/files");
+    const { DEFAULT_SETTINGS } = await import("@/data/assessment");
+    const activity = [{ person_key: "kite", tool: "github-copilot", date: "2026-11-28", surfaces: ["chat" as const], credits_used: 2, vendor_phase: "No Cohort" }];
+    const scopes = [{ id: "team:heron", kind: "team" as const, name: "Heron", members: ["kite"], repos: [], baseline: { start: "2026-11-01", end: "2026-11-28", setOn: "2026-11-29T00:00:00Z", values: { people: 5, phase_median: null } } }];
+    const secret = "c".repeat(64);
+    const metric = { login: "kite", days: 1, activeDays: 1, usedAgent: false, usedChat: true, lastDay: "2026-11-28", file: "nov.ndjson", matchKey: "kite" };
+    const pack = JSON.parse(JSON.stringify(teamPack([], [metric], DEFAULT_SETTINGS, [], undefined, { activity, scopes, secret })));
+    expect(pack.metrics[0]).not.toHaveProperty("file");
+    expect(pack.metrics[0]).not.toHaveProperty("matchKey");
+    const res = parseHubJson(pack, "t");
+    expect(res.activity).toEqual(activity);
+    expect(res.scopes).toEqual(scopes);
+    expect(res.secret).toBe(secret);
+  });
+  it("leaves out empty parts, skips unreadable rows and a bad secret", async () => {
+    const { teamPack, parseHubJson } = await import("@/data/files");
+    const { DEFAULT_SETTINGS } = await import("@/data/assessment");
+    const pack = teamPack([], [], DEFAULT_SETTINGS, [], undefined, {});
+    expect(pack).not.toHaveProperty("activity");
+    expect(pack).not.toHaveProperty("secret");
+    const res = parseHubJson({ schema: "cvh.teampack/2", profiles: [], activity: [{ person_key: "a", tool: "github-copilot", date: "nope", surfaces: [] }], scopes: [{ id: "x" }], secret: "short" }, "t");
+    expect(res.activity).toBeUndefined();
+    expect(res.secret).toBeUndefined();
+    expect(res.skipped).toMatchObject({ "usage day that can't be read": 1, "team or project that can't be read": 1 });
+  });
+});

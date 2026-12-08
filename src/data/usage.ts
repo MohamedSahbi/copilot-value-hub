@@ -44,6 +44,8 @@ export interface UserMetric {
   customAgents?: number;
   /** Set by `matchUsage`: the profile handle this row belongs to. Never saved. */
   matchKey?: string;
+  /** The usage export this row was read from, so the period note can name the oldest one. Memory only, never saved. */
+  file?: string;
 }
 
 /**
@@ -76,4 +78,20 @@ export function usagePeriod(metrics: readonly UserMetric[]): { first: string; la
   const days = Math.round((Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86_400_000) + 1;
   if (!Number.isFinite(days) || days < 1) return undefined;
   return { first, last, days, aboutAMonth: days >= MONTH_DAYS.min && days <= MONTH_DAYS.max };
+}
+
+/**
+ * When rows come from more than one usage export, the export whose rows start earliest, with its days.
+ * A person missing from a newer export keeps their rows from the older one, which stretches the period (PR #34 review).
+ */
+export function oldestExport(metrics: readonly UserMetric[]): { file: string; first: string; last: string } | undefined {
+  const byFile = new Map<string, { first: string; last: string }>();
+  for (const m of metrics) {
+    if (!m.file || !m.firstDay || !DAY_RE.test(m.firstDay) || !DAY_RE.test(m.lastDay)) continue;
+    const cur = byFile.get(m.file);
+    byFile.set(m.file, { first: !cur || m.firstDay < cur.first ? m.firstDay : cur.first, last: !cur || m.lastDay > cur.last ? m.lastDay : cur.last });
+  }
+  if (byFile.size < 2) return undefined;
+  const [file, days] = [...byFile].sort((a, b) => a[1].first.localeCompare(b[1].first) || a[0].localeCompare(b[0]))[0];
+  return { file, ...days };
 }

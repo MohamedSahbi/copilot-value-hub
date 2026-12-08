@@ -61,6 +61,7 @@ The overall score of a person is the average of their perspective scores. Team a
 | AI credits | `ai_credits_used` per day | AI credits: the sum of ai_credits_used over the days in the report, rounded to 2 decimals. GitHub counts it for usage analysis, not for invoices. | Usage export | Solid |
 | Lines added | `loc_added_sum` per day | Lines added: the sum of loc_added_sum, lines added in the editor with Copilot, agent edits included. Lines are activity, not value: deleting code can be the best work of the week. | Usage export | Measured |
 | Missing people | Profiles with no matched usage line | People without a usage line are left out of these numbers; they never count as zero. | Usage export | n/a |
+| What is not counted | GitHub's usage metrics coverage page (checked 8 Dec 2026, V-03) | Not in the usage export: Copilot Chat on GitHub.com and GitHub Mobile. GitHub's usage metrics count the editors, Copilot CLI and agent apps. | Usage export | n/a |
 
 Also per person: days in report (distinct days with a line), interactions, code generations and acceptances (sums over the days), used agent / chat (true on any day). Read in step 4 for the value chain: credits (sum of `ai_credits_used`), lines added (sum of `loc_added_sum`), lines suggested (sum of `loc_suggested_to_add_sum`), agent days (days with `used_agent` or cloud agent), CLI, cloud agent and active code review use (true on any day), and the highest daily `distinct_skill_use_count`, `distinct_mcp_use_count` and `distinct_custom_agent_use_count` (a lower bound for the period). A field the export does not have is left out, never read as 0.
 
@@ -74,6 +75,8 @@ Also per person: days in report (distinct days with a line), interactions, code 
 | Value | Delivery value and Experience scores | Value (up): each person's average of Delivery value and Experience, then averaged over the team. Self-reported. | Self-reported | Estimated |
 | Spread | Same, per person | Grey lines: lowest to highest person in the team. A long line means people work very differently, so look at people, not the average. | Self-reported | Estimated |
 | Split | Usage, value | Dashed lines at 60: a fixed split chosen for this tool, not an industry benchmark. | This tool (a fixed setting) | n/a |
+| Usage source per team | Matched people per team | Each team uses the usage export when at least one of its people is matched to it; otherwise its usage is self-reported. | Usage export or self-reported | n/a |
+| No one matched | Matched people per team | No one in these teams is matched to the usage export, so usage is self-reported for every team. Pair usage logins with profiles in Files & data. | Usage export | n/a |
 | Context first | c1, c2 | Context first: when half or more of a team say last month had little hands-on engineering or was not typical (admin, leave, new role), low usage is not treated as a problem. | Self-reported | Estimated |
 
 Quadrants: Scale (usage and value 60 or more), Coach (high usage, low value), Unblock (low usage, high value), Check in (both low). Context first replaces a low-usage quadrant. A quadrant takes the confidence of its weakest input.
@@ -132,6 +135,11 @@ Typed inputs live in memory and in the team pack, never in browser storage (ADR-
 | Total cost (C) | Sum of the four | Typed in | Solid |
 
 ### Adoption (step 2)
+
+Notes shown in the app with the value chain:
+- Costs per team are switched off for this Circle (Settings), so paid seats, training hours and return on investment are not shown.
+- Needs costs per team, which are switched off for this Circle (Settings).
+- Active seats can't be counted for a team with no one matched to the usage export. Pair usage logins with profiles in Files & data.
 
 | Metric | Formula | Source | Confidence | Unlocked by |
 |---|---|---|---|---|

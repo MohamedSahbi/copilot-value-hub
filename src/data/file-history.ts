@@ -28,7 +28,8 @@ export function addFileEntries(cur: readonly FileEntry[], add: readonly FileEntr
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** What one file added to the page. */
-export interface Added { profiles?: number; users?: number; costs?: boolean; settings?: boolean }
+/** `notes`: what is worth knowing about what was read, for example where GitHub's phase differs from ours. */
+export interface Added { profiles?: number; users?: number; costs?: boolean; settings?: boolean; notes?: readonly string[] }
 
 /** What one file added, for example "3 profiles, usage for 2 users, costs". */
 export function describeAdded(p: Added): string {
@@ -49,7 +50,8 @@ export function outcomeFor(added: Added, reasons: readonly string[]): { outcome:
   const what = describeAdded(added);
   const why = reasons.join("; ");
   if (what === "nothing new") return { outcome: "not-loaded", detail: why || "nothing to load" };
-  return why ? { outcome: "partly", detail: `${what}; ${why}` } : { outcome: "loaded", detail: what };
+  const full = [what, ...(added.notes ?? [])].join("; ");
+  return why ? { outcome: "partly", detail: `${full}; ${why}` } : { outcome: "loaded", detail: full };
 }
 
 /** A file size people can read: bytes, KB or MB. */

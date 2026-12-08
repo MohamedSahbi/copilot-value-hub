@@ -130,9 +130,9 @@ function Quadrants({ records, metrics, settings }: { records: Response[]; metric
               {rows.some((r) => r.fromExport) && <li>{DEF.quadUsageExport} {DEF.activeDays}</li>}
               {rows.some((r) => !r.fromExport) && <li>{DEF.quadUsageSelf}</li>}
               {useMetrics && rows.some((r) => !r.fromExport) && rows.some((r) => r.fromExport) && (
-                <li>Usage export: {rows.filter((r) => r.fromExport).map((r) => r.team).join(", ")}. Self-reported, because no one is matched: {rows.filter((r) => !r.fromExport).map((r) => r.team).join(", ")}.</li>
+                <li>{DEF.quadSource} Usage export: {rows.filter((r) => r.fromExport).map((r) => r.team).join(", ")}. Self-reported, because no one is matched: {rows.filter((r) => !r.fromExport).map((r) => r.team).join(", ")}.</li>
               )}
-              {useMetrics && rows.every((r) => !r.fromExport) && <li>No one in these teams is matched to the usage export, so usage is self-reported for every team. Pair usage logins with profiles in Files &amp; data.</li>}
+              {useMetrics && rows.every((r) => !r.fromExport) && <li>{DEF.quadNoneMatched}</li>}
               <li>{DEF.people}</li>
               <li>{DEF.quadValue}</li>
               <li>{DEF.quadSpread}</li>

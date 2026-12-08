@@ -53,3 +53,4 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)
 - Automating the usage data split for self-hosted (ADR-0014)
+- The ROI realisation share r: no default, and no ROI shows until it is set (decision 119, ADR-0036)
