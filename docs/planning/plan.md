@@ -95,6 +95,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which~~ Done in 5b: both use the latest per person | PR #22 review | 5b |
 | ~~"Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits~~ Done in 5b: says the export has no credits | PR #22 review | 5b |
 | ~~Flag a usage export covering much more or less than a month next to the value chain (decision 58)~~ Done in A4: a note under Value chain outside 21-42 days | PR #22 review | after v1 |
+| The export period spans every loaded usage row: October's rows for people missing from November's export stay and make it read "much more than a month". Name the oldest export in the note, or offer to drop rows older than the newest export | PR #34 review | after v1 |
 | ~~Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead~~ Done in 5b: says no one matched | PR #22 re-review | 5b |
 | Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | after v1 |
 | ~~The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs~~ Done in 5b: asks which label to use | PR #22 third review | 5b |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_COSTS, mergeCosts, type Costs } from "@/data/costs";
+import { EMPTY_COSTS, hasCostsOrClears, mergeCosts, type Costs } from "@/data/costs";
 
 const OCT = "2026-10-31T00:00:00Z", NOV = "2026-11-30T00:00:00Z", DEC = "2026-12-05T00:00:00Z";
 
@@ -24,6 +24,8 @@ describe("mergeCosts: a cleared team", () => {
     const res = mergeCosts(page, cleared);
     expect(res.costs.teams.A).toEqual({});
     expect(res.costs.updated?.A).toBe(DEC);
+    expect(res.cleared).toEqual(["A"]);
+    expect(res.updated).toEqual([]);
   });
 
   it("gives the same result in any order", () => {
@@ -36,5 +38,11 @@ describe("mergeCosts: a cleared team", () => {
   it("an empty team without a stamp is still nothing", () => {
     const page: Costs = { currency: "EUR", teams: { A: { paidSeats: 5 } }, updated: { A: OCT } };
     expect(mergeCosts(page, { currency: "EUR", teams: { A: {} } }, DEC).costs.teams.A).toEqual({ paidSeats: 5 });
+  });
+
+  it("a pack with only a stamped clear still counts as costs to load", () => {
+    expect(hasCostsOrClears(cleared)).toBe(true);
+    expect(hasCostsOrClears({ currency: "EUR", teams: { A: {} } })).toBe(false);
+    expect(hasCostsOrClears(older)).toBe(true);
   });
 });

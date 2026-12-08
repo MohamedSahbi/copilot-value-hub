@@ -127,7 +127,9 @@ function CostInputs({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs;
   const base = useId();
   const set = (team: string, key: keyof TeamCosts, raw: string) => {
     const n = raw.trim() === "" ? undefined : Number(raw);
-    const cur = { ...((Object.hasOwn(costs.teams, team) ? costs.teams[team] : undefined) ?? {}) };
+    // Start from what is on screen: a demo team hidden under another label starts empty, so its invented EUR numbers never come back.
+    const base = shownCosts(costs).teams;
+    const cur = { ...((Object.hasOwn(base, team) ? base[team] : undefined) ?? {}) };
     if (n === undefined || !Number.isFinite(n) || n < 0) delete cur[key]; else cur[key] = n;
     // Stamp when this team's costs were typed, so a later-loaded older pack never replaces them.
     onCosts({ ...costs, teams: { ...costs.teams, [team]: cur }, updated: { ...costs.updated, [team]: new Date().toISOString() } });

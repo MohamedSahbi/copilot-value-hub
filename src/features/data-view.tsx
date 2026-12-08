@@ -1,5 +1,5 @@
 import { hasDemo, mergeOverDemo, ownCosts, removeDemo } from "@/data/demo";
-import { EMPTY_COSTS, currencyChoices, hasCosts, mergeCosts, type Costs } from "@/data/costs";
+import { EMPTY_COSTS, currencyChoices, hasCostsOrClears, mergeCosts, type Costs } from "@/data/costs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
@@ -95,7 +95,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         } else if (lower.endsWith(".json")) {
           const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
           if (res.error) { problems.push(`${file.name}: ${res.error}`); continue; }
-          const packCosts = res.costs && hasCosts(res.costs) ? res.costs : undefined;
+          // A pack with only cleared teams still counts: a newer clear empties older costs here.
+          const packCosts = res.costs && hasCostsOrClears(res.costs) ? res.costs : undefined;
           if (!res.profiles.length && !res.metrics?.length && !packCosts) problems.push(`${file.name}: no profiles found`);
           if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "item")}`);
           profiles.push(...res.profiles);
@@ -168,7 +169,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     if (ok) {
       // The newest costs per team win; say which teams took the pack's and which kept the newer ones here.
       const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings",
-        merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
+        merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.cleared.length && `cleared costs for ${merged.cleared.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
       toast.success(`Loaded ${parts.join(", ")}`);
       if (choices.length > 2) {
         // Point to where the label can change, in both states of the "Costs per team" switch.

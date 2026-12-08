@@ -46,9 +46,9 @@ const own = <T,>(o: Record<string, T> | undefined, k: string): T | undefined => 
  * pack for history (ADR-0012) never replaces this month's numbers, and loading packs in any order gives the same result.
  * Clearing a team's costs is stamped too, so an older pack does not fill a team that was emptied on purpose.
  */
-export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""): { costs: Costs; updated: string[]; kept: string[] } {
+export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""): { costs: Costs; updated: string[]; kept: string[]; cleared: string[] } {
   const filled = (c: TeamCosts | undefined) => !!c && Object.keys(c).length > 0;
-  const updated: string[] = [], kept: string[] = [];
+  const updated: string[] = [], kept: string[] = [], cleared: string[] = [];
   const teams = new Map(Object.entries(current.teams));
   const stamps = new Map(Object.entries(current.updated ?? {}));
   for (const [t, v] of Object.entries(incoming.teams)) {
@@ -68,12 +68,17 @@ export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""):
     if (!curHeld || inAt > curAt) {
       teams.set(t, v);
       if (inStamp) stamps.set(t, inStamp); else stamps.delete(t);
-      updated.push(t);
+      (filled(v) ? updated : cleared).push(t);
     }
     else kept.push(t);
   }
   // Maps, then Object.fromEntries: a team called "__proto__" stays an ordinary key (ADR-0027).
-  return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps) }, updated, kept };
+  return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps) }, updated, kept, cleared };
+}
+
+/** True when a pack's costs hold a typed cost or a stamped clear: either can change the page. */
+export function hasCostsOrClears(c: Costs): boolean {
+  return hasCosts(c) || Object.keys(c.teams).some((t) => stampTime(own(c.updated, t)) !== undefined);
 }
 
 /** True when at least one team has a typed cost. */

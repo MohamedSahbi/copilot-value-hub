@@ -103,6 +103,16 @@ test("the demo's EUR label leaves with it, a label you typed stays, and demo cos
   await expect(page.getByTestId("demo-costs-hidden")).toHaveCount(0);
   await expect(page.getByRole("group", { name: /Customer Portal/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("5");
 
+  // Typing in a hidden demo team starts from the empty boxes on screen: the invented EUR numbers never come back.
+  await label.fill("USD");
+  const portal = page.getByRole("group", { name: /Customer Portal/ });
+  await portal.getByLabel("Paid seats", { exact: true }).fill("3");
+  await portal.getByLabel("Paid seats", { exact: true }).blur();
+  await expect(portal.getByLabel("Licence price", { exact: true })).toHaveValue("");
+  await label.fill("EUR");
+  await expect(portal.getByLabel("Paid seats", { exact: true })).toHaveValue("3");
+  await expect(portal.getByLabel("Licence price", { exact: true })).toHaveValue("");
+
   // Typed by hand, so it is yours and stays after leaving the demo.
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
   await openCosts(page);
