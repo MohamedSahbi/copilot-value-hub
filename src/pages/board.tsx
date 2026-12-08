@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BookOpen, FolderOpen, Settings } from "lucide-react";
+import { BookOpen, FolderOpen, PlayCircle, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { boardById, type BoardId } from "@/data/boards";
-import { addDemo, nothingLoaded } from "@/data/demo";
+import { DEMO_PROFILE_ID, addDemo, hasDemo, nothingLoaded } from "@/data/demo";
 import { useHub } from "@/features/hub-context";
 import { countPage, track } from "@/lib/stats";
 
@@ -13,15 +13,20 @@ import { countPage, track } from "@/lib/stats";
  */
 export function BoardPage({ id }: { id: BoardId }) {
   const b = boardById(id);
-  const { state, commit } = useHub();
+  const { state, commit, setOwnIds } = useHub();
   const navigate = useNavigate();
-  // A tab that needs data would open empty: offer the demo first, and say where your own files go.
+  // A tab that needs data would open empty: then the demo leads, and the tab's own button waits until something is loaded.
   const empty = !!b.meanwhile.needsData && nothingLoaded(state);
+  const demo = hasDemo(state);
   const tryDemo = () => {
     commit(addDemo);
     track("demo-opened");
-    navigate("/explore", { state: { tab: b.meanwhile.tab } });
+    // On "Where am I with AI?" the demo's sample profile stands in for yours, as "Open the sample profile" does.
+    if (b.demoTab === "profile") setOwnIds((cur) => new Set(cur).add(DEMO_PROFILE_ID));
+    navigate("/explore", { state: { tab: b.demoTab, profile: b.demoTab === "profile" ? DEMO_PROFILE_ID : undefined } });
   };
+  const own = <Button variant={empty ? "outline" : "default"} asChild><Link to="/explore" state={{ tab: empty ? "data" : b.meanwhile.tab }}>{empty ? "Load your own files" : b.meanwhile.label}</Link></Button>;
+  const demoButton = !demo && <Button variant={empty ? "default" : "secondary"} onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>;
   useEffect(() => { countPage(id); }, [id]);
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
@@ -46,18 +51,13 @@ export function BoardPage({ id }: { id: BoardId }) {
             </span>
           ))}
         </p>
-        {empty ? (
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Button onClick={tryDemo}>{`${b.meanwhile.label} with the demo`}</Button>
-            <Button variant="outline" asChild><Link to="/explore" state={{ tab: "data" }}>Load your own files</Link></Button>
-            <p className="w-full text-sm text-muted-foreground">Nothing is loaded yet. The demo shows invented teams, so you can see what today's views already answer.</p>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Button asChild><Link to="/explore" state={{ tab: b.meanwhile.tab }}>{b.meanwhile.label}</Link></Button>
-            <p className="text-sm text-muted-foreground">Today's views already answer part of this question.</p>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {empty ? <>{demoButton}{own}</> : <>{own}{demoButton}</>}
+          <p className="w-full text-sm text-muted-foreground">
+            {empty ? "Nothing is loaded yet. " : "Today's views already answer part of this question. "}
+            {!demo && "The demo shows invented teams and people, so you can picture this board."}
+          </p>
+        </div>
       </section>
 
       <nav aria-label="More" className="flex flex-wrap gap-3">

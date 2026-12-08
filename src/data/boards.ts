@@ -22,6 +22,8 @@ export interface BoardInfo {
   kpis: string[];
   /** Where today's views already answer part of the question. `needsData`: the tab is empty until something is loaded. */
   meanwhile: { label: string; tab: ExploreTab; needsData?: boolean };
+  /** The tab "Try the demo" opens, to picture this board with invented data (Mohamed, 8 Dec). */
+  demoTab: ExploreTab;
 }
 
 export const BOARDS: BoardInfo[] = [
@@ -31,6 +33,7 @@ export const BOARDS: BoardInfo[] = [
     tiles: ["Your result from six quick questions", "Your phase: how much work you hand to AI", "Change since last time", "One or two tips for your next step"],
     kpis: ["DEP-01"],
     meanwhile: { label: "Start the self-assessment", tab: "fill" },
+    demoTab: "profile",
   },
   {
     id: "team", path: "/team", question: "How is my team doing?", audience: "For team leads",
@@ -38,6 +41,7 @@ export const BOARDS: BoardInfo[] = [
     tiles: ["Movement between phases", "Who has started, and who is ready for a next step", "Time to first review, with PR size", "Reuse and community"],
     kpis: ["DEP-01", "ADO-01", "ADO-03", "OUT-03", "OUT-04", "EXP-05"],
     meanwhile: { label: "Open the Team board", tab: "board", needsData: true },
+    demoTab: "board",
   },
   {
     id: "value", path: "/value", question: "Is AI paying off?", audience: "For VPs and directors",
@@ -45,13 +49,15 @@ export const BOARDS: BoardInfo[] = [
     tiles: ["Merged PRs per active developer", "Lead time, with change failure rate", "Value stories", "Time saved", "Movement between phases"],
     kpis: ["OUT-01", "OC-01", "OC-02", "OC-06", "EXP-01", "DEP-01"],
     meanwhile: { label: "Open Investment", tab: "invest", needsData: true },
+    demoTab: "invest",
   },
   {
     id: "project", path: "/project", question: "How is AI helping my project?", audience: "For project leads",
     opensOn: "Whether AI helps this project deliver on time and on quality.",
     tiles: ["Merged PRs and lead time against the project's own start", "Share of PRs written by an agent", "Change failure rate and rework", "Phases of the people on the project"],
     kpis: ["OUT-01", "OC-01", "OUT-02", "OC-02", "OC-03", "DEP-01"],
-    meanwhile: { label: "Load your files", tab: "data" },
+    meanwhile: { label: "Load your own files", tab: "data" },
+    demoTab: "board",
   },
 ];
 

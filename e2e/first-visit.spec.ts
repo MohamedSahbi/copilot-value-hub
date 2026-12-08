@@ -9,11 +9,13 @@ async function noSeriousIssues(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
+// With nothing loaded, each board offers its own first step and "Try the demo" (Mohamed, 8 Dec). Boards whose tab
+// would be empty offer "Load your own files" instead of opening it.
 const QUESTIONS = [
-  { answer: "Where am I with AI?", path: "#/me", meanwhile: "Start the self-assessment", tab: "Self-assessment" },
-  { answer: "How is my team doing?", path: "#/team", meanwhile: "Open the Team board with the demo", tab: "Team board" },
-  { answer: "Is AI paying off?", path: "#/value", meanwhile: "Open Investment with the demo", tab: "Investment" },
-  { answer: "How is AI helping my project?", path: "#/project", meanwhile: "Load your files", tab: "Files & data" },
+  { answer: "Where am I with AI?", path: "#/me", meanwhile: "Start the self-assessment", tab: "Self-assessment", demoTab: "Profile & tips" },
+  { answer: "How is my team doing?", path: "#/team", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Team board" },
+  { answer: "Is AI paying off?", path: "#/value", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Investment" },
+  { answer: "How is AI helping my project?", path: "#/project", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Team board" },
 ];
 
 test("the first visit asks one question with four answers, and no tabs, with no accessibility issues", async ({ page }) => {
@@ -43,10 +45,18 @@ for (const q of QUESTIONS) {
     const more = page.getByRole("navigation", { name: "More" });
     for (const name of ["Reference", "Files and data", "Settings"]) await expect(more.getByRole("link", { name })).toBeVisible();
     await noSeriousIssues(page);
-    await page.getByRole(q.meanwhile.endsWith("with the demo") ? "button" : "link", { name: q.meanwhile }).click();
+    await page.getByRole("link", { name: q.meanwhile }).click();
     await expect(page.getByRole("tab", { name: q.tab, exact: true })).toHaveAttribute("aria-selected", "true");
-    // A tab that needs data never opens empty: the demo comes with it (Mohamed, 8 Dec).
-    if (q.meanwhile.endsWith("with the demo")) await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
+  });
+
+  test(`"${q.answer}" offers the demo, which opens ${q.demoTab} with invented data`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+    await page.goto(`/${q.path}`);
+    await page.getByRole("button", { name: "Try the demo" }).click();
+    await expect(page.getByRole("tab", { name: q.demoTab, exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+    if (q.demoTab === "Profile & tips") await expect(page.getByRole("tabpanel")).toContainText("Lucie Veselá");
   });
 }
 
@@ -77,7 +87,8 @@ test("what is loaded stays when you go back to the question and open another boa
   await page.getByRole("link", { name: "Copilot Value Hub" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.getByRole("link", { name: /How is my team doing\?/ }).click();
-  // The demo is loaded, so the board offers the tab itself, not "with the demo".
+  // The demo is loaded, so the board opens the tab itself and no longer offers the demo.
+  await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
   await page.getByRole("link", { name: "Open the Team board" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   await expect(page.getByRole("tabpanel")).toContainText("Customer Portal");

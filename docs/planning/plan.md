@@ -190,3 +190,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Reference ships the whole `metric-definitions.md` (Parts 1 to 3, about 46 KB) in its chunk: cut it to Part 3 at build time | PR #46 review round 1 | later |
 | The Reference page leaves out the break-even "Detail" table, which holds "no ROI until r is set": put that rule in Part 3 in plain words | PR #46 review round 1 | B3 |
 | `HubProvider` rebuilds its value on every navigation: memoise it if the boards re-render heavily | PR #46 review round 1 | B1 or B2 |
+| Boards decide "empty" by "nothing loaded": with only costs loaded the Team board tab still opens empty, as does Investment with one self-assessment. Each board says which file fills each tile | PR #46 review round 5 | B2, B3 |

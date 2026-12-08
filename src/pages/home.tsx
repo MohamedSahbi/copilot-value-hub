@@ -41,6 +41,11 @@ export function HomePage() {
   const navigate = useNavigate();
   // An invite opened here, or a tab another page asked for ("Start the self-assessment" on a board).
   const [invite] = useState(() => readInvite(search));
+  // A board's "Try the demo" on "Where am I with AI?" opens the demo's sample profile.
+  const [askedProfile] = useState(() => {
+    const id = (navState as { profile?: unknown } | null)?.profile;
+    return typeof id === "string" ? id : null;
+  });
   const [askedTab] = useState(() => {
     const t = (navState as { tab?: unknown } | null)?.tab;
     return typeof t === "string" && (EXPLORE_TABS as readonly string[]).includes(t) ? t : undefined;
@@ -71,7 +76,7 @@ export function HomePage() {
   const [incoming, setIncoming] = useState<File[] | null>(null);
   // A fixed page name per tab, never the address: an invite in it names a Circle (ADR-0024).
   useEffect(() => { countPage(landing ? "start" : tab as PageId); }, [tab, landing]);
-  const [profileId, setProfileId] = useState<string | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(askedProfile);
   const openProfile = (id: string) => { setProfileId(id); setTab("profile"); };
   const [seen, setSeen] = useState(guideSeen);
   const [guideOpen, setGuideOpen] = useState(false);
