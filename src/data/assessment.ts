@@ -752,5 +752,5 @@ export function needsWellbeingNote(answers: Record<string, unknown>): boolean {
   return n("x3") >= 4 || (Number.isFinite(n("n1")) && n("n1") >= 1 && n("n1") <= 2);
 }
 
-/** The wording Mohamed chose for the wellbeing note (decision 97). */
+/** The wellbeing note (decision 97): the first of three drafts put to Mohamed. */
 export const WELLBEING_NOTE = "It sounds like Copilot isn't making work easier right now. That's not on you. Talk it through with your lead: practice time or a better setup often helps.";
