@@ -8,7 +8,12 @@
 const NO_TEST_DATA = /^(?:>\s*)?(?:[-*]\s*)?(?:\*\*|__)?no test data(?::(?:\*\*|__)?|(?:\*\*|__):)\s*(.*)$/i;
 
 /** Lines that do not count as steps: any "Test data:" line (it names files, not what to do), empty list items and bare headings. */
-const PLACEHOLDER = [/^test data:/i, /^\d+\.\s*$/, /^[-*]\s*$/, /^#{1,6}$/];
+const PLACEHOLDER = [
+  /^(?:>\s*)?(?:[-*+]\s*)?(?:\*\*|__)?test data(?::(?:\*\*|__)?|(?:\*\*|__):)/i,
+  /^\d+[.)]\s*$/,
+  /^[-*+](?:\s*\[[ xX]?\])?\s*$/,
+  /^#{1,6}$/,
+];
 
 /** A heading: one to six `#`, then a space or the end of the line (so "#33 …" is not one). */
 const HEADING = /^#{1,6}(?:\s|$)/;
@@ -16,7 +21,7 @@ const HEADING = /^#{1,6}(?:\s|$)/;
 export type BodyCheck = { ok: true; how: "steps" | "no-test-data" } | { ok: false; reason: string };
 
 /** A real reason: not empty, and not the template's `<reason>` placeholder. */
-const realReason = (r: string) => r.replace(/<[^>]*>/g, "").replace(/[\s.*_`'"]/g, "").length > 0;
+const realReason = (r: string) => /[\p{L}\p{N}]/u.test(r.replace(/<[^>]*>/g, ""));
 
 export function checkPrBody(body: string | null | undefined): BodyCheck {
   const text = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").replace(/\r\n/g, "\n");

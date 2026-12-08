@@ -84,4 +84,19 @@ describe("checkPrBody", () => {
     expect(checkPrBody("## How to test\n\nTest data: `test-data/charts/`\n\n1. Load both files on Files & data.")).toEqual({ ok: true, how: "steps" });
     expect(checkPrBody("## How to test\n\nLoad both files on Files & data and open Investment.")).toEqual({ ok: true, how: "steps" });
   });
+
+  it("does not count a decorated Test data line as a step", () => {
+    expect(checkPrBody("## How to test\n\n**Test data:** `test-data/x/`\n\n1.\n2.").ok).toBe(false);
+    expect(checkPrBody("## How to test\n\n- Test data: `test-data/x/`\n> Test data: x").ok).toBe(false);
+  });
+
+  it("does not count other empty list items as steps", () => {
+    expect(checkPrBody("## How to test\n\n1)\n- [ ]\n+\n* [x]").ok).toBe(false);
+  });
+
+  it("needs a reason with letters or numbers", () => {
+    expect(checkPrBody("No test data: -").ok).toBe(false);
+    expect(checkPrBody("No test data: (<reason>)").ok).toBe(false);
+    expect(checkPrBody("No test data: CI only")).toEqual({ ok: true, how: "no-test-data" });
+  });
 });
