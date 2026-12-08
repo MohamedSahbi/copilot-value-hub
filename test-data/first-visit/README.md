@@ -1,6 +1,6 @@
 # First visit and Reference
 
-**What it checks:** step B0 (ADR-0036, ADR-0037). The first visit asks "What do you want to know?" and opens a board for the answer; today's views moved to **Open every view**; a Reference page lists the 28 KPIs. Also the Circle question from loaded files: it fills "Your team" when every file agrees, names files shared with another Circle, and "Not now" holds for the tab. All files are synthetic: invented names, handles and teams (ADR-0025).
+**What it checks:** step B0 (ADR-0036, ADR-0037). The first visit opens on "Start with your question" and opens a board for the answer; today's views moved to **Open every view**; a Reference page lists the 28 KPIs. Also the Circle question from loaded files: it fills "Your team" when every file agrees, names files shared with another Circle, and "Not now" holds for the tab. All files are synthetic: invented names, handles and teams (ADR-0025).
 
 Run `npm run dev` and open the app in a private window (or choose "Forget me on this device" first).
 
@@ -11,7 +11,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 ## 1. The question
 
-1. Open the app. You see **What do you want to know?** with four answers: Where am I with AI?, How is my team doing?, Is AI paying off?, How is AI helping my project?
+1. Open the app. You see **Start with your question** with four answers: Where am I with AI?, How is my team doing?, Is AI paying off?, How is AI helping my project?
 2. Pick **How is my team doing?**. The board opens at `#/team`, says it is being built, lists what it will show, and links each number to Reference.
 3. **Open the Team board** opens today's Team board. **Copilot Value Hub** in the header brings you back to the question. Anything you loaded is still there.
 4. Keyboard: after each pick, focus is on the new page's heading.

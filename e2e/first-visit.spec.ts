@@ -20,8 +20,8 @@ test("the first visit asks one question with four answers, and no tabs, with no 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What do you want to know?");
-  const answers = page.getByRole("navigation", { name: "What do you want to know?" }).getByRole("link");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Start with your question");
+  const answers = page.getByRole("navigation", { name: "Start with your question" }).getByRole("link");
   await expect(answers).toHaveCount(4);
   for (const q of QUESTIONS) await expect(answers.filter({ hasText: q.answer })).toHaveCount(1);
   await expect(page.getByRole("tab")).toHaveCount(0);

@@ -28,9 +28,9 @@ export function FirstVisitPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-10 sm:px-6">
       <div className="space-y-3 text-center">
-        <h1 id="first-visit-h" tabIndex={-1} className="text-3xl font-semibold tracking-tight text-balance outline-none">What do you want to know?</h1>
+        <h1 id="first-visit-h" tabIndex={-1} className="text-3xl font-semibold tracking-tight text-balance outline-none">Start with your question</h1>
         <p className="mx-auto max-w-2xl text-muted-foreground text-pretty">
-          Pick a question and the app opens a board for it. You can switch any time.
+          Four questions about AI at work. Pick yours and get a board that answers it. You can switch any time.
           {circleName && <> This browser is set up for the Circle <span className="font-medium text-foreground">{circleName}</span>.</>}
         </p>
       </div>
