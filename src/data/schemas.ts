@@ -164,6 +164,7 @@ export const UserMetricSchema = z.object({
   usedAgent: z.boolean().catch(false),
   usedChat: z.boolean().catch(false),
   lastDay: z.string().max(40).catch(""),
+  firstDay: z.string().max(40).optional().catch(undefined),
   // Step 4 (metric definitions): left out when the export has no such field, so "missing" is never read as 0.
   credits: z.number().finite().min(0).optional().catch(undefined),
   locAdded: count.optional().catch(undefined),

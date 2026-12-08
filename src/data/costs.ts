@@ -13,13 +13,18 @@ export interface TeamCosts {
   hourlyCost?: number;
 }
 
-/** All typed costs of a Circle: one currency label and one set of inputs per team. In memory and the team pack only (ADR-0022). */
 /**
  * All typed costs of a Circle: one currency label and one set of inputs per team.
  * `updated` holds when each team's costs were last typed (ISO time), so the newest costs win when packs are loaded.
  * In memory and the team pack only (ADR-0022).
  */
-export interface Costs { currency: string; teams: Record<string, TeamCosts>; updated?: Record<string, string> }
+export interface Costs {
+  currency: string;
+  teams: Record<string, TeamCosts>;
+  updated?: Record<string, string>;
+  /** In memory only: the currency label came from the demo, not from the person. Never in a team pack. */
+  demoCurrency?: boolean;
+}
 export const EMPTY_COSTS: Costs = { currency: "", teams: {} };
 export const COST_KEYS = ["paidSeats", "licencePrice", "creditPrice", "creditTotal", "trainingHours", "practiceHours", "hourlyCost"] as const satisfies readonly (keyof TeamCosts)[];
 
@@ -39,26 +44,42 @@ const own = <T,>(o: Record<string, T> | undefined, k: string): T | undefined => 
  * Costs after loading a team pack. Per team, the costs typed most recently win: costs typed on this page
  * are stamped when typed, a pack's by its own stamp or else the pack's `createdAt`. Loading last month's
  * pack for history (ADR-0012) never replaces this month's numbers, and loading packs in any order gives the same result.
+ * Clearing a team's costs is stamped too, so an older pack does not fill a team that was emptied on purpose.
  */
-export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""): { costs: Costs; updated: string[]; kept: string[] } {
+export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""): { costs: Costs; updated: string[]; kept: string[]; cleared: string[] } {
   const filled = (c: TeamCosts | undefined) => !!c && Object.keys(c).length > 0;
-  const updated: string[] = [], kept: string[] = [];
+  const updated: string[] = [], kept: string[] = [], cleared: string[] = [];
   const teams = new Map(Object.entries(current.teams));
   const stamps = new Map(Object.entries(current.updated ?? {}));
   for (const [t, v] of Object.entries(incoming.teams)) {
-    if (!filled(v)) continue;
     const ownStamp = own(incoming.updated, t);
+    // An empty team with its own stamp was cleared on purpose: that clear competes like typed costs. Without a stamp it is nothing.
+    if (!filled(v) && stampTime(ownStamp) === undefined) continue;
     const inStamp = stampTime(ownStamp) !== undefined ? ownStamp : stampTime(packCreatedAt) !== undefined ? packCreatedAt : undefined;
     const inAt = stampTime(inStamp) ?? -Infinity, curAt = stampTime(stamps.get(t)) ?? -Infinity;
-    if (!filled(teams.get(t)) || inAt > curAt) {
+    // A team on this page counts when it has costs, or a stamp from clearing them (so an older pack never fills it again).
+    const curHeld = filled(teams.get(t)) || curAt > -Infinity;
+    if (!curHeld && !filled(v)) {
+      // Nothing here to clear, but keep the clear and its stamp, so an older pack loaded later does not fill the team.
+      teams.set(t, {});
+      stamps.set(t, inStamp!);
+      cleared.push(t);
+      continue;
+    }
+    if (!curHeld || inAt > curAt) {
       teams.set(t, v);
       if (inStamp) stamps.set(t, inStamp); else stamps.delete(t);
-      updated.push(t);
+      (filled(v) ? updated : cleared).push(t);
     }
     else kept.push(t);
   }
   // Maps, then Object.fromEntries: a team called "__proto__" stays an ordinary key (ADR-0027).
-  return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps) }, updated, kept };
+  return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps) }, updated, kept, cleared };
+}
+
+/** True when a pack's costs hold a typed cost or a stamped clear: either can change the page. */
+export function hasCostsOrClears(c: Costs): boolean {
+  return hasCosts(c) || Object.keys(c.teams).some((t) => stampTime(own(c.updated, t)) !== undefined);
 }
 
 /** True when at least one team has a typed cost. */

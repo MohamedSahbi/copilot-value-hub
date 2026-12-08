@@ -107,6 +107,7 @@ export function summarizeMetrics(lines: NdjsonLine[]): UserMetric[] {
     if (["used_agent", "used_copilot_cloud_agent", "used_copilot_coding_agent"].some((f) => typeof o[f] === "boolean")) m.agentKnown = true;
     if (interactions + generations + acceptances > 0 || agent || o.used_chat === true || o.used_cli === true || o.used_copilot_app === true) m.activeSet.add(day);
     if (typeof o.day === "string" && o.day > m.lastDay) m.lastDay = o.day;
+    if (typeof o.day === "string" && (!m.firstDay || o.day < m.firstDay)) m.firstDay = o.day;
   });
   return [...map.values()].map(({ dayset, activeSet, agentSet, agentKnown, ...m }) => {
     const out: UserMetric = { ...m, days: dayset.size, activeDays: activeSet.size };

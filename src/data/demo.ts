@@ -1,5 +1,5 @@
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
-import { hasCosts, mergeCosts, type Costs, type TeamCosts } from "@/data/costs";
+import { hasCosts, mergeCosts, sameCurrency, type Costs, type TeamCosts } from "@/data/costs";
 import type { UserMetric } from "@/data/usage";
 
 // The demo: invented teams and people, loaded only when someone asks for it (not on first open),
@@ -96,7 +96,8 @@ export function addDemo<T extends DemoParts>(cur: T): T {
   const teams = { ...cur.costs.teams };
   const updated = { ...cur.costs.updated };
   for (const [t, c] of Object.entries(DEMO_COSTS.teams)) {
-    if (teams[t] && Object.keys(teams[t]).length) continue;
+    // A team with costs, or one the person cleared on purpose (it has a stamp), stays theirs.
+    if (teams[t] && (Object.keys(teams[t]).length || updated[t])) continue;
     teams[t] = c;
     updated[t] = DEMO_STAMP;
   }
@@ -104,7 +105,9 @@ export function addDemo<T extends DemoParts>(cur: T): T {
     ...cur,
     records: withDemo(cur.records),
     metrics: [...cur.metrics, ...DEMO_METRICS.filter((m) => !logins.has(m.login.toLowerCase()))],
-    costs: { currency: cur.costs.currency || DEMO_COSTS.currency, teams, updated },
+    costs: cur.costs.currency.trim()
+      ? { ...cur.costs, teams, updated }
+      : { ...cur.costs, currency: DEMO_COSTS.currency, teams, updated, demoCurrency: true },
   };
 }
 
@@ -116,8 +119,23 @@ export function ownCosts(c: Costs): Costs {
   const keep = Object.keys(c.teams).filter((t) => !isDemoTeam(c, t));
   const teams = Object.fromEntries(keep.map((t) => [t, c.teams[t]]));
   const updated = Object.fromEntries(Object.entries(c.updated ?? {}).filter(([t]) => keep.includes(t)));
-  const currency = keep.length || c.currency !== DEMO_COSTS.currency ? c.currency : "";
+  // The demo's label goes with it, unless the person has costs of their own by then. A label they typed always stays.
+  const currency = c.demoCurrency && !hasCosts({ currency: "", teams }) ? "" : c.currency;
   return { currency, teams, updated };
+}
+
+/**
+ * The costs to show: the demo's invented costs are in EUR, so while the label says another currency
+ * (a pack in USD loaded during the demo, or a label typed over) they are left out rather than relabelled.
+ */
+export function shownCosts(c: Costs): Costs {
+  if (sameCurrency(c.currency, DEMO_COSTS.currency) || !Object.keys(c.teams).some((t) => isDemoTeam(c, t))) return c;
+  return { ...ownCosts(c), currency: c.currency };
+}
+
+/** True when the demo's costs are on the page but hidden, because the label is not theirs. */
+export function demoCostsHidden(c: Costs): boolean {
+  return shownCosts(c) !== c;
 }
 
 /**
@@ -136,8 +154,9 @@ export function mergeOverDemo(current: Costs, incoming: Costs, packCreatedAt = "
     updated.set(t, DEMO_STAMP);
     demoLeft = true;
   }
+  const fromDemo = !res.costs.currency && demoLeft && !!current.demoCurrency;
   const currency = res.costs.currency || (demoLeft ? current.currency : "");
-  return { ...res, costs: { currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(updated) } };
+  return { ...res, costs: { currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(updated), ...(fromDemo ? { demoCurrency: true } : {}) } };
 }
 
 /** Takes the demo out again: its people, its usage rows and the costs it added. Everything the person added stays. */
