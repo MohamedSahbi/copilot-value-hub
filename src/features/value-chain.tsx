@@ -1,6 +1,6 @@
 // Value chain on the Investment tab (ADR-0003, ADR-0004, step 4b): typed costs, three combined charts,
 // the Experience lens beside each, and ROI as a range. Every number's wording comes from DEF (ADR-0029).
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { MessageSquareQuote } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -298,7 +298,14 @@ function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
 }) {
   // The dot under the pointer or keyboard focus: its tooltip shows the same numbers as the table (dataviz: hover layer).
   const [active, setActive] = useState<string | null>(null);
-  const tipId = useId();
+  // The drawn width, so the hit area stays at least 24 px across on a phone too (the viewBox scales it down).
+  const [drawn, setDrawn] = useState(440);
+  const observe = useCallback((el: SVGSVGElement | null) => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setDrawn(e.contentRect.width || 440));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   if (!points.length) return <p className="text-sm text-muted-foreground">No team has both numbers yet.</p>;
   const W = 440, H = 260, L = 48, R = 16, T = 16, B = 40;
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
@@ -309,12 +316,13 @@ function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
   const x = (v: number) => L + (v / xMax) * (W - L - R);
   const y = (v: number) => T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B);
   const shown = points.find((p) => p.id === active);
+  const hitR = Math.max(12, (12 * W) / Math.max(1, drawn));
   const describe = (p: Point) => `${p.id}: ${xLabel} ${fmtX(p.x)}, ${yLabel} ${fmtY(p.y)}${p.note ? `, ${p.note}` : ""}`;
   return (
     <div>
       <div className="relative" onPointerLeave={() => setActive(null)}>
         {/* Each dot can be reached with Tab and read out; the table below holds the same numbers for screen readers. */}
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" role="group" aria-label={label}>
+        <svg ref={observe} viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" role="group" aria-label={label}>
           <g aria-hidden="true">
             <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="stroke-border" />
             <line x1={L} x2={L} y1={T} y2={H - B} className="stroke-border" />
@@ -329,14 +337,21 @@ function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
           {placeLabels(points, x, y, W).map(({ p, tx, ty, anchor }) => {
             const on = p.id === active;
             return (
-              <g key={p.id} role="img" tabIndex={0} aria-label={describe(p)} aria-describedby={on ? tipId : undefined} data-testid="chart-dot"
-                className="cursor-default outline-none [&:focus-visible>circle.ring]:stroke-ring"
+              // The label carries the team and both numbers, so the tooltip is not linked again (it would be read twice).
+              <g key={p.id} role="img" tabIndex={0} aria-label={describe(p)} data-testid="chart-dot"
+                className="group/dot cursor-default outline-none"
                 onPointerEnter={() => setActive(p.id)} onFocus={() => setActive(p.id)} onBlur={() => setActive((a) => (a === p.id ? null : a))}
-                onKeyDown={(e) => { if (e.key === "Escape") setActive(null); }}>
-                {/* Hit area: 24 px across, larger than the 12 px dot, so the pointer need not land dead-centre. */}
-                <circle cx={x(p.x)} cy={y(p.y)} r={12} fill="transparent" />
-                <circle cx={x(p.x)} cy={y(p.y)} r={on ? 10 : 0} fill="none" strokeWidth={2} className="ring pointer-events-none stroke-foreground/40" />
-                <circle cx={x(p.x)} cy={y(p.y)} r={on ? 7 : 6} fill="var(--viz-1)" className="pointer-events-none stroke-card" strokeWidth={2} />
+                onKeyDown={(e) => {
+                  // Escape hides the tooltip only; focus and its ring stay. Enter or Space brings it back.
+                  if (e.key === "Escape") setActive(null);
+                  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActive(p.id); }
+                }}>
+                {/* Hit area: at least 24 px across on screen, larger than the 12 px dot, so the pointer need not land dead-centre. */}
+                <circle cx={x(p.x)} cy={y(p.y)} r={hitR} fill="transparent" />
+                {/* Focus ring from :focus-visible alone, so it never depends on the tooltip; hover adds a softer ring. */}
+                <circle cx={x(p.x)} cy={y(p.y)} r={10} fill="none" strokeWidth={2} data-focus-ring=""
+                  className={`pointer-events-none ${on ? "stroke-foreground/40" : "stroke-transparent"} group-focus-visible/dot:stroke-ring`} />
+                <circle cx={x(p.x)} cy={y(p.y)} r={on ? 7 : 6} fill="var(--viz-1)" data-testid="chart-dot-mark" className="pointer-events-none stroke-card" strokeWidth={2} />
                 <text x={tx} y={ty} textAnchor={anchor} aria-hidden="true" className="pointer-events-none fill-foreground text-[11px] font-medium">{p.id}</text>
               </g>
             );
@@ -344,13 +359,14 @@ function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
         </svg>
         {shown && (
           // Values lead, the team name follows (dataviz: tooltips). Text only, never HTML (ADR-0028).
-          <div id={tipId} role="tooltip" data-testid="chart-tooltip"
-            className="pointer-events-none absolute z-10 w-max max-w-56 -translate-x-1/2 -translate-y-full rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md"
+          // Near an edge the tooltip opens towards the middle, so it stays on screen on a phone.
+          <div role="tooltip" data-testid="chart-tooltip"
+            className={`pointer-events-none absolute z-10 w-max max-w-56 -translate-y-full rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md ${x(shown.x) / W < 0.3 ? "-translate-x-4" : x(shown.x) / W > 0.7 ? "-translate-x-[calc(100%-1rem)]" : "-translate-x-1/2"}`}
             style={{ left: `${(x(shown.x) / W) * 100}%`, top: `calc(${(y(shown.y) / H) * 100}% - 14px)` }}>
-            <p className="mb-0.5 font-medium">{shown.id}</p>
             <p><span className="font-semibold tabular-nums">{fmtY(shown.y)}</span> <span className="text-muted-foreground">{lowerFirst(yLabel)}</span></p>
             <p><span className="font-semibold tabular-nums">{fmtX(shown.x)}</span> <span className="text-muted-foreground">{lowerFirst(xLabel)}</span></p>
-            {shown.note && <p className="mt-0.5 text-muted-foreground">{shown.note}</p>}
+            <p className="mt-0.5 font-medium">{shown.id}</p>
+            {shown.note && <p className="text-muted-foreground">{shown.note}</p>}
           </div>
         )}
       </div>

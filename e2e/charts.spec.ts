@@ -29,17 +29,31 @@ test("a chart dot shows its numbers on hover and on keyboard focus, and Escape h
   expect(name).toMatch(/^.+: AI credits per person .+, Lines added per person .+/);
   const team = name.split(":")[0];
 
-  // Keyboard: Tab reaches the dot, and the tooltip names the team and both numbers.
-  await dots.first().focus();
+  // Keyboard: Tab reaches the dot (from the element just before it), and the tooltip shows both numbers and the team.
+  const first = dots.first();
+  await first.evaluate((el) => {
+    const all = Array.from(document.querySelectorAll<HTMLElement | SVGElement>("a[href], button, input, select, textarea, [tabindex]")).filter((e) => (e as HTMLElement).tabIndex >= 0);
+    (all[all.indexOf(el as SVGElement) - 1] as HTMLElement).focus();
+  });
+  await page.keyboard.press("Tab");
+  await expect(first).toBeFocused();
   const tip = page.getByTestId("chart-tooltip");
   await expect(tip).toBeVisible();
   await expect(tip).toContainText(team);
   await expect(tip).toContainText("lines added per person");
   await expect(tip).toContainText("AI credits per person");
-  await expect(dots.first()).toHaveAttribute("aria-describedby", (await tip.getAttribute("id"))!);
+  const ring = first.locator("[data-focus-ring]");
+  const stroke = () => ring.evaluate((c) => getComputedStyle(c).stroke);
+  expect(await stroke()).not.toBe("rgba(0, 0, 0, 0)");
   await noIssues(page);
+  // Escape hides the tooltip only: focus and its ring stay; Enter brings the tooltip back.
   await page.keyboard.press("Escape");
   await expect(tip).toHaveCount(0);
+  await expect(first).toBeFocused();
+  expect(await stroke()).not.toBe("rgba(0, 0, 0, 0)");
+  await page.keyboard.press("Enter");
+  await expect(tip).toBeVisible();
+  await first.blur();
 
   // Pointer: hovering the dot shows the same tooltip; leaving the chart hides it.
   // Aim at the dot's hit area (the group's centre can fall between the dot and its label).
@@ -59,7 +73,7 @@ test("dark mode: the charts use the dark chart colours, pass contrast checks, an
   });
   expect(colours).toEqual({ viz1: "#338ced", mid: "#4a4a4a" });
   // A dot is drawn in the dark step of the blue, ringed in the card colour so it stands off the dark surface.
-  const dot = page.getByRole("group", { name: "AI credits vs lines added" }).getByTestId("chart-dot").first().locator("circle").nth(2);
+  const dot = page.getByRole("group", { name: "AI credits vs lines added" }).getByTestId("chart-dot").first().getByTestId("chart-dot-mark");
   expect(await dot.evaluate((c) => getComputedStyle(c).fill)).toBe("rgb(51, 140, 237)");
   await noIssues(page);
 
@@ -74,3 +88,24 @@ test("dark mode: the charts use the dark chart colours, pass contrast checks, an
   await expect(page.getByTestId("chart-tooltip")).toBeVisible();
   await noIssues(page);
 });
+
+test("the training chart gets dots from a pack with two assessments, and the tooltip stays on screen on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  await page.locator('input[type="file"]').first().setInputFiles("test-data/charts/team-pack-two-assessments.json");
+  await page.getByRole("tab", { name: "Investment" }).click();
+  const chart = page.getByRole("group", { name: "Training hours vs change in Fluency stage" });
+  const dots = chart.getByTestId("chart-dot");
+  await expect(dots).toHaveCount(2);
+  await expect(chart.getByRole("img", { name: /^Team Kestrel: Training hours per person 4.*Change in stage \+1/ })).toBeAttached();
+  for (const i of [0, 1]) {
+    await dots.nth(i).focus();
+    const box = (await page.getByTestId("chart-tooltip").boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    // The hit area is still at least 24 px across when the chart is drawn narrow.
+    const hit = (await dots.nth(i).locator("circle").first().boundingBox())!;
+    expect(hit.width).toBeGreaterThanOrEqual(23.5);
+  }
+});
+

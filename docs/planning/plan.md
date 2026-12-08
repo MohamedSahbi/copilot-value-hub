@@ -90,6 +90,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~`packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy~~ Done in 5b: typed per-key copy | PR #21 review | 5b |
 | ~~`definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check~~ Done in 5b: reverse check, and every definition is used | PR #21 review | 5b |
 | ~~Value chain charts have native SVG `<title>` tooltips only; add a keyboard-reachable hover layer (dataviz skill) and a dark-mode screenshot check~~ Done in A5 (`e2e/charts.spec.ts`) | Step 4b | after v1 |
+| Compare the dark-mode chart screenshots with stored baselines (`toHaveScreenshot`) instead of only attaching them, once CI rendering is stable | PR #35 review | after v1 |
+| With many teams (a department roll-up) every chart dot is a tab stop: consider one tab stop per chart, with arrow keys between dots | PR #35 review | after v1 |
 | Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number) | PR #22 review | after v1 |
 | ~~Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off~~ Done in 5b | PR #22 review | 5b |
 | ~~Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which~~ Done in 5b: both use the latest per person | PR #22 review | 5b |
