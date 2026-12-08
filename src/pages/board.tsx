@@ -1,9 +1,11 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BookOpen, FolderOpen, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { boardById, type BoardId } from "@/data/boards";
-import { countPage } from "@/lib/stats";
+import { addDemo, nothingLoaded } from "@/data/demo";
+import { useHub } from "@/features/hub-context";
+import { countPage, track } from "@/lib/stats";
 
 /**
  * A board's own route (ADR-0037). Until its step ships it says what it will show, which numbers are behind it, and
@@ -11,6 +13,15 @@ import { countPage } from "@/lib/stats";
  */
 export function BoardPage({ id }: { id: BoardId }) {
   const b = boardById(id);
+  const { state, commit } = useHub();
+  const navigate = useNavigate();
+  // A tab that needs data would open empty: offer the demo first, and say where your own files go.
+  const empty = !!b.meanwhile.needsData && nothingLoaded(state);
+  const tryDemo = () => {
+    commit(addDemo);
+    track("demo-opened");
+    navigate("/explore", { state: { tab: b.meanwhile.tab } });
+  };
   useEffect(() => { countPage(id); }, [id]);
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
@@ -35,10 +46,18 @@ export function BoardPage({ id }: { id: BoardId }) {
             </span>
           ))}
         </p>
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Button asChild><Link to="/explore" state={{ tab: b.meanwhile.tab }}>{b.meanwhile.label}</Link></Button>
-          <p className="text-sm text-muted-foreground">Today's views already answer part of this question.</p>
-        </div>
+        {empty ? (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button onClick={tryDemo}>{`${b.meanwhile.label} with the demo`}</Button>
+            <Button variant="outline" asChild><Link to="/explore" state={{ tab: "data" }}>Load your own files</Link></Button>
+            <p className="w-full text-sm text-muted-foreground">Nothing is loaded yet. The demo shows invented teams, so you can see what today's views already answer.</p>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button asChild><Link to="/explore" state={{ tab: b.meanwhile.tab }}>{b.meanwhile.label}</Link></Button>
+            <p className="text-sm text-muted-foreground">Today's views already answer part of this question.</p>
+          </div>
+        )}
       </section>
 
       <nav aria-label="More" className="flex flex-wrap gap-3">

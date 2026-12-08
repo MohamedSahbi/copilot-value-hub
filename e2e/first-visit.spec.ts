@@ -11,8 +11,8 @@ async function noSeriousIssues(page: Page) {
 
 const QUESTIONS = [
   { answer: "Where am I with AI?", path: "#/me", meanwhile: "Start the self-assessment", tab: "Self-assessment" },
-  { answer: "How is my team doing?", path: "#/team", meanwhile: "Open the Team board", tab: "Team board" },
-  { answer: "Is AI paying off?", path: "#/value", meanwhile: "Open Investment", tab: "Investment" },
+  { answer: "How is my team doing?", path: "#/team", meanwhile: "Open the Team board with the demo", tab: "Team board" },
+  { answer: "Is AI paying off?", path: "#/value", meanwhile: "Open Investment with the demo", tab: "Investment" },
   { answer: "How is AI helping my project?", path: "#/project", meanwhile: "Load your files", tab: "Files & data" },
 ];
 
@@ -43,8 +43,10 @@ for (const q of QUESTIONS) {
     const more = page.getByRole("navigation", { name: "More" });
     for (const name of ["Reference", "Files and data", "Settings"]) await expect(more.getByRole("link", { name })).toBeVisible();
     await noSeriousIssues(page);
-    await page.getByRole("link", { name: q.meanwhile }).click();
+    await page.getByRole(q.meanwhile.endsWith("with the demo") ? "button" : "link", { name: q.meanwhile }).click();
     await expect(page.getByRole("tab", { name: q.tab, exact: true })).toHaveAttribute("aria-selected", "true");
+    // A tab that needs data never opens empty: the demo comes with it (Mohamed, 8 Dec).
+    if (q.meanwhile.endsWith("with the demo")) await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   });
 }
 
@@ -75,6 +77,7 @@ test("what is loaded stays when you go back to the question and open another boa
   await page.getByRole("link", { name: "Copilot Value Hub" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.getByRole("link", { name: /How is my team doing\?/ }).click();
+  // The demo is loaded, so the board offers the tab itself, not "with the demo".
   await page.getByRole("link", { name: "Open the Team board" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   await expect(page.getByRole("tabpanel")).toContainText("Customer Portal");

@@ -13,7 +13,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 1. Open the app. You see **Start with your question** with four answers: Where am I with AI?, How is my team doing?, Is AI paying off?, How is AI helping my project?
 2. Pick **How is my team doing?**. The board opens at `#/team`, says it is being built, lists what it will show, and links each number to Reference.
-3. **Open the Team board** opens today's Team board. **Copilot Value Hub** in the header brings you back to the question. Anything you loaded is still there.
+3. With nothing loaded, the button reads **Open the Team board with the demo**: it loads the demo and opens today's Team board (never an empty tab). **Load your own files** opens Files & data. Once something is loaded, the button reads **Open the Team board**. **Copilot Value Hub** in the header brings you back to the question. Anything you loaded is still there.
 4. Keyboard: after each pick, focus is on the new page's heading.
 
 ## 2. Try the demo
