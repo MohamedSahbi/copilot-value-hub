@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Gauge } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { jumpTo } from "@/lib/utils";
@@ -7,12 +7,13 @@ import { showPendingAnchor } from "@/lib/anchor";
 import { STATS_NOTE, statsOn } from "@/lib/stats";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { applyTheme, readTheme, saveTheme, type Theme } from "@/lib/theme";
-import { REPO_URL, SITE_URL, VERSION, releaseUrl } from "@/lib/about";
+import { REPO_URL, SITE_URL, VERSION, feedbackUrl, releaseUrl } from "@/lib/about";
+import { track } from "@/lib/stats";
 
 /** Opens in a new tab: leaving this one would lose what is loaded (it lives in memory only, ADR-0022). */
-function OutLink({ href, children }: { href: string; children: string }) {
+function OutLink({ href, children, onClick }: { href: string; children: string; onClick?: () => void }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
+    <a href={href} target="_blank" rel="noopener noreferrer" onClick={onClick} className="underline underline-offset-4 hover:text-foreground">
       {children}<span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
@@ -23,6 +24,7 @@ export const HEADER_SLOT = "header-slot";
 
 export function AppShell() {
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const onWhatsNew = useLocation().pathname === "/whats-new";
   const changeTheme = (t: Theme) => { setTheme(t); saveTheme(t); applyTheme(t); };
   // "Skip to content" opened in a new tab: move to the main area.
   useEffect(() => { showPendingAnchor((id) => id === "work"); }, []);
@@ -47,6 +49,9 @@ export function AppShell() {
       <footer className="border-t">
         <div className="mx-auto w-full max-w-7xl space-y-2 px-4 py-3 text-xs text-muted-foreground sm:px-6">
           <nav aria-label="About this site" className="flex flex-wrap gap-x-4 gap-y-1">
+            {/* "What's new" opens in a new tab too: this tab keeps what is loaded. */}
+            {onWhatsNew ? <span aria-current="page">What's new</span> : <OutLink href="#/whats-new">What's new</OutLink>}
+            <OutLink href={feedbackUrl(VERSION)} onClick={() => track("feedback-opened")}>Send feedback</OutLink>
             <OutLink href={REPO_URL}>Source on GitHub</OutLink>
             <OutLink href={SITE_URL}>mohamedsahbi.com</OutLink>
             <OutLink href={releaseUrl(VERSION)}>{`Version ${VERSION}`}</OutLink>
