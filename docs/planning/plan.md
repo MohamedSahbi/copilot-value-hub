@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 ## Setup (done)
 
@@ -44,8 +44,24 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A4 | Numbers: flag an export far from a month, a cleared team stays cleared, honest currency labels with the demo and with three labels (decisions 93-95) | 0022, 0029 | Done (PR #34) |
 | A5 | Charts: hover and keyboard tooltips on the value chain dots, dark mode checked in the browser (decision 96) | 0028 | Done (PR #35) |
 | A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | Done (PR #36) |
-| A7 | What's new page: release history from CHANGELOG.md, Coming next, and feedback through a GitHub issue form (decision 100) | 0024, 0028, 0030 | In review |
-| A8 | Mohamed's request (8 Dec): "Files loaded in this tab" on Files & data (memory only, newest first, what each file added or why not); a shorter "Before you read this board", one situation per screen so it fits a phone | 0022, 0028 | In review |
+| A7 | What's new page: release history from CHANGELOG.md, Coming next, and feedback through a GitHub issue form (decision 100) | 0024, 0028, 0030 | Done (PR #38) |
+| A8 | Mohamed's request (8 Dec): "Files loaded in this tab" on Files & data (memory only, newest first, what each file added or why not); a shorter "Before you read this board", one situation per screen so it fits a phone | 0022, 0028 | Done (PR #39) |
+
+## Boards (agreed 8 Dec 2026)
+
+The next stage replaces the seven tabs with four boards built from the 28 KPIs (ADR-0035 to ADR-0043, spec `docs/specs/boards-and-kpis.md`, decisions 101–124). One PR per step. Each stage starts when the one above is merged; B1, B2 and B4 can run in parallel once B0 and A0 are merged, and B3 needs O1 for its outcome tiles. Polish on screens that `/explore` will drop is not done any more (decision 124).
+
+| Step | What | Depends on | ADRs | Status |
+|---|---|---|---|---|
+| D0 | Docs into the repo: ADR-0035 to ADR-0043, `metric-definitions.md` Part 3 with the 28 KPIs, the design spec, this plan | Mohamed's plan choice (8 Dec) | all | In review |
+| B0 | First visit and Reference: the intent question; routes `/me`, `/team`, `/value`, `/project` (placeholders) and `/explore` (today's tabs); a Reference page with every KPI's definition, formula and references. Its e2e checks focus on first visit (from the Backlog) | D0 | 0036, 0037 | Next |
+| A0 | Adapter layer: canonical rows for the usage export, Fluency export and profiles; `Scope`; baseline in the team pack; universal phase per tool with the GitHub mapping as versioned data and a mismatch warning count. Also: the oldest-export note, and the panel notes missing from `definitions.ts` (from the Backlog) | D0; V-01 to V-03, V-11; matching people, D-02, D-08 | 0038, 0039, 0042, 0043 | |
+| B1 | `/me`: quick pass of 6 questions with a provisional quadrant, own phase, change since last time, 1–2 tips; "Sharpen this result"; own credits privately; phase per tool with "How GitHub classifies you", beside the self-assessment, never merged; private phase goal | B0; D-05, D-09 | 0037, 0043 | |
+| B2 | `/team`: DEP-01 movement, ADO-01 funnel, ADO-03, OUT-03 with OUT-04 where data exists, EXP-05, playbook cards; optional "show in GitHub's terms" | B0, A0; D-06 | 0038, 0043 | |
+| B4 | `/project`: project scope (repos + roster), repo-level report adapter, delivery tiles against the project's baseline, credits range as context | B0, A0; D-01 | 0039 | |
+| O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs) | A0; V-04 to V-07; D-03 | 0042 | |
+| B3 | `/value`: OUT-01 by phase cohort, OC-01 with OC-02 against baseline, OC-06 value stories, EXP-01; the cost view (the "Costs per team" switch, default off, packs carry no costs while it is off) with break-even and ROI with r; one-page export | B2, O1; V-15, V-16; D-04 | 0040, 0041 | |
+| B5 | Retire `/explore`: the old tabs go, except Files and data and Settings | B1, B3, B4 | 0037 | |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -95,14 +111,14 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~`packSettings` uses `as unknown as Record<string, unknown>`: replace with a typed per-key copy~~ Done in 5b: typed per-key copy | PR #21 review | 5b |
 | ~~`definitions.test.ts` checks each app sentence is in the doc, not that each Part 1 doc row is used by a panel: add the reverse check~~ Done in 5b: reverse check, and every definition is used | PR #21 review | 5b |
 | ~~Value chain charts have native SVG `<title>` tooltips only; add a keyboard-reachable hover layer (dataviz skill) and a dark-mode screenshot check~~ Done in A5 (`e2e/charts.spec.ts`) | Step 4b | after v1 |
-| Compare the dark-mode chart screenshots with stored baselines (`toHaveScreenshot`) instead of only attaching them, once CI rendering is stable | PR #35 review | after v1 |
-| With many teams (a department roll-up) every chart dot is a tab stop: consider one tab stop per chart, with arrow keys between dots | PR #35 review | after v1 |
+| ~~Compare the dark-mode chart screenshots with stored baselines (`toHaveScreenshot`)~~ Dropped: the value chain charts go with `/explore` (decision 124); boards get their own checks | PR #35 review | dropped |
+| ~~With many teams every chart dot is a tab stop~~ Dropped for today's charts (decision 124); keep one tab stop per chart in mind for board charts | PR #35 review | dropped |
 | ~~Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number)~~ Done in A6 (decision 97) | PR #22 review | after v1 |
 | ~~Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off~~ Done in 5b | PR #22 review | 5b |
 | ~~Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which~~ Done in 5b: both use the latest per person | PR #22 review | 5b |
 | ~~"Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits~~ Done in 5b: says the export has no credits | PR #22 review | 5b |
 | ~~Flag a usage export covering much more or less than a month next to the value chain (decision 58)~~ Done in A4: a note under Value chain outside 21-42 days | PR #22 review | after v1 |
-| The export period spans every loaded usage row: October's rows for people missing from November's export stay and make it read "much more than a month". Name the oldest export in the note, or offer to drop rows older than the newest export | PR #34 review | after v1 |
+| The export period spans every loaded usage row: October's rows for people missing from November's export stay and make it read "much more than a month". Name the oldest export in the note, or offer to drop rows older than the newest export | PR #34 review | A0 |
 | ~~Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead~~ Done in 5b: says no one matched | PR #22 re-review | 5b |
 | ~~Voices take the first comments in load order, so one team can fill every card: rotate across teams~~ Done in A6 (decision 98) | PR #22 re-review | after v1 |
 | ~~The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs~~ Done in 5b: asks which label to use | PR #22 third review | 5b |
@@ -110,13 +126,13 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total~~ Done in 5b: says they are held back for a small group | PR #22 third review | 5b |
 | ~~Cost stamps use the lenient `Date.parse` ("1" parses; a stamp with no time zone is local time). Accept only ISO 8601 with a time zone~~ Done in 5b: ISO 8601 with a time zone only | PR #22 fourth review | 5b |
 | ~~A team pack with costs but no profiles or usage is dropped with "no profiles found". Keep its costs and say so~~ Done in 5b: its costs load, and a pack with no settings keeps the page's Circle | PR #22 fourth review | 5b |
-| Name GoatCounter in the privacy pack when it is written: what is sent, what never is, public site only (ADR-0020, ADR-0024) | PR #25 review | after v1 |
+| Name GoatCounter in the privacy pack when it is written: what is sent, what never is, public site only (ADR-0020, ADR-0024) | PR #25 review | with D-01 |
 | ~~`release.yml`: build and test with `contents: read`, upload the archives in a second job with `contents: write`~~ Done in 5b: build job read-only, upload job writes and checks the sums | PR #25 review | 5b |
 | ~~A saved Dark theme can flash light before `main.tsx` runs: set it earlier from a small `'self'` script (the CSP allows no inline script)~~ Done in 5b: `public/theme.js` sets it before the app loads | PR #25 review | 5b |
-| Team packs still carry costs while "Costs per team" is off: leave them out of exports, or say in the Settings hint that packs still carry them | PR #27 review | after v1 |
-| "On this page" watches the whole page and compares on every DOM change: debounce it, or watch only the open tab | PR #27 review | after v1 |
+| Team packs still carry costs while "Costs per team" is off: leave them out (ADR-0040) | PR #27 review | B3 |
+| ~~"On this page" watches the whole page on every DOM change~~ Dropped: the tab pages go with `/explore` (decision 124) | PR #27 review | dropped |
 | ~~The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner~~ Done: the button moved to the header, top right (decision 88) | PR #27 review | after v1 |
-| New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | after v1 |
+| New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | A0 |
 | ~~Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR~~ Done in A3 (`actionlint` job in `ci.yml`) | PR #27 review | after v1 |
 | `pr-body.ts`: decide whether "How to test" needs a numbered step (a filled `Test data:` line with empty `1.`/`2.` passes today) | PR #33 review | after v1 |
 | Make "PR body / how-to-test" and "CI / actionlint" required checks in branch protection (owner setting) | PR #33 review | Mohamed |
@@ -125,11 +141,11 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~The three-label currency warning shows before the load is committed: show it only once the load succeeds~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |
-| First visit: "Try the demo" opens the leader guide while focus moves to the Team board tab behind it. Add an e2e check that focus is inside the dialog | PR #28 review | after v1 |
+| First visit: check focus lands inside whatever opens first (today the leader guide after "Try the demo") | PR #28 review | B0 |
 | ~~A currency label set to EUR by hand before the demo, with no costs typed, is cleared on leaving the demo: remember where the label came from instead of comparing it with "EUR"~~ Done in A4 | PR #30 review | after v1 |
 | ~~A pack in another currency loaded during the demo relabels the demo teams' invented EUR numbers until the demo is left: show demo costs only while the label is still theirs~~ Done in A4 | PR #30 re-review | after v1 |
-| Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header | PR #31 review | after v1 |
-| Phones (under about 750 px) still scroll Score by team sideways: a card per team on small screens, if wanted | PR #31 review | after v1 |
+| Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header | PR #31 review | B0, if boards use the header |
+| ~~Phones still scroll Score by team sideways~~ Dropped: Score by team goes with `/explore` (decision 124); boards never scroll sideways | PR #31 review | dropped |
 | ~~Whichever of PR #30 and PR #31 merges second: check decisions 87-89 are in order and the plan rows show the real status~~ Done in PR #31: 87-89 in order, A1, A1b and A2 rows up to date | PR #31 review | A1b |
 | The "no profile here" checks can disagree: Investment uses counted records, the load message uses all records, so a team whose only member is a lead who does not count their own answers gets a wrong Investment note. Use the same records in both, or word the note for that case | PR #34 review round 4 | after v1 |
 | The load message names teams with no profile only when a pack replaced their costs; teams whose newer costs were kept, or whose costs were only cleared, are named only on Investment | PR #34 review round 4 | after v1 |
@@ -137,3 +153,19 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | What's new: a feature added and reverted in one release shows only as Added (the revert has no PR link and is taken for a duplicate). Never de-duplicate Reverts entries, or match by words only against BREAKING CHANGES notes | PR #38 review round 4 | after v1 |
 | "Files loaded in this tab" leaves out Profile & tips › Open your profile file and the AI Fluency file attached on the Self-assessment. Add them if people ask | Step A8 | after v1 |
 | "Files loaded in this tab" says "costs" even when every team kept newer costs already on the page; say "costs (newer ones kept)" to match the load message | PR #39 review | after v1 |
+| Plan and backlog data for projects from Azure DevOps and Jira (milestones, due dates, items) to track schedule; delivered in small steps after the boards | Boards decision 14 | after B4, O1 |
+| Self-hosted edition: company storage, scheduled connector jobs, sign-in; its egress ADR ("no egress outside the deployment", server-side salt). Parked; ADR-0042 keeps it cheap | Boards decision 13 | after A0 |
+| Opt-in local telemetry for exact per-repo credits (Measured, with coverage %) | ADR-0039 | after B4, D-01 |
+| Value-stream bottleneck view and review load (OUT-05) | KPI review | after O1 |
+| Experiment log with stop or scale rules | KPI review | after B2 |
+| Learning-phase marker on trend charts | KPI review | after A0 baselines |
+| Stale-use nudges beyond ADO-03 | KPI review | after B1 |
+| Community metrics input for EXP-05 (manual CSV) | KPI review | after B2 |
+| Junior track and short senior version of the self-assessment | KPI review | after D-05 |
+| Department view with the SEI/Accenture maturity level (optional; full model not checked, V-09) | KPI review | after B3 |
+| Second AI tool adapter: generic CSV first, then one native, with its phase mapping, per-tool distributions side by side, a combined view by reach, the median rule (V-12 to V-14) | KPI review, ADR-0043 | after A0 |
+| Model-routing what-if, inside the cost view only | KPI review | after B3 |
+| Agent-fleet observability, once the exports offer it | KPI review | later |
+| PR complexity score to normalise PRs (LLM judge), no agreed method yet | KPI review | after O1 |
+| Industry benchmarks, dated and labelled Estimated | ADR-0038 | after B3 |
+| PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted | ADR-0035 | after D0 |

@@ -141,3 +141,31 @@ Each entry: decision, and why. "Proposed" = Claude's recommendation still waitin
 
 ## Round 19 (2026-12-08): after v1, what's new and feedback
 100. **A "What's new" page** (Mohamed: release history with added and removed features, upcoming features, feedback through GitHub issues). One page at `#/whats-new`, opened from the footer in a new tab, so the app's tab keeps what is loaded (ADR-0022). **Release history** is read from `CHANGELOG.md` at build time (one list, written by release-please, ADR-0030) and shown as text: Added, Improved, Changed, Removed, Fixed per version, with the PR number; a `feat: remove …` title or a revert counts as Removed, so PR titles must be plain words. Only release-please's bold scope is dropped, a revert loses its quotes and commit type, a breaking change listed twice shows once (by PR number, or by its words), a breaking removal counts as Removed, and a release with nothing visible says "Small fixes and upkeep"; on the page itself the footer marks What's new as the current page (PR #38 review). **Coming next** is a short list in plain words (Being built, Next, Later) in `src/data/roadmap.ts`, kept current by each PR; the developer Backlog stays in plan.md. **Send feedback** (on the page and in the footer) opens the `feedback.yml` issue form with only the running version in the address, and warns that issues are public. GoatCounter counts a `/whats-new` page and a `feedback-opened` event (ADR-0024).
+
+## Round 20 (2026-12-08): boards and KPIs
+Taken by Mohamed on 8 Dec in the "Boards and KPI handover" review (a KPI review of 28 evidence-backed KPIs, a universal phase model and two independent critiques), moved into the repo in step D0. Items 101–116 are decided; 117–120 are proposed answers awaiting Mohamed; 121–124 come from planning D0.
+
+101. **Value and progress, not spend** (ADR-0035). The portal measures added value and journey progress, framed as improvement, never as punishment. It is not a FinOps board.
+102. **The 28 KPIs and no more** (ADR-0036). A new KPI needs a graded source, or an exact formula with its reasoning.
+103. **The repo is the single source of truth** (ADR-0036). Formulas live in `docs/metric-definitions.md` (Part 3); the review keeps the evidence.
+104. **One question on the first visit** (ADR-0037): "What do you want to know?", four answers, each opening a board.
+105. **One route per board** (ADR-0037): `/me`, `/team`, `/value`, `/project`, one board per PR; the old tabs stay at `/explore` until the last board ships.
+106. **A quick pass first** (ADR-0037). Developers answer 5 to 6 questions and get a provisional result; "Sharpen this result" adds the rest.
+107. **Progress against the group's own baseline** (ADR-0038). Headline tiles show the change; the level sits underneath. Cross-team views sort alphabetically.
+108. **One `Scope` entity** (ADR-0039) covers team, project and department; every KPI takes a scope and a time window.
+109. **A project is repos plus a roster** (ADR-0039). Credits are allocated from people as an Estimated range; Solid only when the project is one GitHub cost center.
+110. **No project budget KPI** (ADR-0040). AI budgets stay in GitHub billing.
+111. **Cost hidden by default** (ADR-0040). INV-01 to INV-06 show only when a Circle turns the cost view on.
+112. **Merged PRs replace lines added** (ADR-0041) on "Credits vs output", once a real export shows per-user `pull_requests` (V-15).
+113. **Self-hosted parked, two constraints now** (ADR-0042): one adapter interface for every source; baseline and `Scope` in the data model, not the UI.
+114. **Plan and backlog data from Azure DevOps and Jira** for projects is wanted, later, in small steps (Backlog).
+115. **One universal phase scale** (ADR-0043): 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate. Vendor phases are a versioned translation beside it. Never averaged: a person's phase is their reach, a team's single number the median. Telemetry phase and self-assessment stay side by side.
+116. **Phase goals (D-10)** (ADR-0043): a private personal phase goal on `/me` is allowed; a team phase goal is not.
+117. **Matching people, proposed**: GitHub handles inside a Circle (ADR-0021, ADR-0033); a salted hash only in exports and team packs. Gates A0.
+118. **Copilot CLI, proposed (D-02)**: Delegate, following GitHub's rule, through the translation layer. Gates A0.
+119. **ROI share r, proposed** (ADR-0036): r has no default and no ROI shows until it is set; typed costs stay Solid (ADR-0004).
+120. **Phase names, proposed (D-08)**: as drafted; chat-only users are Assist. Gates A0.
+121. **Talks without company names** (ADR-0025). The four GitHub Universe 2026 talks are cited as S1 to S4 with a neutral description; published studies keep their publisher and link.
+122. **The spec lives in `docs/specs/`** (`docs/specs/boards-and-kpis.md`), not under a folder named after a tool.
+123. **One cost switch** (ADR-0040). The existing "Costs per team" switch (decision 82) becomes the cost view, with its default changed to off and a line telling members; no second setting.
+124. **The boards go first, old-screen polish is dropped** (Mohamed, 8 Dec). After-v1 Backlog items on screens that `/explore` will drop (phone cards for Score by team, the "On this page" debounce, chart tab stops, dark-mode baselines) are dropped; the rest move into board steps (oldest-export note and panel notes to A0, first-visit focus to B0, packs without costs to B3, GoatCounter in the privacy pack with D-01). The CI and DESIGN.md items ship in their own small PR.
