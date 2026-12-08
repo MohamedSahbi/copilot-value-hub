@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openSampleProfiles } from "./demo";
+import { openSampleProfiles, showEveryTeam } from "./demo";
 
 // Step 4b: value chain charts, Experience lens and ROI range on the Investment tab (ADR-0003, ADR-0004).
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -34,7 +34,7 @@ test("with the usage export and typed costs, seats, credits vs output and the RO
   await page.goto("/#/?circle=Sample&view=team");
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
-  const handles = ["tbroz", "lvesela", "mholub", "akrejci", "jpeeters", "edvorakova", "pjanssens", "sclaes", "oriha", "kmala", "dwouters", "hkovarova", "rnovak", "lmaes", "jsvoboda", "psimkova"];
+  const handles = ["tbroz", "lvesela", "mholub", "akrejci", "jpeeters", "edvorakova", "pjanssens", "sclaes", "oriha", "kmala", "dwouters", "hkovarova", "rnovak", "lmaes", "jsvoboda", "psimkova", "bverbeke", "tduskova", "wdesmet", "phendrickx"];
   const lines = handles.map((h, i) => JSON.stringify({ user_login: h, day: "2026-11-02", user_initiated_interaction_count: i % 5 ? 2 : 0, ai_credits_used: 3, loc_added_sum: 50 + i }));
   await page.locator('input[type="file"]').setInputFiles({ name: "usage.ndjson", mimeType: "application/x-ndjson", buffer: Buffer.from(lines.join("\n")) });
   await expect(page.getByRole("table", { name: "Usage metrics per GitHub user" })).toBeVisible();
@@ -73,6 +73,7 @@ test("training hours vs change in Fluency stage shows once people have two asses
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: "history.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(rows)) });
+  await showEveryTeam(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const team = page.getByRole("group", { name: /Example Team/ });
   await team.getByLabel("Training hours", { exact: true }).fill("9");

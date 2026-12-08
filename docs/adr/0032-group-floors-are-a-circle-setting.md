@@ -1,6 +1,6 @@
 # ADR-0032: Group floors are a Circle setting
 
-- **Status:** Accepted, supersedes ADR-0011
+- **Status:** Accepted, supersedes ADR-0011; defaults and small-team display superseded by ADR-0044
 - **Date:** 2026-12-07
 - **Tags:** privacy, analytics, ux
 - **Decision log:** items 45, 46

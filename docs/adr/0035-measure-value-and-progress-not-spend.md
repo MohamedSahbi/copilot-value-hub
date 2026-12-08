@@ -1,6 +1,6 @@
 # ADR-0035: Measure added value and progress, not spend
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 - **Tags:** positioning, product
 - **Decision log:** item 101

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo } from "./demo";
+import { openDemo, showEveryTeam } from "./demo";
 
 // Step A4: the export period flag, a cleared team that stays cleared, and honest currency labels.
 // Uses the hand-check files in test-data/export-period-and-costs/ (see its README).
@@ -52,6 +52,7 @@ test("an export far longer than a month is flagged by the value chain; the demo'
 test("a team whose costs were cleared is not filled again by an older team pack", async ({ page }) => {
   await page.goto("/");
   await page.locator('input[type="file"]').first().setInputFiles(HERON.map(fileOf));
+  await showEveryTeam(page);
   await openCosts(page);
   const seats = page.getByRole("group", { name: /Team Heron/ }).getByLabel("Paid seats", { exact: true });
   await seats.fill("3");
@@ -68,6 +69,7 @@ test("a team whose costs were cleared is not filled again by an older team pack"
 test("a newer pack holding only a clear empties older costs and says so", async ({ page }) => {
   await page.goto("/");
   await page.locator('input[type="file"]').first().setInputFiles(HERON.map(fileOf));
+  await showEveryTeam(page);
   await load(page, [DIR + "team-pack-october-costs.json"]);
   await openCosts(page);
   const seats = page.getByRole("group", { name: /Team Heron/ }).getByLabel("Paid seats", { exact: true });
@@ -104,6 +106,7 @@ test("the demo's EUR label leaves with it, a label you typed stays, and demo cos
   await page.goto("/");
   await openDemo(page);
   await load(page, HERON);
+  await showEveryTeam(page);
   await openCosts(page);
   const label = page.getByLabel("Currency label");
   await expect(label).toHaveValue("EUR");
@@ -114,7 +117,7 @@ test("the demo's EUR label leaves with it, a label you typed stays, and demo cos
   await expect(page.getByRole("group", { name: /Customer Portal/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("");
   await label.fill("EUR");
   await expect(page.getByTestId("demo-costs-hidden")).toHaveCount(0);
-  await expect(page.getByRole("group", { name: /Customer Portal/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("5");
+  await expect(page.getByRole("group", { name: /Customer Portal/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("6");
 
   // Typing in a hidden demo team starts from the empty boxes on screen: the invented EUR numbers never come back.
   await label.fill("USD");
@@ -136,6 +139,7 @@ test("the demo's own label goes when the demo is left", async ({ page }) => {
   await page.goto("/");
   await openDemo(page);
   await load(page, HERON);
+  await showEveryTeam(page);
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
   await openCosts(page);
   await expect(page.getByLabel("Currency label")).toHaveValue("");
@@ -144,6 +148,7 @@ test("the demo's own label goes when the demo is left", async ({ page }) => {
 test("costs for teams with no profile on the page are named, not dropped silently", async ({ page }) => {
   await page.goto("/");
   await page.locator('input[type="file"]').first().setInputFiles(HERON.map(fileOf));
+  await showEveryTeam(page);
   await load(page, ["test-data/numbers-and-privacy/team-pack-costs-only-eur.json"]);
   await expect(page.getByText("no profiles from Customer Portal, Fleet Insights yet").first()).toBeAttached();
   await openCosts(page);

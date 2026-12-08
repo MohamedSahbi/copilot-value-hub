@@ -1,6 +1,6 @@
 # ADR-0036: The 28 KPIs are the catalogue, and the repo holds them
 
-- **Status:** Proposed, amends ADR-0029
+- **Status:** Accepted, amends ADR-0029
 - **Date:** 2026-12-08
 - **Tags:** metrics, governance
 - **Decision log:** items 102, 103, 119

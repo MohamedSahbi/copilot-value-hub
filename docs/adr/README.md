@@ -35,19 +35,19 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0029](0029-metric-definitions.md) | One document defines every formula | Accepted | analytics, transparency |
 | [ADR-0030](0030-releases-for-self-hosters.md) | Versioned releases for self-hosters | Accepted | release, self-hosted |
 | [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Accepted | process, agents, review |
-| [ADR-0032](0032-group-floors-are-a-circle-setting.md) | Group floors are a Circle setting | Accepted, supersedes ADR-0011 | privacy, analytics, ux |
+| [ADR-0032](0032-group-floors-are-a-circle-setting.md) | Group floors are a Circle setting | Accepted, supersedes ADR-0011; defaults and small-team display superseded by ADR-0044 | privacy, analytics, ux |
 | [ADR-0033](0033-the-circle-knows-its-lead-and-members.md) | The Circle knows its lead and members | Accepted | privacy, ux, data |
 | [ADR-0034](0034-wording-only-edits-of-accepted-adrs.md) | Wording-only edits of accepted ADRs | Accepted, amends ADR-0001 | process, agents |
-| [ADR-0035](0035-measure-value-and-progress-not-spend.md) | Measure added value and progress, not spend | Proposed | positioning, product |
-| [ADR-0036](0036-the-28-kpis-are-the-catalogue.md) | The 28 KPIs are the catalogue, and the repo holds them | Proposed, amends ADR-0029 | metrics, governance |
-| [ADR-0037](0037-first-visit-asks-one-question.md) | First visit asks one question; one route per board | Proposed, amends ADR-0002 | ux, navigation |
-| [ADR-0038](0038-progress-against-own-baseline.md) | Headlines show progress against the team's or project's own baseline | Proposed | metrics, ux |
-| [ADR-0039](0039-one-scope-entity.md) | One Scope entity; a project is repos plus a roster | Proposed | data model, projects |
-| [ADR-0040](0040-cost-view-hidden-by-default.md) | Cost view is hidden by default | Proposed | privacy, metrics |
-| [ADR-0041](0041-merged-prs-replace-lines-added.md) | Merged PRs replace lines added in "Credits vs output" | Proposed, waits on V-15 | metrics |
-| [ADR-0042](0042-one-adapter-interface.md) | Every source goes through one adapter interface | Proposed | architecture |
-| [ADR-0043](0043-one-universal-phase-scale.md) | One universal phase scale for every AI tool | Proposed | metrics, multi-tool |
-| [ADR-0044](0044-hide-teams-under-5-by-default.md) | Hide teams with fewer than 5 people by default, and combine them | Proposed, supersedes ADR-0032's defaults and how small teams are shown | privacy, analytics, ux |
+| [ADR-0035](0035-measure-value-and-progress-not-spend.md) | Measure added value and progress, not spend | Accepted | positioning, product |
+| [ADR-0036](0036-the-28-kpis-are-the-catalogue.md) | The 28 KPIs are the catalogue, and the repo holds them | Accepted, amends ADR-0029 | metrics, governance |
+| [ADR-0037](0037-first-visit-asks-one-question.md) | First visit asks one question; one route per board | Accepted, amends ADR-0002 | ux, navigation |
+| [ADR-0038](0038-progress-against-own-baseline.md) | Headlines show progress against the team's or project's own baseline | Accepted | metrics, ux |
+| [ADR-0039](0039-one-scope-entity.md) | One Scope entity; a project is repos plus a roster | Accepted | data model, projects |
+| [ADR-0040](0040-cost-view-hidden-by-default.md) | Cost view is hidden by default | Accepted | privacy, metrics |
+| [ADR-0041](0041-merged-prs-replace-lines-added.md) | Merged PRs replace lines added in "Credits vs output" | Accepted, waits on V-15 | metrics |
+| [ADR-0042](0042-one-adapter-interface.md) | Every source goes through one adapter interface | Accepted | architecture |
+| [ADR-0043](0043-one-universal-phase-scale.md) | One universal phase scale for every AI tool | Accepted | metrics, multi-tool |
+| [ADR-0044](0044-hide-teams-under-5-by-default.md) | Hide teams with fewer than 5 people by default, and combine them | Accepted, supersedes ADR-0032's defaults and how small teams are shown | privacy, analytics, ux |
 | [ADR-0045](0045-one-person-many-ids-one-code.md) | One person, many IDs inside a Circle, one code outside it | Accepted, amends ADR-0021 | data, identity, privacy, multi-tool |
 
 ## Open, to be decided later

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo } from "./demo";
+import { openDemo, showEveryTeam } from "./demo";
 
 // Step A5: the value chain charts have a keyboard-reachable hover layer, and dark mode is checked on screen.
 async function noIssues(page: Page) {
@@ -93,6 +93,7 @@ test("the training chart gets dots from a pack with two assessments, and the too
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/charts/team-pack-two-assessments.json");
+  await showEveryTeam(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const chart = page.getByRole("group", { name: "Training hours vs change in Fluency stage" });
   const dots = chart.getByTestId("chart-dot");

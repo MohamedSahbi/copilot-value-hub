@@ -97,7 +97,7 @@ export function HomePage() {
     asked.current = true;
     void confirm({
       title: `Join the Circle "${invite.name}"?`,
-      description: `This browser is set up for the Circle "${otherCircle}". Joining replaces its name, team, view, smallest group and sections on this device. No answers or files change.`,
+      description: `This browser is set up for the Circle "${otherCircle}". Joining replaces its name, team, view, the team size it hides and its sections on this device. No answers or files change.`,
       confirmLabel: `Join ${invite.name}`, cancelLabel: `Keep ${otherCircle}`,
     }).then((join) => {
       if (join) commit((cur) => ({ ...cur, settings: withInvite(cur.settings, invite) }));
@@ -213,7 +213,7 @@ export function HomePage() {
             return { ...cur, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m], files: addFileEntries(cur.files, [entry]) };
           })} />
         </Tab></TabsContent>
-        <TabsContent value="settings" className="pt-3"><Tab><SettingsView settings={settings} profileCount={realProfiles} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></Tab></TabsContent>
+        <TabsContent value="settings" className="pt-3"><Tab><SettingsView settings={settings} profileCount={realProfiles} records={records} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></Tab></TabsContent>
         <TabsContent value="data" className="pt-3"><Tab><DataView incoming={incoming} onIncomingRead={() => setIncoming(null)} state={state} commit={commit} onOpenProfile={openProfile} realProfiles={realProfiles} /></Tab></TabsContent>
       </Tabs>
       <OnThisPage root={pageRef} tab={tab} />

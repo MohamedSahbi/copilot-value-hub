@@ -29,10 +29,14 @@ describe("invite link", () => {
     expect(readInvite("?circle=P&view=team&off=models,<x>,models,")?.off).toEqual(["models"]);
   });
 
-  it("reads links made before the smallest-group setting as 'every team' (ADR-0032)", () => {
-    expect(readInvite("?circle=Platform&view=team")?.minTeam).toBe(1);
-    expect(readInvite("?circle=Platform&view=team&min=4")?.minTeam).toBe(1);
-    expect(readInvite("?circle=Platform&view=team&min=abc")?.minTeam).toBe(1);
+  it("reads a link without min, or with an unknown one, as 5 (ADR-0044)", () => {
+    expect(readInvite("?circle=Platform&view=team")?.minTeam).toBe(5);
+    expect(readInvite("?circle=Platform&view=team&min=4")?.minTeam).toBe(5);
+    expect(readInvite("?circle=Platform&view=team&min=abc")?.minTeam).toBe(5);
+  });
+  it("keeps a lower value the link carries", () => {
+    expect(readInvite("?circle=Platform&view=team&min=1")?.minTeam).toBe(1);
+    expect(readInvite("?circle=Platform&view=team&min=3")?.minTeam).toBe(3);
   });
 
   it("ignores links without a name or with an unknown view", () => {
@@ -40,7 +44,7 @@ describe("invite link", () => {
     expect(readInvite("?circle=Platform")).toBeNull();
     expect(readInvite("?circle=Platform&view=all")).toBeNull();
     expect(readInvite("?circle=%20%20&view=team")).toBeNull();
-    expect(readInvite("circle=Platform&view=team")).toEqual({ name: "Platform", team: "", visibility: "team", minTeam: 1, off: [] });
+    expect(readInvite("circle=Platform&view=team")).toEqual({ name: "Platform", team: "", visibility: "team", minTeam: 5, off: [] });
   });
 });
 
@@ -59,7 +63,8 @@ describe("who sees your answers", () => {
 
   it("tells a member plainly what a team of one means at team level (ADR-0032)", () => {
     expect(audienceText("Platform", "team", 1)).toContain("If you're the only one in your team, the team average is your own answers.");
-    expect(audienceText("Platform", "team", 3)).toContain("Teams with fewer than 3 people are not shown on their own.");
+    expect(audienceText("Platform", "team", 3)).toContain("Teams with fewer than 3 people are not shown on their own: they are combined with other small teams.");
+    expect(audienceText("Platform", "team")).toContain("Teams with fewer than 5 people");
     expect(audienceText("Platform", "person", 1)).not.toContain("only one in your team");
   });
 });

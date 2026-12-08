@@ -6,7 +6,8 @@ import { latestPerPerson, lensCounts, missingText, rotateTeams, teamValues, voic
 const p = (id: string, team: string, handle: string | undefined, answers: Response["answers"], at = "2026-11-01"): Response =>
   ({ ...SAMPLE_RESPONSES[0], id, team, handle, answers, submittedAt: `${at}T09:00:00Z`, fluency: undefined });
 const m = (login: string, over: Partial<UserMetric> = {}): UserMetric => ({ login, days: 5, activeDays: 3, interactions: 1, generations: 0, acceptances: 0, usedAgent: false, usedChat: false, lastDay: "", ...over });
-const settings = { ...DEFAULT_SETTINGS };
+// The floors from before ADR-0044 (1 for one team, 3 for several), which these cases were written for.
+const settings = { ...DEFAULT_SETTINGS, minTeam: 1 as const, minDepartment: 3 as const };
 
 describe("people and lens counts", () => {
   it("keeps the latest profile per handle", () => {

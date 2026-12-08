@@ -1,6 +1,6 @@
 # ADR-0041: Merged PRs replace lines added in "Credits vs output"
 
-- **Status:** Proposed, waits on check V-15
+- **Status:** Accepted, waits on check V-15
 - **Date:** 2026-12-08
 - **Tags:** metrics
 - **Decision log:** item 112

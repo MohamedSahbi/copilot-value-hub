@@ -72,11 +72,11 @@ const team = (paidSeats: number, trainingHours: number, practiceHours: number): 
 export const DEMO_COSTS: Costs = {
   currency: "EUR",
   teams: {
-    "Customer Portal": team(5, 12, 16),
-    "Fleet Insights": team(4, 4, 2),
+    "Customer Portal": team(6, 12, 16),
+    "Fleet Insights": team(5, 4, 2),
     "Tools Connectivity": team(4, 16, 24),
-    "Cloud Automation": team(5, 8, 10),
-    "Data Platform": team(1, 0, 0),
+    "Cloud Automation": team(6, 8, 10),
+    "Data Platform": team(2, 0, 0),
   },
   updated: Object.fromEntries(["Customer Portal", "Fleet Insights", "Tools Connectivity", "Cloud Automation", "Data Platform"].map((t) => [t, DEMO_STAMP])),
 };

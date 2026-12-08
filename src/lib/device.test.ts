@@ -32,7 +32,7 @@ describe("settings remembered in this browser (ADR-0022, decision 54)", () => {
   it("ignores broken or missing saved settings", () => {
     expect(readSavedSettings(memoryStorage({}))).toBeNull();
     expect(readSavedSettings(memoryStorage({ [SETTINGS_KEY]: "{oops" }))).toBeNull();
-    expect(readSavedSettings(memoryStorage({ [SETTINGS_KEY]: JSON.stringify({ visibility: "everyone", minTeam: 7 }) }))).toMatchObject({ visibility: "team", minTeam: 1 });
+    expect(readSavedSettings(memoryStorage({ [SETTINGS_KEY]: JSON.stringify({ visibility: "everyone", minTeam: 7 }) }))).toMatchObject({ visibility: "team", minTeam: 5 });
   });
   it("forget me removes them", () => {
     const s = memoryStorage({});

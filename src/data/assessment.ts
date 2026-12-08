@@ -681,7 +681,7 @@ export function fromRow(row: Record<string, unknown>, fallbackId: string): Respo
 
 // ---------- Sample responses ----------
 type Seed = [string, Role, string, string, string, string, string, Answers];
-const HANDLES = ["tbroz", "lvesela", "mholub", "akrejci", "jpeeters", "edvorakova", "pjanssens", "sclaes", "oriha", "kmala", "dwouters", "hkovarova", "rnovak", "lmaes", "jsvoboda", "psimkova"];
+const HANDLES = ["tbroz", "lvesela", "mholub", "akrejci", "jpeeters", "edvorakova", "pjanssens", "sclaes", "oriha", "kmala", "dwouters", "hkovarova", "rnovak", "lmaes", "jsvoboda", "psimkova", "bverbeke", "tduskova", "wdesmet", "phendrickx"];
 const seeds: Seed[] = [
   ["Tomáš Brož", "Developer", "Commerce", "Customer Portal", "Senior", "VS Code", "2026-11-18",
     { u1: "daily", u2: "4", u3: "cheaper", m1: "pertask", m2: "4", a1: ["completion", "chat", "agent", "review", "cli", "cloud"], a2: "yes", f1: "collaborator", f2: "strategist", f3: "collaborator", f4: "collaborator", f5: "collaborator", f6: "strategist", f7: "regular", d1: "4-8", d2: ["backlog", "tests"], d3: "4", d4: "2", r1: "recent", r2: "some", r3: "4", e1: "5", e2: "4", n1: "3", n2: "4", needs: ["instructions"], win: "Agent mode migrated our telemetry parser to the new schema in an afternoon.", pain: "" }],
@@ -715,12 +715,22 @@ const seeds: Seed[] = [
     { u1: "daily", u2: "4", u3: "continue", m1: "pertask", m2: "4", a1: ["completion", "chat", "agent", "cli", "cloud", "mcp"], a2: "yes", f1: "collaborator", f2: "collaborator", f3: "strategist", f4: "collaborator", f5: "collaborator", f6: "collaborator", f7: "regular", d1: "4-8", d2: ["debt", "security"], d3: "4", d4: "3", r1: "outdated", r2: "unused", r3: "3", e1: "5", e2: "4", n1: "2", n2: "3", needs: ["instructions", "time"], win: "Coding agent fixed pipeline lint findings across 14 repos.", pain: "" }],
   ["Petra Šimková", "Developer", "Platform", "Data Platform", "Senior", "JetBrains", "2026-12-04",
     { u1: "weekly", u2: "3", u3: "never", m1: "auto", m2: "3", a1: ["completion", "chat"], a2: "yes", f1: "explorer", f2: "explorer", f3: "explorer", f4: "explorer", f5: "explorer", f6: "explorer", f7: "no", d1: "1-2", d2: ["tests"], d3: "3", d4: "3", r1: "no", r2: "none", r3: "3", e1: "3", e2: "3", n1: "2", n2: "2", needs: ["agent"], win: "", pain: "" }],
+  // Four more people (ADR-0044): three teams reach 5 and show on their own; Tools Connectivity (3) and Data Platform (2) are combined.
+  ["Bram Verbeke", "Developer", "Commerce", "Customer Portal", "Medior", "VS Code", "2026-12-04",
+    { u1: "daily", u2: "4", u3: "continue", m1: "pertask", m2: "4", a1: ["completion", "chat", "agent", "review"], a2: "yes", f1: "collaborator", f2: "collaborator", f3: "collaborator", f4: "explorer", f5: "collaborator", f6: "collaborator", f7: "installed", d1: "4-8", d2: ["backlog", "tests"], d3: "4", d4: "3", r1: "recent", r2: "some", r3: "4", e1: "4", e2: "4", n1: "3", n2: "3", needs: ["instructions"], win: "Agent mode wrote the checkout tests I kept putting off.", pain: "" }],
+  ["Tereza Dušková", "Developer", "Operations", "Fleet Insights", "Medior", "JetBrains", "2026-12-04",
+    { u1: "most", u2: "3", u3: "unknown", m1: "auto", m2: "3", a1: ["completion", "chat", "agent"], a2: "yes", f1: "explorer", f2: "collaborator", f3: "explorer", f4: "explorer", f5: "explorer", f6: "collaborator", f7: "installed", d1: "2-4", d2: ["learning"], d3: "3", d4: "3", r1: "outdated", r2: "some", r3: "3", e1: "4", e2: "3", n1: "2", n2: "3", needs: ["time", "agent"], win: "", pain: "Suggestions in the JetBrains plugin lag behind VS Code." }],
+  ["Wout De Smet", "Developer", "Platform", "Cloud Automation", "Junior", "VS Code", "2026-12-05",
+    { u1: "daily", u2: "3", u3: "cheaper", m1: "same", m2: "2", a1: ["completion", "chat", "agent", "cli"], a2: "yes", f1: "explorer", f2: "explorer", f3: "collaborator", f4: "explorer", f5: "explorer", f6: "explorer", f7: "no", d1: "2-4", d2: ["learning", "backlog"], d3: "3", d4: "4", r1: "outdated", r2: "unused", r3: "3", e1: "4", e2: "3", n1: "2", n2: "2", needs: ["models", "reviews"], win: "", pain: "I can't tell which model to pick for a task." }],
+  ["Pieter Hendrickx", "Developer", "Platform", "Data Platform", "Medior", "VS Code", "2026-12-05",
+    { u1: "most", u2: "3", u3: "never", m1: "auto", m2: "3", a1: ["completion", "chat", "agent"], a2: "yes", f1: "explorer", f2: "collaborator", f3: "explorer", f4: "explorer", f5: "explorer", f6: "collaborator", f7: "installed", d1: "1-2", d2: ["tests"], d3: "3", d4: "3", r1: "no", r2: "none", r3: "3", e1: "4", e2: "3", n1: "2", n2: "3", needs: ["instructions"], win: "Copilot explained a legacy Spark job well enough to fix it.", pain: "" }],
 ];
 
 const CONTEXT: [string, string][] = [
   ["most", "typical"], ["most", "typical"], ["quarter", "admin"], ["half", "typical"], ["most", "typical"], ["little", "admin"],
   ["most", "typical"], ["half", "new"], ["half", "typical"], ["half", "admin"], ["quarter", "admin"], ["little", "typical"],
   ["most", "typical"], ["half", "new"], ["most", "typical"], ["half", "away"],
+  ["most", "typical"], ["half", "typical"], ["half", "new"], ["quarter", "admin"],
 ];
 
 const GROWTH: Record<number, [string[], string]> = {
@@ -731,6 +741,7 @@ const GROWTH: Record<number, [string[], string]> = {
 const LENS: [string, string, string][] = [
   ["5", "4", "2"], ["3", "3", "4"], ["4", "4", "2"], ["4", "3", "3"], ["2", "2", "4"], ["4", "4", "2"], ["3", "2", "5"], ["5", "4", "1"],
   ["4", "3", "2"], ["3", "3", "3"], ["2", "3", "4"], ["4", "4", "3"], ["5", "5", "1"], ["3", "2", "4"], ["4", "3", "2"], ["2", "2", "5"],
+  ["4", "4", "2"], ["3", "3", "3"], ["3", "3", "4"], ["4", "3", "2"],
 ];
 const MINDSET: Record<number, [string, string]> = { 2: ["3", "2"], 5: ["2", "2"], 8: ["5", "4"], 11: ["3", "3"] };
 

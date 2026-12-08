@@ -20,12 +20,12 @@ test("Investment says what to do once per group, with its teams, and keeps the n
   await page.getByRole("tab", { name: "Investment" }).click();
   const next = page.getByRole("region", { name: "What to do next" });
   const scale = next.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Scale" }) });
-  await expect(scale).toContainText("Customer Portal, Tools Connectivity");
+  await expect(scale).toContainText("Customer Portal, Small teams combined");
   await expect(scale).toContainText("Keep the credits");
   // Each advice is said once, not once per team.
   await expect(next.getByText(/Keep the credits/)).toHaveCount(1);
-  const table = page.getByRole("table", { name: "Usage, value, work context and group per team" });
-  await expect(table.getByRole("row", { name: /Tools Connectivity/ })).toContainText("Scale");
+  const table = page.getByRole("table", { name: "Usage, value, work context and quadrant per team" });
+  await expect(table.getByRole("row", { name: /Small teams combined/ })).toContainText("Scale");
   await expect(table.getByText(/Keep the credits/)).toHaveCount(0);
   await noIssues(page);
 });

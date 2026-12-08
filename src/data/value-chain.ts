@@ -124,7 +124,7 @@ export function missingText(r: Pick<TeamValue, "missing" | "creditWhy">): string
   return r.missing.map((m) => {
     if (m !== "credit price or total") return m;
     if (r.creditWhy === "no credits in export") return "the month's credit total (this usage export has no AI credits, so the credit price can't be used)";
-    if (r.creditWhy === "held back") return "the month's credit total (the team's credits are held back because fewer people than the smallest group are matched)";
+    if (r.creditWhy === "held back") return "the month's credit total (the team's credits are held back because too few people in it are matched; see Settings, Your Circle)";
     return m;
   }).join(", ");
 }

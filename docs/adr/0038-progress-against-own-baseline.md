@@ -1,6 +1,6 @@
 # ADR-0038: Headlines show progress against the team's or project's own baseline
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 - **Tags:** metrics, ux
 - **Decision log:** item 107

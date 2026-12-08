@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { extractFluency, parseHubJson, parseNdjson, summarizeMetrics } from "@/data/files";
 import { sameExport } from "@/data/fluency";
+import { combineSmallTeams, groupFloor } from "@/data/floors";
+import { DEFAULT_SETTINGS } from "@/data/assessment";
 
 // The hand-check files in test-data/numbers-and-privacy/ (step 5b) read as their README says.
 const dir = new URL("../../test-data/numbers-and-privacy/", import.meta.url);
@@ -63,5 +65,24 @@ describe("test-data/landing-and-demo/sample-profiles-only.json", () => {
     expect(res.metrics ?? []).toEqual([]);
     expect(res.profiles.map((p) => p.id)).toEqual(SAMPLE_RESPONSES.map((p) => p.id));
     expect(res.profiles.map((p) => p.answers)).toEqual(SAMPLE_RESPONSES.map((p) => p.answers));
+  });
+});
+
+describe("test-data/small-teams (ADR-0044)", () => {
+  const load = (f: string) => parseHubJson(JSON.parse(readFileSync(new URL(`../../test-data/small-teams/${f}`, import.meta.url), "utf8")) as unknown, f);
+  it("a department with teams of 12, 9, 3 and 2 combines the two small teams", () => {
+    const c = combineSmallTeams(load("department-12-9-3-2.json").profiles, 5);
+    expect(c.units.map((u) => u.label)).toEqual(["Ledger", "Checkout", "Small teams combined (2 teams, 5 people)"]);
+  });
+  it("teams of 12, 9 and 3: the next smallest team joins the combined row (AT-03)", () => {
+    const c = combineSmallTeams(load("department-12-9-3.json").profiles, 5);
+    expect(c.units.map((u) => u.label)).toEqual(["Routing", "Small teams combined (2 teams, 12 people)"]);
+  });
+  it("a Circle of two teams of 2 shows nothing", () => {
+    expect(combineSmallTeams(load("circle-two-teams-of-two.json").profiles, 5).units).toEqual([]);
+  });
+  it("the two profile files were shared when the Circle hid teams with fewer than 5 people", () => {
+    const shared = ["profile-disputes-1-shared-at-5.json", "profile-disputes-2-shared-at-5.json"].flatMap((f) => load(f).profiles);
+    expect(groupFloor({ ...DEFAULT_SETTINGS, minTeam: 3, minDepartment: 3 }, shared)).toBe(5);
   });
 });

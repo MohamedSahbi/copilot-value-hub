@@ -1,6 +1,6 @@
 # ADR-0042: Every source goes through one adapter interface
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 - **Tags:** architecture
 - **Decision log:** item 113
