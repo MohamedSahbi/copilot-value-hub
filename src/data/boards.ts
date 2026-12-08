@@ -3,8 +3,9 @@
 
 export type BoardId = "me" | "team" | "value" | "project";
 
-/** A tab of today's views (`/explore`) that a board points to until it has its own tiles. */
-export type ExploreTab = "board" | "invest" | "fill" | "profile" | "split" | "settings" | "data";
+/** The tabs of today's views (`/explore`) that a board can point to until it has its own tiles. */
+export const EXPLORE_TABS = ["board", "invest", "fill", "profile", "split", "settings", "data"] as const;
+export type ExploreTab = (typeof EXPLORE_TABS)[number];
 
 export interface BoardInfo {
   id: BoardId;

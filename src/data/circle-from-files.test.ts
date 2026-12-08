@@ -49,6 +49,9 @@ describe("profiles already on the page count", () => {
     expect(offerDetails([p("Payments", "Checkout"), p("Payments", "Billing")], c).team).toBeUndefined();
     expect(offerDetails([p("Payments", "Checkout"), p("Payments", "")], c).team).toBeUndefined();
     expect(circleQuestion(c, { team: "Checkout", others: [] }).description).toContain('Your team: "Checkout".');
+    // A team already set on this page is kept, so the question doesn't offer one (PR #46 review).
+    expect(offerDetails([p("Payments", "Checkout")], c, "Mine").team).toBeUndefined();
+    expect(offerDetails([p("Payments", "Checkout")], c, "  ").team).toBe("Checkout");
   });
   it("says when files were shared with other Circles (PR #44 review)", () => {
     const c = { name: "Payments", visibility: "team" as const, minTeam: 5 as const };

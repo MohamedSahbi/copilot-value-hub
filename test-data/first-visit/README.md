@@ -24,7 +24,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 ## 3. Reference
 
 1. On the question page, choose **How each number is calculated** (or open `#/reference`).
-2. You see 28 numbers in six groups (Investment, Adoption, Depth, Output, Outcome, Experience), each with its formula, window, minimum, label, pair and evidence, then break-even and ROI, then the references with links.
+2. You see 28 numbers in six sections (Investment, Adoption, Depth, Output, Outcome, Experience), each with its formula, window, minimum, label, pair and evidence, then break-even and ROI, then the references with links.
 3. From a board, a number such as **OUT-01** opens Reference at that entry, with a green border.
 4. In an entry, a number under **Paired with** jumps to that number.
 

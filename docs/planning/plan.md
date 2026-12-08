@@ -187,3 +187,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~After "Not now", the Circle question comes back on every later load of profile files in the same tab: remember "Not now" for the tab, in memory only~~ Done in B0 | PR #44 review round 1 | B0 |
 | ~~When loaded files name more than one Circle, say so in the question (for example "1 file was shared with Ops")~~ Done in B0 | PR #44 review round 1 | B0 |
 | ~~The Circle question could also fill "Your team" when every offered profile has the same team~~ Done in B0: Mohamed said yes (decision 136) | PR #44 review round 1 | B0 |
+| Reference ships the whole `metric-definitions.md` (Parts 1 to 3, about 46 KB) in its chunk: cut it to Part 3 at build time | PR #46 review round 1 | later |
+| The Reference page leaves out the break-even "Detail" table, which holds "no ROI until r is set": put that rule in Part 3 in plain words | PR #46 review round 1 | B3 |
+| `HubProvider` rebuilds its value on every navigation: memoise it if the boards re-render heavily | PR #46 review round 1 | B1 or B2 |

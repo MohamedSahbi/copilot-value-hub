@@ -12,6 +12,7 @@ import { countedRecords, roster } from "@/data/roster";
 import { addFileEntries } from "@/data/file-history";
 import { Board } from "@/features/board";
 import { useHub } from "@/features/hub-context";
+import { EXPLORE_TABS } from "@/data/boards";
 import { LoadingState } from "@/components/states";
 import { LeaderCheck } from "@/features/leader-check";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,10 @@ export function HomePage() {
   const navigate = useNavigate();
   // An invite opened here, or a tab another page asked for ("Start the self-assessment" on a board).
   const [invite] = useState(() => readInvite(search));
-  const [askedTab] = useState(() => (navState as { tab?: string } | null)?.tab);
+  const [askedTab] = useState(() => {
+    const t = (navState as { tab?: unknown } | null)?.tab;
+    return typeof t === "string" && (EXPLORE_TABS as readonly string[]).includes(t) ? t : undefined;
+  });
   // The invite is read once: take it out of the address so a reload, bookmark or screenshot doesn't carry it.
   useEffect(() => {
     if (search) navigate(pathname, { replace: true });

@@ -154,7 +154,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     const offered = newSettings || circleOfferDeclined ? undefined : offerCircle(settings, all);
     let tookCircle = false;
     if (offered) {
-      const details = offerDetails(all, offered);
+      const details = offerDetails(all, offered, settings.circleTeam);
       if (await confirm({ ...circleQuestion(offered, details), confirmLabel: `Use ${offered.name}`, cancelLabel: "Not now" })) { newSettings = withCircle(settings, offered, details.team); tookCircle = true; }
       else declineCircleOffer();
     }

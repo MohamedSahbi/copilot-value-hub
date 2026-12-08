@@ -40,7 +40,8 @@ export interface OfferDetails {
   others: { name: string; files: number }[];
 }
 
-export function offerDetails(profiles: readonly { sharedWith?: CircleSnapshot; team?: string }[], c: CircleSnapshot): OfferDetails {
+/** `pageTeam`: "Your team" already set on this page. It is never changed, so the question doesn't offer one then. */
+export function offerDetails(profiles: readonly { sharedWith?: CircleSnapshot; team?: string }[], c: CircleSnapshot, pageTeam = ""): OfferDetails {
   const key = cleanCircleName(c.name).toLowerCase();
   const teams = new Set<string>();
   let mine = 0;
@@ -58,7 +59,8 @@ export function offerDetails(profiles: readonly { sharedWith?: CircleSnapshot; t
     }
   }
   const [only] = teams;
-  return { team: mine > 0 && teams.size === 1 && only ? only : undefined, others: [...others.values()] };
+  const team = !cleanCircleName(pageTeam) && mine > 0 && teams.size === 1 && only ? only : undefined;
+  return { team, others: [...others.values()] };
 }
 
 /**
