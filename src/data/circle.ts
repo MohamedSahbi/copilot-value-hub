@@ -72,7 +72,7 @@ export function audienceText(circleName: string, visibility: Visibility, minTeam
 export function smallTeamText(minTeam: Floor): string {
   return minTeam === 1
     ? "Teams of any size are shown. If you're the only one in your team, the team average is your own answers."
-    : `Teams with fewer than ${minTeam} people are not shown on their own.`;
+    : `Teams with fewer than ${minTeam} people are not shown on their own: they are combined with other small teams.`;
 }
 
 export const COACHING_NOTE =

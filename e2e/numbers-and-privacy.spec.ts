@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo, openSampleProfiles } from "./demo";
+import { openDemo, openSampleProfiles, showEveryTeam } from "./demo";
 
 // Step 5b: numbers that are honest about their gaps, and asks before anything personal happens.
 // Uses the hand-check files in test-data/numbers-and-privacy/ (see its README).
@@ -77,6 +77,8 @@ test("usage without credits: gaps are named, never shown as 0, idle seats or a s
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles([fileOf("usage-customer-portal-no-credits.ndjson"), fileOf("team-pack-costs-only-eur.json")]);
+  // Only a few people per team are in this export: show every team, so the seats chart has rows (ADR-0044).
+  await showEveryTeam(page);
   const usage = page.getByRole("table", { name: "Usage metrics per GitHub user" });
   // rnovak's export has no code generations: shown as missing, not 0.
   await expect(usage.getByRole("row", { name: /rnovak/ })).toContainText("Not in the file");

@@ -7,9 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CircleSetup } from "@/features/circle-setup";
 import { LiveStatus } from "@/components/live-status";
-import { PILLARS, QUESTIONS, SECTION_TOGGLES, questionsFor, type HubSettings, type SectionKey } from "@/data/assessment";
+import { PILLARS, QUESTIONS, SECTION_TOGGLES, questionsFor, type CircleSnapshot, type HubSettings, type SectionKey } from "@/data/assessment";
 
-export function SettingsView({ settings, profileCount, onChange }: { settings: HubSettings; profileCount: number; onChange: (s: HubSettings) => boolean }) {
+export function SettingsView({ settings, profileCount, records, onChange }: { settings: HubSettings; profileCount: number; records?: { team: string; sharedWith?: CircleSnapshot }[]; onChange: (s: HubSettings) => boolean }) {
   const [status, setStatus] = useState("");
   const onPillars = PILLARS.filter((p) => settings.enabled[p.id]).length;
   const asked = questionsFor("Developer", PILLARS.filter((p) => settings.enabled[p.id]).map((p) => p.id)).length;
@@ -21,7 +21,7 @@ export function SettingsView({ settings, profileCount, onChange }: { settings: H
 
   return (
     <div className="space-y-6">
-    <CircleSetup settings={settings} profileCount={profileCount} onChange={onChange} onStatus={setStatus} />
+    <CircleSetup settings={settings} profileCount={profileCount} records={records} onChange={onChange} onStatus={setStatus} />
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section aria-labelledby="sec-h" className="rounded-lg border bg-card p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">

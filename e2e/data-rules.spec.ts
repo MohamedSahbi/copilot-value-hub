@@ -57,19 +57,20 @@ test("team-level 'No profile of yours yet' on Profile & tips has no moderate, se
   await noSeriousIssues(page);
 });
 
-test("the smallest group is the lead's choice, travels in the invite and is told to members (ADR-0032)", async ({ page }) => {
+test("hide teams with fewer than N people: 5 by default, travels in the invite and is told to members (ADR-0044)", async ({ page }) => {
   await page.goto("/");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
   await circle.getByLabel("Circle name").fill("Platform");
   await circle.getByLabel("Circle name").blur();
-  await expect(circle.getByLabel("Invite link")).toHaveValue(/min=1$/);
-  await expect(circle).toContainText("If you're the only one in your team, the team average is your own answers.");
+  await expect(circle.getByLabel("Invite link")).toHaveValue(/min=5$/);
+  await expect(circle).toContainText("Teams with fewer than 5 people are not shown on their own: they are combined with other small teams.");
 
-  await circle.getByRole("combobox", { name: "When all profiles are from one team" }).click();
-  await page.getByRole("option", { name: "Hide it if fewer than 3 people shared" }).click();
+  await circle.getByRole("combobox", { name: "Hide teams with fewer than 5 people" }).click();
+  await page.getByRole("option", { name: "3 people" }).click();
   await expect(circle.getByLabel("Invite link")).toHaveValue(/min=3$/);
+  await expect(circle.getByRole("combobox", { name: "Hide teams with fewer than 3 people" })).toBeVisible();
   await noSeriousIssues(page);
 
   await page.goto("about:blank");
@@ -78,34 +79,54 @@ test("the smallest group is the lead's choice, travels in the invite and is told
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("If you're the only one in your team, the team average is your own answers.");
 });
 
-test("a team under the floor can't be reached through the filters, and shows once the lead lowers the floor (ADR-0032)", async ({ page }) => {
-  // The sample Circle holds several teams, so the "several teams" floor (3) applies. Data Platform has 1 person.
+test("small teams are combined into one row that can't be picked in the Team filter, and show on their own once N is lowered (ADR-0044)", async ({ page }) => {
+  // The sample Circle: Customer Portal, Fleet Insights and Cloud Automation have 5 people each; Tools Connectivity 3 and Data Platform 2.
   await page.goto("/");
   await openDemo(page);
   const heat = page.getByRole("region", { name: "Score by team" });
-  await expect(heat).toContainText("Hidden: 1 team where fewer than 3 people shared");
+  await expect(page.getByTestId("combined-note")).toHaveText("2 teams under 5 people are combined. Change in Settings.");
+  const combined = heat.getByRole("rowheader", { name: /Small teams combined/ });
+  await expect(combined).toContainText("2 teams: Data Platform, Tools Connectivity · 5 people");
+  await expect(heat.getByRole("rowheader")).toHaveCount(4);
+  await expect(page.getByText("20 of 20 responses")).toBeVisible();
   await page.getByRole("combobox", { name: "Team" }).click();
   await expect(page.getByRole("option", { name: "Customer Portal" })).toBeVisible();
   await expect(page.getByRole("option", { name: "Data Platform" })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: /Small teams combined/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "Voices" }).getByText("Small teams combined").first()).toBeVisible();
+  await noSeriousIssues(page);
 
   await page.getByRole("tab", { name: "Settings" }).click();
-  await page.getByRole("combobox", { name: "When profiles are from several teams" }).click();
-  await page.getByRole("option", { name: "Always show it, even if 1 person shared" }).click();
+  await page.getByRole("combobox", { name: "Hide teams with fewer than 5 people" }).click();
+  await page.getByRole("option", { name: "1 (show every team, even a team of 1)" }).click();
   await page.getByRole("tab", { name: "Team board" }).click();
+  await expect(page.getByTestId("combined-note")).toHaveCount(0);
   const row = heat.getByRole("rowheader", { name: /Data Platform/ });
-  await expect(row).toContainText("1 person");
+  await expect(row).toContainText("2 people");
   await expect(row).toContainText("Low confidence");
 });
 
+test("a whole Circle under N shows only the empty state, with no total and no combined row (ADR-0044)", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').first().setInputFiles("test-data/small-teams/circle-two-teams-of-two.json");
+  await page.getByRole("tab", { name: "Team board" }).click();
+  await expect(page.getByText("Fewer than 5 people have shared so far")).toBeVisible();
+  await expect(page.getByText(/responses · overall/)).toHaveCount(0);
+  await expect(page.getByTestId("combined-row")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Score by team" })).toHaveCount(0);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+  await noSeriousIssues(page);
+});
+
 test("at team level, narrowing a team to one person by role shows no score at all (ADR-0010, ADR-0032)", async ({ page }) => {
-  // The sample Circle: Tools Connectivity has one tech lead among 3 people.
+  // The sample Circle: Fleet Insights has one engineering manager among 5 people.
   await page.goto("/");
   await openDemo(page);
   await page.getByRole("combobox", { name: "Team" }).click();
-  await page.getByRole("option", { name: "Tools Connectivity" }).click();
+  await page.getByRole("option", { name: "Fleet Insights" }).click();
   await page.getByRole("combobox", { name: "Role" }).click();
-  await page.getByRole("option", { name: "Tech lead" }).click();
+  await page.getByRole("option", { name: "Engineering manager" }).click();
   await expect(page.getByText(/This view needs at least \d people/)).toBeVisible();
   await expect(page.getByText(/responses · overall –$/)).toBeVisible();
   await expect(page.getByText(/Low confidence/)).toHaveCount(0);

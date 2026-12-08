@@ -8,11 +8,12 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useConfirm, type ConfirmOptions } from "@/hooks/use-confirm";
-import type { HubSettings } from "@/data/assessment";
+import type { CircleSnapshot, HubSettings } from "@/data/assessment";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
 import { MEMBERS_MAX, cleanHandle, cleanMembers, leadInList, rejectedMembers } from "@/data/roster";
-import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, floorLabel, isFloor, type Floor } from "@/data/floors";
+import { FLOOR_OPTIONS, LOW_CONFIDENCE_BELOW, agreedAbove, agreedFloor, floorLabel, isFloor, settingFloor, smallTeamsHow, type Floor } from "@/data/floors";
+import { HowCalculated } from "@/features/shared";
 import { track } from "@/lib/stats";
 import { readSavedHandle, rememberLeadHandle } from "@/lib/device";
 
@@ -29,7 +30,7 @@ export function switchViewText(from: Visibility, to: Visibility, n: number): Con
 function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: string; hint: string; value: Floor; onChange: (f: Floor) => void }) {
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
       <Select value={String(value)} onValueChange={(v) => { const n = Number(v); if (isFloor(n)) onChange(n); }}>
         <SelectTrigger id={id} className="w-full sm:w-80" aria-describedby={`${id}-hint`}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -104,7 +105,15 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
 
 /** Circle name, the open visibility choice (ADR-0010) and the invite link (ADR-0008). */
 /** `profileCount`: profiles people have shared (not the sample). Switching the view after that needs a confirm (ADR-0010). */
-export function CircleSetup({ settings, profileCount, onChange, onStatus }: { settings: HubSettings; profileCount: number; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
+/** `records`: the loaded profiles, to tell the lead when people agreed to a higher number than the setting. */
+export function CircleSetup({ settings, profileCount, records = [], onChange, onStatus }: {
+  settings: HubSettings; profileCount: number; records?: { team: string; sharedWith?: CircleSnapshot }[]; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void;
+}) {
+  // One setting for one team and several teams (ADR-0044). A Circle saved earlier with two different values keeps them until a new one is picked.
+  const mixed = settings.minTeam !== settings.minDepartment;
+  const own = settingFloor(settings, records);
+  const above = agreedAbove(records, own);
+  const agreed = agreedFloor(records);
   const confirm = useConfirm();
   const [name, setName] = useState(settings.circleName);
   const clean = cleanCircleName(name);
@@ -172,16 +181,20 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
             </RadioGroup>
             <p id="visibility-hint" className="text-xs text-muted-foreground">Your Circle sees this before they share anything. If you change it later, tell them first.</p>
           </fieldset>
-          <fieldset className="space-y-3">
-            <legend className="mb-1 text-sm font-medium">Small teams</legend>
-            <p className="max-w-prose text-sm text-muted-foreground">A team's scores and comments come from the people in it who shared their profile. If only 1 person shared, the team's average is that person's own answers. Choose when a team's results are hidden. Your call, not ours: one person can lift a whole team. Teams where fewer than {LOW_CONFIDENCE_BELOW} people shared also get a "low confidence" label, which hides nothing.</p>
-            <FloorSelect id="floor-team" label="When all profiles are from one team" value={settings.minTeam}
-              hint={`Members see this before they share: "${smallTeamText(settings.minTeam)}"`}
-              onChange={(f) => { if (onChange({ ...settings, minTeam: f })) onStatus(`One team: ${floorLabel(f).toLowerCase()}.`); }} />
-            <FloorSelect id="floor-dept" label="When profiles are from several teams" value={settings.minDepartment}
-              hint="For example a department: each team's numbers are hidden when that team is too small."
-              onChange={(f) => { if (onChange({ ...settings, minDepartment: f })) onStatus(`Several teams: ${floorLabel(f).toLowerCase()}.`); }} />
-          </fieldset>
+          <div className="space-y-3" data-testid="small-teams">
+            <FloorSelect id="floor-team" label={`Hide teams with fewer than ${settings.minTeam} ${settings.minTeam === 1 ? "person" : "people"}`} value={settings.minTeam}
+              hint={`Smaller teams are combined into one "Small teams combined" row, so totals still count everyone. You can lower it to 1, 2 or 3; with 1, a team of one shows that person's own answers. Teams under ${LOW_CONFIDENCE_BELOW} people get a "low confidence" label. Members see: "${smallTeamText(settings.minTeam)}"`}
+              onChange={(f) => { if (onChange({ ...settings, minTeam: f, minDepartment: f })) onStatus(`Hide teams with fewer than ${f} ${f === 1 ? "person" : "people"}.`); }} />
+            <HowCalculated label="How it works">
+              <ul className="max-w-prose space-y-1" data-testid="small-teams-how">{smallTeamsHow(settings.minTeam).map((t) => <li key={t}>{t}</li>)}</ul>
+            </HowCalculated>
+            {mixed && <p className="max-w-prose text-sm text-muted-foreground" data-testid="mixed-note">Saved earlier with {settings.minTeam} for one team and {settings.minDepartment} for several teams. Picking a number here sets both.</p>}
+            {above > 0 && agreed !== undefined && (
+              <p role="note" className="max-w-prose rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200" data-testid="agreed-note">
+                {above} {above === 1 ? "person" : "people"} shared when it was {agreed}, so {agreed} still applies while their answers are loaded. Ask them to share again to use {own}.
+              </p>
+            )}
+          </div>
         </div>
         <div className="space-y-5">
           <div className="flex gap-3 rounded-md bg-muted p-3 text-sm">
@@ -194,7 +207,7 @@ export function CircleSetup({ settings, profileCount, onChange, onStatus }: { se
               <Input id="circle-link" readOnly value={link} placeholder="Add a Circle name first" aria-describedby="circle-link-hint" onFocus={(e) => e.currentTarget.select()} />
               <Button type="button" variant="outline" disabled={!link} onClick={() => void copy()}><Copy aria-hidden="true" />Copy</Button>
             </div>
-            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, your team name, what you will see, the smallest group shown and the sections you switched off. Members fill in the assessment and send you their profile file.</p>
+            <p id="circle-link-hint" className="text-xs text-muted-foreground">The link holds only the Circle name, your team name, what you will see, the team size you hide and the sections you switched off. Members fill in the assessment and send you their profile file.</p>
           </div>
         </div>
       </div>

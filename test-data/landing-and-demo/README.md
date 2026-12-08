@@ -6,7 +6,7 @@
 | --- | --- |
 | `profile-kite-dev-sample.json`, `profile-wren-dev-sample.json`, `profile-lark-lead-sample.json` | Three profile files for Team Heron (two developers and a tech lead) |
 | `usage-team-heron.ndjson` | A two-day usage export for the same three handles |
-| `sample-profiles-only.json` | A team pack with only the demo's 16 people: no usage, no costs, no settings. Shows what Investment says when those are missing |
+| `sample-profiles-only.json` | A team pack with only the demo's 20 people: no usage, no costs, no settings. Shows what Investment says when those are missing |
 
 ## 1. Empty start
 
@@ -17,7 +17,7 @@
 
 1. Click **Try the demo**. The Team board opens with the invented teams (Customer Portal, Fleet Insights, Tools Connectivity, Cloud Automation, Data Platform), and a **Demo** bar says the people are invented.
 2. Click **Open the sample profile** in the bar. Profile & tips shows Lucie Veselá's profile with tips, even at team level (the sample stands in for your own profile).
-3. **Investment**: the currency label is EUR, the cost inputs start folded under "Costs per team, this month", and the value chain shows paid vs active seats (Customer Portal: 4 of 5 active, 1 idle), AI credits vs lines added, and an Estimated return on investment range. Data Platform's one person has no usage row.
+3. **Investment**: the currency label is EUR, the cost inputs start folded under "Costs per team, this month", and the value chain shows paid vs active seats (Customer Portal: 5 of 6 active, 1 idle), AI credits vs lines added, and an Estimated return on investment range. Tools Connectivity (3 people) and Data Platform (2) are under 5, so the value chain leaves them out and the board combines them (see `../small-teams/`).
 4. Click **Leave the demo**. The landing page comes back.
 
 ## 2b. Exports during the demo

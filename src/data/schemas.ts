@@ -94,6 +94,7 @@ export const ContextNoteSchema = z.object({
 export const CircleSnapshotSchema = z.object({
   name: z.string().transform((s) => s.trim().slice(0, 60)).pipe(z.string().min(1)),
   visibility: z.enum(["team", "person"]),
+  // Files saved before ADR-0044 without a value were shared when every team was shown: 1 raises nothing.
   minTeam: z.number().refine(isFloor).transform((n) => n as Floor).catch(1 as Floor),
 });
 export const ResponseSchema = z.object({

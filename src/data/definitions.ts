@@ -10,7 +10,7 @@ export const DEF = {
   teamScore: "A team or selection score is the average of its people's scores.",
   level: "Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80 and over Great. Fixed lines chosen for this tool, not a benchmark.",
   selfReported: "Self-reported. It shows how people experience Copilot today, not how well they perform.",
-  lowConfidence: "Groups under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything.",
+  lowConfidence: "Teams under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything.",
   sinceLast: "\"Since last time\" compares with your previous assessment under the same GitHub handle.",
   fairest: "The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months.",
   priorities: "The three perspectives with the lowest average in the current selection.",
@@ -58,7 +58,7 @@ export const DEF = {
   roi: "ROI range: value minus cost, divided by cost, for the low, expected and high hours saved. Value is hours saved times 4.33 weeks times the hourly cost. Only people who answered count; nobody is extrapolated.",
   breakEven: "Break-even: the hours each person must save per week to cover the monthly cost, and how many people say they save at least that.",
   roiEstimated: "Estimated: time saved is each person's own estimate. Read the ROI next to the solid numbers beside it, never alone.",
-  lens: "Experience lens: answers counted as disagree (1–2), neutral (3) or agree (4–5). Counts, never averages. Teams under the smallest group are left out.",
+  lens: "Experience lens: answers counted as disagree (1–2), neutral (3) or agree (4–5). Counts, never averages. Teams with fewer than the number of people set in Settings are left out.",
 } as const;
 
 export type DefId = keyof typeof DEF;

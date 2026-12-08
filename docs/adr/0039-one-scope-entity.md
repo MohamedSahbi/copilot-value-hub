@@ -1,6 +1,6 @@
 # ADR-0039: One Scope entity; a project is repos plus a roster
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 - **Tags:** data model, projects
 - **Decision log:** items 108, 109

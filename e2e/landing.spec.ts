@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { showEveryTeam } from "./demo";
 
 // The app opens empty, on a landing page; the demo is a choice, not the starting point.
 const DIR = "test-data/landing-and-demo/";
@@ -59,7 +60,8 @@ test("files picked on the landing page load straight into Files & data, without 
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(3)");
   await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Team board" }).click();
-  await expect(page.getByRole("tabpanel")).toContainText("Team Heron");
+  // Team Heron has 3 people, under the default of 5: only the empty state shows (ADR-0044).
+  await expect(page.getByRole("tabpanel")).toContainText("Fewer than 5 people have shared so far");
   await expect(page.getByRole("tabpanel")).not.toContainText("Customer Portal");
 });
 
@@ -95,11 +97,11 @@ test("leaving the demo keeps your own files and the tabs, with focus on the open
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles(FILES[0]);
-  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText(/\(17\)/);
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText(/\(21\)/);
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Team board" })).toBeFocused();
-  await expect(page.getByRole("tabpanel")).toContainText("Team Heron");
+  await expect(page.getByRole("tabpanel")).toContainText("Fewer than 5 people have shared so far");
   await expect(page.getByRole("tabpanel")).not.toContainText("Customer Portal");
 });
 
@@ -109,7 +111,7 @@ test("the demo brings invented usage and costs, so Investment shows seats, credi
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByLabel("Currency label")).toHaveValue("EUR");
-  await expect(page.getByRole("table", { name: "Paid vs active seats per team" }).getByRole("row", { name: /Customer Portal/ })).toContainText("5");
+  await expect(page.getByRole("table", { name: "Paid vs active seats per team" }).getByRole("row", { name: /Customer Portal/ })).toContainText("6");
   await expect(page.getByRole("table", { name: "AI credits vs lines added" })).toBeAttached();
   await expect(page.getByRole("region", { name: "Return on investment, as a range" }).getByText("Estimated", { exact: true })).toBeVisible();
   await noSeriousIssues(page);
@@ -123,6 +125,7 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   await expect(page.getByRole("button", { name: "Save team pack" })).toBeDisabled();
   await page.locator('input[type="file"]').setInputFiles(FILES.slice(0, 3));
   await expect(page.getByTestId("demo-export-note")).toContainText("left out of the team pack and the CSV export");
+  await showEveryTeam(page);
 
   await page.getByRole("tab", { name: "Investment" }).click();
   // With costs on the page, the cost inputs start folded.

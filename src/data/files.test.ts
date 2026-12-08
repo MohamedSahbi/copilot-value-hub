@@ -129,7 +129,11 @@ describe("profile files and team packs", () => {
   });
   it("reads an old team pack that still has boardName and no new settings", () => {
     const r = parseHubJson({ schema: "cvh.teampack/1", settings: { boardName: "Platform" }, profiles: [], metrics: [] }, "t");
-    expect(r.settings).toMatchObject({ circleName: "Platform", visibility: "team", minTeam: 1, minDepartment: 3, handleSuffix: "" });
+    expect(r.settings).toMatchObject({ circleName: "Platform", visibility: "team", minTeam: 5, minDepartment: 5, handleSuffix: "" });
+  });
+  it("keeps the team sizes a team pack saved (ADR-0044)", () => {
+    const r = parseHubJson({ schema: "cvh.teampack/1", settings: { circleName: "Platform", minTeam: 1, minDepartment: 3 }, profiles: [], metrics: [] }, "t");
+    expect(r.settings).toMatchObject({ minTeam: 1, minDepartment: 3 });
     expect(r.handleLinks).toEqual([]);
   });
   it("an older team pack without the lead keeps the current lead and count choice (PR #20 review)", () => {

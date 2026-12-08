@@ -1,6 +1,6 @@
 # ADR-0044: Hide teams with fewer than 5 people by default, and combine them
 
-- **Status:** Proposed, supersedes ADR-0032's defaults and how small teams are shown
+- **Status:** Accepted, supersedes ADR-0032's defaults and how small teams are shown
 - **Date:** 2026-12-08
 - **Tags:** privacy, analytics, ux
 - **Decision log:** items 125, 126, 127

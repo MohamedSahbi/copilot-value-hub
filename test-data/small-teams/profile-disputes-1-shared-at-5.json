@@ -1,0 +1,73 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-01T09:00:00.000Z",
+  "circle": {
+    "name": "Payments",
+    "visibility": "team",
+    "minTeam": 5
+  },
+  "profile": {
+    "id": "agreed-1",
+    "handle": "agreed1",
+    "name": "Ada Disputes",
+    "role": "Developer",
+    "department": "Payments",
+    "team": "Disputes",
+    "seniority": "Senior",
+    "environment": "VS Code",
+    "submittedAt": "2026-12-01T09:00:00.000Z",
+    "bank": 2,
+    "answers": {
+      "c1": "most",
+      "c2": "typical",
+      "x1": "5",
+      "x2": "4",
+      "x3": "2",
+      "goals": [
+        "automate",
+        "customise"
+      ],
+      "ptime": "60",
+      "u1": "daily",
+      "u2": "4",
+      "u3": "cheaper",
+      "m1": "pertask",
+      "m2": "4",
+      "a1": [
+        "completion",
+        "chat",
+        "agent",
+        "review",
+        "cli",
+        "cloud"
+      ],
+      "a2": "yes",
+      "f1": "collaborator",
+      "f2": "strategist",
+      "f3": "collaborator",
+      "f4": "collaborator",
+      "f5": "collaborator",
+      "f6": "strategist",
+      "f7": "regular",
+      "d1": "4-8",
+      "d2": [
+        "backlog",
+        "tests"
+      ],
+      "d3": "4",
+      "d4": "2",
+      "r1": "recent",
+      "r2": "some",
+      "r3": "4",
+      "e1": "5",
+      "e2": "4",
+      "n1": "3",
+      "n2": "4",
+      "needs": [
+        "instructions"
+      ],
+      "win": "Disputes: Copilot wrote the first draft of our release notes.",
+      "pain": ""
+    }
+  }
+}

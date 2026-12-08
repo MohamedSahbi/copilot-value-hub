@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/states";
 import { cn } from "@/lib/utils";
 import { contextKnown, enabledPillars, lowContext, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/usage";
-import { groupFloor } from "@/data/floors";
+import { COMBINED_LABEL, combineSmallTeams, groupFloor } from "@/data/floors";
 import { latestPerPerson } from "@/data/value-chain";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 import { placeLabels, textBox } from "@/features/chart-labels";
@@ -41,11 +41,12 @@ export function Investment({ records, metrics, settings, costs, onCosts }: { rec
 function Quadrants({ records, metrics, settings }: { records: Response[]; metrics: UserMetric[]; settings: HubSettings }) {
   const pillars = enabledPillars(settings);
   const useMetrics = settings.enabled.metrics && metrics.length > 0;
-  const teams = [...new Set(records.map((r) => r.team))].sort();
-  // Smallest group shown, set per Circle (ADR-0032).
+  // "Hide teams with fewer than N people": teams under N are combined into one dot (ADR-0044).
   const floor = groupFloor(settings, records);
-  const rows = teams.map((t) => {
-    const members = records.filter((r) => r.team === t);
+  const { units, unitOf } = combineSmallTeams(records, floor);
+  const rows = units.map((u) => {
+    const t = u.combined ? COMBINED_LABEL : u.label;
+    const members = records.filter((r) => unitOf.get(r.team) === u);
     const scores = members.map((r) => scoreResponse(r, pillars, settings.mindsetQuestions));
     const matched = members.filter((m) => metricFor(metrics, m.handle));
     // Value: per person, the average of their delivery value and experience scores.
@@ -74,11 +75,11 @@ function Quadrants({ records, metrics, settings }: { records: Response[]; metric
       if (usage < CUT && contextShare >= CONTEXT_SHARE) quad = "Context first";
     }
     const fromExport = useMetrics && matched.length > 0;
-    return { team: t, dept: members[0].department, n: members.length, usage, usageRange, usageSource, fromExport, value, valueRange: rangeOf(personValue), low, known: known.length, quad };
-  }).filter((r) => r.n >= floor);
+    return { team: t, dept: u.combined ? `${u.teams.length} teams: ${u.teams.join(", ")}` : members[0].department, n: members.length, usage, usageRange, usageSource, fromExport, value, valueRange: rangeOf(personValue), low, known: known.length, quad };
+  });
   const placed = rows.filter((r) => r.quad);
 
-  if (rows.length === 0) return <EmptyState title={`No team has ${floor} or more people yet`} description="The smallest group shown is set in Settings, under Your Circle." />;
+  if (rows.length === 0) return <EmptyState title={`Fewer than ${floor} people have shared so far`} description={`This Circle hides teams with fewer than ${floor} people. Change in Settings, under Your Circle.`} />;
   if (placed.length === 0) return <EmptyState title="Turn on Credits & usage and Delivery value or Experience to see where to invest" />;
 
   const W = 520, H = 400, P = 44;
@@ -137,7 +138,7 @@ function Quadrants({ records, metrics, settings }: { records: Response[]; metric
               <li>{DEF.quadSpread}</li>
               <li>{DEF.quadCut}</li>
               <li>{DEF.quadContext}</li>
-              <li>{floor === 1 ? "Every team is shown, even if 1 person shared." : `Teams where fewer than ${floor} people shared are hidden.`} Set in Settings, under Your Circle. {DEF.lowConfidence}</li>
+              <li>{floor === 1 ? "Every team is shown, even a team of 1." : `Teams with fewer than ${floor} people are combined into one "${COMBINED_LABEL}" dot. If that is still under ${floor}, the next smallest team joins it.`} Change in Settings, under Your Circle. {DEF.lowConfidence}</li>
             </ul>
           </HowCalculated>
         </figure>

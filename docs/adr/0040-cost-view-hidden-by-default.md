@@ -1,6 +1,6 @@
 # ADR-0040: Cost view is hidden by default
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 - **Tags:** privacy, metrics
 - **Decision log:** items 110, 111, 123

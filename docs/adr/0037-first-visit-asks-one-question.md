@@ -1,6 +1,6 @@
 # ADR-0037: First visit asks one question; one route per board
 
-- **Status:** Proposed, amends ADR-0002
+- **Status:** Accepted, amends ADR-0002
 - **Date:** 2026-12-08
 - **Tags:** ux, navigation
 - **Decision log:** items 104, 105, 106

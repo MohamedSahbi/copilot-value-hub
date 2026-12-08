@@ -40,7 +40,7 @@ A separate **low confidence** label marks any group under 5 people (ADR-0032). I
 | Level | A score | Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80 and over Great. Fixed lines chosen for this tool, not a benchmark. | Self-reported | Estimated |
 | Rounding | Scores | Person scores, team averages and the overall score are rounded to whole numbers; a team average is taken over its people's rounded scores. | Self-reported | Estimated |
 | What the scores mean | All scores | Self-reported. It shows how people experience Copilot today, not how well they perform. | Self-reported | Estimated |
-| Low confidence label | Group size (counted profiles) | Groups under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything. | Loaded files | Solid |
+| Low confidence label | Team size (counted profiles) | Teams under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything. | Loaded files | Solid |
 | Since last time | This and the previous assessment under the same handle: this score minus the previous one | "Since last time" compares with your previous assessment under the same GitHub handle. | Self-reported | Estimated |
 | Fair comparison | Since last time | The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months. | Self-reported | Estimated |
 | Top priorities | Selection scores | The three perspectives with the lowest average in the current selection. | Self-reported | Estimated |
@@ -219,7 +219,7 @@ The panels beside the value chain charts use these sentences.
 | ROI range | ROI range: value minus cost, divided by cost, for the low, expected and high hours saved. Value is hours saved times 4.33 weeks times the hourly cost. Only people who answered count; nobody is extrapolated. | Self-reported, typed in | Estimated |
 | Break-even hours | Break-even: the hours each person must save per week to cover the monthly cost, and how many people say they save at least that. | Typed in | Solid |
 | ROI confidence | Estimated: time saved is each person's own estimate. Read the ROI next to the solid numbers beside it, never alone. | Self-reported | Estimated |
-| Experience lens | Experience lens: answers counted as disagree (1–2), neutral (3) or agree (4–5). Counts, never averages. Teams under the smallest group are left out. | Self-reported | Estimated |
+| Experience lens | Experience lens: answers counted as disagree (1–2), neutral (3) or agree (4–5). Counts, never averages. Teams with fewer than the number of people set in Settings are left out. | Self-reported | Estimated |
 
 ## 3. The 28 KPIs for the boards (agreed 8 Dec 2026, ADR-0036)
 

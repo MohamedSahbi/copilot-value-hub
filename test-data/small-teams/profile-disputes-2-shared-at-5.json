@@ -1,0 +1,64 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-01T09:00:00.000Z",
+  "circle": {
+    "name": "Payments",
+    "visibility": "team",
+    "minTeam": 5
+  },
+  "profile": {
+    "id": "agreed-2",
+    "handle": "agreed2",
+    "name": "Bo Disputes",
+    "role": "Developer",
+    "department": "Payments",
+    "team": "Disputes",
+    "seniority": "Junior",
+    "environment": "JetBrains",
+    "submittedAt": "2026-12-01T09:00:00.000Z",
+    "bank": 2,
+    "answers": {
+      "c1": "half",
+      "c2": "new",
+      "x1": "5",
+      "x2": "4",
+      "x3": "1",
+      "u1": "most",
+      "u2": "3",
+      "u3": "never",
+      "m1": "auto",
+      "m2": "3",
+      "a1": [
+        "completion",
+        "chat",
+        "agent"
+      ],
+      "a2": "unsure",
+      "f1": "explorer",
+      "f2": "collaborator",
+      "f3": "explorer",
+      "f4": "explorer",
+      "f5": "collaborator",
+      "f6": "collaborator",
+      "f7": "installed",
+      "d1": "2-4",
+      "d2": [
+        "learning"
+      ],
+      "d3": "4",
+      "d4": "2",
+      "r1": "maintained",
+      "r2": "most",
+      "r3": "4",
+      "e1": "4",
+      "e2": "4",
+      "n1": "4",
+      "n2": "3",
+      "needs": [
+        "agent"
+      ],
+      "win": "",
+      "pain": "Disputes: agent sessions stall on our monorepo."
+    }
+  }
+}

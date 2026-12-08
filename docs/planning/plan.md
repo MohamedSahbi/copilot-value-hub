@@ -46,7 +46,7 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | Done (PR #36) |
 | A7 | What's new page: release history from CHANGELOG.md, Coming next, and feedback through a GitHub issue form (decision 100) | 0024, 0028, 0030 | Done (PR #38) |
 | A8 | Mohamed's request (8 Dec): "Files loaded in this tab" on Files & data (memory only, newest first, what each file added or why not); a shorter "Before you read this board", one situation per screen so it fits a phone | 0022, 0028 | Done (PR #39) |
-| A9 | Small teams: the Settings block becomes "Hide teams with fewer than N people", 5 by default, lowerable to 1, 2 or 3; teams under N are combined into a "Small teams combined" row; the board says how many and where to change it; invite links without `min` mean 5; saved values stay (decisions 126–127). Own small PR with tests and test data, before B0, after ADR-0044 is accepted | 0044, 0032 | Next |
+| A9 | Small teams: the Settings block becomes "Hide teams with fewer than N people", 5 by default, lowerable to 1, 2 or 3; teams under N are combined into a "Small teams combined" row; the board says how many and where to change it; invite links without `min` mean 5; saved values stay (decisions 126–127). Own small PR with tests and test data, before B0, after ADR-0044 is accepted | 0044, 0032 | In review |
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -54,7 +54,7 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 
 | Step | What | Depends on | ADRs | Status |
 |---|---|---|---|---|
-| D0 | Docs into the repo: ADR-0035 to ADR-0043, `metric-definitions.md` Part 3 with the 28 KPIs, the design spec, this plan | Mohamed's plan choice (8 Dec) | all | In review |
+| D0 | Docs into the repo: ADR-0035 to ADR-0043, `metric-definitions.md` Part 3 with the 28 KPIs, the design spec, this plan | Mohamed's plan choice (8 Dec) | all | Done (PR #40) |
 | B0 | First visit and Reference: the intent question; routes `/me`, `/team`, `/value`, `/project` (placeholders) and `/explore` (today's tabs); a Reference page with every KPI's definition, formula and references. Its e2e checks focus on first visit (from the Backlog) | D0 | 0036, 0037 | Next |
 | A0 | Adapter layer: canonical rows for the usage export, Fluency export and profiles; `Scope`; baseline in the team pack; universal phase per tool with the GitHub mapping as versioned data and a mismatch warning count. Also: the oldest-export note, and the panel notes missing from `definitions.ts` (from the Backlog) | D0; V-01 to V-03, V-11; matching people, D-02, D-08 | 0038, 0039, 0042, 0043 | |
 | B1 | `/me`: quick pass of 6 questions with a provisional quadrant, own phase, change since last time, 1–2 tips; "Sharpen this result"; own credits privately; phase per tool with "How GitHub classifies you", beside the self-assessment, never merged; private phase goal | B0, A0; D-05, D-09 | 0037, 0043 | |
@@ -172,10 +172,12 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted | ADR-0035 | after D0 |
 | When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index | PR #40 review | after D0 is accepted |
 | List the open owner decisions (matching people 117, D-02, D-08, r) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |
-| When ADR-0044 is accepted, mark ADR-0032 "defaults and small-team display superseded by ADR-0044" in the ADR index | PR #40 review round 2 | after A9 |
-| When a Circle's creator lowers the minimum team size below what a member agreed to (the `minTeam` in their profile file), show the lead a note and keep that member's answers under the size they agreed to, or ask them again | PR #40 review round 3 | A9 |
-| "Small teams combined" row: pick a label for when a team at or above N joins it (AT-03), and check it with Mohamed | PR #40 review round 4 | A9 |
-| "Small teams combined" row: decide whether its comments (Voices) show and whether it can be picked in the Team filter (ADR-0032 rules) | PR #40 review round 4 | A9 |
-| A9 acceptance test: the whole Circle together under N (for example two teams of 2 with N = 5) shows only the empty state, with no total and no combined row (ADR-0044) | PR #40 review round 5 | A9 |
+| ~~When ADR-0044 is accepted, mark ADR-0032 "defaults and small-team display superseded by ADR-0044" in the ADR index~~ Done in A9 | PR #40 review round 2 | A9 |
+| ~~When a Circle's creator lowers the minimum team size below what a member agreed to, show the lead a note~~ Done in A9: the higher number a member agreed to applies while their answers are loaded, and Settings says so (decision 130) | PR #40 review round 3 | A9 |
+| ~~"Small teams combined" row: pick a label for when a team at or above N joins it~~ Done in A9: same label with its counts (decision 128) | PR #40 review round 4 | A9 |
+| ~~"Small teams combined" row: comments and the Team filter~~ Done in A9: comments show, signed "Small teams combined" with no team or role; the row can't be picked in the Team filter (decision 129) | PR #40 review round 4 | A9 |
+| ~~A9 acceptance test: the whole Circle together under N shows only the empty state~~ Done in A9 (`e2e/data-rules.spec.ts`, `test-data/small-teams/`) | PR #40 review round 5 | A9 |
 | `pr-body.ts`: give `NO_TEST_DATA` and the empty-item patterns one shared list-marker prefix (`+`, `1.`, `1)`, checkboxes), so `1. No test data: <reason>` or an empty `1. [ ]` no longer counts as a step | PR #41 review round 2 | later |
 | DESIGN.md: describe the Investment quadrant pills (pale fill, dark `-100` text) and the green "done" mark on the Self-assessment, or point to them as a fill pattern like Score levels | PR #41 review round 2 | later |
+| Value chain: combine teams under N into one row too, as the board and the Investment chart do, instead of leaving them out (costs per team are summed for the combined row) | A9 (decision 131) | B3 |
+| A Department filter leaves out people whose team is in the "Small teams combined" row with teams from other departments; the board says so. Decide if boards need more than that | A9 | B2 |

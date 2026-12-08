@@ -56,7 +56,7 @@ test("a developer opens their own file at team level, ticks a tip, adds a note a
   const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download", exact: true }).click()]);
   const saved = JSON.parse(await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf8")));
   expect(saved.schema).toBe("cvh.profile/2");
-  expect(saved.circle).toEqual({ name: "Platform", visibility: "team", minTeam: 1 });
+  expect(saved.circle).toEqual({ name: "Platform", visibility: "team", minTeam: 5 });
   expect(saved.profile.notes).toEqual([{ about: "usage", text: "I work on two laptops." }]);
   expect(Object.values(saved.profile.tipMarks)).toEqual(["done"]);
   expect(saved.profile.fluency).toHaveLength(1);
@@ -76,7 +76,7 @@ test("switching the view after people shared their profiles asks first (ADR-0010
   await page.goto("/");
   await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
-  await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", { ...oldProfile, schema: "cvh.profile/2", circle: { name: "Platform", visibility: "team", minTeam: 1 } }));
+  await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", { ...oldProfile, schema: "cvh.profile/2", circle: { name: "Platform", visibility: "team", minTeam: 5 } }));
   await expect(page.getByText("Loaded 1 profiles").first()).toBeVisible();
 
   await page.getByRole("tab", { name: "Settings" }).click();

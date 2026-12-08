@@ -22,6 +22,20 @@ export async function openSampleProfiles(page: Page) {
   const open = (await page.getByRole("tab").count()) ? await page.getByRole("tab", { selected: true }).textContent() : null;
   if (open) await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles("test-data/landing-and-demo/sample-profiles-only.json");
-  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(16)");
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(20)");
   if (open && open !== "Files & data") await page.getByRole("tab", { name: open, exact: true }).click();
+}
+
+/**
+ * Sets "Hide teams with fewer than N people" to 1 in Settings, so every team shows on its own (ADR-0044). For tests
+ * about something else that load teams under 5 people, such as Team Heron (3) or the demo's Tools Connectivity (3).
+ * Works from any tab and returns to it.
+ */
+export async function showEveryTeam(page: Page) {
+  const open = await page.getByRole("tab", { selected: true }).textContent();
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByRole("combobox", { name: /^Hide teams with fewer than/ }).click();
+  await page.getByRole("option", { name: /^1 \(show every team/ }).click();
+  await expect(page.getByRole("combobox", { name: "Hide teams with fewer than 1 person" })).toBeVisible();
+  if (open && open !== "Settings") await page.getByRole("tab", { name: open, exact: true }).click();
 }

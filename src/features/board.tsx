@@ -14,7 +14,7 @@ import {
   type Audience, type HubSettings, type Response,
 } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/usage";
-import { boardFloor, isDepartmentView, voiceAuthor, voiceVisible } from "@/data/floors";
+import { COMBINED_LABEL, boardFloor, combineSmallTeams, combinedNote, groupFloor, isDepartmentView, voiceAuthor, type TeamUnit } from "@/data/floors";
 import { ConfidenceBadge, FilterSelect, HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { ALL } from "@/features/util";
 import { TeamFluencyPanel } from "@/features/fluency-view";
@@ -33,33 +33,39 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
   const shownPillars = PILLARS.filter((p) => pillars.includes(p.id));
   const useMetrics = settings.enabled.metrics && metrics.length > 0;
 
-  const teamSize = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const r of records) m.set(r.team, (m.get(r.team) ?? 0) + 1);
-    return m;
-  }, [records]);
-  // Smallest group shown, set per Circle (ADR-0032). "Several teams" comes from every loaded profile,
-  // not the filters, so choosing one small team can't lower the floor.
+  // "Hide teams with fewer than N people" (ADR-0044). N and the rows are decided once from every
+  // loaded profile, never from the filters, so a filter can't lower N or split the combined row.
   const teamLevel = settings.visibility === "team";
+  const minN = groupFloor(settings, records);
   const floor = boardFloor(settings, records, role !== ALL);
   const deptView = isDepartmentView(records);
+  const combined = useMemo(() => combineSmallTeams(records, minN), [records, minN]);
+  const teamDept = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const r of records) if (!m.has(r.team)) m.set(r.team, r.department);
+    return m;
+  }, [records]);
   const departments = useMemo(() => [...new Set(records.map((r) => r.department))].sort(), [records]);
-  // Teams under the floor are not offered in the Team filter either.
-  const teams = useMemo(() => [...new Set(records.filter((r) => (dept === ALL || r.department === dept) && (teamSize.get(r.team) ?? 0) >= floor).map((r) => r.team))].sort(), [records, dept, teamSize, floor]);
-  // A role filter can raise the floor and take the chosen team out of the list: then show all teams.
+  // A department shows the rows whose teams are all in it. Only teams on their own can be picked in the Team filter.
+  const inDept = (u: TeamUnit) => dept === ALL || u.teams.every((t) => teamDept.get(t) === dept);
+  const teams = combined.units.filter((u) => !u.combined && inDept(u)).map((u) => u.teams[0]).sort();
   const teamSel = team === ALL || teams.includes(team) ? team : ALL;
-  const filtered = records.filter((r) => (dept === ALL || r.department === dept) && (teamSel === ALL || r.team === teamSel) && (role === ALL || r.role === role));
-  const scored = filtered.map((r) => ({ r, s: scoreResponse(r, pillars, settings.mindsetQuestions) }));
+  const matches = (r: Response) => (dept === ALL || r.department === dept) && (teamSel === ALL || r.team === teamSel) && (role === ALL || r.role === role);
+  const matched = records.filter(matches);
+  const teamRows = combined.units.filter((u) => inDept(u) && (teamSel === ALL || (!u.combined && u.teams[0] === teamSel))).map((u) => {
+    const members = matched.filter((r) => combined.unitOf.get(r.team) === u).map((r) => ({ r, s: scoreResponse(r, pillars, settings.mindsetQuestions) }));
+    const active = members.filter((m) => (metricFor(metrics, m.r.handle)?.activeDays ?? 0) > 0).length;
+    const depts = [...new Set(members.map((m) => m.r.department))].sort();
+    return { unit: u, members, depts, n: members.length, active, s: averageScores(members.map((m) => m.s)) };
+  });
+  // A row with a role filter can drop under N: it is left out, with its people, so no number on the board comes from it.
+  const visibleRows = teamRows.filter((t) => t.n > 0 && t.n >= floor);
+  const scored = visibleRows.flatMap((t) => t.members);
+  const filtered = scored.map((x) => x.r);
+  const leftOut = matched.length - filtered.length;
   const avg = averageScores(scored.map((x) => x.s));
   const orgAvg = averageScores(records.map((r) => scoreResponse(r, pillars, settings.mindsetQuestions)));
-  const allTeams = [...new Set(filtered.map((r) => r.team))].sort();
-  const teamRows = allTeams.map((t) => {
-    const members = scored.filter((x) => x.r.team === t);
-    const active = members.filter((m) => (metricFor(metrics, m.r.handle)?.activeDays ?? 0) > 0).length;
-    return { team: t, dept: members[0].r.department, n: members.length, active, s: averageScores(members.map((m) => m.s)) };
-  });
-  const visibleRows = teamRows.filter((t) => t.n >= floor);
-  const hiddenTeams = teamRows.length - visibleRows.length;
+  const note = dept === ALL && teamSel === ALL && role === ALL ? combinedNote(combined, minN) : "";
   const priorities = shownPillars.filter((p) => avg[p.id] !== undefined)
     .map((p) => ({ p, score: avg[p.id]!, below: scored.filter((x) => (x.s[p.id] ?? 100) < 60).length }))
     .sort((a, b) => a.score - b.score).slice(0, 3);
@@ -73,11 +79,11 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
   const ctxQs = QUESTIONS.filter((q) => q.section === "Work context");
   const ctxKnown = filtered.filter(contextKnown);
   const ctxLow = ctxKnown.filter(lowContext).length;
-  const voiceSource = filtered.filter((r) => voiceVisible(r, teamSize.get(r.team) ?? 0, filtered, floor, teamLevel, role !== ALL));
-  const hiddenVoices = filtered.length - voiceSource.length;
-  const voices = voiceSource.flatMap((r) => [
-    r.answers.win ? { kind: "Win", text: String(r.answers.win), who: voiceAuthor(r, records, floor, teamLevel) } : null,
-    r.answers.pain ? { kind: "Frustration", text: String(r.answers.pain), who: voiceAuthor(r, records, floor, teamLevel) } : null,
+  // Comments come only from people in the rows shown. In the combined row they are signed "Small teams combined", with no team or role.
+  const who = (r: Response) => combined.unitOf.get(r.team)?.combined ? COMBINED_LABEL : voiceAuthor(r, records, floor, teamLevel);
+  const voices = filtered.flatMap((r) => [
+    r.answers.win ? { kind: "Win", text: String(r.answers.win), who: who(r) } : null,
+    r.answers.pain ? { kind: "Frustration", text: String(r.answers.pain), who: who(r) } : null,
   ]).filter((v): v is { kind: string; text: string; who: string } => !!v);
 
   const circleNote = (reports || leadLeftOut) && (
@@ -90,6 +96,12 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
   if (records.length === 0) {
     return <div className="space-y-3">{circleNote}<EmptyState icon={UserRound} title="No self-assessments yet" description="Fill in the assessment or load profile files to see the board. Or try the demo to see a filled board with invented teams."
       action={onDemo && <Button variant="secondary" onClick={onDemo}>Try the demo</Button>} /></div>;
+  }
+
+  // The whole Circle together is under N: only the empty state, no total and no rows (ADR-0044).
+  if (combined.units.length === 0) {
+    return <div className="space-y-3">{circleNote}<EmptyState icon={UserRound} title={`Fewer than ${minN} people have shared so far`}
+      description={`This Circle hides teams with fewer than ${minN} people, and everyone together is under ${minN}. The board shows once ${minN} people have shared. Change in Settings, under Your Circle.`} /></div>;
   }
 
   return (
@@ -117,8 +129,11 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
         </div>
       </div>
 
+      {note && <p className="text-sm text-muted-foreground" data-testid="combined-note">{note}</p>}
+      {leftOut > 0 && <p className="text-sm text-muted-foreground" data-testid="left-out-note">{leftOut} {leftOut === 1 ? "person is" : "people are"} left out of this view: their team has fewer than {floor} people in it.{dept !== ALL && role === ALL ? ` All departments shows them in the "${COMBINED_LABEL}" row.` : ""}</p>}
+
       {filtered.length < floor || filtered.length === 0 ? (
-        <EmptyState title={filtered.length === 0 ? "No responses match these filters" : `This view needs at least ${floor} people`} description={filtered.length === 0 ? "Widen the filters." : "Widen the filters or add more profiles. The smallest group shown is set in Settings, under Your Circle."} />
+        <EmptyState title={matched.length === 0 ? "No responses match these filters" : `This view needs at least ${floor} people`} description={matched.length === 0 ? "Widen the filters." : `Widen the filters or add more profiles. Teams with fewer than ${floor} people are hidden. Change in Settings, under Your Circle.`} />
       ) : (
         <>
           {/* The score table gets the full width up to very wide screens, so every column shows without sideways scrolling. */}
@@ -139,12 +154,16 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
                   </TableHeader>
                   <TableBody>
                     {visibleRows.map((t) => (
-                      <TableRow key={t.team}>
+                      <TableRow key={t.unit.key} data-testid={t.unit.combined ? "combined-row" : undefined}>
                         <TableHead scope="row" className="font-normal whitespace-normal">
-                          <button type="button" className="text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => { setDept(t.dept); setTeam(t.team); }}>
-                            {t.team}
-                          </button>
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.dept} · {t.n} {t.n === 1 ? "person" : "people"}<ConfidenceBadge n={t.n} compact /></div>
+                          {t.unit.combined ? (
+                            <span className="font-medium">{COMBINED_LABEL}</span>
+                          ) : (
+                            <button type="button" className="text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => { setDept(t.depts[0]); setTeam(t.unit.teams[0]); }}>
+                              {t.unit.label}
+                            </button>
+                          )}
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.unit.combined ? `${t.unit.teams.length} teams: ${t.unit.teams.join(", ")}` : t.depts.join(", ")} · {t.n} {t.n === 1 ? "person" : "people"}<ConfidenceBadge n={t.n} compact /></div>
                         </TableHead>
                         {shownPillars.map((p) => {
                           const v = t.s[p.id];
@@ -171,7 +190,6 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
                     <li key={l} className="flex items-center gap-1.5"><span className={cn("size-2.5 rounded-sm", LEVEL_TONE[l].dot)} aria-hidden="true" />{l} ({["0–39", "40–59", "60–79", "80–100"][i]})</li>
                   ))}
                 </ul>
-                {hiddenTeams > 0 && <p className="text-xs text-muted-foreground">Hidden: {hiddenTeams} team{hiddenTeams > 1 ? "s" : ""} where fewer than {floor} people shared</p>}
               </div>
               <HowCalculated>
                 <ul className="space-y-1.5">
@@ -179,7 +197,7 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
                   <li>{DEF.pillarScore} {DEF.teamScore} {DEF.rounding}</li>
                   <li>{DEF.level}</li>
                   <li>{DEF.selfReported}</li>
-                  <li>{floor === 1 ? "Every team is shown, even if 1 person shared." : `Teams where fewer than ${floor} people shared are hidden.`} {deptView ? "The profiles are from several teams, so that setting applies." : "The profiles are from one team."}{teamLevel && role !== ALL ? " A role filter at team level needs at least 2 people." : ""} Change it in Settings, under Your Circle.</li>
+                  <li>{minN === 1 ? "Every team is shown, even a team of 1." : `Teams with fewer than ${minN} people are combined into one "${COMBINED_LABEL}" row. If that row is still under ${minN}, the next smallest team joins it, so no team can be worked out from the total. Totals count everyone.`} {deptView ? "The profiles are from several teams." : "The profiles are from one team."}{teamLevel && role !== ALL ? " A role filter at team level needs at least 2 people." : ""} Change it in Settings, under Your Circle.</li>
                   <li>{DEF.lowConfidence}</li>
                 </ul>
               </HowCalculated>
@@ -311,7 +329,6 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
           <section aria-labelledby="voice-h" className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="voice-h" className="font-semibold">Voices</h2>
-              {hiddenVoices > 0 && <p className="text-xs text-muted-foreground">{teamLevel && role !== ALL ? `Comments from ${hiddenVoices} people hidden: too few people with this role in their team` : `Hidden: comments from ${hiddenVoices} people in teams where fewer than ${floor} people shared`}</p>}
             </div>
             {voices.length === 0 ? <p className="text-sm text-muted-foreground">No comments in this selection.</p> : (
               <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

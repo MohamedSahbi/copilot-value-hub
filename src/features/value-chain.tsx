@@ -61,7 +61,7 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
       <div>
         <h2 id="chain-h" className="font-semibold">Value chain</h2>
         <p className="max-w-prose text-sm text-muted-foreground">Investment → Adoption → Depth → Output → Outcome. Each chart says which file or number unlocks it. Beside each one: how people feel, in their own answers.</p>
-        {hidden > 0 && <p className="text-xs text-muted-foreground">Left out: {hidden} team{hidden > 1 ? "s" : ""} where fewer than {floor} people shared.</p>}
+        {hidden > 0 && <p className="text-xs text-muted-foreground">Left out: {hidden} team{hidden > 1 ? "s" : ""} with fewer than {floor} people. The board combines them.</p>}
         {useMetrics && period && !period.aboutAMonth && (
           <p role="note" data-testid="period-note" className="mt-2 max-w-prose rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200">
             The usage export covers {period.days} days ({period.first} to {period.last}), {period.days < MONTH_DAYS.min ? "much less" : "much more"} than a month. Costs are for one month and nothing is converted, so seats, credits and return on investment compare different lengths of time. Export about one month (GitHub's 28-day report fits).

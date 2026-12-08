@@ -1,6 +1,6 @@
 # ADR-0043: One universal phase scale for every AI tool
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 - **Tags:** metrics, multi-tool
 - **Decision log:** items 115, 116, 118, 120
