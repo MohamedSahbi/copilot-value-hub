@@ -169,8 +169,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Agent-fleet observability, once the exports offer it | KPI review | later |
 | PR complexity score to normalise PRs (LLM judge), no agreed method yet | KPI review | after O1 |
 | Industry benchmarks, dated and labelled Estimated | ADR-0038 | after B3 |
-| PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted | ADR-0035 | after D0 |
-| When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index | PR #40 review | after D0 is accepted |
+| PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted | ADR-0035 | B0 (ADR-0035 accepted 8 Dec) |
+| When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index | PR #40 review | B0 (accepted 8 Dec) |
 | List the open owner decisions (matching people 117, D-02, D-08, r) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |
 | ~~When ADR-0044 is accepted, mark ADR-0032 "defaults and small-team display superseded by ADR-0044" in the ADR index~~ Done in A9 | PR #40 review round 2 | A9 |
 | ~~When a Circle's creator lowers the minimum team size below what a member agreed to, show the lead a note~~ Done in A9: the higher number a member agreed to applies while their answers are loaded, and Settings says so (decision 130) | PR #40 review round 3 | A9 |
@@ -182,3 +182,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Value chain: combine teams under N into one row too, as the board and the Investment chart do, instead of leaving them out (costs per team are summed for the combined row) | A9 (decision 131) | B3 |
 | A Department filter leaves out people whose team is in the "Small teams combined" row with teams from other departments; the board says so. Decide if boards need more than that | A9 | B2 |
 | A team really named "Small teams combined" collides with the combined row (and the Investment row key `r.team`): key rows by `unit.key` and reserve or suffix that name | PR #42 review round 1 | B2 |
+| Settings with N = 1 reads "Hide teams with fewer than 1 person": say "Show every team" for 1, as the option does | PR #42 review round 2 | B0 |

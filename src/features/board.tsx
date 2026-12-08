@@ -14,7 +14,7 @@ import {
   type Audience, type HubSettings, type Response,
 } from "@/data/assessment";
 import { metricFor, type UserMetric } from "@/data/usage";
-import { COMBINED_LABEL, boardFloor, combineSmallTeams, combinedNote, groupFloor, isDepartmentView, voiceAuthor, type TeamUnit } from "@/data/floors";
+import { COMBINED_LABEL, boardFloor, combineSmallTeams, combinedLabel, combinedNote, groupFloor, isDepartmentView, voiceAuthor, type TeamUnit } from "@/data/floors";
 import { ConfidenceBadge, FilterSelect, HowCalculated, LevelBadge, PillarRadar } from "@/features/shared";
 import { ALL } from "@/features/util";
 import { TeamFluencyPanel } from "@/features/fluency-view";
@@ -157,13 +157,13 @@ export function Board({ records, metrics, settings, onOpenProfile, reports, lead
                       <TableRow key={t.unit.key} data-testid={t.unit.combined ? "combined-row" : undefined}>
                         <TableHead scope="row" className="font-normal whitespace-normal">
                           {t.unit.combined ? (
-                            <span className="font-medium">{t.unit.label}</span>
+                            <span className="font-medium">{combinedLabel(t.unit.teams.length, t.n)}</span>
                           ) : (
                             <button type="button" className="text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => { setDept(t.depts[0]); setTeam(t.unit.teams[0]); }}>
                               {t.unit.label}
                             </button>
                           )}
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.unit.combined ? t.unit.teams.join(", ") : t.depts.join(", ")} · {t.n} {t.n === 1 ? "person" : "people"}<ConfidenceBadge n={t.n} compact /></div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">{t.unit.combined ? t.unit.teams.join(", ") : `${t.depts.join(", ")} · ${t.n} ${t.n === 1 ? "person" : "people"}`}<ConfidenceBadge n={t.n} compact /></div>
                         </TableHead>
                         {shownPillars.map((p) => {
                           const v = t.s[p.id];

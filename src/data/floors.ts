@@ -173,7 +173,7 @@ export function floorLabel(f: Floor): string {
 export function smallTeamsHow(n: number): string[] {
   if (n === 1) {
     return [
-      "Every team gets its own row, even a team of one. If you're the only one in your team, the team average is your own answers.",
+      "Every team gets its own row, even a team of one, which shows that person's answers.",
       `Teams under ${LOW_CONFIDENCE_BELOW} people get a "low confidence" label. It hides nothing.`,
       "A person's choice comes first: if someone shared when the number was higher, the higher number applies while their answers are loaded.",
       "The number is in the invite link, so members see it before they share.",

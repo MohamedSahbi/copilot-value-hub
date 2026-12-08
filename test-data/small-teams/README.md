@@ -15,7 +15,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 1. On the landing page, **Choose files** › `department-12-9-3-2.json`, then open **Team board**.
 2. Under the filters: "2 teams under 5 people are combined. Change in Settings."
-3. **Score by team** has 3 rows: Ledger (12 people), Checkout (9) and **Small teams combined** ("2 teams: Fraud Rules, Refunds · 5 people").
+3. **Score by team** has 3 rows: Ledger (12 people), Checkout (9) and **Small teams combined (2 teams, 5 people)**, with "Fraud Rules, Refunds" under it.
 4. The header says "26 of 26 responses": the total counts everyone.
 5. The **Team** filter offers Ledger and Checkout only.
 6. **Voices**: the comments from Refunds and Fraud Rules are signed "Small teams combined", with no team or role.
@@ -25,7 +25,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 1. Load `department-12-9-3.json`, then open **Team board**.
 2. "1 team under 5 people is combined with the next smallest team. Change in Settings."
-3. Two rows: Routing (12) and **Small teams combined** ("2 teams: Depots, Labels · 12 people"). Labels has no row of its own, so it can't be worked out from the total.
+3. Two rows: Routing (12) and **Small teams combined (2 teams, 12 people)**, with "Depots, Labels" under it. Labels has no row of its own, so it can't be worked out from the total.
 
 ## 3. A whole Circle under 5
 
@@ -43,7 +43,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 ## 5. Someone shared at 5
 
 1. Load `department-12-9-3-2.json`, set the number to **3** in Settings, then load both `profile-disputes-*-shared-at-5.json` files in **Files & data**.
-2. **Settings** shows: "2 people shared when it was 5, so 5 still applies while their answers are loaded. Ask them to share again to use 3."
+2. **Settings** shows: "2 people shared when it was higher (up to 5), so 5 still applies while their answers are loaded. Ask them to share again to use 3."
 3. **Team board** combines teams under 5 again (Disputes 2, Fraud Rules 2, Refunds 3).
 
 ## 6. The demo
