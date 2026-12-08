@@ -112,3 +112,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | The three-label currency warning shows before the load is committed: show it only once the load succeeds | PR #27 re-review | after v1 |
 | Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn | PR #28 review | after v1 |
 | First visit: "Try the demo" opens the leader guide while focus moves to the Team board tab behind it. Add an e2e check that focus is inside the dialog | PR #28 review | after v1 |
+| Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header | PR #31 review | after v1 |
+| Phones (under about 750 px) still scroll Score by team sideways: a card per team on small screens, if wanted | PR #31 review | after v1 |
+| Whichever of PR #30 and PR #31 merges second: check decisions 87-89 are in order and the plan rows show the real status | PR #31 review | A2 / A1b |

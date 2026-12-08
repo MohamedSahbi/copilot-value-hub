@@ -69,27 +69,31 @@ export function OnThisPage({ root, tab }: { root: RefObject<HTMLElement | null>;
   }, [entries]);
 
   if (entries.length < MIN_ENTRIES) return null;
-  // Read when there are sections to list: by then the shell, and its header slot, are on the page.
+  // Read when there are sections to list: entries are only set by an effect, so the shell and its header slot are
+  // on the page by then. Without a slot (a page outside the shell), the button sits fixed in the same top-right spot.
   const slot = document.getElementById(HEADER_SLOT);
+  const button = (
+    <div className="min-[1700px]:hidden">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="outline" size="sm"><ListTree aria-hidden="true" /><span className="sr-only sm:not-sr-only">On this page</span></Button>
+        </PopoverTrigger>
+        <PopoverContent side="bottom" align="end" className="max-h-[70vh] w-64 overflow-y-auto p-2">
+          <nav aria-label="On this page">
+            <Links entries={entries} current={current} onPick={() => setOpen(false)} />
+          </nav>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
   return (
     <>
       <nav aria-label="On this page" className="fixed top-28 right-4 z-30 hidden w-52 rounded-lg border bg-card/95 p-3 shadow-sm backdrop-blur min-[1700px]:block">
         <p className="mb-1.5 px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">On this page</p>
         <Links entries={entries} current={current} />
       </nav>
-      {slot && createPortal(
-        <div className="min-[1700px]:hidden">
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm"><ListTree aria-hidden="true" /><span className="sr-only sm:not-sr-only">On this page</span></Button>
-            </PopoverTrigger>
-            <PopoverContent side="bottom" align="end" className="max-h-[70vh] w-64 overflow-y-auto p-2">
-              <nav aria-label="On this page">
-                <Links entries={entries} current={current} onPick={() => setOpen(false)} />
-              </nav>
-            </PopoverContent>
-          </Popover>
-        </div>, slot)}
+      {slot ? createPortal(button, slot) : <div className="fixed top-16 right-4 z-30">{button}</div>}
     </>
   );
 }
+
