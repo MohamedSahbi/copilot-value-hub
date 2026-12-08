@@ -13,3 +13,15 @@ export async function openDemo(page: Page) {
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   if (open && open !== "Team board") await page.getByRole("tab", { name: open, exact: true }).click();
 }
+
+/**
+ * Loads only the demo's people, as a team pack, without the demo's usage export and costs. For tests that check
+ * what the board and Investment say when those are missing. Works from the landing page and from any tab.
+ */
+export async function openSampleProfiles(page: Page) {
+  const open = (await page.getByRole("tab").count()) ? await page.getByRole("tab", { selected: true }).textContent() : null;
+  if (open) await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles("test-data/landing-and-demo/sample-profiles-only.json");
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(16)");
+  if (open && open !== "Files & data") await page.getByRole("tab", { name: open, exact: true }).click();
+}
