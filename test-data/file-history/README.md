@@ -19,7 +19,7 @@
    - `usage-team-finch-one-broken-line.ndjson`: **Partly loaded**, "usage for 1 user; 1 line skipped: 1 not JSON"
    - `profile-finch-dev-sample.json`: **Loaded**, "1 profile"
    Each row shows the size and the time.
-4. Load `profile-finch-dev-sample.json` again: a fourth row appears on top. Loading more than 5 files shows **Show all N**.
+4. Load `profile-finch-dev-sample.json` again: a fifth row appears on top. Load one more file to see **Show all 6**.
 5. Delete Fin's profile in the Profiles table: the file stays in the list. Click **Clear this list**: the list goes, nothing else changes.
 6. Reload the page: the list is gone (nothing is kept in the browser).
 
