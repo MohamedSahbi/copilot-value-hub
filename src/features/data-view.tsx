@@ -28,8 +28,9 @@ import { FileHistory } from "@/features/file-history";
 import { circleQuestion, offerCircle, offerDetails, withCircle } from "@/data/circle-from-files";
 import { useHub } from "@/features/hub-context";
 import { mergeActivity, type ToolActivityDay } from "@/data/canonical";
-import { newSecret } from "@/data/circle-code";
-import { ensureBaselines, teamByPerson, teamScopes, type Scope } from "@/data/scope";
+import { newSecret, pickSecret } from "@/data/circle-code";
+import { activityForPack, teamScopes, type Scope } from "@/data/scope";
+import { withUsage } from "@/data/with-usage";
 import { phaseNotes } from "@/data/usage-notes";
 
 /** `files`: the files loaded in this tab, newest first. Memory only: never saved, never in a pack or export (ADR-0022). */
@@ -40,6 +41,8 @@ import { phaseNotes } from "@/data/usage-notes";
 export interface HubState {
   records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs; files: FileEntry[];
   activity: ToolActivityDay[]; scopes: Scope[]; secret?: string;
+  /** True while the secret was made on this page and never loaded: a secret from a pack then replaces it (ADR-0045). */
+  secretMadeHere?: boolean;
 }
 export type Commit = (change: (s: HubState) => HubState) => boolean;
 
@@ -96,7 +99,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     let newCosts: Costs | undefined;
     let newActivity: ToolActivityDay[] = [];
     let newScopes: Scope[] = [];
-    let newSecretFromPack: string | undefined;
+    // Every secret the packs carry, in load order.
+    const packSecrets: string[] = [];
     // Currency labels of the packs loaded now, as written: costs are never converted (decision 57).
     const packCurrencies = new Set<string>();
     const problems: string[] = [];
@@ -136,7 +140,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (res.handleLinks) newLinks = res.handleLinks;
           if (res.activity) newActivity = mergeActivity(newActivity, res.activity);
           if (res.scopes) newScopes = [...newScopes.filter((s) => !res.scopes!.some((n) => n.id === s.id)), ...res.scopes];
-          newSecretFromPack ??= res.secret;
+          if (res.secret) packSecrets.push(res.secret);
           // Several packs at once merge in turn: the newest costs per team win, whatever the order.
           if (packCosts) {
             newCosts = mergeCosts(newCosts ?? EMPTY_COSTS, packCosts, res.createdAt).costs;
@@ -208,30 +212,29 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     }
     let merged: ReturnType<typeof mergeCosts> | undefined;
     let baselinesSet: string[] = [];
+    let secretNote = "";
     const ok = commit((cur) => {
       const ids = new Set(profiles.map((p) => p.id));
       merged = newCosts ? mergeOverDemo(cur.costs, newCosts) : undefined;
       const records = [...cur.records.filter((c) => !ids.has(c.id)), ...profiles];
       const nextSettings = newSettings ?? cur.settings;
       const handleLinks = newLinks ? [...cur.handleLinks.filter((l) => !newLinks.some((n) => handleKey(n.login) === handleKey(l.login))), ...newLinks] : cur.handleLinks;
-      const activity = mergeActivity(cur.activity, newActivity);
-      // A pack's teams keep their baselines; a team seen for the first time with enough people gets one now (ADR-0038).
-      const known = [...cur.scopes.filter((s) => !newScopes.some((n) => n.id === s.id)), ...newScopes];
-      const scopes = teamScopes(records, known, nextSettings.handleSuffix);
-      const based = ensureBaselines(scopes, activity, teamByPerson(activity, records, nextSettings.handleSuffix, handleLinks), nextSettings.minTeam);
-      baselinesSet = based.set;
+      const used = withUsage({ ...cur, records, settings: nextSettings, handleLinks }, newActivity, newScopes);
+      baselinesSet = used.baselinesSet;
+      // The Circle's secret: one that was loaded before stays, so codes keep lining up (ADR-0045). One made on this page
+      // and never loaded gives way to the pack's. Packs with another secret are named, never used silently.
+      const picked = pickSecret(cur, packSecrets);
+      if (picked.other) secretNote = "a team pack from another Circle or an older setup has another Circle secret; this page keeps its own, so codes made later follow this page's";
       return {
-        ...cur,
+        ...used.next,
         records,
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: nextSettings,
         // A label chosen here is the person's own, not the demo's.
         costs: merged ? (currency === undefined ? merged.costs : { ...merged.costs, currency, demoCurrency: undefined }) : cur.costs,
         handleLinks,
-        activity,
-        scopes: based.scopes,
-        // The first secret stays: codes made with it must keep lining up (ADR-0045).
-        secret: cur.secret ?? newSecretFromPack,
+        secret: picked.secret,
+        secretMadeHere: picked.madeHere,
       };
     });
     if (ok) {
@@ -243,6 +246,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       const waiting = (merged?.updated ?? []).filter((t) => !known.has(t));
       if (waiting.length) parts.push(`no profiles from ${waiting.join(", ")} yet, so their costs show once those are loaded`);
       if (baselinesSet.length) parts.push(`a baseline for ${baselinesSet.join(", ")}: later usage exports are compared with this one`);
+      if (secretNote) toast.warning(secretNote.charAt(0).toUpperCase() + secretNote.slice(1) + ".");
       toast.success(`Loaded ${parts.join(", ")}`);
       if (choices.length > 2) {
         // Point to where the label can change, in both states of the "Costs per team" switch.
@@ -279,10 +283,10 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         <Button variant="outline" disabled={!own.records.length} onClick={() => {
           // The Circle's secret is made the first time a pack is saved, and kept in it from then on (ADR-0045).
           const secret = state.secret ?? newSecret();
-          if (!state.secret) commit((cur) => ({ ...cur, secret: cur.secret ?? secret }));
+          if (!state.secret) commit((cur) => (cur.secret ? cur : { ...cur, secret, secretMadeHere: true }));
           const teams = new Set(own.records.map((r) => r.team.trim().toLowerCase()));
           const scopes = teamScopes(own.records, state.scopes, settings.handleSuffix).filter((s) => s.kind !== "team" || s.baseline || teams.has(s.name.toLowerCase()));
-          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, { activity: own.activity, scopes, secret }), null, 2), "application/json");
+          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), scopes, secret }), null, 2), "application/json");
           announce("Team pack downloaded.");
           track("team-pack-downloaded");
         }}><Package aria-hidden="true" />Save team pack</Button>

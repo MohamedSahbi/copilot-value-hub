@@ -236,9 +236,9 @@ describe("team pack with canonical rows, scopes and the secret (A0)", () => {
     const pack = teamPack([], [], DEFAULT_SETTINGS, [], undefined, {});
     expect(pack).not.toHaveProperty("activity");
     expect(pack).not.toHaveProperty("secret");
-    const res = parseHubJson({ schema: "cvh.teampack/2", profiles: [], activity: [{ person_key: "a", tool: "github-copilot", date: "nope", surfaces: [] }], scopes: [{ id: "x" }], secret: "short" }, "t");
+    const res = parseHubJson({ schema: "cvh.teampack/2", profiles: [], activity: [{ person_key: "a", tool: "github-copilot", date: "nope", surfaces: [] }, { person_key: "a", tool: "github-copilot", date: "2026-13-01", surfaces: [] }], scopes: [{ id: "x" }], secret: "short" }, "t");
     expect(res.activity).toBeUndefined();
     expect(res.secret).toBeUndefined();
-    expect(res.skipped).toMatchObject({ "usage day that can't be read": 1, "team or project that can't be read": 1 });
+    expect(res.skipped).toMatchObject({ "usage day that can't be read": 2, "team or project that can't be read": 1 });
   });
 });

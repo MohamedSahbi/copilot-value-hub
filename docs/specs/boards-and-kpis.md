@@ -180,14 +180,15 @@ Each person gets one phase per tool per 28-day window, computed from canonical `
 
 ```
 const ENGAGED_DAYS = 2;
-const DELEGATE_SURFACES = ["cli", "cloud_agent", "code_review_active"];
+// Active and passive code review are one feature (ADR-0046).
+const DELEGATE_FEATURES = [["cli"], ["cloud_agent"], ["code_review_active", "code_review_passive"]];
 
 function classifyPhase(days: ToolActivityDay[], windowEnd: string): 0 | 1 | 2 | 3 | 4 {
   const inWindow = days.filter(d => d.date > minusDays(windowEnd, 28) && d.date <= windowEnd);
-  const engaged = (s: Surface) =>
-    new Set(inWindow.filter(d => d.surfaces.includes(s)).map(d => d.date)).size >= ENGAGED_DAYS;
+  const engaged = (...s: Surface[]) =>
+    new Set(inWindow.filter(d => d.surfaces.some(x => s.includes(x))).map(d => d.date)).size >= ENGAGED_DAYS;
 
-  const delegateCount = DELEGATE_SURFACES.filter(engaged).length;
+  const delegateCount = DELEGATE_FEATURES.filter(f => engaged(...f)).length;
   if (engaged("app") || delegateCount >= 2) return 4;           // Orchestrate
   if (delegateCount === 1) return 3;                             // Delegate
   if (engaged("ide_agent")) return 2;                            // Pair
@@ -198,7 +199,7 @@ function classifyPhase(days: ToolActivityDay[], windowEnd: string): 0 | 1 | 2 | 
 
 Edge rules:
 
-- `code_review_passive` never counts toward a phase: Copilot reviewed the PR without the person acting.
+- ~~`code_review_passive` never counts toward a phase~~ _(8 Dec, ADR-0046: active and passive code review are one Delegate feature, as GitHub counts them. Automatic review on every PR is delegation that has become routine.)_
 - GitHub classes Copilot CLI as an agent surface (Delegate), even though CLI sessions can be interactive. The tool follows GitHub; changing this needs an ADR. _(8 Dec: D-02 decided, keep GitHub's rule, decision 133.)_
 - Chat-only users are phase 1 here but "No Cohort" in GitHub's phases. This is the one intended difference.
 - For Copilot data, compare the result with `vendor_phase`: tool phase 0 ↔ No Cohort (except chat-only users), 1 and 2 ↔ Phase 1, 3 ↔ Phase 2, 4 ↔ Phase 3. Log mismatches as warnings; never overwrite the computed phase.
@@ -213,7 +214,7 @@ Edge rules:
 | P-06 | ide_agent on 15 days, cloud_agent on 2 days | 3 Delegate |
 | P-07 | cli on 2 days, code_review_active on 3 days | 4 Orchestrate |
 | P-08 | app on 2 days | 4 Orchestrate |
-| P-09 | code_review_passive on 20 days, nothing else | 0 Not engaged |
+| P-09 | code_review_passive on 20 days, nothing else | 3 Delegate _(was 0 before ADR-0046)_ |
 | P-10 | cloud_agent on 2 days, both 30+ days before window end | 0 Not engaged |
 
 _(8 Dec, ADR-0043: the classification runs per tool. Add the reach rule — a person's overall phase is the highest phase in any tool, with the tool named — and the median rule for teams; phases are never averaged. Every translated vendor label shows its mapping version, for example "GitHub phases, May 2026". Chat-only users are Assist: D-08 decided, decision 134.)_
@@ -233,10 +234,10 @@ No vendor publishes a phase formula across tools; GitHub is the only one with pe
 | 0 Not engaged | No surface on 2+ days in 28 | No Cohort | no phases | no phases |
 | 1 Assist | completion or chat | Phase 1 (completions); chat-only is No Cohort | none (no completions) | accepted tabs, chat, Cmd-K |
 | 2 Pair | ide_agent | also Phase 1 (agent edits count with completions) | any session (it edits files) | Composer and agent requests |
-| 3 Delegate | one of cli, cloud_agent, code_review_active | Phase 2: one of CLI, cloud agent, code review (active or passive) | remote sessions (`is_remote`) | Bugbot; the background agent is not in the export |
+| 3 Delegate | one of cli, cloud_agent, code review (active or passive, ADR-0046) | Phase 2: same | remote sessions (`is_remote`) | Bugbot; the background agent is not in the export |
 | 4 Orchestrate | app, or 2+ Delegate surfaces | Phase 3: same | no signal for parallel sessions | no signal |
 
-Deliberate differences from GitHub, each shown in the count of people where the labels differ: chat-only people are Assist (D-08); agent mode in the editor is Pair, not Phase 1 (ADR-0043); passive code review never counts. Wider frameworks describe the same idea, how much work goes to AI: JetBrains Research's five levels of delegation per task, and GitLab's six-stage maturity ladder for teams, not people.
+Deliberate differences from GitHub, each shown in the count of people where the labels differ: chat-only people are Assist (D-08); agent mode in the editor is Pair, not Phase 1 (ADR-0043). Passive code review counts as GitHub counts it (ADR-0046). Wider frameworks describe the same idea, how much work goes to AI: JetBrains Research's five levels of delegation per task, and GitLab's six-stage maturity ladder for teams, not people.
 
 Sources: [GitHub AI adoption phases](https://docs.github.com/en/copilot/reference/copilot-usage-metrics/ai-adoption-phases), [Claude Code Analytics API](https://platform.claude.com/docs/en/manage-claude/claude-code-analytics-api), [Cursor daily metrics as listed by DX](https://docs.getdx.com/schema/cursor_daily_user_metrics), [JetBrains levels of AI delegation](https://blog.jetbrains.com/research/2026/09/levels-of-ai-delegation/), [GitLab maturity ladder](https://about.gitlab.com/ai-native-playbook/about/maturity-ladder/).
 

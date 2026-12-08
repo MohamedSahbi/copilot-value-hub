@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import type { Surface, ToolActivityDay } from "@/data/canonical";
-import { ensureBaselines, phaseValues, teamByPerson, teamScopeId, teamScopes, type Scope } from "@/data/scope";
+import { activityForPack, ensureBaselines, phaseValues, teamByPerson, teamScopeId, teamScopes, type Scope } from "@/data/scope";
+import { withUsage } from "@/data/with-usage";
+import { DEFAULT_SETTINGS } from "@/data/assessment";
 
 const person = (handle: string, team: string, id = handle): Response => ({ ...SAMPLE_RESPONSES[0], id, handle, team });
 const days = (login: string, surface: Surface, n: number): ToolActivityDay[] => Array.from({ length: n }, (_, i) => ({
@@ -57,5 +59,39 @@ describe("baseline (ADR-0038)", () => {
   it("keeps null for no data, never 0, and an id per team", () => {
     expect(phaseValues([])).toMatchObject({ people: 0, phase_median: null });
     expect(teamScopeId(" Heron ")).toBe("team:heron");
+  });
+});
+
+describe("what the team pack keeps of the usage days", () => {
+  it("only people matched to a profile, and only the 28 days to the latest day", () => {
+    const records = [person("kite", "Heron")];
+    const old = { person_key: "kite", tool: "github-copilot", date: "2026-09-01", surfaces: ["chat" as const], credits_used: null, vendor_phase: null };
+    const kept = activityForPack([...days("kite", "chat", 3), ...days("stranger", "chat", 3), old], records, "", []);
+    expect(kept.map((d) => d.person_key)).toEqual(["kite", "kite", "kite"]);
+    expect(activityForPack([], records, "", [])).toEqual([]);
+  });
+  it("stays small for a large export: 3,000 logins over 28 days keep only the Circle's people", () => {
+    const records = ["a", "b", "c", "d", "e"].map((h) => person(h, "Heron"));
+    const big = Array.from({ length: 3000 }, (_, i) => days(i < 5 ? "abcde"[i] : `login-${i}`, "chat", 28)).flat();
+    const kept = activityForPack(big, records, "", []);
+    expect(kept).toHaveLength(5 * 28);
+    expect(JSON.stringify(kept).length).toBeLessThan(50_000);
+  });
+});
+
+describe("withUsage: every load path sets baselines the same way", () => {
+  const records = ["a", "b", "c", "d", "e"].map((h) => person(h, "Heron"));
+  const base = { records, settings: DEFAULT_SETTINGS, handleLinks: [], activity: [] as ToolActivityDay[], scopes: [] as Scope[] };
+  const activity = ["a", "b", "c", "d", "e"].flatMap((h) => days(h, "chat", 3));
+  it("merges the days and sets a baseline once a team is big enough", () => {
+    const { next, baselinesSet } = withUsage(base, activity);
+    expect(next.activity).toHaveLength(15);
+    expect(baselinesSet).toEqual(["Heron"]);
+    expect(withUsage(next, activity).baselinesSet).toEqual([]);
+  });
+  it("follows the higher team size a member agreed to (decision 130)", () => {
+    const agreed = records.map((r) => ({ ...r, sharedWith: { name: "Harbour", visibility: "team" as const, minTeam: 5 as const } }));
+    const { baselinesSet } = withUsage({ ...base, records: agreed, settings: { ...DEFAULT_SETTINGS, minTeam: 1 } }, activity.filter((d) => d.person_key !== "e"));
+    expect(baselinesSet).toEqual([]);
   });
 });

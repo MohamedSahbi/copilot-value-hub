@@ -6,7 +6,7 @@ import { NOTE_MAX, ROLES, type Response } from "@/data/assessment";
 import { isFloor, type Floor } from "@/data/floors";
 import type { FluencySummary } from "@/data/fluency";
 import { COST_KEYS, stampTime, type Costs, type TeamCosts } from "@/data/costs";
-import { SURFACES } from "@/data/canonical";
+import { SURFACES, isDay } from "@/data/canonical";
 
 /** What a parser left out, and why. Shown to the person who loaded the file. */
 export type Skipped = Record<string, number>;
@@ -184,7 +184,7 @@ export const UserMetricSchema = z.object({
 export const HandleLinkSchema = z.object({ login: z.string().trim().min(1).max(60), handle: z.string().trim().min(1).max(60) });
 
 // ---------- Canonical rows and scopes in the team pack (A0, ADR-0039, ADR-0042) ----------
-const dayField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dayField = z.string().refine(isDay);
 const keyField = z.string().trim().min(1).max(120);
 export const ToolActivityDaySchema = z.object({
   person_key: keyField.transform((s) => s.toLowerCase()),

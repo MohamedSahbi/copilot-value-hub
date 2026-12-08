@@ -19,13 +19,22 @@ describe("phase classification, P-01 to P-10 (spec section 4)", () => {
     ["P-06", [...days("ide_agent", 15), ...days("cloud_agent", 2)], 3],
     ["P-07", [...days("cli", 2), ...days("code_review_active", 3)], 4],
     ["P-08", days("app", 2), 4],
-    ["P-09", days("code_review_passive", 20), 0],
+    // Passive code review is delegated work, as GitHub counts it (decision 149, ADR-0046).
+    ["P-09", days("code_review_passive", 20), 3],
     ["P-10", days("cloud_agent", 2, 30), 0],
   ] as const)("%s", (_id, activity, expected) => {
     expect(classifyPhase(activity, END)).toBe(expected);
   });
   it("Copilot CLI alone is Delegate (D-02)", () => {
     expect(classifyPhase(days("cli", 2), END)).toBe(3);
+  });
+  it("active and passive code review are one feature: their days add up, and together they never make Orchestrate", () => {
+    expect(classifyPhase([...days("code_review_active", 1), ...days("code_review_passive", 1, 3)], END)).toBe(3);
+    expect(classifyPhase([...days("code_review_active", 3), ...days("code_review_passive", 3)], END)).toBe(3);
+    expect(classifyPhase([...days("code_review_passive", 2), ...days("cli", 2)], END)).toBe(4);
+  });
+  it("an impossible window end gives no crash", () => {
+    expect(classifyPhase(days("chat", 3), "2026-13-01")).toBe(1);
   });
 });
 

@@ -10,6 +10,7 @@ import { readInvite } from "@/data/circle";
 import { matchUsage } from "@/data/matching";
 import { countedRecords, roster } from "@/data/roster";
 import { addFileEntries } from "@/data/file-history";
+import { withUsage } from "@/data/with-usage";
 import { Board } from "@/features/board";
 import { useHub } from "@/features/hub-context";
 import { EXPLORE_TABS } from "@/data/boards";
@@ -159,9 +160,11 @@ export function HomePage() {
             setProfileId(r.id);
           }} /></Tab></TabsContent>
         <TabsContent value="split" className="pt-3"><Tab>
-          <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m, entry) => commit((cur) => {
+          <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m, activity, entry) => commit((cur) => {
             const keys = new Set(m.map((x) => x.login.toLowerCase()));
-            return { ...cur, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m], files: addFileEntries(cur.files, [entry]) };
+            // The slice goes through the same adapter and baselines as Files & data (ADR-0042).
+            const { next } = withUsage(cur, activity);
+            return { ...next, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m], files: addFileEntries(cur.files, [entry]) };
           })} />
         </Tab></TabsContent>
         <TabsContent value="settings" className="pt-3"><Tab><SettingsView settings={settings} profileCount={realProfiles} records={records} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></Tab></TabsContent>

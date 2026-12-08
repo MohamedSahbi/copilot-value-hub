@@ -15,7 +15,7 @@ What the November file holds, and the phase this hub gives (28 days to 28 Novemb
 | pine-dev-sample | completions | 1 Assist | Phase 1 |
 | moss-dev-sample | chat only | 1 Assist | No Cohort (GitHub leaves chat out) |
 | fern-dev-sample | completions and agent mode in the editor | 2 Pair | Phase 1 |
-| reed-dev-sample | completions; Copilot reviewed their PRs without them asking | 1 Assist | Phase 2 (GitHub counts passive review; this hub doesn't) |
+| reed-dev-sample | completions; Copilot reviews their PRs automatically (passive review) | 3 Delegate (passive review is delegated work, ADR-0046) | Phase 1 on the latest day: the one difference |
 | sage-lead-sample | Copilot CLI and the cloud agent | 4 Orchestrate | Phase 3 |
 
 ## 1. Phase differences and fields not read
@@ -28,16 +28,20 @@ What the November file holds, and the phase this hub gives (28 days to 28 Novemb
 ## 2. The baseline
 
 1. Same page as above. The message after loading November ends with "a baseline for Osprey: later usage exports are compared with this one".
-2. Click **Save team pack** and open the file: `scopes` has team Osprey with `baseline` (1 to 28 November, `people: 5`, `phase_median: 1`, and how many people are in each phase: one Pair, three Assist, one Orchestrate). `secret` is 64 letters and digits, `activity` has the November days. `metrics` has no file names.
+2. Click **Save team pack** and open the file: `scopes` has team Osprey with `baseline` (1 to 28 November, `people: 5`, `phase_median: 2`, and how many people are in each phase: two Assist, one Pair, one Delegate, one Orchestrate). `secret` is 64 letters and digits, `activity` has the November days of the five Osprey people only (the 28 days to 28 November). `metrics` has no file names.
 3. Fresh page: load the saved pack, then `usage-osprey-november.ndjson` again. No new baseline message: the first one stays.
 4. Fresh page: in **Settings**, keep "Hide teams with fewer than 5 people". Load the Osprey pack, then only `usage-osprey-october.ndjson`: only one Osprey person has usage, so no baseline is set yet.
 
-## 3. The oldest export
+## 3. Split metrics
+
+1. Fresh page: load `team-pack-osprey-profiles.json`, then **Split metrics** › **Choose NDJSON report** › `usage-osprey-november.ndjson`, **Use handles from responses**, **Load slice into this board**. Back on **Files & data**, Save team pack: Osprey has the same baseline as above.
+
+## 4. The oldest export
 
 1. Fresh page: load `team-pack-osprey-profiles.json`, `usage-osprey-october.ndjson`, then `usage-osprey-november.ndjson`.
 2. **Investment** › "Value chain": the amber note says the export covers 57 days (2026-10-03 to 2026-11-28), much more than a month, and "The oldest rows come from usage-osprey-october.ndjson (2026-10-03 to 2026-10-27)", because `dune-dev-sample` is only in October (`pine-dev-sample`'s October rows are replaced by November's).
 3. With only one export loaded, the note names no file.
 
-## 4. Panel notes now worded in one place
+## 5. Panel notes now worded in one place
 
 Nothing new to see: the notes "Costs per team are switched off…", "No one matched in …" (Investment, value chain) and the usage source per team (Investment quadrants) now come from `src/data/definitions.ts` and `docs/metric-definitions.md`. "No one matched in Fleet Insights. Active seats can't be counted…" is the one wording change.

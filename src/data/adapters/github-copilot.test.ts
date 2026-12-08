@@ -49,9 +49,11 @@ describe("GitHub Copilot adapter (ADR-0042, spec section 3)", () => {
     expect(vendorPhase({})).toBeNull();
   });
   it("skips lines without a login or a day, and counts them", () => {
-    const { activity, warnings } = githubCopilotAdapter.read([{ day: "2026-11-03" }, { user_login: "a" }, { user_login: "a", day: "3 Nov" }]);
+    const { activity, warnings } = githubCopilotAdapter.read([
+      { day: "2026-11-03" }, { user_login: "a" }, { user_login: "a", day: "3 Nov" }, { user_login: "a", day: "2026-13-01" }, { user_login: "a", day: "2026-02-30" },
+    ]);
     expect(activity).toEqual([]);
-    expect(warnings).toMatchObject({ "skipped: a line without a login": 1, "skipped: a line without a day": 2 });
+    expect(warnings).toMatchObject({ "skipped: a line without a login": 1, "skipped: a line without a day": 4 });
   });
   it("one person's day twice in a file counts once, the later line winning", () => {
     const { activity } = githubCopilotAdapter.read([line({ used_chat: true }), line({ used_cli: true })]);

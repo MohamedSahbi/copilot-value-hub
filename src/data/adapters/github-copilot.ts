@@ -1,11 +1,9 @@
 // GitHub Copilot usage metrics (the per-user 1-day NDJSON export) into canonical rows (ADR-0042, spec section 3).
 // Field names checked on 8 Dec 2026 against GitHub's field reference, example schema and AI adoption phases pages
 // (V-01 to V-03, decision log). Nothing here guesses a field: a missing field gives no surface, never a zero.
-import { addWarning, type Adapter, type AdapterResult, type Surface, type ToolActivityDay, type Warnings } from "@/data/canonical";
+import { addWarning, isDay, type Adapter, type AdapterResult, type Surface, type ToolActivityDay, type Warnings } from "@/data/canonical";
 
 export const GITHUB_COPILOT = "github-copilot";
-
-export const FIELD_REFERENCE = "https://docs.github.com/en/copilot/reference/copilot-usage-metrics/metrics-api-fields";
 
 /**
  * Top-level fields of a per-user record in GitHub's reference, plus the older login fields this hub has always read.
@@ -39,7 +37,6 @@ const FLAGS: readonly (readonly [string, Surface])[] = [
   ["used_copilot_app", "app"],
 ];
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const COUNTS = ["code_generation_activity_count", "user_initiated_interaction_count", "code_acceptance_activity_count", "loc_added_sum", "loc_suggested_to_add_sum"];
 
 /**
@@ -79,7 +76,7 @@ export function toActivityDay(o: Record<string, unknown>, w: Warnings, unknown: 
   for (const f of Object.keys(o)) if (!isKnown(f)) unknown.add(f);
   const person_key = loginOf(o);
   if (!person_key) { addWarning(w, "skipped: a line without a login"); return null; }
-  if (typeof o.day !== "string" || !DAY.test(o.day)) { addWarning(w, "skipped: a line without a day"); return null; }
+  if (!isDay(o.day)) { addWarning(w, "skipped: a line without a day"); return null; }
   const surfaces = new Set<Surface>();
   for (const [f, s] of FLAGS) if (o[f] === true) surfaces.add(s);
   // Null means no signal, not false (AT-01): say so, add nothing.

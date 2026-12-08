@@ -11,19 +11,23 @@ export const PHASE_MEANING: Record<Phase, string> = {
   0: "Did not use the tool on 2 or more days in the 28 days.",
   1: "Uses completions or chat: AI suggests, the person writes.",
   2: "Works with an agent in the editor, step by step.",
-  3: "Hands whole tasks to one kind of agent (CLI, cloud agent or code review).",
+  3: "Hands work to one kind of agent: Copilot CLI, the cloud agent or code review.",
   4: "Runs several kinds of agents, or uses the Copilot app.",
 };
 
 export const WINDOW_DAYS = 28;
 /** A surface counts when it was used on at least this many distinct days in the window (GitHub's rule). */
 export const ENGAGED_DAYS = 2;
-/** Copilot CLI counts as Delegate, following GitHub (D-02, decision 133). Passive code review never counts. */
-export const DELEGATE_SURFACES: readonly Surface[] = ["cli", "cloud_agent", "code_review_active"];
+/**
+ * What counts as Delegate, following GitHub: Copilot CLI (D-02, decision 133), the cloud agent, and code review.
+ * Active and passive code review are one feature, as GitHub counts them (decision 149, ADR-0046).
+ */
+export const DELEGATE_SURFACES: readonly (readonly Surface[])[] = [["cli"], ["cloud_agent"], ["code_review_active", "code_review_passive"]];
 
-/** The day `n` days before `day` (YYYY-MM-DD, UTC). */
+/** The day `n` days before `day` (YYYY-MM-DD, UTC). An unreadable day gives "", which every real day sorts after. */
 export function minusDays(day: string, n: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+  const t = Date.parse(`${day}T00:00:00Z`) - n * 86_400_000;
+  return Number.isNaN(t) ? "" : new Date(t).toISOString().slice(0, 10);
 }
 
 /** The days in the 28-day window that ends on `windowEnd` (that day included). */
@@ -35,8 +39,9 @@ export function inWindow<T extends Pick<ToolActivityDay, "date">>(days: readonly
 /** One person's phase in one tool for the 28 days ending on `windowEnd`. `days` must be that person's days in that tool. */
 export function classifyPhase(days: readonly Pick<ToolActivityDay, "date" | "surfaces">[], windowEnd: string): Phase {
   const recent = inWindow(days, windowEnd);
-  const engaged = (s: Surface) => new Set(recent.filter((d) => d.surfaces.includes(s)).map((d) => d.date)).size >= ENGAGED_DAYS;
-  const delegate = DELEGATE_SURFACES.filter(engaged).length;
+  // A feature is one or more surfaces; it counts on the days any of them was used.
+  const engaged = (...s: Surface[]) => new Set(recent.filter((d) => d.surfaces.some((x) => s.includes(x))).map((d) => d.date)).size >= ENGAGED_DAYS;
+  const delegate = DELEGATE_SURFACES.filter((f) => engaged(...f)).length;
   if (engaged("app") || delegate >= 2) return 4;
   if (delegate === 1) return 3;
   if (engaged("ide_agent")) return 2;

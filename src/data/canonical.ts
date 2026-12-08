@@ -47,6 +47,13 @@ export interface Adapter<Raw = Record<string, unknown>> {
   read(records: Iterable<Raw>): AdapterResult;
 }
 
+/** True for a real calendar day written YYYY-MM-DD, so "2026-13-01" or "2026-02-30" is never read as a day. */
+export function isDay(x: unknown): x is string {
+  if (typeof x !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
+  const t = Date.parse(`${x}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === x;
+}
+
 const key = (d: Pick<ToolActivityDay, "person_key" | "tool" | "date">) => `${d.person_key}|${d.tool}|${d.date}`;
 
 /**

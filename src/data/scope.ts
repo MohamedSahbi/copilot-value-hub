@@ -4,7 +4,7 @@ import type { Response } from "@/data/assessment";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import type { ToolActivityDay } from "@/data/canonical";
 import { handleKey, matchUsage, type HandleLink } from "@/data/matching";
-import { medianPhase, phaseCounts, phasesFor, reach, type Phase } from "@/data/phases";
+import { inWindow, medianPhase, minusDays, phaseCounts, phasesFor, reach, WINDOW_DAYS, type Phase } from "@/data/phases";
 
 export type ScopeKind = "team" | "project" | "department";
 
@@ -109,8 +109,21 @@ export function ensureBaselines(
     const phases = [...byPerson].filter(([k]) => teams.get(k) === s.id).map(([, ps]) => reach(ps)!.phase);
     if (phases.length < Math.max(1, minTeam)) return s;
     set.push(s.name);
-    const start = new Date(Date.parse(`${end}T00:00:00Z`) - 27 * 86_400_000).toISOString().slice(0, 10);
+    const start = minusDays(end, WINDOW_DAYS - 1);
     return { ...s, baseline: { start, end, setOn: now.toISOString(), values: phaseValues(phases) } };
   });
   return { scopes: out, set };
+}
+
+/**
+ * The usage days a team pack keeps: only people matched to a profile in this Circle, and only the 28 days to the
+ * latest day, enough to work out phases again. Logins nobody in the Circle claims and older days stay out, so a pack
+ * made from a large export stays small enough to load again.
+ */
+export function activityForPack(activity: readonly ToolActivityDay[], records: readonly Response[], suffix: string, links: readonly HandleLink[]): ToolActivityDay[] {
+  let end = "";
+  for (const d of activity) if (d.date > end) end = d.date;
+  if (!end) return [];
+  const matched = teamByPerson(activity, records, suffix, links);
+  return inWindow(activity.filter((d) => matched.has(d.person_key)), end);
 }

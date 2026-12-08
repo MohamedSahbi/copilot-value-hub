@@ -99,7 +99,7 @@ describe("test-data/adapter-layer", async () => {
     const nov = usage("usage-osprey-november.ndjson");
     const res = phasesFor(nov.activity, "2026-11-28");
     expect(Object.fromEntries(res.people.map((p) => [p.person_key, p.phase]))).toEqual({
-      "fern-dev-sample": 2, "moss-dev-sample": 1, "pine-dev-sample": 1, "reed-dev-sample": 1, "sage-lead-sample": 4,
+      "fern-dev-sample": 2, "moss-dev-sample": 1, "pine-dev-sample": 1, "reed-dev-sample": 3, "sage-lead-sample": 4,
     });
     expect(res.mismatches).toBe(1);
     expect(phaseNotes(nov.activity, nov.warnings)).toEqual([
@@ -113,7 +113,7 @@ describe("test-data/adapter-layer", async () => {
     const { activity } = usage("usage-osprey-november.ndjson");
     const res = ensureBaselines(teamScopes(pack.profiles, []), activity, teamByPerson(activity, pack.profiles, "", []), 5);
     expect(res.set).toEqual(["Osprey"]);
-    expect(res.scopes[0].baseline?.values).toMatchObject({ people: 5, phase_median: 1 });
+    expect(res.scopes[0].baseline?.values).toMatchObject({ people: 5, phase_median: 2 });
   });
   it("October adds a person missing from November, so the two cover about two months", () => {
     const oct = summarizeMetrics(parseNdjson(readFileSync(new URL("usage-osprey-october.ndjson", a0), "utf8")).lines);
