@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import { EMPTY_COSTS, mergeCosts, stampTime, type Costs } from "@/data/costs";
 import type { UserMetric } from "@/data/usage";
-import { DEMO_METRICS, DEMO_PROFILE_ID, DEMO_STAMP, addDemo, hasDemo, inDemo, isSample, mergeOverDemo, nothingLoaded, ownCosts, removeDemo, withDemo, withoutDemo } from "@/data/demo";
+import { DEMO_METRICS, DEMO_PROFILE_ID, DEMO_STAMP, addDemo, demoCostsHidden, hasDemo, inDemo, isSample, mergeOverDemo, nothingLoaded, ownCosts, removeDemo, shownCosts, withDemo, withoutDemo } from "@/data/demo";
 
 const own: Response = { ...SAMPLE_RESPONSES[0], id: "mine-1", handle: "dev-ana-sample", name: "Ana" };
 
@@ -113,3 +113,42 @@ describe("loading a team pack's costs during the demo", () => {
     expect(mergeOverDemo(mine, pack, "2026-11-01T00:00:00Z")).toEqual(mergeCosts(mine, pack, "2026-11-01T00:00:00Z"));
   });
 });
+
+describe("the demo's currency label (A4)", () => {
+  const start = (costs: Costs) => addDemo({ records: [] as Response[], metrics: [] as UserMetric[], costs });
+
+  it("a label typed before the demo stays when it is left, even EUR with no costs", () => {
+    const on = start({ currency: "EUR", teams: {} });
+    expect(on.costs.demoCurrency).toBeUndefined();
+    expect(removeDemo(on).costs.currency).toBe("EUR");
+  });
+
+  it("the demo's own label goes with it, unless the person typed costs", () => {
+    const on = start(EMPTY_COSTS);
+    expect(on.costs).toMatchObject({ currency: "EUR", demoCurrency: true });
+    expect(removeDemo(on).costs.currency).toBe("");
+    const typed = { ...on.costs, teams: { ...on.costs.teams, Mine: { paidSeats: 3 } }, updated: { ...on.costs.updated, Mine: "2026-12-08T00:00:00Z" } };
+    expect(ownCosts(typed).currency).toBe("EUR");
+  });
+
+  it("a team the person cleared keeps its clear when the demo is added and left", () => {
+    const t = Object.keys(start(EMPTY_COSTS).costs.teams)[0];
+    const cleared: Costs = { currency: "", teams: { [t]: {} }, updated: { [t]: "2026-12-05T00:00:00Z" } };
+    const on = start(cleared);
+    expect(on.costs.teams[t]).toEqual({});
+    expect(removeDemo(on).costs.updated?.[t]).toBe("2026-12-05T00:00:00Z");
+  });
+
+  it("demo costs are left out, not relabelled, while the label is another currency", () => {
+    const on = start(EMPTY_COSTS).costs;
+    expect(shownCosts(on)).toBe(on);
+    expect(demoCostsHidden(on)).toBe(false);
+    const usd = mergeOverDemo(on, { currency: "USD", teams: { Mine: { paidSeats: 2 } } }, "2026-12-01").costs;
+    expect(usd.currency).toBe("USD");
+    expect(demoCostsHidden(usd)).toBe(true);
+    expect(Object.keys(shownCosts(usd).teams)).toEqual(["Mine"]);
+    expect(shownCosts(usd).currency).toBe("USD");
+    expect(demoCostsHidden({ ...usd, currency: "eur" })).toBe(false);
+  });
+});
+

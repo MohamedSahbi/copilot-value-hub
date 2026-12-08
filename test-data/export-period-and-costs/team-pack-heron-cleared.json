@@ -1,0 +1,17 @@
+{
+  "schema": "cvh.teampack/2",
+  "createdAt": "2026-12-06T09:00:00Z",
+  "settings": {},
+  "profiles": [],
+  "metrics": [],
+  "handleLinks": [],
+  "costs": {
+    "currency": "EUR",
+    "teams": {
+      "Team Heron": {}
+    },
+    "updated": {
+      "Team Heron": "2026-12-06T09:00:00Z"
+    }
+  }
+}

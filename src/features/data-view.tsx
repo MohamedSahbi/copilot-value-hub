@@ -1,5 +1,5 @@
 import { hasDemo, mergeOverDemo, ownCosts, removeDemo } from "@/data/demo";
-import { EMPTY_COSTS, currencyChoices, hasCosts, mergeCosts, type Costs } from "@/data/costs";
+import { EMPTY_COSTS, currencyChoices, hasCostsOrClears, mergeCosts, type Costs } from "@/data/costs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
@@ -95,7 +95,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         } else if (lower.endsWith(".json")) {
           const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
           if (res.error) { problems.push(`${file.name}: ${res.error}`); continue; }
-          const packCosts = res.costs && hasCosts(res.costs) ? res.costs : undefined;
+          // A pack with only cleared teams still counts: a newer clear empties older costs here.
+          const packCosts = res.costs && hasCostsOrClears(res.costs) ? res.costs : undefined;
           if (!res.profiles.length && !res.metrics?.length && !packCosts) problems.push(`${file.name}: no profiles found`);
           if (skippedCount(res.skipped)) notes.push(`${file.name}: ${describeSkipped(res.skipped, "item")}`);
           profiles.push(...res.profiles);
@@ -149,9 +150,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       });
       currency = useSecond ? second : first;
     } else if (choices.length > 2) {
-      // More labels than a yes/no question can offer: keep the first, say so, and point to where it can change.
+      // More labels than a yes/no question can offer: keep the first, and say so once the load has gone through.
       currency = choices[0];
-      toast.warning(`Costs in ${choices.slice(0, -1).join(", ")} and ${choices[choices.length - 1]}. This page keeps ${choices[0]}; change the currency label on Investment if needed. ${notConverted}`);
     }
     let merged: ReturnType<typeof mergeCosts> | undefined;
     const ok = commit((cur) => {
@@ -161,15 +161,27 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         records: [...cur.records.filter((c) => !ids.has(c.id)), ...profiles],
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: newSettings ?? cur.settings,
-        costs: merged ? { ...merged.costs, currency: currency ?? merged.costs.currency } : cur.costs,
+        // A label chosen here is the person's own, not the demo's.
+        costs: merged ? (currency === undefined ? merged.costs : { ...merged.costs, currency, demoCurrency: undefined }) : cur.costs,
         handleLinks: newLinks ? [...cur.handleLinks.filter((l) => !newLinks.some((n) => handleKey(n.login) === handleKey(l.login))), ...newLinks] : cur.handleLinks,
       };
     });
     if (ok) {
       // The newest costs per team win; say which teams took the pack's and which kept the newer ones here.
       const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings",
-        merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
+        merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.cleared.length && `cleared costs for ${merged.cleared.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
+      // Costs for a team with no profile here load but show nowhere yet: say so in the same message.
+      const known = new Set([...state.records, ...profiles].map((r) => r.team));
+      const waiting = (merged?.updated ?? []).filter((t) => !known.has(t));
+      if (waiting.length) parts.push(`no profiles from ${waiting.join(", ")} yet, so their costs show once those are loaded`);
       toast.success(`Loaded ${parts.join(", ")}`);
+      if (choices.length > 2) {
+        // Point to where the label can change, in both states of the "Costs per team" switch.
+        const where = (newSettings ?? settings).costs
+          ? "Change the currency label under \"Costs per team, this month\" on Investment if needed."
+          : "Costs per team are switched off for this Circle: switch them on in Settings to see or change the currency label.";
+        toast.warning(`Costs in ${choices.slice(0, -1).join(", ")} and ${choices[choices.length - 1]}. This page keeps ${choices[0]}. ${where} ${notConverted}`);
+      }
       track(newMetrics.length ? "usage-export-loaded" : "files-loaded");
       announce(`Loaded ${parts.join(", ")}.`);
     }

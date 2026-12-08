@@ -40,7 +40,8 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A1 | Empty start: a landing page (assess yourself, set up a Circle, load files, try the demo); the demo with a sample profile and "Leave the demo" (decisions 85-86) | 0010, 0022, 0024 | Done (PR #28) |
 | A1b | UX fixes: "On this page" moves from the bottom-right corner to the top right, in the sticky header; Score by team fits on screen without sideways scrolling (decisions 88-89) | | Done (PR #31) |
 | A2 | Fuller demo: invented usage and costs per team, so Investment and the value chain show; exports leave the demo out (decision 87) | 0022, 0025 | Done (PR #30) |
-| A3 | Docs and CI: DESIGN.md from the current look (Impeccable `document`), a PR check for "How to test" or "No test data:", actionlint in CI (decisions 90-92) | 0030 | In review |
+| A3 | Docs and CI: DESIGN.md from the current look (Impeccable `document`), a PR check for "How to test" or "No test data:", actionlint in CI (decisions 90-92) | 0030 | Done (PR #33) |
+| A4 | Numbers: flag an export far from a month, a cleared team stays cleared, honest currency labels with the demo and with three labels (decisions 93-95) | 0022, 0029 | In review |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -94,11 +95,12 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off~~ Done in 5b | PR #22 review | 5b |
 | ~~Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which~~ Done in 5b: both use the latest per person | PR #22 review | 5b |
 | ~~"Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits~~ Done in 5b: says the export has no credits | PR #22 review | 5b |
-| Flag a usage export covering much more or less than a month next to the value chain (decision 58) | PR #22 review | after v1 |
+| ~~Flag a usage export covering much more or less than a month next to the value chain (decision 58)~~ Done in A4: a note under Value chain outside 21-42 days | PR #22 review | after v1 |
+| The export period spans every loaded usage row: October's rows for people missing from November's export stay and make it read "much more than a month". Name the oldest export in the note, or offer to drop rows older than the newest export | PR #34 review | after v1 |
 | ~~Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead~~ Done in 5b: says no one matched | PR #22 re-review | 5b |
 | Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | after v1 |
 | ~~The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs~~ Done in 5b: asks which label to use | PR #22 third review | 5b |
-| A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too | PR #22 third review | after v1 |
+| ~~A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too~~ Done in A4 | PR #22 third review | after v1 |
 | ~~When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total~~ Done in 5b: says they are held back for a small group | PR #22 third review | 5b |
 | ~~Cost stamps use the lenient `Date.parse` ("1" parses; a stamp with no time zone is local time). Accept only ISO 8601 with a time zone~~ Done in 5b: ISO 8601 with a time zone only | PR #22 fourth review | 5b |
 | ~~A team pack with costs but no profiles or usage is dropped with "no profiles found". Keep its costs and say so~~ Done in 5b: its costs load, and a pack with no settings keeps the page's Circle | PR #22 fourth review | 5b |
@@ -114,12 +116,14 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Make "PR body / how-to-test" and "CI / actionlint" required checks in branch protection (owner setting) | PR #33 review | Mohamed |
 | `pr-body.ts` edge cases: `**No test data**: reason` (colon outside the bold) fails; `` No test data: `<reason>` `` in backticks passes; a bare `###` line counts as a step (round 3) | PR #33 review | after v1 |
 | DESIGN.md status tints: mention dark `-200` text, amber/red borders on notes (`data-view.tsx`, `split-metrics.tsx`) and wrong answers (`leader-check.tsx`) | PR #33 review | after v1 |
-| With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path | PR #27 re-review | after v1 |
-| The three-label currency warning shows before the load is committed: show it only once the load succeeds | PR #27 re-review | after v1 |
+| ~~With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path~~ Done in A4 | PR #27 re-review | after v1 |
+| ~~The three-label currency warning shows before the load is committed: show it only once the load succeeds~~ Done in A4 | PR #27 re-review | after v1 |
 | ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |
 | First visit: "Try the demo" opens the leader guide while focus moves to the Team board tab behind it. Add an e2e check that focus is inside the dialog | PR #28 review | after v1 |
-| A currency label set to EUR by hand before the demo, with no costs typed, is cleared on leaving the demo: remember where the label came from instead of comparing it with "EUR" | PR #30 review | after v1 |
-| A pack in another currency loaded during the demo relabels the demo teams' invented EUR numbers until the demo is left: show demo costs only while the label is still theirs | PR #30 re-review | after v1 |
+| ~~A currency label set to EUR by hand before the demo, with no costs typed, is cleared on leaving the demo: remember where the label came from instead of comparing it with "EUR"~~ Done in A4 | PR #30 review | after v1 |
+| ~~A pack in another currency loaded during the demo relabels the demo teams' invented EUR numbers until the demo is left: show demo costs only while the label is still theirs~~ Done in A4 | PR #30 re-review | after v1 |
 | Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header | PR #31 review | after v1 |
 | Phones (under about 750 px) still scroll Score by team sideways: a card per team on small screens, if wanted | PR #31 review | after v1 |
 | ~~Whichever of PR #30 and PR #31 merges second: check decisions 87-89 are in order and the plan rows show the real status~~ Done in PR #31: 87-89 in order, A1, A1b and A2 rows up to date | PR #31 review | A1b |
+| The "no profile here" checks can disagree: Investment uses counted records, the load message uses all records, so a team whose only member is a lead who does not count their own answers gets a wrong Investment note. Use the same records in both, or word the note for that case | PR #34 review round 4 | after v1 |
+| The load message names teams with no profile only when a pack replaced their costs; teams whose newer costs were kept, or whose costs were only cleared, are named only on Investment | PR #34 review round 4 | after v1 |
