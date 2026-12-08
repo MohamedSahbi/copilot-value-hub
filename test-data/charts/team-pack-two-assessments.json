@@ -1,0 +1,260 @@
+{
+  "schema": "cvh.teampack/2",
+  "createdAt": "2026-11-30T09:00:00Z",
+  "settings": {},
+  "profiles": [
+    {
+      "id": "kestrel-a-2026-10-01",
+      "submittedAt": "2026-10-01T09:00:00Z",
+      "name": "Sample kestrel-a",
+      "handle": "kestrel-a",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "explorer",
+        "f2": "explorer",
+        "f3": "explorer",
+        "f4": "explorer",
+        "f5": "explorer",
+        "f6": "explorer",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "kestrel-a-2026-11-15",
+      "submittedAt": "2026-11-15T09:00:00Z",
+      "name": "Sample kestrel-a",
+      "handle": "kestrel-a",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "collaborator",
+        "f2": "collaborator",
+        "f3": "collaborator",
+        "f4": "collaborator",
+        "f5": "collaborator",
+        "f6": "collaborator",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "kestrel-b-2026-10-01",
+      "submittedAt": "2026-10-01T09:00:00Z",
+      "name": "Sample kestrel-b",
+      "handle": "kestrel-b",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "explorer",
+        "f2": "explorer",
+        "f3": "explorer",
+        "f4": "explorer",
+        "f5": "explorer",
+        "f6": "explorer",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "kestrel-b-2026-11-15",
+      "submittedAt": "2026-11-15T09:00:00Z",
+      "name": "Sample kestrel-b",
+      "handle": "kestrel-b",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "collaborator",
+        "f2": "collaborator",
+        "f3": "collaborator",
+        "f4": "collaborator",
+        "f5": "collaborator",
+        "f6": "collaborator",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "kestrel-c-2026-10-01",
+      "submittedAt": "2026-10-01T09:00:00Z",
+      "name": "Sample kestrel-c",
+      "handle": "kestrel-c",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "explorer",
+        "f2": "explorer",
+        "f3": "explorer",
+        "f4": "explorer",
+        "f5": "explorer",
+        "f6": "explorer",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "kestrel-c-2026-11-15",
+      "submittedAt": "2026-11-15T09:00:00Z",
+      "name": "Sample kestrel-c",
+      "handle": "kestrel-c",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "collaborator",
+        "f2": "collaborator",
+        "f3": "collaborator",
+        "f4": "collaborator",
+        "f5": "collaborator",
+        "f6": "collaborator",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "plover-a-2026-10-01",
+      "submittedAt": "2026-10-01T09:00:00Z",
+      "name": "Sample plover-a",
+      "handle": "plover-a",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Plover",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "skeptic",
+        "f2": "skeptic",
+        "f3": "skeptic",
+        "f4": "skeptic",
+        "f5": "skeptic",
+        "f6": "skeptic",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "plover-a-2026-11-15",
+      "submittedAt": "2026-11-15T09:00:00Z",
+      "name": "Sample plover-a",
+      "handle": "plover-a",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Plover",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "explorer",
+        "f2": "explorer",
+        "f3": "explorer",
+        "f4": "explorer",
+        "f5": "explorer",
+        "f6": "explorer",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "plover-b-2026-10-01",
+      "submittedAt": "2026-10-01T09:00:00Z",
+      "name": "Sample plover-b",
+      "handle": "plover-b",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Plover",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "skeptic",
+        "f2": "skeptic",
+        "f3": "skeptic",
+        "f4": "skeptic",
+        "f5": "skeptic",
+        "f6": "skeptic",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "plover-b-2026-11-15",
+      "submittedAt": "2026-11-15T09:00:00Z",
+      "name": "Sample plover-b",
+      "handle": "plover-b",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Plover",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "explorer",
+        "f2": "explorer",
+        "f3": "explorer",
+        "f4": "explorer",
+        "f5": "explorer",
+        "f6": "explorer",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "plover-c-2026-10-01",
+      "submittedAt": "2026-10-01T09:00:00Z",
+      "name": "Sample plover-c",
+      "handle": "plover-c",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Plover",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "skeptic",
+        "f2": "skeptic",
+        "f3": "skeptic",
+        "f4": "skeptic",
+        "f5": "skeptic",
+        "f6": "skeptic",
+        "x1": "4"
+      }
+    },
+    {
+      "id": "plover-c-2026-11-15",
+      "submittedAt": "2026-11-15T09:00:00Z",
+      "name": "Sample plover-c",
+      "handle": "plover-c",
+      "role": "Developer",
+      "department": "Sample Dept",
+      "team": "Team Plover",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "f1": "explorer",
+        "f2": "explorer",
+        "f3": "explorer",
+        "f4": "explorer",
+        "f5": "explorer",
+        "f6": "explorer",
+        "x1": "4"
+      }
+    }
+  ],
+  "metrics": [],
+  "handleLinks": [],
+  "costs": {
+    "currency": "EUR",
+    "teams": {
+      "Team Kestrel": {
+        "trainingHours": 12
+      },
+      "Team Plover": {
+        "trainingHours": 3
+      }
+    }
+  }
+}
