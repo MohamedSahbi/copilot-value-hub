@@ -60,12 +60,12 @@ function toChange(section: ChangeKind, line: string): Change | null {
     .replace(/\s*\(\[#\d+\]\([^)]*\)\)/g, "")
     .replace(/\s*\(\[[0-9a-f]{7,40}\]\([^)]*\)\)/gi, "")
     .replace(/,\s*closes\s+.*$/i, "");
-  const text = plainText(body);
+  // `**scope:** text` keeps only the text: scopes are for developers. A revert reads `"feat: …"`: keep only the words.
+  let text = plainText(body.replace(/^\*\*[\w-]+:\*\*\s+/, ""));
+  if (section === "removed") text = text.replace(/^"(.*)"$/, "$1").replace(/^[a-z]+(?:\([\w-]+\))?!?:\s+/, "");
   if (!text) return null;
-  // `**scope:** text` keeps only the text: scopes are for developers.
-  const unscoped = text.replace(/^[\w-]+:\s+/, "");
-  const kind: ChangeKind = section === "added" && REMOVAL.test(unscoped) ? "removed" : section;
-  const words = unscoped.charAt(0).toUpperCase() + unscoped.slice(1);
+  const kind: ChangeKind = section === "added" && REMOVAL.test(text) ? "removed" : section;
+  const words = text.charAt(0).toUpperCase() + text.slice(1);
   return pr ? { kind, text: words, pr: Number(pr[1]) } : { kind, text: words };
 }
 
@@ -93,7 +93,8 @@ export function parseChangelog(md: string): Release[] {
     const item = /^[*-]\s+(.*)$/.exec(line);
     if (item) {
       const change = toChange(section, item[1]);
-      if (change) current.changes.push(change);
+      // A breaking change is listed twice: under BREAKING CHANGES and under its own type. Keep the first.
+      if (change && !(change.pr !== undefined && current.changes.some((c) => c.pr === change.pr))) current.changes.push(change);
     }
   }
   return releases;

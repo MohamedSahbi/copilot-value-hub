@@ -20,6 +20,10 @@ test("What's new opens from the footer in a new tab, and the app's tab keeps wha
   const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]);
   await tab.waitForLoadState();
   await expect(tab.getByRole("heading", { level: 1, name: "What's new" })).toBeVisible();
+  // On the page itself, the footer marks it as the current page instead of opening another copy.
+  const here = tab.getByRole("navigation", { name: "About this site" });
+  await expect(here.getByRole("link", { name: /What's new/ })).toHaveCount(0);
+  await expect(here.getByText("What's new")).toHaveAttribute("aria-current", "page");
   // The demo is still loaded in the first tab.
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
 });

@@ -15,6 +15,7 @@ No files to load: the page reads `CHANGELOG.md` from the build and the list in `
 
 ## What you should see
 
+- On What's new, the footer shows "What's new" as plain text (you are there), not a link.
 - No HTML or markdown marks in the change texts (no `**`, no `[...]()`), only plain words.
 - The feedback address holds only `template=feedback.yml`, `labels=feedback` and `version=…`, nothing from the page.
 - On the public site, GoatCounter counts `/whats-new` and `feedback-opened`, nothing else.

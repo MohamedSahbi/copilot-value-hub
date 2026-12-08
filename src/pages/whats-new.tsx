@@ -99,6 +99,7 @@ export function WhatsNewPage() {
                 Release notes
               </OutLink>
             </div>
+            {r.changes.length === 0 && <p className="text-sm text-muted-foreground">Small fixes and upkeep, nothing you will notice.</p>}
             {groupChanges(r.changes).map((g) => (
               <div key={g.kind} className="space-y-1">
                 <h4 className="text-xs font-semibold text-muted-foreground">{g.label}</h4>

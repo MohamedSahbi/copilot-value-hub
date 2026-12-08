@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Gauge } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { jumpTo } from "@/lib/utils";
@@ -24,6 +24,7 @@ export const HEADER_SLOT = "header-slot";
 
 export function AppShell() {
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const onWhatsNew = useLocation().pathname === "/whats-new";
   const changeTheme = (t: Theme) => { setTheme(t); saveTheme(t); applyTheme(t); };
   // "Skip to content" opened in a new tab: move to the main area.
   useEffect(() => { showPendingAnchor((id) => id === "work"); }, []);
@@ -49,7 +50,7 @@ export function AppShell() {
         <div className="mx-auto w-full max-w-7xl space-y-2 px-4 py-3 text-xs text-muted-foreground sm:px-6">
           <nav aria-label="About this site" className="flex flex-wrap gap-x-4 gap-y-1">
             {/* "What's new" opens in a new tab too: this tab keeps what is loaded. */}
-            <OutLink href="#/whats-new">What's new</OutLink>
+            {onWhatsNew ? <span aria-current="page">What's new</span> : <OutLink href="#/whats-new">What's new</OutLink>}
             <OutLink href={feedbackUrl(VERSION)} onClick={() => track("feedback-opened")}>Send feedback</OutLink>
             <OutLink href={REPO_URL}>Source on GitHub</OutLink>
             <OutLink href={SITE_URL}>mohamedsahbi.com</OutLink>
