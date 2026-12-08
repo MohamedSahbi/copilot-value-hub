@@ -1,0 +1,25 @@
+name: PR body
+
+# Every PR says how to check it by hand (AGENTS.md): a filled "How to test" section,
+# or a "No test data: <reason>" line. The body is read from an environment variable, never inlined in a script.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  how-to-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Check "How to test"
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node --experimental-strip-types scripts/check-pr-body.ts

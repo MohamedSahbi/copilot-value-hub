@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { checkPrBody } from "./pr-body.ts";
+
+const template = readFileSync(new URL("../.github/pull_request_template.md", import.meta.url), "utf8");
+
+describe("checkPrBody", () => {
+  it("fails an empty body", () => {
+    expect(checkPrBody("").ok).toBe(false);
+    expect(checkPrBody(null).ok).toBe(false);
+  });
+
+  it("fails the untouched template", () => {
+    expect(checkPrBody(template)).toMatchObject({ ok: false, reason: expect.stringContaining("empty template") });
+  });
+
+  it("passes the template with steps filled in", () => {
+    const body = template.replace("1.\n2.", "1. Open the demo.\n2. See the Demo bar.");
+    expect(checkPrBody(body)).toEqual({ ok: true, how: "steps" });
+  });
+
+  it("passes a No test data line with a reason, also inside the section", () => {
+    expect(checkPrBody("## How to test\n\nNo test data: CI only.")).toEqual({ ok: true, how: "no-test-data" });
+    expect(checkPrBody("Some text\n- No test data: docs only")).toEqual({ ok: true, how: "no-test-data" });
+  });
+
+  it("fails No test data without a reason, and the line only in a comment", () => {
+    expect(checkPrBody("## How to test\n\nNo test data:").ok).toBe(false);
+    expect(checkPrBody('## How to test\n<!-- Write "No test data: <reason>". -->').ok).toBe(false);
+  });
+
+  it("only reads the How to test section, not the next one", () => {
+    expect(checkPrBody("## How to test\n\n1.\n\n## Checks\n\n- [x] lint").ok).toBe(false);
+  });
+
+  it("handles Windows line ends", () => {
+    expect(checkPrBody("## How to test\r\n\r\n1. Load the file.\r\n")).toEqual({ ok: true, how: "steps" });
+  });
+});

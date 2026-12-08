@@ -38,8 +38,9 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | Step | What | ADRs | Status |
 |---|---|---|---|
 | A1 | Empty start: a landing page (assess yourself, set up a Circle, load files, try the demo); the demo with a sample profile and "Leave the demo" (decisions 85-86) | 0010, 0022, 0024 | Done (PR #28) |
-| A1b | UX fixes: "On this page" moves from the bottom-right corner to the top right, in the sticky header; Score by team fits on screen without sideways scrolling (decisions 88-89) | | In review |
+| A1b | UX fixes: "On this page" moves from the bottom-right corner to the top right, in the sticky header; Score by team fits on screen without sideways scrolling (decisions 88-89) | | Done (PR #31) |
 | A2 | Fuller demo: invented usage and costs per team, so Investment and the value chain show; exports leave the demo out (decision 87) | 0022, 0025 | Done (PR #30) |
+| A3 | Docs and CI: DESIGN.md from the current look (Impeccable `document`), a PR check for "How to test" or "No test data:", actionlint in CI (decisions 90-92) | 0030 | In review |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -56,7 +57,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~`parseCsv` keeps the `'` that `csvCell` adds, so "-2" round-trips as "'-2": decide and test~~ Done in 3a: the guard is removed on read | PR #10 review | 3 |
 | ~~Fail e2e on axe "moderate" findings once current ones are fixed~~ Done in 5a: none were left, e2e now fails on moderate | PR #10 review | 5a |
 | ~~e2e first-visit test: also close the auto-opened guide and check focus lands on "Before you read this board"~~ Done in step 2 | PR #10 re-review | 2 |
-| ~~Run `/impeccable init` with Mohamed to write PRODUCT.md~~ Done in 4b (from a clone of pbakaus/impeccable). Still open: `/impeccable document` for DESIGN.md from the current look, and installing Impeccable in the repo from his laptop | Step 2 | after v1 |
+| ~~Run `/impeccable init` with Mohamed to write PRODUCT.md~~ Done in 4b (from a clone of pbakaus/impeccable). `/impeccable document` done in A3 (`DESIGN.md`). Still open: installing Impeccable in the repo from his laptop | Step 2 | after v1 |
 | ~~Files & data still lists names and handles in a team-level Circle~~ Closed in 3a: kept, the lead needs them to manage files and pair usage rows (decision 49) | Step 2 | 3 |
 | ~~Ask to confirm when the view is switched after profiles are loaded, or changed by loading a team pack~~ Done in 3b | PR #12 review | 3b |
 | ~~axe-scan the team-level "No profile of yours yet" state on Profile & tips~~ Done in 3a (`e2e/data-rules.spec.ts`) | PR #12 re-review | 3 |
@@ -72,7 +73,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Fluency "same export" check: two exports with no `generatedAt` or `sessions` and the same stages count as one file, so two real machines could be refused. Add more fields to the key~~ Done in 5b: the key adds the stage, label, categories, signals and values | PR #19 review | 5b |
 | ~~Reviewer round count in `pr-review` step 7 reads only the first 100 comments~~ Done in 5a: pages through all, counts only `## PR review, round ` | PR #24 review | 5a |
 | ~~The test-data rule is only in decision log 67~~ Done in 5a: in ADR-0031, now accepted | PR #24 review | 5a |
-| Light CI check that the PR body has a filled "How to test" or a "No test data:" line | PR #24 review | after v1 |
+| ~~Light CI check that the PR body has a filled "How to test" or a "No test data:" line~~ Done in A3 (`pr-body.yml`) | PR #24 review | after v1 |
 | ~~Wording-only edit rule for accepted ADRs~~ Done in 5a: ADR-0034, `decision-check` step 7 and the ADR README | PR #24 review | 5a |
 | ~~Opening another Circle's invite replaces this browser's saved Circle settings without asking. Ask first when saved settings differ~~ Done in 5b: asks "Join the Circle?" when the saved Circle differs | PR #19 review | 5b |
 | ~~The Fluency context note callout shows even with no Fluency file attached~~ Done in 4a | PR #19 review | 4a |
@@ -108,7 +109,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | "On this page" watches the whole page and compares on every DOM change: debounce it, or watch only the open tab | PR #27 review | after v1 |
 | ~~The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner~~ Done: the button moved to the header, top right (decision 88) | PR #27 review | after v1 |
 | New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | after v1 |
-| Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR | PR #27 review | after v1 |
+| ~~Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR~~ Done in A3 (`actionlint` job in `ci.yml`) | PR #27 review | after v1 |
 | With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path | PR #27 re-review | after v1 |
 | The three-label currency warning shows before the load is committed: show it only once the load succeeds | PR #27 re-review | after v1 |
 | ~~Team packs and the CSV export include the demo's invented people while the demo is on: leave them out, or warn~~ Done in A2: left out, and Files & data says so | PR #28 review | A2 |
