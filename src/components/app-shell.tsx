@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { Gauge } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { jumpTo } from "@/lib/utils";
@@ -24,10 +24,45 @@ export const HEADER_SLOT = "header-slot";
 
 export function AppShell() {
   const [theme, setTheme] = useState<Theme>(readTheme);
-  const onWhatsNew = useLocation().pathname === "/whats-new";
+  const { pathname } = useLocation();
+  const navType = useNavigationType();
+  const onWhatsNew = pathname === "/whats-new";
   const changeTheme = (t: Theme) => { setTheme(t); saveTheme(t); applyTheme(t); };
   // "Skip to content" opened in a new tab: move to the main area.
   useEffect(() => { showPendingAnchor((id) => id === "work"); }, []);
+  // A new page replaces the link that had focus: move focus to the page's heading, so keyboard and screen reader
+  // users start at the top of what opened. Not on the first load, and not when the new page already placed focus
+  // itself, for example in the leader guide that opens with the demo (PR #28 review).
+  const firstPath = useRef(true);
+  useEffect(() => {
+    // A redirect (an invite opening today's views) replaces the address: that is still the first load.
+    if (firstPath.current || navType === "REPLACE") { firstPath.current = false; return; }
+    const main = document.getElementById("work");
+    if (!main) return;
+    const placed = () => {
+      const active = document.activeElement;
+      return !!active && active !== main && (main.contains(active) || !!active.closest('[role="dialog"],[role="alertdialog"]'));
+    };
+    const focusHeading = () => {
+      if (placed()) return true;
+      // Today's views have no page heading: their open tab stands in for it.
+      const heading = main.querySelector<HTMLElement>('h1, [role="tab"][aria-selected="true"]');
+      // A page that loads on first open shows its heading a moment later.
+      if (!heading) return false;
+      if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+      return true;
+    };
+    let obs: MutationObserver | undefined;
+    const frame = requestAnimationFrame(() => {
+      if (focusHeading()) return;
+      obs = new MutationObserver(() => { if (focusHeading()) obs?.disconnect(); });
+      obs.observe(main, { childList: true, subtree: true });
+    });
+    const stop = window.setTimeout(() => obs?.disconnect(), 3000);
+    return () => { cancelAnimationFrame(frame); obs?.disconnect(); window.clearTimeout(stop); };
+  }, [pathname, navType]);
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#work" onClick={jumpTo("work")} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:outline-2 focus:outline-ring">
@@ -35,8 +70,11 @@ export function AppShell() {
       </a>
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 px-4 sm:px-6">
-          <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Gauge className="size-4" aria-hidden="true" /></span>
-          <span className="font-semibold">Copilot Value Hub</span>
+          {/* Back to the question. What is loaded stays: it lives above the routes. */}
+          <Link to="/" className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Gauge className="size-4" aria-hidden="true" /></span>
+            <span className="font-semibold">Copilot Value Hub</span>
+          </Link>
           {/* The top right is where the eye lands first after the name (Z pattern): pages put their "On this page" button here. */}
           <div className="ml-auto flex items-center gap-2"><div id={HEADER_SLOT} className="contents" /><ThemeSwitch value={theme} onChange={changeTheme} /></div>
         </div>

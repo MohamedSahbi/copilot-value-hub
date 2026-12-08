@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("Files & data lists each loaded file with what it added, newest first, and the list can be cleared", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles([
     `${DIR}/profile-finch-dev-sample.json`, `${DIR}/usage-team-finch-one-broken-line.ndjson`, `${DIR}/broken-profile.json`, `${DIR}/team-pack-newer-version.json`,
   ]);
@@ -42,7 +42,7 @@ test("Files & data lists each loaded file with what it added, newest first, and 
 });
 
 test("the file list is not kept after a reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/profile-finch-dev-sample.json`);
   await expect(page.getByTestId("file-history").getByRole("listitem")).toHaveCount(1);
   const stored = await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage));
@@ -52,7 +52,7 @@ test("the file list is not kept after a reload", async ({ page }) => {
 });
 
 test("a slice loaded from Split metrics shows in the list", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/profile-finch-dev-sample.json`);
   await page.getByRole("tab", { name: "Split metrics" }).click();
   await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/usage-team-finch-one-broken-line.ndjson`);

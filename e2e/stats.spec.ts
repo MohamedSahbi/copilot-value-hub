@@ -42,7 +42,7 @@ test("the public build never sends the invite, a Circle or a team name to GoatCo
 
 test("the public build says openly what it counts, and its CSP allows only its own GoatCounter site", async ({ page }) => {
   await outside(page, PUBLIC);
-  await page.goto(`${PUBLIC}/`);
+  await page.goto(`${PUBLIC}/#/explore`);
   const note = page.getByRole("contentinfo");
   await expect(note).toContainText("counts page views and a few named actions");
   await expect(note).toContainText("never sends names, handles, Circle or team names");
@@ -68,7 +68,7 @@ test("the default (self-hosted) build sends nothing outside its own server", asy
 
 test("the landing page and the demo send only their fixed names to GoatCounter", async ({ page }) => {
   const sent = await outside(page, PUBLIC);
-  await page.goto(`${PUBLIC}/`);
+  await page.goto(`${PUBLIC}/#/explore`);
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   await expect.poll(() => sent.length).toBeGreaterThanOrEqual(3);

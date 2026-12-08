@@ -68,12 +68,12 @@ test("the invite is taken out of the address once it is read", async ({ page }) 
   await page.goto("/#/?circle=Platform&view=team&min=1");
   await openDemo(page);
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("You're sharing with Platform.");
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page).toHaveURL(/#\/explore$/);
   await expect(page.getByText("Circle: Platform")).toBeVisible();
 });
 
 test("switching the view after people shared their profiles asks first (ADR-0010)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", { ...oldProfile, schema: "cvh.profile/2", circle: { name: "Platform", visibility: "team", minTeam: 5 } }));
@@ -98,7 +98,7 @@ test("switching the view after people shared their profiles asks first (ADR-0010
 });
 
 test("a team pack that would change the view asks first, and Keep leaves it as it is (ADR-0010)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   const pack = { schema: "cvh.teampack/2", settings: { circleName: "Platform", visibility: "person" }, profiles: [oldProfile.profile], metrics: [] };
@@ -112,7 +112,7 @@ test("a team pack that would change the view asks first, and Keep leaves it as i
 
 test("forget me clears what this browser keeps and everything loaded (ADR-0022)", async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("cvh:handle", "samx"); sessionStorage.setItem("seeded", "1"); } });
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Forget me on this device" }).click();
@@ -127,7 +127,7 @@ test("forget me clears what this browser keeps and everything loaded (ADR-0022)"
 });
 
 test("settings are remembered after a refresh, and the invite carries switched-off sections (decision 54, ADR-0015)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("switch", { name: /Model choice/ }).click();
@@ -147,7 +147,7 @@ test("a member who refreshes after opening an invite keeps the Circle text", asy
   await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team&min=1&off=models");
   await openDemo(page);
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page).toHaveURL(/#\/explore$/);
   await page.reload();
   // The invite is gone from the address, so the landing page shows, with the Circle the browser kept.
   await expect(page.getByRole("main")).toContainText("This browser is set up for the Circle Platform.");
@@ -158,7 +158,7 @@ test("a member who refreshes after opening an invite keeps the Circle text", asy
 });
 
 test("the lead's team name travels in the invite and is filled in for members", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByLabel("Circle name").fill("Platform");
@@ -211,7 +211,7 @@ test("a lead whose own profile is in the loaded team pack can still open their o
 });
 
 test("without a saved handle, \"No, don't open it\" leaves someone else's profile file closed (PR #19 re-review)", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await page.locator('input[type="file"]').setInputFiles(asFile("profile-samx.json", oldProfile));
@@ -221,7 +221,7 @@ test("without a saved handle, \"No, don't open it\" leaves someone else's profil
 
 test("an invite to another Circle asks before it replaces this browser's Circle (PR #19 review)", async ({ page }) => {
   // This browser already belongs to the Circle "Rainbow Otters".
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByLabel("Circle name").fill("Rainbow Otters");

@@ -1,0 +1,59 @@
+// The four boards the first visit opens (ADR-0037, spec docs/specs/boards-and-kpis.md "Boards").
+// Each is a placeholder until its own step ships (B1 `/me`, B2 `/team`, B3 `/value`, B4 `/project`).
+
+export type BoardId = "me" | "team" | "value" | "project";
+
+/** A tab of today's views (`/explore`) that a board points to until it has its own tiles. */
+export type ExploreTab = "board" | "invest" | "fill" | "profile" | "split" | "settings" | "data";
+
+export interface BoardInfo {
+  id: BoardId;
+  path: `/${BoardId}`;
+  /** The answer on the first visit, and the board's heading. */
+  question: string;
+  /** Who it is for, in a few words. */
+  audience: string;
+  /** What the board opens on. */
+  opensOn: string;
+  /** The headline tiles it will show, in plain words. */
+  tiles: string[];
+  /** The KPIs behind those tiles, linked to the Reference page. */
+  kpis: string[];
+  /** Where today's views already answer part of the question. */
+  meanwhile: { label: string; tab: ExploreTab };
+}
+
+export const BOARDS: BoardInfo[] = [
+  {
+    id: "me", path: "/me", question: "Where am I with AI?", audience: "For developers",
+    opensOn: "Where you are, and what to try next. Private to you.",
+    tiles: ["Your result from six quick questions", "Your phase: how much work you hand to AI", "Change since last time", "One or two tips for your next step"],
+    kpis: ["DEP-01"],
+    meanwhile: { label: "Start the self-assessment", tab: "fill" },
+  },
+  {
+    id: "team", path: "/team", question: "How is my team doing?", audience: "For team leads",
+    opensOn: "How your team's journey with AI is going, and the next step.",
+    tiles: ["Movement between phases", "Who has started, and who is ready for a next step", "Time to first review, with PR size", "Reuse and community"],
+    kpis: ["DEP-01", "ADO-01", "ADO-03", "OUT-03", "OUT-04", "EXP-05"],
+    meanwhile: { label: "Open the Team board", tab: "board" },
+  },
+  {
+    id: "value", path: "/value", question: "Is AI paying off?", audience: "For VPs and directors",
+    opensOn: "Whether AI adds value for what you invest, and what to improve.",
+    tiles: ["Merged PRs per active developer", "Lead time, with change failure rate", "Value stories", "Time saved", "Movement between phases"],
+    kpis: ["OUT-01", "OC-01", "OC-02", "OC-06", "EXP-01", "DEP-01"],
+    meanwhile: { label: "Open Investment", tab: "invest" },
+  },
+  {
+    id: "project", path: "/project", question: "How is AI helping my project?", audience: "For project leads",
+    opensOn: "Whether AI helps this project deliver on time and on quality.",
+    tiles: ["Merged PRs and lead time against the project's own start", "Share of PRs written by an agent", "Change failure rate and rework", "Phases of the people on the project"],
+    kpis: ["OUT-01", "OC-01", "OUT-02", "OC-02", "OC-03", "DEP-01"],
+    meanwhile: { label: "Load your files", tab: "data" },
+  },
+];
+
+export function boardById(id: BoardId): BoardInfo {
+  return BOARDS.find((b) => b.id === id)!;
+}

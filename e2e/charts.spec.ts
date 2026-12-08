@@ -10,7 +10,7 @@ async function noIssues(page: Page) {
 }
 
 async function openCharts(page: Page) {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByRole("heading", { name: "Value chain" })).toBeVisible();
@@ -91,7 +91,7 @@ test("dark mode: the charts use the dark chart colours, pass contrast checks, an
 
 test("the training chart gets dots from a pack with two assessments, and the tooltip stays on screen on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/charts/team-pack-two-assessments.json");
   await showEveryTeam(page);
   await page.getByRole("tab", { name: "Investment" }).click();

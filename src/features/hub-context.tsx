@@ -1,0 +1,94 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings } from "@/data/assessment";
+import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
+import { EMPTY_COSTS } from "@/data/costs";
+import type { Commit, HubState } from "@/features/data-view";
+import { useConfirm } from "@/hooks/use-confirm";
+import { readSavedSettings, saveSettings } from "@/lib/device";
+import { track } from "@/lib/stats";
+
+// What is loaded lives here, above the routes, so moving between the first visit, the boards, Reference and
+// today's views keeps it. Still in memory only: it is gone when the tab closes (ADR-0022).
+// Only preferences use localStorage: the handle, "guide seen" and the Circle settings.
+
+/** The settings an invite sets: the Circle name, team, view, smallest team and sections (ADR-0008, ADR-0010, ADR-0015, ADR-0044). */
+export function withInvite(base: HubSettings, invite: CircleInvite): HubSettings {
+  return normalizeSettings({
+    ...base, circleName: invite.name, circleTeam: invite.team, visibility: invite.visibility, minTeam: invite.minTeam,
+    enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
+  });
+}
+
+export interface Hub {
+  state: HubState;
+  commit: Commit;
+  /** Profiles filled in or opened as one's own in this tab: the only ones Profile & tips opens at team level. */
+  ownIds: ReadonlySet<string>;
+  setOwnIds: (change: (cur: ReadonlySet<string>) => ReadonlySet<string>) => void;
+  /** "Not now" to the Circle question from loaded files: not asked again in this tab (PR #44 review). Memory only. */
+  circleOfferDeclined: boolean;
+  declineCircleOffer: () => void;
+}
+
+const HubContext = createContext<Hub | null>(null);
+
+export function HubProvider({ children }: { children: ReactNode }) {
+  const { search } = useLocation();
+  // The invite in the address when the app opened. The page that opens it takes it out of the address.
+  const [invite] = useState(() => readInvite(search));
+  // An invite to another Circle than the one this browser kept is not applied at once: it asks first.
+  const [saved] = useState(readSavedSettings);
+  const otherCircle = !!invite && !!saved?.circleName && !sameCircle(saved.circleName, invite.name) ? saved.circleName : undefined;
+  const [state, setState] = useState<HubState>(() => {
+    const base = saved ?? DEFAULT_SETTINGS;
+    const settings: HubSettings = invite && !otherCircle ? withInvite(base, invite) : base;
+    // Empty until the person loads files, fills in the assessment or asks for the demo.
+    return { records: [], metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS, files: [] };
+  });
+  // Saved after every change, so a refresh keeps them. "Forget me" removes them.
+  // Not on the first render, unless an invite was opened: opening the page alone writes nothing
+  // (so "Forget me" stays forgotten), but a member who refreshes keeps their Circle once the address is cleared.
+  const first = useRef(true);
+  useEffect(() => {
+    const skip = first.current && !invite;
+    first.current = false;
+    if (!skip) saveSettings(state.settings);
+  }, [state.settings, invite]);
+  // The latest state, so a change and what it reports (for example "costs for …" after loading packs) are worked out
+  // at once, not later when React runs a deferred updater.
+  const latest = useRef(state);
+  const commit = useCallback<Commit>((change) => {
+    const next = change(latest.current);
+    latest.current = next;
+    setState(next);
+    return true;
+  }, []);
+
+  useEffect(() => { if (invite) track("invite-opened"); }, [invite]);
+  // Another Circle's invite would replace this browser's Circle settings: ask first, once (PR #19 review).
+  const confirm = useConfirm();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!invite || !otherCircle || asked.current) return;
+    asked.current = true;
+    void confirm({
+      title: `Join the Circle "${invite.name}"?`,
+      description: `This browser is set up for the Circle "${otherCircle}". Joining replaces its name, team, view, the team size it hides and its sections on this device. No answers or files change.`,
+      confirmLabel: `Join ${invite.name}`, cancelLabel: `Keep ${otherCircle}`,
+    }).then((join) => {
+      if (join) commit((cur) => ({ ...cur, settings: withInvite(cur.settings, invite) }));
+    });
+  }, [invite, otherCircle, confirm, commit]);
+
+  const [ownIds, setOwnIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [circleOfferDeclined, setDeclined] = useState(false);
+  const hub: Hub = { state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true) };
+  return <HubContext.Provider value={hub}>{children}</HubContext.Provider>;
+}
+
+export function useHub(): Hub {
+  const hub = useContext(HubContext);
+  if (!hub) throw new Error("useHub needs a HubProvider");
+  return hub;
+}

@@ -8,8 +8,14 @@
 
 import { cleanStatsCode } from "@/lib/stats-code";
 
-/** Fixed page names, one per tab. Never built from the address. */
+/** Fixed page names, one per page or tab. Never built from the address. */
 export const PAGES = {
+  "first-visit": "/first-visit",
+  me: "/board-me",
+  team: "/board-team",
+  value: "/board-value",
+  project: "/board-project",
+  reference: "/reference",
   start: "/start",
   board: "/team-board",
   invest: "/investment",

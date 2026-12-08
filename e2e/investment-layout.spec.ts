@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("Investment says what to do once per group, with its teams, and keeps the numbers in a table below", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const next = page.getByRole("region", { name: "What to do next" });
@@ -31,7 +31,7 @@ test("Investment says what to do once per group, with its teams, and keeps the n
 });
 
 test("costs per team can be switched off in Settings: no inputs, and the charts that need costs say so", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByText("Costs per team, this month")).toBeVisible();
@@ -55,7 +55,7 @@ test("costs per team can be switched off in Settings: no inputs, and the charts 
 
 test("'On this page' lists the sections of the open tab and moves focus to the one picked", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   // Top right, in the sticky header beside the theme switch: where the eye lands first, and still there after scrolling.
@@ -81,7 +81,7 @@ test("'On this page' lists the sections of the open tab and moves focus to the o
 
 test("on a very wide screen the list stays open in the right margin", async ({ page }) => {
   await page.setViewportSize({ width: 1800, height: 900 });
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const nav = page.getByRole("navigation", { name: "On this page" });

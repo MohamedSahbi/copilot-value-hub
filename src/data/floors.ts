@@ -165,6 +165,11 @@ export function lowConfidence(n: number): boolean {
 
 export const LOW_CONFIDENCE_TEXT = `Few answers: with under ${LOW_CONFIDENCE_BELOW} people, one person's week moves the average a lot. Read with care.`;
 
+/** The setting's own label in Settings: "Show every team" for 1, as the option says (PR #42 review). */
+export function settingLabel(n: number): string {
+  return n === 1 ? "Show every team" : `Hide teams with fewer than ${n} people`;
+}
+
 export function floorLabel(f: Floor): string {
   return f === 1 ? "1 (show every team, even a team of 1)" : `${f} people${f === DEFAULT_TEAM_FLOOR ? " (default)" : ""}`;
 }

@@ -1,11 +1,17 @@
 import { expect, type Page } from "@playwright/test";
 
+/** Waits until today's views have drawn: the tabs, or the landing page when nothing is loaded. An invite opens via a redirect. */
+async function settled(page: Page) {
+  await expect(page.getByRole("tab", { name: "Team board" }).or(page.getByRole("button", { name: "Try the demo" })).first()).toBeVisible();
+}
+
 /**
  * Loads the demo's invented teams and people. The app starts empty, so tests that need a filled board call this
  * after opening the page. It works from the landing page and from an invite (the empty Team board offers the demo too),
  * and returns to the tab that was open.
  */
 export async function openDemo(page: Page) {
+  await settled(page);
   const tabs = page.getByRole("tab");
   const open = (await tabs.count()) ? await page.getByRole("tab", { selected: true }).textContent() : null;
   if (open) await page.getByRole("tab", { name: "Team board" }).click();
@@ -19,6 +25,7 @@ export async function openDemo(page: Page) {
  * what the board and Investment say when those are missing. Works from the landing page and from any tab.
  */
 export async function openSampleProfiles(page: Page) {
+  await settled(page);
   const open = (await page.getByRole("tab").count()) ? await page.getByRole("tab", { selected: true }).textContent() : null;
   if (open) await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles("test-data/landing-and-demo/sample-profiles-only.json");
@@ -36,6 +43,6 @@ export async function showEveryTeam(page: Page) {
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("combobox", { name: /^Hide teams with fewer than/ }).click();
   await page.getByRole("option", { name: /^1 \(show every team/ }).click();
-  await expect(page.getByRole("combobox", { name: "Hide teams with fewer than 1 person" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Show every team" })).toBeVisible();
   if (open && open !== "Settings") await page.getByRole("tab", { name: open, exact: true }).click();
 }

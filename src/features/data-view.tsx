@@ -25,7 +25,8 @@ import { parseCsv, toCsv } from "@/lib/csv";
 import { track } from "@/lib/stats";
 import { addFileEntries, fileEntry, outcomeFor, type Added, type FileEntry } from "@/data/file-history";
 import { FileHistory } from "@/features/file-history";
-import { circleQuestion, offerCircle, withCircle } from "@/data/circle-from-files";
+import { circleQuestion, offerCircle, offerDetails, withCircle } from "@/data/circle-from-files";
+import { useHub } from "@/features/hub-context";
 
 /** `files`: the files loaded in this tab, newest first. Memory only: never saved, never in a pack or export (ADR-0022). */
 export interface HubState { records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs; files: FileEntry[] }
@@ -46,6 +47,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
   // Team level: files are listed so the lead can manage them, but no single scores or profiles (ADR-0010).
   const teamLevel = settings.visibility === "team";
   const confirm = useConfirm();
+  const { circleOfferDeclined, declineCircleOffer } = useHub();
   const [msg, setMsg] = useState("");
   const [seq, setSeq] = useState(0);
   const [skipNotes, setSkipNotes] = useState<string[]>([]);
@@ -147,11 +149,14 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     if (!goesAhead) return;
     // A page with no Circle yet is offered the one the loaded profiles were shared with. A Circle already set never changes here.
     // The profiles already on the page count too, so their members' choices are kept.
-    const offered = newSettings ? undefined : offerCircle(settings, [...state.records, ...profiles]);
+    // "Not now" holds for the rest of this tab, so loading more files doesn't ask again (PR #44 review).
+    const all = [...state.records, ...profiles];
+    const offered = newSettings || circleOfferDeclined ? undefined : offerCircle(settings, all);
     let tookCircle = false;
     if (offered) {
-      const q = circleQuestion(offered);
-      if (await confirm({ ...q, confirmLabel: `Use ${offered.name}`, cancelLabel: "Not now" })) { newSettings = withCircle(settings, offered); tookCircle = true; }
+      const details = offerDetails(all, offered);
+      if (await confirm({ ...circleQuestion(offered, details), confirmLabel: `Use ${offered.name}`, cancelLabel: "Not now" })) { newSettings = withCircle(settings, offered, details.team); tookCircle = true; }
+      else declineCircleOffer();
     }
     // No hidden switch (ADR-0010): a team pack that would change the view asks first.
     if (newSettings && !tookCircle && newSettings.visibility !== settings.visibility && (realProfiles > 0 || profiles.length > 0)) {

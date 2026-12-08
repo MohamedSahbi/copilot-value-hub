@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("What's new opens from the footer in a new tab, and the app's tab keeps what is loaded", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   const nav = page.getByRole("navigation", { name: "About this site" });
   const link = nav.getByRole("link", { name: /What's new/ });

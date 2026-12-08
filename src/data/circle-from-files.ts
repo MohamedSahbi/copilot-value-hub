@@ -32,18 +32,55 @@ export function offerCircle(settings: Pick<HubSettings, "circleName">, profiles:
   return cleanCircleName(settings.circleName) ? undefined : circleFromProfiles(profiles);
 }
 
-/** The page's settings with the Circle from the files: its name, its view and its team size, for one team and several. */
-export function withCircle(settings: HubSettings, c: CircleSnapshot): HubSettings {
-  return { ...settings, circleName: cleanCircleName(c.name), visibility: c.visibility, minTeam: c.minTeam, minDepartment: c.minTeam };
+/** What else the question says about the files: the team they all name, and the files shared with other Circles. */
+export interface OfferDetails {
+  /** Set when every profile shared with the offered Circle names the same team. */
+  team?: string;
+  /** Other Circles named in the files, with how many files each, in the order they were loaded. */
+  others: { name: string; files: number }[];
 }
 
+export function offerDetails(profiles: readonly { sharedWith?: CircleSnapshot; team?: string }[], c: CircleSnapshot): OfferDetails {
+  const key = cleanCircleName(c.name).toLowerCase();
+  const teams = new Set<string>();
+  let mine = 0;
+  const others = new Map<string, { name: string; files: number }>();
+  for (const p of profiles) {
+    const name = p.sharedWith ? cleanCircleName(p.sharedWith.name) : "";
+    if (!name) continue;
+    if (name.toLowerCase() === key) {
+      mine++;
+      teams.add(cleanCircleName(p.team));
+    } else {
+      const o = others.get(name.toLowerCase()) ?? { name, files: 0 };
+      o.files++;
+      others.set(name.toLowerCase(), o);
+    }
+  }
+  const [only] = teams;
+  return { team: mine > 0 && teams.size === 1 && only ? only : undefined, others: [...others.values()] };
+}
+
+/**
+ * The page's settings with the Circle from the files: its name, its view and its team size, for one team and several.
+ * "Your team" is filled only when the page has none and every file names the same team.
+ */
+export function withCircle(settings: HubSettings, c: CircleSnapshot, team?: string): HubSettings {
+  const next = { ...settings, circleName: cleanCircleName(c.name), visibility: c.visibility, minTeam: c.minTeam, minDepartment: c.minTeam };
+  return team && !cleanCircleName(settings.circleTeam) ? { ...next, circleTeam: cleanCircleName(team) } : next;
+}
+
+const files = (n: number) => `${n} ${n === 1 ? "file was" : "files were"}`;
+
 /** The question, in plain words. */
-export function circleQuestion(c: CircleSnapshot): { title: string; description: string } {
+export function circleQuestion(c: CircleSnapshot, details: OfferDetails = { others: [] }): { title: string; description: string } {
   const name = cleanCircleName(c.name);
   const view = c.visibility === "team" ? "team level" : "each person";
   const size = c.minTeam === 1 ? "every team shown" : `teams with fewer than ${c.minTeam} people hidden`;
+  const team = details.team ? ` Your team: "${details.team}".` : "";
+  const others = details.others.length ? ` ${details.others.map((o) => `${files(o.files)} shared with "${o.name}"`).join(", ")}.` : "";
   return {
     title: `Use the Circle "${name}"?`,
-    description: `These profiles were shared with "${name}": ${view}, ${size}. This page has no Circle yet. You can change it any time in Settings.`,
+    description: `These profiles were shared with "${name}": ${view}, ${size}.${team}${others} This page has no Circle yet. You can change it any time in Settings.`,
   };
 }

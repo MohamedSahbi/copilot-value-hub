@@ -15,7 +15,7 @@ async function noSeriousIssues(page: Page) {
 test("the app opens empty on a landing page with no invented teams, and no accessibility issues", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("What is GitHub Copilot worth");
   await expect(page.getByRole("tab")).toHaveCount(0);
   await expect(page.getByText("Customer Portal")).toHaveCount(0);
@@ -27,7 +27,7 @@ test("the app opens empty on a landing page with no invented teams, and no acces
 
 test("the demo fills the board, opens a sample profile at team level, and can be left again", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
   const bar = page.getByRole("region", { name: "Demo" });
   // The button that had focus is gone: focus moves to the open tab.
@@ -53,7 +53,7 @@ test("the demo fills the board, opens a sample profile at team level, and can be
 
 test("files picked on the landing page load straight into Files & data, without the demo", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').setInputFiles(FILES);
   await expect(page.getByRole("tab", { name: "Files & data" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tab", { name: "Files & data" })).toBeFocused();
@@ -66,7 +66,7 @@ test("files picked on the landing page load straight into Files & data, without 
 });
 
 test("the landing page's choices open the Self-assessment and the Circle setup", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.getByRole("button", { name: "Start the self-assessment" }).click();
   await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tab", { name: "Self-assessment" })).toBeFocused();
@@ -93,7 +93,7 @@ test("an invite skips the landing page and opens the Self-assessment; its empty 
 
 test("leaving the demo keeps your own files and the tabs, with focus on the open tab", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles(FILES[0]);
@@ -107,7 +107,7 @@ test("leaving the demo keeps your own files and the tabs, with focus on the open
 
 test("the demo brings invented usage and costs, so Investment shows seats, credits and the ROI range", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByLabel("Currency label")).toHaveValue("EUR");
@@ -119,7 +119,7 @@ test("the demo brings invented usage and costs, so Investment shows seats, credi
 
 test("a team pack saved during the demo holds only your own data, and leaving keeps the costs you typed", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("tab", { name: "Files & data" }).click();
   await expect(page.getByRole("button", { name: "Save team pack" })).toBeDisabled();
@@ -161,7 +161,7 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
 
 test("a team pack in another currency loaded during the demo asks nothing: the demo's EUR is not yours", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/team-pack-costs-only-usd.json");

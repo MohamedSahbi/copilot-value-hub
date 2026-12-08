@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the radar chart has its scores as a table for screen readers", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   const table = page.getByRole("table", { name: /scores 0 to 100/ }).first();
   await expect(table).toBeAttached();
@@ -48,7 +48,7 @@ test("credits and lines added are read from the usage export, with the definitio
 });
 
 test("a lead whose own handle is on the reports list is told it counts as Lead", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });

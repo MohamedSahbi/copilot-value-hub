@@ -36,7 +36,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("an export far longer than a month is flagged by the value chain; the demo's month is not", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByRole("heading", { name: "Value chain" })).toBeVisible();
@@ -50,7 +50,7 @@ test("an export far longer than a month is flagged by the value chain; the demo'
 });
 
 test("a team whose costs were cleared is not filled again by an older team pack", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles(HERON.map(fileOf));
   await showEveryTeam(page);
   await openCosts(page);
@@ -67,7 +67,7 @@ test("a team whose costs were cleared is not filled again by an older team pack"
 });
 
 test("a newer pack holding only a clear empties older costs and says so", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles(HERON.map(fileOf));
   await showEveryTeam(page);
   await load(page, [DIR + "team-pack-october-costs.json"]);
@@ -81,7 +81,7 @@ test("a newer pack holding only a clear empties older costs and says so", async 
 });
 
 test("three currency labels: the warning comes after the load and points to the label, or to Settings when costs are off", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await load(page, ["test-data/numbers-and-privacy/team-pack-costs-only-eur.json"]);
   await expect(page.getByText(/Loaded costs for/).first()).toBeAttached();
@@ -103,7 +103,7 @@ test("three currency labels: the warning comes after the load and points to the 
 });
 
 test("the demo's EUR label leaves with it, a label you typed stays, and demo costs hide under another label", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await load(page, HERON);
   await showEveryTeam(page);
@@ -136,7 +136,7 @@ test("the demo's EUR label leaves with it, a label you typed stays, and demo cos
 });
 
 test("the demo's own label goes when the demo is left", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await openDemo(page);
   await load(page, HERON);
   await showEveryTeam(page);
@@ -146,7 +146,7 @@ test("the demo's own label goes when the demo is left", async ({ page }) => {
 });
 
 test("costs for teams with no profile on the page are named, not dropped silently", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/explore");
   await page.locator('input[type="file"]').first().setInputFiles(HERON.map(fileOf));
   await showEveryTeam(page);
   await load(page, ["test-data/numbers-and-privacy/team-pack-costs-only-eur.json"]);
