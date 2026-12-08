@@ -46,7 +46,7 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | Done (PR #36) |
 | A7 | What's new page: release history from CHANGELOG.md, Coming next, and feedback through a GitHub issue form (decision 100) | 0024, 0028, 0030 | Done (PR #38) |
 | A8 | Mohamed's request (8 Dec): "Files loaded in this tab" on Files & data (memory only, newest first, what each file added or why not); a shorter "Before you read this board", one situation per screen so it fits a phone | 0022, 0028 | Done (PR #39) |
-| A9 | Group floor defaults to 5 for the own team and several teams; Settings can lower it to 1, 2 or 3; links without `min` mean 5; empty state says where to change it (decision 126). Own small PR with tests and test data, before B0 | 0044, 0032 | Next |
+| A9 | Group floor defaults to 5 for the own team and several teams; Settings can lower it to 1, 2 or 3; invite links without the own-team `min` mean 5; floors already saved stay; empty state says where to change it (decision 126). Own small PR with tests and test data, before B0, after ADR-0044 is accepted | 0044, 0032 | Next |
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -173,3 +173,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index | PR #40 review | after D0 is accepted |
 | List the open owner decisions (matching people 117, D-02, D-08, r) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |
 | When ADR-0044 is accepted, mark ADR-0032 "defaults superseded by ADR-0044" in the ADR index | PR #40 review round 2 | after A9 |
+| When a Circle's creator lowers the floor below what a member agreed to (the `minTeam` in their profile file), show the lead a note and keep that member's answers under the floor they agreed to, or ask them again | PR #40 review round 3 | A9 |

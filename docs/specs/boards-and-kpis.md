@@ -53,7 +53,7 @@ credits_expected = Σ (member's credits ÷ number of projects the member is on)
 - Equal splitting across projects is a modelling choice, not a research finding; the "How this is calculated" panel says so.
 - Exact per-repo credits exist only in each developer's local Copilot telemetry. That stays a possible opt-in later (Measured, with a coverage percentage).
 
-**Group floor**: every project or team number follows ADR-0032. Many small projects will fall under the floor, so each board has an empty state that says how many people it needs.
+**Group floor**: every project or team number follows ADR-0032, with ADR-0044's default of 5. Many small projects will fall under the floor, so each board has an empty state that says how many people it needs.
 
 ## Cost view: hidden by default
 
