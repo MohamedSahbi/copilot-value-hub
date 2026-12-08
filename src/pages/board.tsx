@@ -26,8 +26,8 @@ export function BoardPage({ id }: { id: BoardId }) {
     if (b.demoTab === "profile") setOwnIds((cur) => new Set(cur).add(DEMO_PROFILE_ID));
     navigate("/explore", { state: { tab: b.demoTab, profile: b.demoTab === "profile" ? DEMO_PROFILE_ID : undefined } });
   };
-  const own = <Button variant={empty ? "outline" : "default"} asChild><Link to="/explore" state={{ tab: empty ? "data" : b.meanwhile.tab }}>{empty ? "Load your own files" : b.meanwhile.label}</Link></Button>;
-  const demoButton = blank && <Button variant={empty ? "default" : "secondary"} onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>;
+  const own = <Button asChild><Link to="/explore" state={{ tab: empty ? "data" : b.meanwhile.tab }}>{empty ? "Load your own files" : b.meanwhile.label}</Link></Button>;
+  const demoButton = blank && <Button variant="secondary" onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>;
   useEffect(() => { countPage(id); }, [id]);
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
@@ -53,7 +53,8 @@ export function BoardPage({ id }: { id: BoardId }) {
           ))}
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          {empty ? <>{demoButton}{own}</> : <>{own}{demoButton}</>}
+          {/* Always the same order on every board: your own first step, then the demo (Mohamed, 8 Dec). */}
+          {own}{demoButton}
           <p className="w-full text-sm text-muted-foreground">
             {empty ? "Nothing is loaded yet. " : "Today's views already answer part of this question. "}
             {blank && "The demo shows invented teams and people, so you can picture this board."}
