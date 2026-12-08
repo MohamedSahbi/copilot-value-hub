@@ -161,10 +161,10 @@ Taken by Mohamed on 8 Dec in the "Boards and KPI handover" review (a KPI review 
 114. **Plan and backlog data from Azure DevOps and Jira** for projects is wanted, later, in small steps (Backlog).
 115. **One universal phase scale** (ADR-0043): 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate. Vendor phases are a versioned translation beside it. Never averaged: a person's phase is their reach, a team's single number the median. Telemetry phase and self-assessment stay side by side.
 116. **Phase goals (D-10)** (ADR-0043): a private personal phase goal on `/me` is allowed; a team phase goal is not.
-117. **Matching people, proposed**: GitHub handles inside a Circle (ADR-0021, ADR-0033); a salted hash only in exports and team packs. Gates A0.
-118. **Copilot CLI, proposed (D-02)**: Delegate, following GitHub's rule, through the translation layer. Gates A0.
+117. **Matching people, proposed, then replaced by item 132 (ADR-0045)**: GitHub handles inside a Circle (ADR-0021, ADR-0033); a salted hash only in exports and team packs. Gates A0.
+118. **Copilot CLI, decided 8 Dec (D-02)**: Mohamed chose Delegate, following GitHub's rule, through the translation layer. Gates A0.
 119. **ROI share r, proposed** (ADR-0036): r has no default and no ROI shows until it is set; typed costs stay Solid (ADR-0004).
-120. **Phase names, proposed (D-08)**: as drafted; chat-only users are Assist. Gates A0.
+120. **Phase names, decided 8 Dec (D-08)**: Mohamed chose as drafted; chat-only users are Assist. Gates A0.
 121. **Talks without company names** (ADR-0025). The four GitHub Universe 2026 talks are cited as S1 to S4 with a neutral description; published studies keep their publisher and link.
 122. **The spec lives in `docs/specs/`** (`docs/specs/boards-and-kpis.md`), not under a folder named after a tool.
 123. **One cost switch** (ADR-0040). The existing "Costs per team" switch (decision 82) becomes the cost view, with its default changed to off and a line telling members; no second setting.
@@ -172,3 +172,8 @@ Taken by Mohamed on 8 Dec in the "Boards and KPI handover" review (a KPI review 
 125. **Floors stay a Circle setting, person rows stay a view choice** (Mohamed, 8 Dec, after PR #40 review round 1). The KPI review's fixed 5-person minimum and its ban on person rows would override ADR-0032 and ADR-0010; Mohamed kept both ("A for now"). The Circle's floor is the only thing that hides a number, person rows follow the Circle's view choice, nothing ranks people. INV-05's p90 hides under 5 people and a cost tile for one person hides, whatever the floor (ADR-0040).
 126. **The floor defaults to 5** (Mohamed, 8 Dec: "we set default to 5 and in settings they can override to less"). ADR-0044 supersedes ADR-0032's defaults (1 for the own team, 3 for several teams): both start at 5, and the Circle's creator can lower it to 1, 2 or 3 in Settings. Built in its own PR, step A9.
 127. **Small teams are combined, in plain words** (Mohamed, 8 Dec: "I like your early proposal"; "floor" confused him). The setting reads "Hide teams with fewer than N people" (no "floor", no "group" in the app or docs for people). Teams under N are combined into one "Small teams combined" row; if that is still under N, the next smallest team joins it, so no team can be worked out from the total. Totals count everyone. Built in A9 (ADR-0044).
+
+## Round 21 (2026-12-08): matching people, D-02 and D-08
+132. **One person, many IDs, one code** (Mohamed, 8 Dec, ADR-0045). Other tools name people by work email, not GitHub handle ("how will it look when we have data from Claude or other tools?"). Inside a Circle a person can have several IDs (GitHub handle and work email); a file matches on any of them. Anything that leaves the Circle (CSV exports, team packs sent on) carries one code per person, the same in every tool, made with a secret that stays in the lead's own save. Amends ADR-0021; replaces the proposal in item 117.
+133. **Copilot CLI counts as Delegate** (Mohamed, 8 Dec, D-02), following GitHub's rule, as ADR-0043 already says. A change later is one mapping version.
+134. **Phase names stay as drafted; chat-only users are Assist** (Mohamed, 8 Dec, D-08), as ADR-0043 already says. Not engaged means no Copilot mode used on 2 or more days in 28; GitHub's "No cohort" for chat-only users is the one intended difference.
