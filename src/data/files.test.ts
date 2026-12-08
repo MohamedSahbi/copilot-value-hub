@@ -40,6 +40,7 @@ describe("usage metrics NDJSON", () => {
     const metrics = summarizeMetrics(parseNdjson(ndjson).lines);
     const octo = metricFor(metrics, "OCTO");
     expect(octo).toMatchObject({ days: 2, activeDays: 1, interactions: 3, generations: 5, acceptances: 2, usedChat: true, usedAgent: false, lastDay: "2026-11-03" });
+    expect(octo?.firstDay).toBe("2026-11-02");
     expect(metricFor(metrics, "cat")).toMatchObject({ activeDays: 1, usedAgent: true });
     expect(metricFor(metrics, undefined)).toBeUndefined();
   });

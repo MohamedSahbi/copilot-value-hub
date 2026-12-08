@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { EMPTY_COSTS, mergeCosts, type Costs } from "@/data/costs";
+
+const OCT = "2026-10-31T00:00:00Z", NOV = "2026-11-30T00:00:00Z", DEC = "2026-12-05T00:00:00Z";
+
+describe("mergeCosts: a cleared team", () => {
+  const cleared: Costs = { currency: "EUR", teams: { A: {} }, updated: { A: DEC } };
+  const older: Costs = { currency: "EUR", teams: { A: { paidSeats: 5 } } };
+
+  it("is not filled again by an older pack", () => {
+    const res = mergeCosts(cleared, older, NOV);
+    expect(res.costs.teams.A).toEqual({});
+    expect(res.kept).toEqual(["A"]);
+  });
+
+  it("is filled by a newer pack", () => {
+    const res = mergeCosts({ ...cleared, updated: { A: OCT } }, older, NOV);
+    expect(res.costs.teams.A).toEqual({ paidSeats: 5 });
+    expect(res.updated).toEqual(["A"]);
+  });
+
+  it("in a newer pack clears older costs on the page", () => {
+    const page: Costs = { currency: "EUR", teams: { A: { paidSeats: 5 } }, updated: { A: OCT } };
+    const res = mergeCosts(page, cleared);
+    expect(res.costs.teams.A).toEqual({});
+    expect(res.costs.updated?.A).toBe(DEC);
+  });
+
+  it("gives the same result in any order", () => {
+    const a = mergeCosts(mergeCosts(EMPTY_COSTS, cleared).costs, older, NOV).costs;
+    const b = mergeCosts(mergeCosts(EMPTY_COSTS, older, NOV).costs, cleared).costs;
+    expect(a.teams).toEqual({ A: {} });
+    expect(b.teams).toEqual(a.teams);
+  });
+
+  it("an empty team without a stamp is still nothing", () => {
+    const page: Costs = { currency: "EUR", teams: { A: { paidSeats: 5 } }, updated: { A: OCT } };
+    expect(mergeCosts(page, { currency: "EUR", teams: { A: {} } }, DEC).costs.teams.A).toEqual({ paidSeats: 5 });
+  });
+});

@@ -149,9 +149,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       });
       currency = useSecond ? second : first;
     } else if (choices.length > 2) {
-      // More labels than a yes/no question can offer: keep the first, say so, and point to where it can change.
+      // More labels than a yes/no question can offer: keep the first, and say so once the load has gone through.
       currency = choices[0];
-      toast.warning(`Costs in ${choices.slice(0, -1).join(", ")} and ${choices[choices.length - 1]}. This page keeps ${choices[0]}; change the currency label on Investment if needed. ${notConverted}`);
     }
     let merged: ReturnType<typeof mergeCosts> | undefined;
     const ok = commit((cur) => {
@@ -161,7 +160,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         records: [...cur.records.filter((c) => !ids.has(c.id)), ...profiles],
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: newSettings ?? cur.settings,
-        costs: merged ? { ...merged.costs, currency: currency ?? merged.costs.currency } : cur.costs,
+        // A label chosen here is the person's own, not the demo's.
+        costs: merged ? (currency === undefined ? merged.costs : { ...merged.costs, currency, demoCurrency: undefined }) : cur.costs,
         handleLinks: newLinks ? [...cur.handleLinks.filter((l) => !newLinks.some((n) => handleKey(n.login) === handleKey(l.login))), ...newLinks] : cur.handleLinks,
       };
     });
@@ -170,6 +170,13 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings",
         merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
       toast.success(`Loaded ${parts.join(", ")}`);
+      if (choices.length > 2) {
+        // Point to where the label can change, in both states of the "Costs per team" switch.
+        const where = (newSettings ?? settings).costs
+          ? "Change the currency label under \"Costs per team, this month\" on Investment if needed."
+          : "Costs per team are switched off for this Circle: switch them on in Settings to see or change the currency label.";
+        toast.warning(`Costs in ${choices.slice(0, -1).join(", ")} and ${choices[choices.length - 1]}. This page keeps ${choices[0]}. ${where} ${notConverted}`);
+      }
       track(newMetrics.length ? "usage-export-loaded" : "files-loaded");
       announce(`Loaded ${parts.join(", ")}.`);
     }

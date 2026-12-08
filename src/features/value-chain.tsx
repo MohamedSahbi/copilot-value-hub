@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/assessment";
-import type { UserMetric } from "@/data/usage";
+import { MONTH_DAYS, usagePeriod, type UserMetric } from "@/data/usage";
+import { demoCostsHidden, shownCosts } from "@/data/demo";
 import { DEF } from "@/data/definitions";
 import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
 import { missingText, teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
@@ -30,7 +31,10 @@ const pct = (r: number) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${num(Math.abs(r)
 export function ValueChain({ records, metrics, settings, costs, onCosts }: {
   records: Response[]; metrics: UserMetric[]; settings: HubSettings; costs: Costs; onCosts: (c: Costs) => void;
 }) {
-  const { rows, floor, hidden } = useMemo(() => teamValues(records, metrics, costs, settings), [records, metrics, costs, settings]);
+  // The demo's invented EUR costs are left out while the label names another currency, never relabelled.
+  const shown = useMemo(() => shownCosts(costs), [costs]);
+  const { rows, floor, hidden } = useMemo(() => teamValues(records, metrics, shown, settings), [records, metrics, shown, settings]);
+  const period = useMemo(() => usagePeriod(metrics), [metrics]);
   // Whole amounts from 100 up, cents below: a range of 1,667 to 3,572 reads better than 1,667.05.
   const money = (n: number) => `${n >= 100 ? num(Math.round(n)) : n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${costs.currency ? ` ${costs.currency}` : ""}`;
   const useMetrics = settings.enabled.metrics && metrics.length > 0;
@@ -53,6 +57,11 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
         <h2 id="chain-h" className="font-semibold">Value chain</h2>
         <p className="max-w-prose text-sm text-muted-foreground">Investment → Adoption → Depth → Output → Outcome. Each chart says which file or number unlocks it. Beside each one: how people feel, in their own answers.</p>
         {hidden > 0 && <p className="text-xs text-muted-foreground">Left out: {hidden} team{hidden > 1 ? "s" : ""} where fewer than {floor} people shared.</p>}
+        {useMetrics && period && !period.aboutAMonth && (
+          <p role="note" data-testid="period-note" className="mt-2 max-w-prose rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200">
+            The usage export covers {period.days} days ({period.first} to {period.last}), {period.days < MONTH_DAYS.min ? "much less" : "much more"} than a month. Costs are for one month and nothing is converted, so seats, credits and return on investment compare different lengths of time. Export about one month (GitHub's 28-day report fits).
+          </p>
+        )}
       </div>
 
       {settings.costs ? <CostInputs rows={rows} costs={costs} onCosts={onCosts} /> : <p className="rounded-md border p-3 text-sm text-muted-foreground">{COSTS_OFF}</p>}
@@ -130,8 +139,10 @@ function CostInputs({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs;
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">Typed in by you. They stay on this page and in your team pack, never in this browser's storage. Leave a box empty if you don't know it: the charts that need it say so.</p>
       <div className="mt-3 grid gap-1.5 sm:w-48">
         <Label htmlFor="cost-currency">Currency label</Label>
-        <Input id="cost-currency" value={costs.currency} maxLength={8} placeholder="for example EUR" onChange={(e) => onCosts({ ...costs, currency: e.target.value.slice(0, 8) })} />
+        {/* A label typed here is the person's own, even when the demo set it first. */}
+        <Input id="cost-currency" value={costs.currency} maxLength={8} placeholder="for example EUR" onChange={(e) => { const { demoCurrency: _demo, ...rest } = costs; void _demo; onCosts({ ...rest, currency: e.target.value.slice(0, 8) }); }} />
       </div>
+      {demoCostsHidden(costs) && <p className="mt-2 max-w-prose text-sm text-muted-foreground" data-testid="demo-costs-hidden">The demo's invented costs are in EUR, so they are left out while the label says {costs.currency.trim()}. Leave the demo, or set the label back to EUR to see them.</p>}
       <div className="mt-4 space-y-4">
         {rows.map((r, ti) => (
           <fieldset key={r.team} className="rounded-md border p-3">

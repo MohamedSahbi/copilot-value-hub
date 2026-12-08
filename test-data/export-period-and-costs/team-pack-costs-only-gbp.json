@@ -1,0 +1,19 @@
+{
+  "schema": "cvh.teampack/2",
+  "createdAt": "2026-12-03T09:00:00Z",
+  "settings": {},
+  "profiles": [],
+  "metrics": [],
+  "handleLinks": [],
+  "costs": {
+    "currency": "GBP",
+    "teams": {
+      "Data Platform": {
+        "paidSeats": 2,
+        "licencePrice": 19,
+        "creditTotal": 8,
+        "hourlyCost": 55
+      }
+    }
+  }
+}
