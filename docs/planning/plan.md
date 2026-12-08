@@ -172,5 +172,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted | ADR-0035 | after D0 |
 | When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index | PR #40 review | after D0 is accepted |
 | List the open owner decisions (matching people 117, D-02, D-08, r) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |
-| When ADR-0044 is accepted, mark ADR-0032 "defaults superseded by ADR-0044" in the ADR index | PR #40 review round 2 | after A9 |
+| When ADR-0044 is accepted, mark ADR-0032 "defaults and small-team display superseded by ADR-0044" in the ADR index | PR #40 review round 2 | after A9 |
 | When a Circle's creator lowers the minimum team size below what a member agreed to (the `minTeam` in their profile file), show the lead a note and keep that member's answers under the size they agreed to, or ask them again | PR #40 review round 3 | A9 |
+| "Small teams combined" row: pick a label for when a team at or above N joins it (AT-03), and check it with Mohamed | PR #40 review round 4 | A9 |
+| "Small teams combined" row: decide whether its comments (Voices) show and whether it can be picked in the Team filter (ADR-0032 rules) | PR #40 review round 4 | A9 |

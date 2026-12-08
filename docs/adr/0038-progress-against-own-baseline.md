@@ -1,4 +1,4 @@
-# ADR-0038: Headlines show progress against the group's own baseline
+# ADR-0038: Headlines show progress against the team's or project's own baseline
 
 - **Status:** Proposed
 - **Date:** 2026-12-08

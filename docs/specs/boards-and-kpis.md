@@ -5,7 +5,7 @@
 - **KPIs:** `docs/metric-definitions.md` Part 3 (the formulas live there, not here)
 - **Plan:** steps D0 to B5 in `docs/planning/plan.md`
 
-The portal opens on one question ("What do you want to know?"), routes to one of four boards built only from the 28 evidence-backed KPIs, and leads with added value and progress against each group's own baseline. Cost stays hidden by default. This spec moves the 8 Dec 2026 handover and the KPI review's build spec into the repo; where they differ, the ADRs win. Sections 1 to 4 and 7 to 10 keep the build spec's numbers for traceability (5 and 6 are in `metric-definitions.md` Part 3). Changes made on 8 Dec are marked _(8 Dec: …)_. Talks S1 to S4 are GitHub Universe 2026 sessions, described without company names (ADR-0025).
+The portal opens on one question ("What do you want to know?"), routes to one of four boards built only from the 28 evidence-backed KPIs, and leads with added value and progress against each team's or project's own baseline. Cost stays hidden by default. This spec moves the 8 Dec 2026 handover and the KPI review's build spec into the repo; where they differ, the ADRs win. Sections 1 to 4 and 7 to 10 keep the build spec's numbers for traceability (5 and 6 are in `metric-definitions.md` Part 3). Changes made on 8 Dec are marked _(8 Dec: …)_. Talks S1 to S4 are GitHub Universe 2026 sessions, described without company names (ADR-0025).
 
 ## Boards: what each audience sees first
 
@@ -75,7 +75,7 @@ INV-04 idle seats is worded on the boards as the first step of the ADO-01 funnel
 
 **MUST**
 
-1. Implement every KPI exactly as its row in `docs/metric-definitions.md` Part 3 defines it: same formula, inputs, window, minimum group and pairing.
+1. Implement every KPI exactly as its row in `docs/metric-definitions.md` Part 3 defines it: same formula, inputs, window, minimum people and pairing.
 2. Give every displayed number a confidence label (Solid, Measured or Estimated) using the rules in `docs/metric-definitions.md` Part 3.
 3. Show each KPI that has a "paired with" entry next to its pair, in the same card or row.
 4. Enforce the privacy rules in section 8 in code, with unit tests, not only in the UI.
@@ -271,8 +271,8 @@ All items ask about the **last two weeks**. A person can retake it at most once 
 
 Each rule lives in shared code that every view calls, and each has a unit test. A view that bypasses these functions fails review.
 
-1. **Minimum group.** One function, `guardAggregate(values, kind)`, returns `null` with a reason when the team is under the Circle's minimum team size (ADR-0044: 5 by default, a Circle can lower it to 1, 2 or 3), or when a PR ratio has fewer than 20 merged PRs. When a Circle lowers it, teams under 5 people are shown with the low-confidence label (decision 46). Every KPI goes through it. _(8 Dec: floor from ADR-0032 and ADR-0044, decisions 125 and 126.)_
-2. **No back-calculation.** When one team in a breakdown is suppressed and the parent total is shown, suppress at least one more team or hide the breakdown, so the hidden team can't be found by subtraction.
+1. **Minimum team size.** One function, `guardAggregate(values, kind)`, returns `null` with a reason when the team is under the Circle's minimum team size (ADR-0044: 5 by default, a Circle can lower it to 1, 2 or 3), or when a PR ratio has fewer than 20 merged PRs. When a Circle lowers it, teams under 5 people are shown with the low-confidence label (decision 46). Every KPI goes through it. _(8 Dec: ADR-0032 and ADR-0044, decisions 125 to 127.)_
+2. **No back-calculation.** Teams under the minimum team size go into one "Small teams combined" row; if that row is still under it, the next smallest team joins it, so no team can be worked out by subtracting the others from the total (ADR-0044).
 3. **Pseudonymise what travels.** _(8 Dec: open, decision 117.)_ Proposed: handles stay inside a Circle for matching (ADR-0021, ADR-0033); exports and team packs carry a salted hash. Until Mohamed answers, keep today's handling.
 4. **No ranking.** No leaderboards and no sorting by a person-level metric in any view. Person rows appear only in a Circle whose creator chose the each-person view (ADR-0010), and then in alphabetical order. Team comparisons are sorted alphabetically.
 5. **Usage is diagnostic, never a target.** No goal-setting on Adoption, Depth or credit KPIs (ADO-01 to ADO-03, DEP-01 to DEP-03, INV-05). Goals are allowed only on Outcome and Experience KPIs (8 Dec, D-10: one exception, a private personal phase goal the developer sets on /me, never shown to managers or counted in team numbers; no team phase goals). Usage tiles carry the caption "diagnostic signal, not a performance measure". Atlassian's 2026 survey found 41% of developers use AI more than needed because they feel it's expected.
@@ -336,7 +336,7 @@ V items are facts an agent can check against a real export or official docs; D i
 |---|---|---|---|---|
 | — | Decision | Matching people: GitHub handle inside a Circle, or salted hash (section 12) | A0 | Mohamed |
 | — | Decision | ROI realisation share r with no default; typed costs stay Solid (proposed, decision 119) | B3 | Mohamed |
-| D-01 | Decision | Privacy stance (pseudonymisation, minimum group, opt-in sharing): enough for EU works councils? | B4 | Data protection officer, works council |
+| D-01 | Decision | Privacy stance (pseudonymisation, minimum team size, opt-in sharing): enough for EU works councils? | B4 | Data protection officer, works council |
 | D-02 | Decision | Copilot CLI counted as Delegate (GitHub's rule) or Pair | A0 | Mohamed |
 | D-03 | Decision | Which delivery systems the outcome script supports first (GitHub, Azure DevOps, Jira) | O1 | Pilot teams |
 | D-04 | Decision | Who supplies the loaded hourly cost and the realisation share r | B3 | Finance or controlling |

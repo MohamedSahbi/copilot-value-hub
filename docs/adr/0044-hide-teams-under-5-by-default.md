@@ -1,6 +1,6 @@
 # ADR-0044: Hide teams with fewer than 5 people by default, and combine them
 
-- **Status:** Proposed, supersedes the defaults in ADR-0032
+- **Status:** Proposed, supersedes ADR-0032's defaults and how small teams are shown
 - **Date:** 2026-12-08
 - **Tags:** privacy, analytics, ux
 - **Decision log:** items 125, 126, 127
@@ -12,6 +12,7 @@ ADR-0032 lets a Circle choose the minimum team size shown, with defaults of 1 (o
 - In Settings › Your Circle, the setting is called **"Hide teams with fewer than N people"**. N is 5 by default, for one team and for several teams; the Circle's creator can lower it to 1, 2 or 3. The app, the docs and the board use only these words (no "floor", no "group").
 - Totals for the Circle count everyone, small teams included (as today).
 - Teams under N are not dropped: they are combined into one row, **"Small teams combined (2 teams, 6 people)"**, once together they reach N. If they are still under N together, the next smallest team joins the combined row, so no team can be worked out by subtracting the others from the total.
+- When the whole Circle together is under N, nothing shows except the empty state, as today.
 - The board says it in one line, for example "2 teams under 5 people are combined. Change in Settings."
 - Invite links keep carrying the one-team value (`min=`); a link without it means 5. Values already saved in a Circle or a team pack stay, because members agreed to them; only new Circles start at 5.
 - Everything else in ADR-0032 stays (decided from all loaded profiles, role filter needs 2, comments follow the same rule, head counts on rows, low-confidence label under 5 when a Circle lowers N).

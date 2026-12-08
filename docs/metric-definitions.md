@@ -234,7 +234,7 @@ Every KPI is shown with its value, label, window and quality pair together, and 
 - **Estimated**: self-reported, typed in, forecast or modelled. A derived value takes the weakest label of its inputs.
 - **Active**: at least one day with any surface in the window. **Engaged**: phase 1 or higher, using a surface on 2 or more days in 28 (GitHub's rule).
 - **Phases**: 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate: how much work a person hands to AI, not skill. One universal scale for every tool (ADR-0043); vendor phases such as GitHub's `ai_adoption_phase` are a versioned translation beside it. Phases are ordered categories: never averaged; a person's overall phase is their reach, a team's single number the median.
-- **Min group**: the Circle's minimum team size hides a team's own value (ADR-0044: 5 by default, a Circle can lower it; small teams are combined into one row); when a Circle lowers it, a value below the KPI's min group carries the **low confidence** label instead (ADR-0032). A minimum in merged PRs is different: a ratio over fewer PRs says "Not enough data", because it is not a group of people but too few events.
+- **Min people**: the Circle's minimum team size hides a team's own value (ADR-0044: 5 by default, a Circle can lower it; small teams are combined into one row); when a Circle lowers it, a value below the KPI's min people carries the **low confidence** label instead (ADR-0032). A minimum in merged PRs is different: a ratio over fewer PRs says "Not enough data", because too few events say little.
 - **No data is never zero**. A missing field gives "no data" and names the file that fills it.
 - **Baseline**: set on the scope's first import; trends compare a scope with itself or with a matched cohort, never rank scopes. Cross-team charts sort alphabetically, never by value.
 - **Evidence grades** (from the Evidence base): A randomised trial, B large telemetry study, C large survey, D case study or practitioner talk. Sessions S1 to S4 are the GitHub Universe 2026 talks.
@@ -244,7 +244,7 @@ Every KPI is shown with its value, label, window and quality pair together, and 
 
 These six answer what is being spent; they never headline a board and never show per person.
 
-| ID | KPI and question | Formula | Window · min group | Label | Paired with | Evidence (grade) |
+| ID | KPI and question | Formula | Window · min people | Label | Paired with | Evidence (grade) |
 |---|---|---|---|---|---|---|
 | INV-01 | Total AI cost: what are we really spending? | Sum of cost amount by tool and cost centre (seats + AI credits + platform) | Calendar month · none | Solid from billing, else Estimated | INV-02; break-even hours | Gartner C-suite survey: 11% did not know their AI spend; Gartner (Dec 2026): licence cost, utilisation, token use and output quality drive cost (C) |
 | INV-02 | Cost per active developer: what does one active user cost? | INV-01 ÷ active people in the month | Calendar month · 5 people | Measured | ADO-01 | Gartner (Dec 2026) recommends cost per developer (C) |
@@ -257,7 +257,7 @@ These six answer what is being spent; they never headline a board and never show
 
 Adoption shows where people are on the journey; it is a diagnostic, never a target.
 
-| ID | KPI and question | Formula | Window · min group | Label | Paired with | Evidence (grade) |
+| ID | KPI and question | Formula | Window · min people | Label | Paired with | Evidence (grade) |
 |---|---|---|---|---|---|---|
 | ADO-01 | Adoption funnel: where do people drop off? | Counts and % of seats: seats → active → engaged (phase ≥ 1) → delegating (phase ≥ 3). The first step reads "people with access who haven't started yet" | 28 days · 5 people | Solid | EXP-01 | Cui et al.: 44–62% uptake in the first months (A); S3: doubling seats left usage lagging until training and community; S4: 17% of licensed users didn't know how to start (D) |
 | ADO-02 | Active days per person: how regular is use? | Median and distribution of distinct active days | 28 days · 5 people | Solid | DEP-01 | DX Q4 2025: daily users merge a median 2.3 PRs a week vs 1.4 for non-users (B/C); GitHub's 2-days-in-28 engagement rule |
@@ -267,7 +267,7 @@ Adoption shows where people are on the journey; it is a diagnostic, never a targ
 
 Depth shows how much work people hand to AI; it predicts output better than activity does.
 
-| ID | KPI and question | Formula | Window · min group | Label | Paired with | Evidence (grade) |
+| ID | KPI and question | Formula | Window · min people | Label | Paired with | Evidence (grade) |
 |---|---|---|---|---|---|---|
 | DEP-01 | Phase distribution: how agentic is our work? | % of seat holders in each phase 0–4, per tool, per month, side by side; plus a combined distribution by each person's reach (highest phase in any tool, each person counted once). A single number is the median phase, labelled as such, never a mean. Headline = movement between phases since baseline. Vendor labels ("GitHub phases, May 2026") shown as a versioned translation | 28 days, monthly trend · 5 people | Solid | OUT-01 | NBER w35275: commits +30% autocomplete, +180% sync agents, +240% async agents (B); S3, GitHub's metrics team: about 70% of developers in phases 0–1, throughput rising by phase (D); Parasuraman, Sheridan and Wickens (2000): automation as a continuum of levels, the basis of the five phases |
 | DEP-02 | Surface breadth: how many ways do people use AI? | Median number of engaged surfaces per engaged person | 28 days · 5 people | Solid | DEP-01 | GitHub adoption phases: phase 3 = two or more agent surfaces; NBER: each added tool generation raises output (B) |
@@ -277,7 +277,7 @@ Depth shows how much work people hand to AI; it predicts output better than acti
 
 Output counts what got merged; every number here sits next to its quality pair, because more PRs can simply mean bigger, slower reviews.
 
-| ID | KPI and question | Formula | Window · min group | Label | Paired with | Evidence (grade) |
+| ID | KPI and question | Formula | Window · min people | Label | Paired with | Evidence (grade) |
 |---|---|---|---|---|---|---|
 | OUT-01 | Merged PRs per active developer: is throughput rising? | Σ prs_merged ÷ active people ÷ weeks, for the scope's repos. By phase cohort (org level): total_pull_requests_merged[p] ÷ users_in_phase_28d[p] from `totals_by_ai_adoption_phase`; a correlation, since deeper users choose themselves | 4-week rolling · 5 people | Measured | OUT-04, OC-03 | Cui et al.: +26% completed tasks (A); Okta: +37% PRs per engineer after the agent rollout (B); DX: 2.3 vs 1.4 PRs a week (B/C) |
 | OUT-02 | Agent-authored PR share: is the agent producing work we keep? | prs_merged_ai_authored ÷ prs_merged | 28 days · 20 merged PRs | Solid | OC-03 | METR maintainer review: about half of test-passing AI PRs would not be merged (B); Gartner (Dec 2026): agent PRs merged as a quality metric (C) |
@@ -289,7 +289,7 @@ Output counts what got merged; every number here sits next to its quality pair, 
 
 Outcome is where the value claim lives; it needs delivery data (a collector script or CSV kit), so most companies fill it after the first month.
 
-| ID | KPI and question | Formula | Window · min group | Label | Paired with | Evidence (grade) |
+| ID | KPI and question | Formula | Window · min people | Label | Paired with | Evidence (grade) |
 |---|---|---|---|---|---|---|
 | OC-01 | Lead time: do we ship faster? | lead_time_hours_median, commit (or idea) to production | 4 weeks · team | Solid | OC-02 | GitHub ESSP and DX Core 4 use it; NBER: commits +240% became releases +30% (B); S2: time to production paired with bugs and outages (D) |
 | OC-02 | Change failure rate: is quality holding? | change_failure_rate: failed deployments ÷ deployments | 4 weeks · team | Solid | OC-01 | DORA 2024: −7.2% stability per 25% more AI adoption; DORA 2025: instability remains (C); Faros AI: +9% bugs per developer (B) |
@@ -302,7 +302,7 @@ Outcome is where the value claim lives; it needs delivery data (a collector scri
 
 Experience is how people feel and learn; all of it is self-reported, so it is labelled Estimated and always sits beside measured data.
 
-| ID | KPI and question | Formula | Window · min group | Label | Paired with | Evidence (grade) |
+| ID | KPI and question | Formula | Window · min people | Label | Paired with | Evidence (grade) |
 |---|---|---|---|---|---|---|
 | EXP-01 | Time saved: does it help people? | Median band of self-reported weekly hours saved | Quarter · 5 respondents | Estimated | OUT-01 | METR RCT: 19% slower while believing 20% faster, the reason it is never ROI on its own (A); DX: about 3.6 h a week (B/C); S3: 5.8 h a week (D) |
 | EXP-02 | Safe to experiment: can people learn here? | % answering 4 or 5 on a 1–5 scale to "I feel safe to experiment and fail with AI in my team" | Quarter · 5 respondents | Estimated | ADO-03 | S2: metrics used as a stick kill experimentation; S4: trust and "show what failed" drove adoption (D); Atlassian 2026: a clear AI strategy goes with less friction (C) |
