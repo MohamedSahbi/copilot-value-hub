@@ -56,7 +56,7 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 |---|---|---|---|---|
 | D0 | Docs into the repo: ADR-0035 to ADR-0043, `metric-definitions.md` Part 3 with the 28 KPIs, the design spec, this plan | Mohamed's plan choice (8 Dec) | all | In review |
 | B0 | First visit and Reference: the intent question; routes `/me`, `/team`, `/value`, `/project` (placeholders) and `/explore` (today's tabs); a Reference page with every KPI's definition, formula and references. Its e2e checks focus on first visit (from the Backlog) | D0 | 0036, 0037 | Next |
-| A0 | Adapter layer: canonical rows for the usage export, Fluency export and profiles; `Scope`; baseline in the team pack; universal phase per tool with the GitHub mapping as versioned data and a mismatch warning count. Also: the oldest-export note, and the panel notes missing from `definitions.ts` (from the Backlog) | D0; V-01 to V-03, V-11; matching people, D-02, D-08 | 0038, 0039, 0042, 0043 | |
+| A0 | Adapter layer: canonical rows for the usage export, Fluency export and profiles; `Scope`; baseline in the team pack; universal phase per tool with the GitHub mapping as versioned data and a mismatch warning count. Also: the oldest-export note, and the panel notes missing from `definitions.ts` (from the Backlog) | D0; V-01 to V-03, V-11 (matching people, D-02 and D-08 decided 8 Dec) | 0038, 0039, 0042, 0043, 0045 | |
 | B1 | `/me`: quick pass of 6 questions with a provisional quadrant, own phase, change since last time, 1–2 tips; "Sharpen this result"; own credits privately; phase per tool with "How GitHub classifies you", beside the self-assessment, never merged; private phase goal | B0, A0; D-05, D-09 | 0037, 0043 | |
 | B2 | `/team`: DEP-01 movement, ADO-01 funnel, ADO-03, OUT-03 with OUT-04 where data exists, EXP-05, playbook cards; optional "show in GitHub's terms" | B0, A0; D-06 | 0038, 0043 | |
 | B4 | `/project`: project scope (repos + roster), repo-level report adapter, delivery tiles against the project's baseline, credits range as context | B0, A0; D-01 | 0039 | |
@@ -171,11 +171,12 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Industry benchmarks, dated and labelled Estimated | ADR-0038 | after B3 |
 | PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted | ADR-0035 | after D0 |
 | When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index | PR #40 review | after D0 is accepted |
-| List the open owner decisions (matching people 117, D-02, D-08, r) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |
+| List the open owner decision r (decision 119; matching people, D-02 and D-08 were decided 8 Dec) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |
 | When ADR-0044 is accepted, mark ADR-0032 "defaults and small-team display superseded by ADR-0044" in the ADR index | PR #40 review round 2 | after A9 |
 | When a Circle's creator lowers the minimum team size below what a member agreed to (the `minTeam` in their profile file), show the lead a note and keep that member's answers under the size they agreed to, or ask them again | PR #40 review round 3 | A9 |
 | "Small teams combined" row: pick a label for when a team at or above N joins it (AT-03), and check it with Mohamed | PR #40 review round 4 | A9 |
 | "Small teams combined" row: decide whether its comments (Voices) show and whether it can be picked in the Team filter (ADR-0032 rules) | PR #40 review round 4 | A9 |
 | A9 acceptance test: the whole Circle together under N (for example two teams of 2 with N = 5) shows only the empty state, with no total and no combined row (ADR-0044) | PR #40 review round 5 | A9 |
+| Codes for what leaves the Circle: build them into CSV exports and team packs sent on, with test AT-11 (ADR-0045). Name the step that does it | PR #43 review round 1 | A0 or B3 |
 | `pr-body.ts`: give `NO_TEST_DATA` and the empty-item patterns one shared list-marker prefix (`+`, `1.`, `1)`, checkboxes), so `1. No test data: <reason>` or an empty `1. [ ]` no longer counts as a step | PR #41 review round 2 | later |
 | DESIGN.md: describe the Investment quadrant pills (pale fill, dark `-100` text) and the green "done" mark on the Self-assessment, or point to them as a fill pattern like Score levels | PR #41 review round 2 | later |
