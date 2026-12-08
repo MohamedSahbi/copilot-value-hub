@@ -160,3 +160,32 @@ test("a Self-assessment section link opened in a new tab lands on that section, 
   await expect(fresh.locator(href!)).toBeFocused();
   expect(new URL(fresh.url()).hash).toBe("#/");
 });
+
+for (const width of [1280, 1024]) {
+  test(`Score by team shows every column at ${width} px, with no sideways scrolling`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await openDemo(page);
+    const wrap = page.getByTestId("score-table");
+    await expect(wrap.getByRole("columnheader", { name: "Overall" })).toBeVisible();
+    const { scroll, client } = await wrap.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(scroll).toBeLessThanOrEqual(client);
+    await expect(wrap.getByRole("columnheader", { name: "Overall" })).toBeInViewport();
+  });
+}
+
+test("Score by team still fits at 1024 px with the usage export loaded (its widest, with 'Active in metrics')", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/");
+  await openDemo(page);
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/usage-customer-portal-no-credits.ndjson");
+  await expect(page.getByRole("table", { name: "Usage metrics per GitHub user" })).toBeVisible();
+  await page.getByRole("tab", { name: "Team board" }).click();
+  const wrap = page.getByTestId("score-table");
+  await expect(wrap.getByRole("columnheader", { name: "Active in metrics" })).toBeVisible();
+  const { scroll, client } = await wrap.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+  expect(scroll).toBeLessThanOrEqual(client);
+});

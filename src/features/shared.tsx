@@ -26,11 +26,12 @@ export function LevelBadge({ score }: { score: number | null | undefined }) {
 }
 
 /** A label, never a block: under 5 people one person's week moves the average a lot (ADR-0032). */
-export function ConfidenceBadge({ n }: { n: number }) {
+export function ConfidenceBadge({ n, compact = false }: { n: number; compact?: boolean }) {
   if (!lowConfidence(n)) return null;
   return (
     <Badge variant="outline" title={LOW_CONFIDENCE_TEXT} className="border-amber-700 text-amber-900 dark:text-amber-200">
-      Low confidence · {n} {n === 1 ? "person" : "people"}<span className="sr-only">. {LOW_CONFIDENCE_TEXT}</span>
+      {/* compact: where the head count already shows next to it. */}
+      Low confidence{compact ? "" : ` · ${n} ${n === 1 ? "person" : "people"}`}<span className="sr-only">. {LOW_CONFIDENCE_TEXT}</span>
     </Badge>
   );
 }

@@ -1,8 +1,10 @@
 import { useEffect, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { ListTree } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { HEADER_SLOT } from "@/components/app-shell";
 import { currentEntry, tocEntries, type TocEntry } from "@/lib/toc";
 
 /** Fewer sections than this and the page is short enough to read without a list. */
@@ -35,8 +37,9 @@ function Links({ entries, current, onPick }: { entries: TocEntry[]; current: str
 }
 
 /**
- * "On this page": the sections (h2 and h3 with an id) of the open tab. A small box in the right margin on very wide
- * screens, and a button in the bottom-right corner that opens the same list everywhere else.
+ * "On this page": the sections (h2 and h3 with an id) of the open tab. Top right, where people look first (Z pattern):
+ * a small box in the right margin on very wide screens, and a button in the sticky header, beside the theme switch,
+ * that opens the same list everywhere else. The header stays in view, so the button does too.
  */
 export function OnThisPage({ root, tab }: { root: RefObject<HTMLElement | null>; tab: string }) {
   const [entries, setEntries] = useState<TocEntry[]>([]);
@@ -66,24 +69,31 @@ export function OnThisPage({ root, tab }: { root: RefObject<HTMLElement | null>;
   }, [entries]);
 
   if (entries.length < MIN_ENTRIES) return null;
+  // Read when there are sections to list: entries are only set by an effect, so the shell and its header slot are
+  // on the page by then. Without a slot (a page outside the shell), the button sits fixed top right, just below the header.
+  const slot = document.getElementById(HEADER_SLOT);
+  const button = (
+    <div className="min-[1700px]:hidden">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="outline" size="sm"><ListTree aria-hidden="true" /><span className="sr-only sm:not-sr-only">On this page</span></Button>
+        </PopoverTrigger>
+        <PopoverContent side="bottom" align="end" className="max-h-[70vh] w-64 overflow-y-auto p-2">
+          <nav aria-label="On this page">
+            <Links entries={entries} current={current} onPick={() => setOpen(false)} />
+          </nav>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
   return (
     <>
       <nav aria-label="On this page" className="fixed top-28 right-4 z-30 hidden w-52 rounded-lg border bg-card/95 p-3 shadow-sm backdrop-blur min-[1700px]:block">
         <p className="mb-1.5 px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">On this page</p>
         <Links entries={entries} current={current} />
       </nav>
-      <div className="fixed right-4 bottom-4 z-30 min-[1700px]:hidden">
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="shadow-md"><ListTree aria-hidden="true" />On this page</Button>
-          </PopoverTrigger>
-          <PopoverContent side="top" align="end" className="w-60 p-2">
-            <nav aria-label="On this page">
-              <Links entries={entries} current={current} onPick={() => setOpen(false)} />
-            </nav>
-          </PopoverContent>
-        </Popover>
-      </div>
+      {slot ? createPortal(button, slot) : <div className="fixed top-16 right-4 z-30">{button}</div>}
     </>
   );
 }
+

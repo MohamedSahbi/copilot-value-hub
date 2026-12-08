@@ -38,7 +38,8 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | Step | What | ADRs | Status |
 |---|---|---|---|
 | A1 | Empty start: a landing page (assess yourself, set up a Circle, load files, try the demo); the demo with a sample profile and "Leave the demo" (decisions 85-86) | 0010, 0022, 0024 | Done (PR #28) |
-| A2 | Fuller demo: invented usage and costs per team, so Investment and the value chain show; exports leave the demo out (decision 87) | 0022, 0025 | In review |
+| A1b | UX fixes: "On this page" moves from the bottom-right corner to the top right, in the sticky header; Score by team fits on screen without sideways scrolling (decisions 88-89) | | In review |
+| A2 | Fuller demo: invented usage and costs per team, so Investment and the value chain show; exports leave the demo out (decision 87) | 0022, 0025 | Done (PR #30) |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -105,7 +106,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~A saved Dark theme can flash light before `main.tsx` runs: set it earlier from a small `'self'` script (the CSP allows no inline script)~~ Done in 5b: `public/theme.js` sets it before the app loads | PR #25 review | 5b |
 | Team packs still carry costs while "Costs per team" is off: leave them out of exports, or say in the Settings hint that packs still carry them | PR #27 review | after v1 |
 | "On this page" watches the whole page and compares on every DOM change: debounce it, or watch only the open tab | PR #27 review | after v1 |
-| The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner | PR #27 review | after v1 |
+| ~~The "On this page" corner button can cover the last row's actions or toasts in the bottom-right corner~~ Done: the button moved to the header, top right (decision 88) | PR #27 review | after v1 |
 | New panel notes on Investment (usage source per team) and the value chain ("costs off", "none matched") are not in `definitions.ts` | PR #27 review | after v1 |
 | Add actionlint to CI, so a broken workflow file (like a duplicate key) fails a PR | PR #27 review | after v1 |
 | With three or more currency labels, the warning points to the Currency label on Investment, which is hidden while "Costs per team" is off; word it for both states. Add an e2e for the three-label path | PR #27 re-review | after v1 |
@@ -114,3 +115,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | First visit: "Try the demo" opens the leader guide while focus moves to the Team board tab behind it. Add an e2e check that focus is inside the dialog | PR #28 review | after v1 |
 | A currency label set to EUR by hand before the demo, with no costs typed, is cleared on leaving the demo: remember where the label came from instead of comparing it with "EUR" | PR #30 review | after v1 |
 | A pack in another currency loaded during the demo relabels the demo teams' invented EUR numbers until the demo is left: show demo costs only while the label is still theirs | PR #30 re-review | after v1 |
+| Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header | PR #31 review | after v1 |
+| Phones (under about 750 px) still scroll Score by team sideways: a card per team on small screens, if wanted | PR #31 review | after v1 |
+| ~~Whichever of PR #30 and PR #31 merges second: check decisions 87-89 are in order and the plan rows show the real status~~ Done in PR #31: 87-89 in order, A1, A1b and A2 rows up to date | PR #31 review | A1b |
