@@ -18,6 +18,7 @@ export const PAGES = {
   split: "/split-metrics",
   settings: "/settings",
   data: "/files-and-data",
+  "whats-new": "/whats-new",
   "not-found": "/not-found",
 } as const;
 export type PageId = keyof typeof PAGES;
@@ -35,6 +36,7 @@ export const EVENTS = [
   "invite-opened",
   "metrics-slice-downloaded",
   "demo-opened",
+  "feedback-opened",
 ] as const;
 export type EventName = (typeof EVENTS)[number];
 
