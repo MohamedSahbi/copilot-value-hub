@@ -10,11 +10,16 @@ const SAMPLE = `# Changelog
 ### ⚠ BREAKING CHANGES
 
 * team packs v3 ([#50](https://github.com/o/r/issues/50))
+* remove the old export ([#52](https://github.com/o/r/issues/52))
+* drop the v1 profile file
 
 ### Features
 
 * team packs v3 ([#50](https://github.com/o/r/issues/50)) ([9f9f9f9](https://github.com/o/r/commit/9f9f9f9))
 * Investment: costs per team ([#51](https://github.com/o/r/issues/51))
+* remove the old export ([#52](https://github.com/o/r/issues/52)) ([5252525](https://github.com/o/r/commit/5252525))
+* drop the v1 profile file ([#53](https://github.com/o/r/issues/53))
+* **ui/board:** wider cards ([#54](https://github.com/o/r/issues/54))
 * **board:** shorter questions on a phone ([#48](https://github.com/o/r/issues/48)) ([abc1234](https://github.com/o/r/commit/abc1234))
 * remove the old export button ([#49](https://github.com/o/r/issues/49)) ([def5678](https://github.com/o/r/commit/def5678))
 
@@ -48,7 +53,10 @@ describe("parseChangelog", () => {
   it("sorts changes into Added, Removed, Fixed, Changed and Other, with their PR numbers and no markdown", () => {
     expect(releases[0].changes).toEqual([
       { kind: "changed", text: "Team packs v3", pr: 50 },
+      { kind: "removed", text: "Remove the old export", pr: 52 },
+      { kind: "removed", text: "Drop the v1 profile file" },
       { kind: "added", text: "Investment: costs per team", pr: 51 },
+      { kind: "added", text: "Wider cards", pr: 54 },
       { kind: "added", text: "Shorter questions on a phone", pr: 48 },
       { kind: "removed", text: "Remove the old export button", pr: 49 },
       { kind: "fixed", text: "Keep costs cleared", pr: 47 },
@@ -59,7 +67,7 @@ describe("parseChangelog", () => {
 
   it("groups a release's changes in display order", () => {
     expect(groupChanges(releases[0].changes).map((g) => [g.label, g.items.length])).toEqual([
-      ["Added", 2], ["Changed", 1], ["Removed", 2], ["Fixed", 1], ["Other", 1],
+      ["Added", 3], ["Changed", 1], ["Removed", 4], ["Fixed", 1], ["Other", 1],
     ]);
   });
 

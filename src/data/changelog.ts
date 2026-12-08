@@ -61,10 +61,10 @@ function toChange(section: ChangeKind, line: string): Change | null {
     .replace(/\s*\(\[[0-9a-f]{7,40}\]\([^)]*\)\)/gi, "")
     .replace(/,\s*closes\s+.*$/i, "");
   // `**scope:** text` keeps only the text: scopes are for developers. A revert reads `"feat: …"`: keep only the words.
-  let text = plainText(body.replace(/^\*\*[\w-]+:\*\*\s+/, ""));
+  let text = plainText(body.replace(/^\*\*[^*]+:\*\*\s+/, ""));
   if (section === "removed") text = text.replace(/^"(.*)"$/, "$1").replace(/^[a-z]+(?:\([\w-]+\))?!?:\s+/, "");
   if (!text) return null;
-  const kind: ChangeKind = section === "added" && REMOVAL.test(text) ? "removed" : section;
+  const kind: ChangeKind = (section === "added" || section === "changed") && REMOVAL.test(text) ? "removed" : section;
   const words = text.charAt(0).toUpperCase() + text.slice(1);
   return pr ? { kind, text: words, pr: Number(pr[1]) } : { kind, text: words };
 }
@@ -94,7 +94,9 @@ export function parseChangelog(md: string): Release[] {
     if (item) {
       const change = toChange(section, item[1]);
       // A breaking change is listed twice: under BREAKING CHANGES and under its own type. Keep the first.
-      if (change && !(change.pr !== undefined && current.changes.some((c) => c.pr === change.pr))) current.changes.push(change);
+      // Matched by PR number, or by its words when the breaking note has no PR link.
+      const twice = (c: Change) => (change?.pr !== undefined && c.pr === change.pr) || c.text.toLowerCase() === change?.text.toLowerCase();
+      if (change && !current.changes.some(twice)) current.changes.push(change);
     }
   }
   return releases;
