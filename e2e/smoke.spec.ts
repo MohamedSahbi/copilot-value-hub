@@ -44,6 +44,29 @@ test("leader guide dialog has no moderate, serious or critical accessibility iss
   await expect(opener).toBeFocused();
 });
 
+test("leader guide shows one short situation at a time and fits a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  const dialog = page.getByRole("dialog", { name: "Before you read this board" });
+  await expect(dialog).toBeVisible();
+  for (let i = 1; i <= 3; i++) {
+    await expect(dialog.getByTestId("leader-check-step")).toHaveText(`${i} of 3`);
+    await expect(dialog.getByRole("group")).toHaveCount(1);
+    // No scrolling needed on a small phone, even with the answer shown.
+    await dialog.getByRole("group").getByRole("button").first().click();
+    await expect(dialog.getByRole("status")).toBeVisible();
+    const fits = await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight);
+    expect(fits, `situation ${i} fits without scrolling`).toBe(true);
+    if (i < 3) {
+      await dialog.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(dialog.locator("#lc-q")).toBeFocused();
+    }
+  }
+  await dialog.getByRole("button", { name: "Open the board" }).click();
+  await expect(dialog).toBeHidden();
+});
+
 test("leader guide opens by itself on the first visit and returns focus when closed", async ({ page }) => {
   await page.goto("/");
   // Not on the landing page: it opens once there is a board to read.

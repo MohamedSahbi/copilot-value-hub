@@ -18,8 +18,6 @@ export const STAGE_LABELS: Record<RoadmapStage, { title: string; hint: string }>
 };
 
 export const ROADMAP: RoadmapItem[] = [
-  { stage: "now", title: "A list of the files you loaded", detail: "Files & data shows each file you loaded in this tab, so you know what the board is built from." },
-  { stage: "now", title: "A shorter leader guide", detail: "The questions in \"Before you read this board\" get shorter and easier to read on a phone." },
   { stage: "next", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
   { stage: "next", title: "Score by team on a phone", detail: "One card per team on small screens, instead of a table you scroll sideways." },
   { stage: "next", title: "Clearer notes on mixed usage exports", detail: "When several months of usage are loaded, the note names the oldest export and offers to drop it." },

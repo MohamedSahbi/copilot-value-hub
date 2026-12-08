@@ -45,6 +45,7 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A5 | Charts: hover and keyboard tooltips on the value chain dots, dark mode checked in the browser (decision 96) | 0028 | Done (PR #35) |
 | A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | Done (PR #36) |
 | A7 | What's new page: release history from CHANGELOG.md, Coming next, and feedback through a GitHub issue form (decision 100) | 0024, 0028, 0030 | In review |
+| A8 | Mohamed's request (8 Dec): "Files loaded in this tab" on Files & data (memory only, newest first, what each file added or why not); a shorter "Before you read this board", one situation per screen so it fits a phone | 0022, 0028 | In review |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -134,3 +135,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | The load message names teams with no profile only when a pack replaced their costs; teams whose newer costs were kept, or whose costs were only cleared, are named only on Investment | PR #34 review round 4 | after v1 |
 | After the release PR is next updated, check its body ends with the "No test data" footer and "PR body / how-to-test" passes | PR #37 review | after v1 |
 | What's new: a feature added and reverted in one release shows only as Added (the revert has no PR link and is taken for a duplicate). Never de-duplicate Reverts entries, or match by words only against BREAKING CHANGES notes | PR #38 review round 4 | after v1 |
+| "Files loaded in this tab" leaves out Profile & tips › Open your profile file and the AI Fluency file attached on the Self-assessment. Add them if people ask | Step A8 | after v1 |
+| "Files loaded in this tab" says "costs" even when every team kept newer costs already on the page; say "costs (newer ones kept)" to match the load message | PR #39 review | after v1 |

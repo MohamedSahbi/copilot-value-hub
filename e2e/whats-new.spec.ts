@@ -37,7 +37,8 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(history.getByRole("article").first().getByRole("heading", { name: "Added" })).toBeVisible();
     await expect(history.getByRole("link", { name: /^#\d+/ }).first()).toHaveAttribute("href", /\/pull\/\d+$/);
     const next = page.getByRole("region", { name: "Coming next" });
-    for (const stage of ["Being built", "Next", "Later"]) await expect(next.getByRole("heading", { name: new RegExp(`^${stage}`) })).toBeVisible();
+    // "Being built" shows only while something is in progress.
+    for (const stage of ["Next", "Later"]) await expect(next.getByRole("heading", { name: new RegExp(`^${stage}`) })).toBeVisible();
     const feedback = page.getByRole("region", { name: "Send feedback" }).getByRole("link", { name: /Send feedback on GitHub/ });
     await expect(feedback).toHaveAttribute("href", /\/issues\/new\?template=feedback\.yml&labels=feedback&version=\d+\.\d+\.\d+$/);
     await expect(feedback).toHaveAttribute("target", "_blank");

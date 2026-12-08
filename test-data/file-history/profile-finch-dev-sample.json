@@ -1,0 +1,22 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-05T10:00:00Z",
+  "profile": {
+    "id": "r-finch-dev-sample",
+    "handle": "finch-dev-sample",
+    "submittedAt": "2026-12-05T10:00:00Z",
+    "name": "Fin Example",
+    "role": "Developer",
+    "department": "Example Dept",
+    "team": "Team Finch",
+    "seniority": "Senior",
+    "environment": "VS Code",
+    "answers": {
+      "u1": "daily",
+      "u2": "4",
+      "x1": "4",
+      "x2": "3",
+      "x3": "2"
+    }
+  }
+}

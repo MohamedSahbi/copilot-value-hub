@@ -12,9 +12,10 @@ import { parseHandles, parseNdjson, summarizeMetrics, type NdjsonLine, type User
 import { FileButton } from "@/features/shared";
 import { ALL, download, slug, today } from "@/features/util";
 import { track } from "@/lib/stats";
+import { describeAdded, fileEntry, type FileEntry } from "@/data/file-history";
 
-export function SplitMetrics({ records, circleName, onLoad }: { records: Response[]; circleName: string; onLoad: (m: UserMetric[]) => boolean }) {
-  const [source, setSource] = useState<{ name: string; lines: NdjsonLine[]; skipped: Skipped } | null>(null);
+export function SplitMetrics({ records, circleName, onLoad }: { records: Response[]; circleName: string; onLoad: (m: UserMetric[], entry: FileEntry) => boolean }) {
+  const [source, setSource] = useState<{ name: string; size: number; lines: NdjsonLine[]; skipped: Skipped } | null>(null);
   const [handlesText, setHandlesText] = useState("");
   const [team, setTeam] = useState(ALL);
   const [status, setStatus] = useState("");
@@ -30,7 +31,7 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
     try {
       const parsed = parseNdjson(await file.text());
       if (!parsed.lines.length) { toast.error("No user rows found. Use a users-1-day or users-28-day NDJSON report."); return; }
-      setSource({ name: file.name, ...parsed });
+      setSource({ name: file.name, size: file.size, ...parsed });
       setStatus(`Loaded ${parsed.lines.length} rows.`);
     } catch {
       toast.error("This file could not be read.");
@@ -94,7 +95,7 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
                 track("metrics-slice-downloaded");
               }}><Download aria-hidden="true" />Download slice</Button>
               <Button variant="outline" disabled={!kept.length} onClick={() => {
-                if (onLoad(summarizeMetrics(kept))) { toast.success(`Usage metrics for ${found.size} users loaded into the board`); setStatus(`Loaded ${found.size} users into the board.`); }
+                if (source && onLoad(summarizeMetrics(kept), fileEntry(source, "loaded", `a slice: ${describeAdded({ users: found.size })}`, "split"))) { toast.success(`Usage metrics for ${found.size} users loaded into the board`); setStatus(`Loaded ${found.size} users into the board.`); }
               }}><Upload aria-hidden="true" />Load slice into this board</Button>
             </div>
           </>
