@@ -27,6 +27,12 @@ test("the wellbeing note shows on your own profile only, never on someone else's
   await page.getByRole("switch", { name: /^Time & enablement/ }).click();
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await expect(page.getByTestId("wellbeing-note")).toHaveCount(0);
+  // Both back on, so the check below really tests the own-profile gate (ADR-0010), not switched-off sections.
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByRole("switch", { name: /^Experience/ }).click();
+  await page.getByRole("switch", { name: /^Time & enablement/ }).click();
+  await page.getByRole("tab", { name: "Profile & tips" }).click();
+  await expect(note).toContainText("That's not on you.");
 
   // A lead looking at another person's profile (each person view) never sees the note, even when it would apply.
   await page.getByRole("tab", { name: "Settings" }).click();
