@@ -142,8 +142,19 @@ export function voicesFor(records: Response[], settings: HubSettings, kind: Voic
   const size = new Map<string, number>();
   for (const r of people) size.set(r.team, (size.get(r.team) ?? 0) + 1);
   const field = kind === "Win" ? "win" : "pain";
-  return people
-    .filter((r) => (!shownTeams || shownTeams.has(r.team)) && typeof r.answers[field] === "string" && (r.answers[field] as string).trim() && voiceVisible(r, size.get(r.team) ?? 0, people, floor, teamLevel, false))
-    .slice(0, max)
-    .map((r) => ({ kind, text: String(r.answers[field]).trim(), who: voiceAuthor(r, people, floor, teamLevel) }));
+  const said = people.filter((r) => (!shownTeams || shownTeams.has(r.team)) && typeof r.answers[field] === "string" && (r.answers[field] as string).trim() && voiceVisible(r, size.get(r.team) ?? 0, people, floor, teamLevel, false));
+  return rotateTeams(said).slice(0, max).map((r) => ({ kind, text: String(r.answers[field]).trim(), who: voiceAuthor(r, people, floor, teamLevel) }));
+}
+
+/**
+ * One voice per team in turn (teams in the order they first appear), so one team with many comments
+ * cannot fill every card (PR #22 re-review). Within a team, load order stays.
+ */
+export function rotateTeams<T extends { team: string }>(list: readonly T[]): T[] {
+  const byTeam = new Map<string, T[]>();
+  for (const r of list) byTeam.set(r.team, [...(byTeam.get(r.team) ?? []), r]);
+  const queues = [...byTeam.values()];
+  const out: T[] = [];
+  for (let i = 0; out.length < list.length; i++) for (const q of queues) if (i < q.length) out.push(q[i]);
+  return out;
 }

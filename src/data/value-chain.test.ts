@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import type { UserMetric } from "@/data/files";
-import { latestPerPerson, lensCounts, missingText, teamValues, voicesFor } from "@/data/value-chain";
+import { latestPerPerson, lensCounts, missingText, rotateTeams, teamValues, voicesFor } from "@/data/value-chain";
 
 const p = (id: string, team: string, handle: string | undefined, answers: Response["answers"], at = "2026-11-01"): Response =>
   ({ ...SAMPLE_RESPONSES[0], id, team, handle, answers, submittedAt: `${at}T09:00:00Z`, fluency: undefined });
@@ -149,3 +149,15 @@ describe("step 5b: honest gaps in the value chain", () => {
     expect(row.lens.map((l) => l.questionId)).toEqual(["d3"]); // Delivery value is still on
   });
 });
+
+describe("rotateTeams (Voices across teams)", () => {
+  it("takes one from each team in turn, keeping order within a team", () => {
+    const list = [{ team: "A", n: 1 }, { team: "A", n: 2 }, { team: "A", n: 3 }, { team: "B", n: 4 }, { team: "C", n: 5 }, { team: "B", n: 6 }];
+    expect(rotateTeams(list).map((r) => r.n)).toEqual([1, 4, 5, 2, 6, 3]);
+  });
+  it("keeps everyone and handles an empty list", () => {
+    expect(rotateTeams([])).toEqual([]);
+    expect(rotateTeams([{ team: "A" }, { team: "A" }])).toHaveLength(2);
+  });
+});
+

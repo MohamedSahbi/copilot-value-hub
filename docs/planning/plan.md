@@ -42,7 +42,8 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A2 | Fuller demo: invented usage and costs per team, so Investment and the value chain show; exports leave the demo out (decision 87) | 0022, 0025 | Done (PR #30) |
 | A3 | Docs and CI: DESIGN.md from the current look (Impeccable `document`), a PR check for "How to test" or "No test data:", actionlint in CI (decisions 90-92) | 0030 | Done (PR #33) |
 | A4 | Numbers: flag an export far from a month, a cleared team stays cleared, honest currency labels with the demo and with three labels (decisions 93-95) | 0022, 0029 | Done (PR #34) |
-| A5 | Charts: hover and keyboard tooltips on the value chain dots, dark mode checked in the browser (decision 96) | 0028 | In review |
+| A5 | Charts: hover and keyboard tooltips on the value chain dots, dark mode checked in the browser (decision 96) | 0028 | Done (PR #35) |
+| A6 | People: a wellbeing note on your own profile, Voices rotate across teams (decisions 97-98) | 0003, 0010 | In review |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -94,14 +95,14 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ~~Value chain charts have native SVG `<title>` tooltips only; add a keyboard-reachable hover layer (dataviz skill) and a dark-mode screenshot check~~ Done in A5 (`e2e/charts.spec.ts`) | Step 4b | after v1 |
 | Compare the dark-mode chart screenshots with stored baselines (`toHaveScreenshot`) instead of only attaching them, once CI rendering is stable | PR #35 review | after v1 |
 | With many teams (a department roll-up) every chart dot is a tab stop: consider one tab stop per chart, with arrow keys between dots | PR #35 review | after v1 |
-| Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number) | PR #22 review | after v1 |
+| ~~Wellbeing nudge on the developer's own profile when frustration is high or practice time is none (ADR-0003; not a number)~~ Done in A6 (decision 97) | PR #22 review | after v1 |
 | ~~Value chain should follow sections switched off (ADR-0015): no lens when Experience is off, no self-rated stage change when Fluency is off~~ Done in 5b | PR #22 review | 5b |
 | ~~Investment shows two head counts: the quadrants count every assessment, the value chain the latest per person. Use one rule, or say which~~ Done in 5b: both use the latest per person | PR #22 review | 5b |
 | ~~"Credit price or total" is reported missing when the export has no credits but a price is typed: say the export has no credits~~ Done in 5b: says the export has no credits | PR #22 review | 5b |
 | ~~Flag a usage export covering much more or less than a month next to the value chain (decision 58)~~ Done in A4: a note under Value chain outside 21-42 days | PR #22 review | after v1 |
 | The export period spans every loaded usage row: October's rows for people missing from November's export stay and make it read "much more than a month". Name the oldest export in the note, or offer to drop rows older than the newest export | PR #34 review | after v1 |
 | ~~Several teams with no one matched to the usage export: the seats chart shows every paid seat as idle. Say "no one matched" instead~~ Done in 5b: says no one matched | PR #22 re-review | 5b |
-| Voices take the first comments in load order, so one team can fill every card: rotate across teams | PR #22 re-review | after v1 |
+| ~~Voices take the first comments in load order, so one team can fill every card: rotate across teams~~ Done in A6 (decision 98) | PR #22 re-review | after v1 |
 | ~~The cost currency is the first one loaded (page, then packs in order). Show both and ask when a pack's currency differs~~ Done in 5b: asks which label to use | PR #22 third review | 5b |
 | ~~A team whose costs were cleared on purpose is filled again by an older pack (clearing leaves no stamp). Stamp a clear too~~ Done in A4 | PR #22 third review | after v1 |
 | ~~When credits are hidden by the floor, "credit price or total" is reported missing: say the credits are held back for a small group and ask for the month's total~~ Done in 5b: says they are held back for a small group | PR #22 third review | 5b |
