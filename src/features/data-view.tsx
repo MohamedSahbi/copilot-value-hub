@@ -143,7 +143,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     if (problems.length) toast.error(problems.join(" · "));
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
     // A pack with costs only (no profiles or usage) still loads its costs.
-    if (!profiles.length && !newMetrics.length && !newCosts) return;
+    if (!goesAhead) return;
     // No hidden switch (ADR-0010): a team pack that would change the view asks first.
     if (newSettings && newSettings.visibility !== settings.visibility && (realProfiles > 0 || profiles.length > 0)) {
       const label = (v: string) => (v === "team" ? "team level" : "each person");
