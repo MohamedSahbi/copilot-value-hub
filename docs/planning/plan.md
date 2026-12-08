@@ -125,3 +125,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header | PR #31 review | after v1 |
 | Phones (under about 750 px) still scroll Score by team sideways: a card per team on small screens, if wanted | PR #31 review | after v1 |
 | ~~Whichever of PR #30 and PR #31 merges second: check decisions 87-89 are in order and the plan rows show the real status~~ Done in PR #31: 87-89 in order, A1, A1b and A2 rows up to date | PR #31 review | A1b |
+| The "no profile here" checks can disagree: Investment uses counted records, the load message uses all records, so a team whose only member is a lead who does not count their own answers gets a wrong Investment note. Use the same records in both, or word the note for that case | PR #34 review round 4 | after v1 |
+| The load message names teams with no profile only when a pack replaced their costs; teams whose newer costs were kept, or whose costs were only cleared, are named only on Investment | PR #34 review round 4 | after v1 |
