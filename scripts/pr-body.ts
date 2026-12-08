@@ -28,7 +28,7 @@ export function checkPrBody(body: string | null | undefined): BodyCheck {
   const level = /^#+/.exec(lines[start])![0].length;
   const end = lines.findIndex((l, i) => i > start && /^#{1,6}\s/.test(l) && /^#+/.exec(l)![0].length <= level);
   const section = lines.slice(start + 1, end === -1 ? undefined : end);
-  const filled = section.filter((l) => l && !/^#/.test(l) && !NO_TEST_DATA.test(l) && !PLACEHOLDER.some((p) => p.test(l)));
+  const filled = section.filter((l) => l && !/^#{1,6}\s/.test(l) && !NO_TEST_DATA.test(l) && !PLACEHOLDER.some((p) => p.test(l)));
   if (filled.length === 0) return { ok: false, reason: 'The "How to test" section is still the empty template: add the steps, or write "No test data: <reason>" with a real reason.' };
   return { ok: true, how: "steps" };
 }

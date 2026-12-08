@@ -159,7 +159,7 @@ One family, Geist Variable, for everything; tabular figures (`tabular-nums`) whe
 - **Body** (0.875rem / 400): almost all text, form labels, table cells.
 - **Label** (0.75rem / 500): badges, table headers, sources, confidence labels, head counts.
 
-Headings are short sentences in sentence case. Small eyebrow labels (label size, uppercase, wide tracking) appear only as group headers inside a panel, such as "On this page" and the value chain step names; never for headings or buttons.
+Headings are short sentences in sentence case. Small eyebrow labels (label size, uppercase, wide tracking) appear only as group headers inside a panel, such as "On this page" and the value chain step names; never for page or section headings or buttons. The one small heading that uses it is "Try this week" inside a tip card.
 
 ## Layout
 

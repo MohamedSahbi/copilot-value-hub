@@ -38,6 +38,10 @@ describe("checkPrBody", () => {
     expect(checkPrBody("## How to test\n\n### Steps\n\n## Checks\n- [x] lint").ok).toBe(false);
   });
 
+  it("counts a step that starts with an issue number", () => {
+    expect(checkPrBody("## How to test\n\n#33 shows the fix on the board")).toEqual({ ok: true, how: "steps" });
+  });
+
   it("fails the copied placeholder reason", () => {
     expect(checkPrBody("No test data: <reason>").ok).toBe(false);
     expect(checkPrBody("## How to test\n\nNo test data: <reason>").ok).toBe(false);
