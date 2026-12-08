@@ -100,7 +100,7 @@ All views read only these entities. Adapters (section 3) convert each tool's exp
 
 | Entity | Field | Type | Notes |
 |---|---|---|---|
-| Person | `person_key` | string | Pseudonymous key: salted SHA-256 of the source login. The salt is generated per workspace and stays in the browser. Logins are never displayed in team views, except in a Circle with the each-person view (ADR-0010). _(8 Dec: open; proposed answer in section 12: handles inside a Circle, this hash only in exports and team packs)_ |
+| Person | `person_key` | string | Inside a Circle, one entry per person with one or more IDs (GitHub handle, work email); a row matches on any of them. Outside the Circle (CSV exports, team packs sent on) it is a code: salted SHA-256 of the ID the person was first added with (it stays fixed when IDs are added later), with the Circle's secret, which stays in the team pack the lead keeps. IDs are never displayed in team views, except in a Circle with the each-person view (ADR-0010). _(8 Dec: decided, ADR-0045)_ |
 | Person | `team_keys` | string[] | From the tool's team mapping or a CSV import |
 | Person | `seniority` | enum \| null | `junior`, `mid`, `senior`, `staff_plus`; self-declared only |
 | ToolActivityDay | `person_key`, `tool`, `date` | string | One record per person, tool and day with any activity. `tool` is a slug such as `github-copilot` |
@@ -147,7 +147,7 @@ A generic CSV adapter (backlog, second tool) accepts the columns `login, date, t
 
 | GitHub field | Canonical field | Rule |
 |---|---|---|
-| `user_login` | `person_key` | Open (decision 117, proposed: keep the handle inside a Circle and hash it only in exports and team packs). Do not build hashing at import before Mohamed answers |
+| `user_login` | `person_key` | The handle is one of the person's IDs inside the Circle; no hashing at import. The code is made only for what leaves the Circle (ADR-0045) |
 | Record date (1-day reports); `report_start_day`, `report_end_day` (28-day reports) | `date` | VERIFY the per-record date field name. Prefer 1-day reports; 28-day reports contain a record per day in the window |
 | `used_chat` | `surfaces += chat` |  |
 | `used_agent` | `surfaces += ide_agent` | IDE agent mode; excludes code review |
@@ -199,7 +199,7 @@ function classifyPhase(days: ToolActivityDay[], windowEnd: string): 0 | 1 | 2 | 
 Edge rules:
 
 - `code_review_passive` never counts toward a phase: Copilot reviewed the PR without the person acting.
-- GitHub classes Copilot CLI as an agent surface (Delegate), even though CLI sessions can be interactive. The tool follows GitHub; changing this needs an ADR. _(8 Dec: D-02, proposed answer: keep GitHub's rule, decision 118.)_
+- GitHub classes Copilot CLI as an agent surface (Delegate), even though CLI sessions can be interactive. The tool follows GitHub; changing this needs an ADR. _(8 Dec: D-02 decided, keep GitHub's rule, decision 133.)_
 - Chat-only users are phase 1 here but "No Cohort" in GitHub's phases. This is the one intended difference.
 - For Copilot data, compare the result with `vendor_phase`: tool phase 0 ↔ No Cohort (except chat-only users), 1 and 2 ↔ Phase 1, 3 ↔ Phase 2, 4 ↔ Phase 3. Log mismatches as warnings; never overwrite the computed phase.
 
@@ -216,7 +216,7 @@ Edge rules:
 | P-09 | code_review_passive on 20 days, nothing else | 0 Not engaged |
 | P-10 | cloud_agent on 2 days, both 30+ days before window end | 0 Not engaged |
 
-_(8 Dec, ADR-0043: the classification runs per tool. Add the reach rule — a person's overall phase is the highest phase in any tool, with the tool named — and the median rule for teams; phases are never averaged. Every translated vendor label shows its mapping version, for example "GitHub phases, May 2026". Chat-only users stay Assist pending D-08.)_
+_(8 Dec, ADR-0043: the classification runs per tool. Add the reach rule — a person's overall phase is the highest phase in any tool, with the tool named — and the median rule for teams; phases are never averaged. Every translated vendor label shows its mapping version, for example "GitHub phases, May 2026". Chat-only users are Assist: D-08 decided, decision 134.)_
 
 | Test | Activity in the 28-day window | Expected |
 |---|---|---|
@@ -273,7 +273,7 @@ Each rule lives in shared code that every view calls, and each has a unit test. 
 
 1. **Minimum team size.** One function, `guardAggregate(values, kind)`, returns `null` with a reason when the team is under the Circle's minimum team size (ADR-0044: 5 by default, a Circle can lower it to 1, 2 or 3), or when a PR ratio has fewer than 20 merged PRs. When a Circle lowers it, teams under 5 people are shown with the low-confidence label (decision 46). Every KPI goes through it. _(8 Dec: ADR-0032 and ADR-0044, decisions 125 to 127.)_
 2. **No back-calculation.** Teams under the minimum team size go into one "Small teams combined" row; if that row is still under it, the next smallest team joins it, so no team can be worked out by subtracting the others from the total (ADR-0044).
-3. **Pseudonymise what travels.** _(8 Dec: open, decision 117.)_ Proposed: handles stay inside a Circle for matching (ADR-0021, ADR-0033); exports and team packs carry a salted hash. Until Mohamed answers, keep today's handling.
+3. **Pseudonymise what travels.** _(8 Dec: decided, ADR-0045.)_ Inside a Circle a person can have several IDs (GitHub handle, work email) and the lead pairs them by hand (ADR-0021, ADR-0033). CSV exports and team packs sent on to someone else carry one code per person, never a handle, email or name. The Circle's secret stays in the team pack the lead keeps; a pack sent on is a separate copy with codes only.
 4. **No ranking.** No leaderboards and no sorting by a person-level metric in any view. Person rows appear only in a Circle whose creator chose the each-person view (ADR-0010), and then in alphabetical order. Team comparisons are sorted alphabetically.
 5. **Usage is diagnostic, never a target.** No goal-setting on Adoption, Depth or credit KPIs (ADO-01 to ADO-03, DEP-01 to DEP-03, INV-05). Goals are allowed only on Outcome and Experience KPIs (8 Dec, D-10: one exception, a private personal phase goal the developer sets on /me, never shown to managers or counted in team numbers; no team phase goals). Usage tiles carry the caption "diagnostic signal, not a performance measure". Atlassian's 2026 survey found 41% of developers use AI more than needed because they feel it's expected.
 6. **Safe exports.** A team pack holds only aggregates that passed rule 1, plus quadrant and stage for people who opted in. It is schema-checked before it is saved.
@@ -297,7 +297,7 @@ The phase tests P-01 to P-10 in section 4 are also required. Numbers in these te
 | AT-08 | A month with 14 merged PRs in scope | INV-03 is computed | "Not enough data" is shown |
 | AT-09 | Fluency answers F1–F8 = 4, 2, 0, 0, 3, 2, 1, 4 and fundamentals B1–B6 = 3, 3, 2, 4, 3, 2 | Scores are computed | Fluency 50 (Collaborator, high), fundamentals 71 (strong), quadrant "Lead and orchestrate" |
 | AT-10 | Short senior version with B1 = 4, B2 = 3, B4 = 2 | The fundamentals score is computed | 75 |
-| AT-11 | A team pack is saved | The file is inspected | It contains no login, email or display name, and no raw self-assessment answers |
+| AT-11 | A team pack is saved to send on (ADR-0045) | The file is inspected | It contains no login, email or display name, only codes, and no raw self-assessment answers |
 | AT-12 | An export file with an unknown field | It is imported | The import succeeds and the field is listed in warnings |
 | AT-13 | Three teams named Zeta, Alpha and Mid with different values | A cross-team chart renders | Bars appear in the order Alpha, Mid, Zeta |
 | AT-14 | A person computed as phase 3 whose `vendor_phase` is Phase 1 | Classification runs | Phase 3 is kept and a mismatch warning is logged |
@@ -334,15 +334,15 @@ V items are facts an agent can check against a real export or official docs; D i
 
 | ID | Type | Question | Gates | Who |
 |---|---|---|---|---|
-| — | Decision | Matching people: GitHub handle inside a Circle, or salted hash (section 12) | A0 | Mohamed |
+| — | Decided 8 Dec | Matching people: several IDs per person inside a Circle, one code outside it (ADR-0045) | A0 | — |
 | — | Decision | ROI realisation share r with no default; typed costs stay Solid (proposed, decision 119) | B3 | Mohamed |
 | D-01 | Decision | Privacy stance (pseudonymisation, minimum team size, opt-in sharing): enough for EU works councils? | B4 | Data protection officer, works council |
-| D-02 | Decision | Copilot CLI counted as Delegate (GitHub's rule) or Pair | A0 | Mohamed |
+| D-02 | Decided 8 Dec | Copilot CLI counts as Delegate, GitHub's rule (ADR-0043, decision 133) | A0 | — |
 | D-03 | Decision | Which delivery systems the outcome script supports first (GitHub, Azure DevOps, Jira) | O1 | Pilot teams |
 | D-04 | Decision | Who supplies the loaded hourly cost and the realisation share r | B3 | Finance or controlling |
 | D-05 | Decision | Quick-pass and full self-assessment wording and thresholds, tested with 5–10 developers including juniors | B1 | Pilot developers |
 | D-06 | Decision | Who writes and maintains the playbook cards | B2 | Champions, engineering managers |
-| D-08 | Decision | Confirm the five phase names, and whether chat-only users are Assist or Not engaged | A0 | Mohamed, after a pilot read |
+| D-08 | Decided 8 Dec | The five phase names as drafted; chat-only users are Assist (ADR-0043, decision 134) | A0 | — |
 | D-09 | Decision | "How GitHub classifies you": on the developer's own page only, or also on team views | B1 | Mohamed and the D-01 privacy owner |
 | D-10 | Decided 8 Dec | A private personal phase goal on `/me`; no team phase goal (ADR-0043) | B1, B2 | — |
 | V-01 to V-03 | Check | Per-record date field; the completion signal; surfaces the usage metrics leave out (section 10) | A0 | Agent, with a real export |
@@ -357,14 +357,14 @@ V items are facts an agent can check against a real export or official docs; D i
 
 The V checks need a real export. Cloud sessions cannot download GitHub files, and real exports never go into the repo (ADR-0025): Mohamed checks a real export on his machine, or shares only the field names.
 
-## 12. Proposed answers to the open decisions (decision log 117–120)
+## 12. Answers to the open decisions (decision log 117–120, 132–134)
 
 | Question | Proposed answer | Why |
 |---|---|---|
-| Matching people | Keep GitHub handles inside a Circle, where people agreed to share (ADR-0021, ADR-0033); hash them (salted SHA-256) only in exports and team packs | Leads already pair handles by hand in Files and data; a hash there would break that, while packs and exports are what travel |
-| Copilot CLI (D-02) | Delegate, following GitHub's rule, shown through the translation layer | Keeps Copilot results comparable with GitHub's phases; a change later is one mapping version |
+| Matching people (decided, ADR-0045) | Inside a Circle, several IDs per person (GitHub handle, work email); outside it, one code per person, the same in every tool | Other tools name people by email; leads keep pairing by hand, and only codes travel |
+| Copilot CLI (D-02, decided) | Delegate, following GitHub's rule, shown through the translation layer | Keeps Copilot results comparable with GitHub's phases; a change later is one mapping version |
 | ROI share r | No default; no ROI range until the person sets it | "Time saved isn't value realised" (Gartner) and the METR perception gap |
-| Phase names (D-08) | As drafted: 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate; chat-only users are Assist | Plain words that describe the work handed over, not skill |
+| Phase names (D-08, decided) | As drafted: 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate; chat-only users are Assist | Plain words that describe the work handed over, not skill |
 
 ## Background from the Evidence base
 

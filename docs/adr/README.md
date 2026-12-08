@@ -24,7 +24,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0018](0018-developer-profile-file.md) | The developer's profile file: full preview, editable self-assessment, context notes | Accepted | privacy, data, ux |
 | [ADR-0019](0019-trust-model.md) | Trust model: a coaching tool, not an audit tool | Accepted | security, data, ethics |
 | [ADR-0020](0020-privacy-pack.md) | A privacy pack for works councils and GDPR | Accepted | privacy, compliance, adoption |
-| [ADR-0021](0021-matching-people.md) | Matching people across files by GitHub handle, kept simple | Accepted | data, identity |
+| [ADR-0021](0021-matching-people.md) | Matching people across files by GitHub handle, kept simple | Accepted, amended by ADR-0045 | data, identity |
 | [ADR-0022](0022-browser-keeps-almost-nothing.md) | The browser keeps only the handle and preferences | Accepted | privacy, storage |
 | [ADR-0023](0023-language.md) | English first, ready for translation | Accepted | i18n |
 | [ADR-0024](0024-usage-statistics.md) | Usage statistics with GoatCounter on the public site only | Accepted | analytics, privacy |
@@ -48,6 +48,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0042](0042-one-adapter-interface.md) | Every source goes through one adapter interface | Accepted | architecture |
 | [ADR-0043](0043-one-universal-phase-scale.md) | One universal phase scale for every AI tool | Accepted | metrics, multi-tool |
 | [ADR-0044](0044-hide-teams-under-5-by-default.md) | Hide teams with fewer than 5 people by default, and combine them | Accepted, supersedes ADR-0032's defaults and how small teams are shown | privacy, analytics, ux |
+| [ADR-0045](0045-one-person-many-ids-one-code.md) | One person, many IDs inside a Circle, one code outside it | Accepted, amends ADR-0021 | data, identity, privacy, multi-tool |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)
