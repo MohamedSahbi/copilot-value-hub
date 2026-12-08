@@ -3,7 +3,7 @@
 - **Status:** Accepted, amends ADR-0002
 - **Date:** 2026-12-08
 - **Tags:** ux, navigation
-- **Decision log:** items 104, 105, 106
+- **Decision log:** items 104, 105, 106, 139
 
 ## Context
 A first visit shows seven tabs and a 37-question assessment before any result. Leads, VPs, developers and project leads need different first numbers.
