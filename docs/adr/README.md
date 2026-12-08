@@ -47,7 +47,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0041](0041-merged-prs-replace-lines-added.md) | Merged PRs replace lines added in "Credits vs output" | Proposed, waits on V-15 | metrics |
 | [ADR-0042](0042-one-adapter-interface.md) | Every source goes through one adapter interface | Proposed | architecture |
 | [ADR-0043](0043-one-universal-phase-scale.md) | One universal phase scale for every AI tool | Proposed | metrics, multi-tool |
-| [ADR-0044](0044-group-floor-defaults-to-5.md) | The group floor defaults to 5, and a Circle can lower it | Proposed, supersedes the defaults in ADR-0032 | privacy, analytics, ux |
+| [ADR-0044](0044-hide-teams-under-5-by-default.md) | Hide teams with fewer than 5 people by default, and combine them | Proposed, supersedes the defaults in ADR-0032 | privacy, analytics, ux |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)

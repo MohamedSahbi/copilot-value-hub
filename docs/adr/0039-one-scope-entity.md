@@ -17,7 +17,7 @@ Leads think in teams, project leads in projects with their own AI budgets, VPs i
 
 ## Consequences
 - Team packs and the data model carry scopes.
-- Many small projects fall under the floor (ADR-0032) and show an empty state that says how many people they need.
+- Many small projects fall under the Circle's minimum team size (ADR-0044) and show an empty state that says how many people they need.
 - Exact per-repo credits from local telemetry stay a possible opt-in later.
 
 ## Alternatives considered

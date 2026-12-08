@@ -53,7 +53,7 @@ credits_expected = Σ (member's credits ÷ number of projects the member is on)
 - Equal splitting across projects is a modelling choice, not a research finding; the "How this is calculated" panel says so.
 - Exact per-repo credits exist only in each developer's local Copilot telemetry. That stays a possible opt-in later (Measured, with a coverage percentage).
 
-**Group floor**: every project or team number follows ADR-0032, with ADR-0044's default of 5. Many small projects will fall under the floor, so each board has an empty state that says how many people it needs.
+**Minimum team size**: every project or team number follows ADR-0044 ("Hide teams with fewer than N people", 5 by default; small teams are combined into one row). Many small projects will fall under it, so each board has an empty state that says how many people it needs.
 
 ## Cost view: hidden by default
 
@@ -61,7 +61,7 @@ The six INV KPIs stay hidden until a Circle turns the cost view on (ADR-0040): t
 
 | Rule when the cost view is on | Why | Reuses |
 |---|---|---|
-| Cost only for a scope at or above the group floor. Never per person, never a list of heavy users; INV-05's p90 is hidden under 5 people whatever the floor, and a cost tile for one person is hidden whatever the floor | Credits are never a measure of skill | ADR-0032 and ADR-0044 floors |
+| Cost only for teams at or above the minimum team size. Never per person, never a list of heavy users; INV-05's p90 is hidden under 5 people, and a cost tile for one person is hidden, even when a Circle lowers the minimum to 1 | Credits are never a measure of skill | ADR-0044 |
 | Every cost tile sits beside its value pair: INV-03 beside OUT-01, INV-01 beside break-even hours and OC-06 | The pairing rule | Value chain panels |
 | Turning the view on is a Circle setting, and members are told ("Your lead can see cost for this team") | Visibility chosen openly | ADR-0015, ADR-0010 |
 | Every cost chart shows its formula and confidence label | The point of showing cost at all | ADR-0029 |
@@ -92,7 +92,7 @@ INV-04 idle seats is worded on the boards as the first step of the ADO-01 funnel
 5. Invent export field names. If a field in section 3 is marked VERIFY and you can't confirm it from the official docs or a real sample, stop and ask.
 6. Treat "no data" as zero in any calculation.
 
-**Stop and ask when:** a formula needs a field that isn't in section 3; a test fixture contradicts the spec; a design choice would show data about fewer people than the Circle's floor (ADR-0032); or a change would alter a published KPI definition.
+**Stop and ask when:** a formula needs a field that isn't in section 3; a test fixture contradicts the spec; a design choice would show data about fewer people than the Circle's minimum team size (ADR-0044); or a change would alter a published KPI definition.
 
 ## 2. Canonical data model
 
@@ -271,7 +271,7 @@ All items ask about the **last two weeks**. A person can retake it at most once 
 
 Each rule lives in shared code that every view calls, and each has a unit test. A view that bypasses these functions fails review.
 
-1. **Minimum group.** One function, `guardAggregate(values, kind)`, returns `null` with a reason when the group is under the Circle's floor (ADR-0044: 5 by default, a Circle can lower it to 1, 2 or 3), or when a PR ratio has fewer than 20 merged PRs. When a Circle lowers its floor, groups under 5 people are shown with the low-confidence label (decision 46). Every KPI goes through it. _(8 Dec: floor from ADR-0032 and ADR-0044, decisions 125 and 126.)_
+1. **Minimum group.** One function, `guardAggregate(values, kind)`, returns `null` with a reason when the team is under the Circle's minimum team size (ADR-0044: 5 by default, a Circle can lower it to 1, 2 or 3), or when a PR ratio has fewer than 20 merged PRs. When a Circle lowers it, teams under 5 people are shown with the low-confidence label (decision 46). Every KPI goes through it. _(8 Dec: floor from ADR-0032 and ADR-0044, decisions 125 and 126.)_
 2. **No back-calculation.** When one team in a breakdown is suppressed and the parent total is shown, suppress at least one more team or hide the breakdown, so the hidden team can't be found by subtraction.
 3. **Pseudonymise what travels.** _(8 Dec: open, decision 117.)_ Proposed: handles stay inside a Circle for matching (ADR-0021, ADR-0033); exports and team packs carry a salted hash. Until Mohamed answers, keep today's handling.
 4. **No ranking.** No leaderboards and no sorting by a person-level metric in any view. Person rows appear only in a Circle whose creator chose the each-person view (ADR-0010), and then in alphabetical order. Team comparisons are sorted alphabetically.
@@ -288,8 +288,8 @@ The phase tests P-01 to P-10 in section 4 are also required. Numbers in these te
 | ID | Given | When | Then |
 |---|---|---|---|
 | AT-01 | A Copilot record where `used_copilot_code_review_active` is null | The adapter parses it | No `code_review_active` surface is added, a warning is logged, and no value is set to 0 |
-| AT-02 | A team with 4 active people and the default floor of 5 | Any person-based KPI is shown for that team | The tile says "Not enough data" and shows no number; with the floor lowered to 1, the number shows with the low-confidence label and the head count |
-| AT-03 | A department with teams A (12 people), B (9) and C (3), the default floor of 5, with the total shown | The team breakdown renders | C is suppressed and so is one more team; or the breakdown is hidden |
+| AT-02 | A team with 4 active people and the default minimum of 5 | Any person-based KPI is shown for that team | The tile says "Not enough data" and shows no number; with the minimum lowered to 1, the number shows with the low-confidence label and the head count |
+| AT-03 | A department with teams A (12 people), B (9) and C (3), the default minimum of 5, with the total shown | The team breakdown renders | C has no row of its own; it is too small to combine alone, so B joins it in "Small teams combined (2 teams, 12 people)"; the total counts everyone |
 | AT-04 | OUT-01 is shown on any card | The card renders | OUT-04 and OC-03 appear in the same card, or a "pair missing: import delivery data" note does |
 | AT-05 | A ratio computed from a Solid input and an Estimated input | Its label is set | The label is Estimated |
 | AT-06 | Monthly cost 10,000, 100 engaged people, loaded hourly cost 60 | Break-even hours are computed | The result is 0.38 hours per person per week (10,000 ÷ (100 × 60 × 4.33)), labelled per the open ROI decision (the repo labels typed costs Solid, ADR-0004) |
