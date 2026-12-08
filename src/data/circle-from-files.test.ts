@@ -34,3 +34,11 @@ describe("a Circle from loaded profile files", () => {
     expect(circleQuestion({ name: "Payments", visibility: "person", minTeam: 3 }).description).toContain("each person, teams with fewer than 3 people hidden");
   });
 });
+
+describe("profiles already on the page count", () => {
+  it("a later file shared at each person can't loosen what an earlier one at team level chose", () => {
+    const onPage = [shared("Payments", 5, "team")];
+    const loaded = [shared("Payments", 2, "person")];
+    expect(offerCircle(DEFAULT_SETTINGS, [...onPage, ...loaded])).toEqual({ name: "Payments", visibility: "team", minTeam: 5 });
+  });
+});
