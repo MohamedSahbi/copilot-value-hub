@@ -55,4 +55,11 @@ describe("checkPrBody", () => {
   it("handles Windows line ends", () => {
     expect(checkPrBody("## How to test\r\n\r\n1. Load the file.\r\n")).toEqual({ ok: true, how: "steps" });
   });
+
+  it("passes the release PR: changelog body ending with the footer from release-please-config.json", () => {
+    const config = JSON.parse(readFileSync(new URL("../release-please-config.json", import.meta.url), "utf8"));
+    const changelog = ":robot: I have created a release *beep* *boop*\n---\n\n## [0.1.2](https://example.test) (2026-12-08)\n\n### Features\n\n* a feature\n\n---\n";
+    expect(checkPrBody(changelog).ok).toBe(false);
+    expect(checkPrBody(changelog + config["pull-request-footer"])).toEqual({ ok: true, how: "no-test-data" });
+  });
 });

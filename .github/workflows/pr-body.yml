@@ -2,9 +2,6 @@ name: PR body
 
 # Every PR says how to check it by hand (AGENTS.md): a filled "How to test" section,
 # or a "No test data: <reason>" line. The body is read from an environment variable, never inlined in a script.
-# Release Please PRs are skipped: a bot writes their body (the changelog) and nothing new to test lands with them.
-# Only this repo's release App, on a release-please branch in this repo, is skipped; people and other bots are checked.
-# A skipped job counts as passed for a required check.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
@@ -14,10 +11,6 @@ permissions:
 
 jobs:
   how-to-test:
-    if: >-
-      !(github.event.pull_request.user.login == 'copilot-value-measurement-hub[bot]' &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        startsWith(github.event.pull_request.head.ref, 'release-please--'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
