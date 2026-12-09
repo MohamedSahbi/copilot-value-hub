@@ -16,7 +16,7 @@ import { describeAdded, fileEntry, type FileEntry } from "@/data/file-history";
 import { readUsageLines } from "@/data/read-usage";
 import type { ToolActivityDay } from "@/data/canonical";
 
-export function SplitMetrics({ records, circleName, onLoad }: { records: Response[]; circleName: string; onLoad: (m: UserMetric[], activity: ToolActivityDay[], entry: FileEntry) => boolean }) {
+export function SplitMetrics({ records, circleName, onLoad }: { records: Response[]; circleName: string; onLoad: (m: UserMetric[], activity: ToolActivityDay[], entry: FileEntry) => string[] | null }) {
   const [source, setSource] = useState<{ name: string; size: number; lines: NdjsonLine[]; skipped: Skipped } | null>(null);
   const [handlesText, setHandlesText] = useState("");
   const [team, setTeam] = useState(ALL);
@@ -97,7 +97,13 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
                 track("metrics-slice-downloaded");
               }}><Download aria-hidden="true" />Download slice</Button>
               <Button variant="outline" disabled={!kept.length} onClick={() => {
-                if (source && onLoad(summarizeMetrics(kept).map((m) => ({ ...m, file: source.name })), readUsageLines(kept, {}).activity, fileEntry(source, "loaded", `a slice: ${describeAdded({ users: found.size })}`, "split"))) { toast.success(`Usage metrics for ${found.size} users loaded into the board`); setStatus(`Loaded ${found.size} users into the board.`); }
+                if (!source) return;
+                // The teams that got their baseline from this slice, or null when nothing was loaded.
+                const based = onLoad(summarizeMetrics(kept).map((m) => ({ ...m, file: source.name })), readUsageLines(kept, {}).activity, fileEntry(source, "loaded", `a slice: ${describeAdded({ users: found.size })}`, "split"));
+                if (!based) return;
+                const baseline = based.length ? `, and a baseline for ${based.join(", ")}: later usage exports are compared with this one` : "";
+                toast.success(`Usage metrics for ${found.size} users loaded into the board${baseline}`);
+                setStatus(`Loaded ${found.size} users into the board${baseline}.`);
               }}><Upload aria-hidden="true" />Load slice into this board</Button>
             </div>
           </>

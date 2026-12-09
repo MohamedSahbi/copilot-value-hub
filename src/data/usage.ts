@@ -1,4 +1,5 @@
 // Usage rows and file limits, without zod, so the first screen loads without the file readers (step 5 bundle split).
+import { isDay } from "@/data/canonical";
 import { handleKey } from "@/data/matching";
 
 /** Largest profile, team pack, CSV or Fluency file read, in MB. Usage exports can be bigger (streamed). */
@@ -61,7 +62,6 @@ export function metricFor(metrics: UserMetric[], handle?: string): UserMetric | 
 /** What counts as "about a month" for an export (decision 58): GitHub's 28-day report fits, so does a calendar month. */
 export const MONTH_DAYS = { min: 21, max: 42 } as const;
 
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The days the usage export covers, from the earliest first day to the latest last day of the rows that say both
@@ -70,7 +70,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function usagePeriod(metrics: readonly UserMetric[]): { first: string; last: string; days: number; aboutAMonth: boolean } | undefined {
   let first = "", last = "";
   for (const m of metrics) {
-    if (!m.firstDay || !DAY_RE.test(m.firstDay) || !DAY_RE.test(m.lastDay)) continue;
+    if (!m.firstDay || !isDay(m.firstDay) || !isDay(m.lastDay)) continue;
     if (!first || m.firstDay < first) first = m.firstDay;
     if (m.lastDay > last) last = m.lastDay;
   }
@@ -87,7 +87,7 @@ export function usagePeriod(metrics: readonly UserMetric[]): { first: string; la
 export function oldestExport(metrics: readonly UserMetric[]): { file: string; first: string; last: string } | undefined {
   const byFile = new Map<string, { first: string; last: string }>();
   for (const m of metrics) {
-    if (!m.file || !m.firstDay || !DAY_RE.test(m.firstDay) || !DAY_RE.test(m.lastDay)) continue;
+    if (!m.file || !m.firstDay || !isDay(m.firstDay) || !isDay(m.lastDay)) continue;
     const cur = byFile.get(m.file);
     byFile.set(m.file, { first: !cur || m.firstDay < cur.first ? m.firstDay : cur.first, last: !cur || m.lastDay > cur.last ? m.lastDay : cur.last });
   }

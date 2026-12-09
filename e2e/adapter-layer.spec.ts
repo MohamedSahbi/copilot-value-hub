@@ -62,6 +62,7 @@ test("a slice from Split metrics goes through the adapter too: the team gets its
   await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/usage-osprey-november.ndjson`);
   await page.getByRole("button", { name: "Use handles from responses" }).click();
   await page.getByRole("button", { name: "Load slice into this board" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "a baseline for Osprey" }).first()).toBeAttached();
   await page.getByRole("tab", { name: "Files & data" }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
   const pack = JSON.parse(await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"))) as {

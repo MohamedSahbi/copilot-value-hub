@@ -160,12 +160,17 @@ export function HomePage() {
             setProfileId(r.id);
           }} /></Tab></TabsContent>
         <TabsContent value="split" className="pt-3"><Tab>
-          <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m, activity, entry) => commit((cur) => {
-            const keys = new Set(m.map((x) => x.login.toLowerCase()));
-            // The slice goes through the same adapter and baselines as Files & data (ADR-0042).
-            const { next } = withUsage(cur, activity);
-            return { ...next, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m], files: addFileEntries(cur.files, [entry]) };
-          })} />
+          <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m, activity, entry) => {
+            let based: string[] = [];
+            const ok = commit((cur) => {
+              const keys = new Set(m.map((x) => x.login.toLowerCase()));
+              // The slice goes through the same adapter and baselines as Files & data (ADR-0042).
+              const { next, baselinesSet } = withUsage(cur, activity);
+              based = baselinesSet;
+              return { ...next, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m], files: addFileEntries(cur.files, [entry]) };
+            });
+            return ok ? based : null;
+          }} />
         </Tab></TabsContent>
         <TabsContent value="settings" className="pt-3"><Tab><SettingsView settings={settings} profileCount={realProfiles} records={records} onChange={(s) => commit((cur) => ({ ...cur, settings: s }))} /></Tab></TabsContent>
         <TabsContent value="data" className="pt-3"><Tab><DataView incoming={incoming} onIncomingRead={() => setIncoming(null)} state={state} commit={commit} onOpenProfile={openProfile} realProfiles={realProfiles} /></Tab></TabsContent>
