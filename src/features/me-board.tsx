@@ -103,7 +103,7 @@ function axisLine(axis: Axis, r: CheckResult): string {
 }
 
 /** The latest result: where you are on the two axes, and how sure it is. */
-export function ResultCard({ r, demo, onSharpen, onAgain }: { r: CheckResult; demo: boolean; onSharpen: () => void; onAgain: () => void }) {
+export function ResultCard({ r, demo, onSharpen, onAgain }: { r: CheckResult; demo: boolean; onSharpen?: () => void; onAgain?: () => void }) {
   if (!r.quadrant) return null;
   return (
     <section aria-labelledby="me-result-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
@@ -111,7 +111,7 @@ export function ResultCard({ r, demo, onSharpen, onAgain }: { r: CheckResult; de
         <div className="space-y-1">
           <h2 id="me-result-h" tabIndex={-1} className="text-base font-semibold outline-none">Your result</h2>
           <p className="text-sm text-muted-foreground">
-            {demo ? "The demo's invented developer, " : "From your answers, "}{readableDay(r.date)}. Private to you: your lead never sees these answers.
+            {demo ? "The demo's invented developer, " : "From your answers, "}{readableDay(r.date)}. Private to you: the app never shows these answers to your lead.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -142,10 +142,10 @@ export function ResultCard({ r, demo, onSharpen, onAgain }: { r: CheckResult; de
           <p>{r.provisional ? `This first result uses ${r.answered} of the ${CHECK_ITEMS.length} questions. Sharpen it with the other ${CHECK_ITEMS.length - r.answered}.` : `This result uses all ${CHECK_ITEMS.length} questions.`} It is your own view of the last two weeks, not a measure of skill, and it is never merged with your usage data.</p>
         </CollapsibleContent>
       </Collapsible>
-      {!demo && (
+      {!demo && (onSharpen || onAgain) && (
         <div className="flex flex-wrap gap-3">
-          {r.provisional && <Button onClick={onSharpen}>Sharpen this result</Button>}
-          <Button variant={r.provisional ? "outline" : "default"} onClick={onAgain}>Answer again</Button>
+          {onSharpen && <Button onClick={onSharpen}>Sharpen this result</Button>}
+          {onAgain && <Button variant={onSharpen ? "outline" : "default"} onClick={onAgain}>Answer again</Button>}
         </div>
       )}
     </section>
@@ -181,7 +181,7 @@ export function ChangeCard({ change, latestDay, today, demo }: { change?: Change
         <p className="text-sm">This is your first result. Keep it in your profile file below; next time, open the file here to see what changed.</p>
       )}
       {!demo && <p className="text-xs text-muted-foreground">
-        {gap < SUGGESTED_GAP_DAYS ? `Results compare best about a month apart: answer again from ${readableDay(addDays(latestDay, SUGGESTED_GAP_DAYS))}.` : "It has been a month or more: a good time to answer again."}
+        {gap < SUGGESTED_GAP_DAYS ? `One result a month, so results compare well: you can answer again from ${readableDay(addDays(latestDay, SUGGESTED_GAP_DAYS))}.` : "It has been a month or more: a good time to answer again."}
       </p>}
     </section>
   );

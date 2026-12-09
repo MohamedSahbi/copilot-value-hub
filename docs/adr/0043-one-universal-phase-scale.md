@@ -21,7 +21,7 @@ No cross-vendor phase standard exists. GitHub publishes per-person adoption phas
 - Classification runs per tool; DEP-01 becomes per-tool distributions plus a combined view by reach.
 - Every translated label shows its mapping version, for example "GitHub phases, May 2026".
 - Tests: no chart shows a mean phase; a vendor-label mismatch raises a warning and changes no value; the chat-only case.
-- D-08 decided 8 Dec: the five names as drafted, chat-only users are Assist (decisions 120 and 134). D-09 decided 9 Dec: "How GitHub classifies you" shows on the developer's own page; team views show counts per GitHub phase, never who (decision 162).
+- D-08 decided 8 Dec: the five names as drafted, chat-only users are Assist (decisions 120 and 134). Still open: D-09 (where "How GitHub classifies you" shows).
 
 ## Alternatives considered
 - Adopt GitHub's three phases: rejected, they merge completion and IDE agent mode, which behave very differently, and they cover one vendor.

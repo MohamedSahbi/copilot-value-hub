@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from "react-router-dom";
 import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
 import { mergeChecks, type SelfCheck } from "@/data/self-check";
+import { isSample } from "@/data/demo";
 import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
 import { EMPTY_COSTS } from "@/data/costs";
 import type { Commit, HubState } from "@/features/data-view";
@@ -35,9 +36,9 @@ export interface Hub {
   setMyChecks: (checks: readonly SelfCheck[]) => void;
 }
 
-/** The person's own profiles in this tab, oldest first. */
+/** The person's own profiles in this tab, oldest first. The demo's sample profile is never one of them (PR #52 review). */
 export function ownProfiles(records: readonly Response[], ownIds: ReadonlySet<string>): Response[] {
-  return records.filter((r) => ownIds.has(r.id)).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+  return records.filter((r) => ownIds.has(r.id) && !isSample(r)).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
 }
 
 /** Every result of the person's own: from their own profiles, then those answered in this tab (which win for a day). */

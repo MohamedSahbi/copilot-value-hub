@@ -222,4 +222,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/me` learning card: L1 "When AI writes code I don't understand, I ask it to explain before I keep it", shown, never scored (spec section 7) | B1a | B1b |
 | Share the `/me` result and stage with your lead: a consent tick each time a profile file or team pack carries them (spec section 7) | B1a | B2/B3 |
 | Junior track and a short senior version of the questions (B1, B2, B4) once pilot feedback on D-05 is in | B1a, decision 161 | after a pilot |
-
+| Record D-09 (decision 162) in an ADR: ADR-0043 still lists it as open; a new ADR, or Mohamed approves the line as a wording-only edit (ADR-0034) | PR #52 review round 1 | B1b |
+| One profile file is both your own record and the copy you send: B1a adds a tick to leave results out of a copy; consider a separate private file if people mix them up | PR #52 review round 1 | after pilot feedback |
+| The `/me` 2×2 grid gives the axis scores only in its caption: add the self-assessment scores and thresholds to Reference when it covers the self-check | PR #52 review round 1 | B1b |

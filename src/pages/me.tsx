@@ -6,7 +6,7 @@ import { ROLES, QUESTION_BANK_VERSION, type Response } from "@/data/assessment";
 import { boardById } from "@/data/boards";
 import { DEMO_PROFILE_ID, addDemo, nothingLoaded, removeDemo } from "@/data/demo";
 import { checksFromRows, selfCheckRows } from "@/data/adapters/profiles";
-import { QUICK_ITEMS, SHARPEN_ITEMS, changeSince, mergeChecks, resultOf, withAnswers } from "@/data/self-check";
+import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetween, mergeChecks, resultOf, withAnswers } from "@/data/self-check";
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { ownChecks, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
@@ -18,7 +18,11 @@ import { countPage, track } from "@/lib/stats";
 
 type Mode = "idle" | "quick" | "sharpen";
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** Today on the person's own calendar, YYYY-MM-DD (not UTC, so a result after midnight east of UTC gets the right day). */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 /**
  * "Where am I with AI?" (`/me`, step B1, ADR-0037): six quick questions give a first result on two axes, "Sharpen
@@ -32,13 +36,19 @@ export function MePage() {
   const resultHeading = useRef(false);
   useEffect(() => { countPage("me"); }, []);
 
-  const demo = ownIds.has(DEMO_PROFILE_ID) && state.records.some((r) => r.id === DEMO_PROFILE_ID);
-  const mine = ownProfiles(state.records, ownIds);
-  const own = mine.filter((r) => r.id !== DEMO_PROFILE_ID).at(-1);
+  const sample = ownIds.has(DEMO_PROFILE_ID) ? state.records.find((r) => r.id === DEMO_PROFILE_ID) : undefined;
+  const demo = !!sample;
+  const own = ownProfiles(state.records, ownIds).at(-1);
   // Boards read canonical rows (ADR-0042): the person's own results become survey rows, then one result per day.
-  const checks = checksFromRows(selfCheckRows(ownChecks(state.records, ownIds, myChecks)));
+  // In the demo only the invented developer's results show, never mixed with yours (PR #52 review).
+  const checks = checksFromRows(selfCheckRows(sample ? sample.checks ?? [] : ownChecks(state.records, ownIds, myChecks)));
   const latest = checks.length ? resultOf(checks[checks.length - 1]) : undefined;
   const change = changeSince(checks);
+  // At most one result a month (spec section 7): within a month of the latest, you can sharpen it or redo it on its
+  // own day, but not start a new one.
+  const gap = latest ? daysBetween(latest.date, today()) : Infinity;
+  const canAgain = !latest || latest.date === today() || gap >= SUGGESTED_GAP_DAYS;
+  const canSharpen = !!latest?.provisional && gap < SUGGESTED_GAP_DAYS;
 
   // After answering, focus moves to the result, so a keyboard or screen reader user hears it.
   useEffect(() => {
@@ -57,9 +67,12 @@ export function MePage() {
     setOwnIds((cur) => new Set([...cur].filter((id) => id !== DEMO_PROFILE_ID)));
   };
   const answered = (answers: Record<string, number>) => {
-    const day = mode === "sharpen" && latest ? latest.date : today();
-    // A new result on the same day replaces that day's; "Sharpen this result" adds to the latest one.
-    setMyChecks(mode === "sharpen" ? withAnswers(checks, day, answers) : mergeChecks(checks, [{ date: day, answers }]));
+    // "Sharpen this result" adds to the latest result; a new result on the same day replaces that day's.
+    // Only the day answered is kept in the tab: earlier results stay in the profile they came from.
+    const day = mode === "sharpen" && latest
+      ? withAnswers(checks, latest.date, answers).find((c) => c.date === latest.date)!
+      : { date: today(), answers };
+    setMyChecks(mergeChecks(myChecks, [day]));
     track(mode === "sharpen" ? "result-sharpened" : "quick-pass-answered");
     resultHeading.current = true;
     setMode("idle");
@@ -114,7 +127,7 @@ export function MePage() {
 
       {latest && mode === "idle" && (
         <>
-          <ResultCard r={latest} demo={demo} onSharpen={() => setMode("sharpen")} onAgain={() => setMode("quick")} />
+          <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined} />
           <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />
           <TipsCard r={latest} />
         </>
@@ -126,7 +139,7 @@ export function MePage() {
             <h2 id="me-keep-h" className="text-base font-semibold">{latest ? "Keep your result" : "Been here before?"}</h2>
             <p className="text-sm text-muted-foreground">
               {latest
-                ? "This browser doesn't keep your answers. Your profile file keeps your results for next time; you choose whether to send it to anyone. The app never shows these answers to your lead."
+                ? "This browser doesn't keep your answers. Your profile file keeps your results for next time. The app never shows them to your lead, and you choose whether to send the file to anyone."
                 : "Open your profile file to see your last result and, after you answer again, what changed."}
             </p>
           </div>

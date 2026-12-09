@@ -143,8 +143,9 @@ export const ResponseSchema = z.object({
   }),
   // Results on "Where am I with AI?": a day and answers 0 to 4 to known questions. Anything else is dropped.
   checks: z.array(z.unknown()).optional().catch(undefined).transform((l) => {
-    const list = (l ?? []).slice(0, MAX_CHECKS).flatMap((c) => { const r = SelfCheckSchema.safeParse(c); return r.success && Object.keys(r.data.answers).length ? [r.data] : []; });
-    return list.length ? mergeChecks(list) : undefined;
+    // Read every entry first, then keep the newest: bad entries never push good ones out (PR #52 review).
+    const list = (l ?? []).slice(0, MAX_CHECKS * 4).flatMap((c) => { const r = SelfCheckSchema.safeParse(c); return r.success && Object.keys(r.data.answers).length ? [r.data] : []; });
+    return list.length ? mergeChecks(list).slice(-MAX_CHECKS) : undefined;
   }),
   sharedWith: CircleSnapshotSchema.optional().catch(undefined),
   bank: z.number().int().min(1).max(99).optional().catch(undefined),

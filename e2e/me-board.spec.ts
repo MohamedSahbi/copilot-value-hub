@@ -86,7 +86,7 @@ test("your result goes in your own profile file, never in a team pack", async ({
   await page.getByLabel("Your team").fill("Kite");
   await page.getByRole("button", { name: "Make my profile file" }).click();
   await page.getByRole("button", { name: "Download profile file" }).click();
-  await expect(page.getByRole("dialog")).toContainText("1 result, for your next visit");
+  await expect(page.getByRole("dialog")).toContainText("1 result with your answers, kept in this file for your next visit");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "Download" }).click()]);
   const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: { team: string; checks: { answers: Record<string, number> }[] } };
   expect(file.profile.team).toBe("Kite");
@@ -114,4 +114,43 @@ test("the demo shows an invented developer's result and change, and can be left"
   await noSeriousIssues(page);
   await page.getByRole("button", { name: "Leave the demo" }).click();
   await expect(page.getByRole("heading", { name: "Six quick questions" })).toBeVisible();
+});
+
+test("within a month of your latest result you can't start a new one, and your own download can leave results out (PR #52 review)", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-09T12:00:00"));
+  await page.goto("/#/me");
+  await page.locator('input[type="file"]').setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
+  await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
+  await expect(page.getByRole("region", { name: "Your result", exact: true })).toContainText("Go agentic");
+  await expect(page.getByRole("button", { name: "Answer again" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sharpen this result" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Change since last time" })).toContainText("you can answer again from 28 Dec 2026");
+
+  await page.getByRole("button", { name: "Download profile file" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("2 results with your answers, kept in this file for your next visit");
+  await dialog.getByRole("checkbox", { name: /Keep my results/ }).uncheck();
+  await expect(dialog).toContainText("left out of this copy");
+  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download" }).click()]);
+  const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: Record<string, unknown> };
+  expect(file.profile).not.toHaveProperty("checks");
+});
+
+test("a lead downloading a member's profile file never gets the member's results (PR #52 review)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  // A Circle where the lead sees each person, so Profile & tips opens someone else's profile.
+  await page.goto("/#/?circle=Kite&view=person");
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
+  const ask = page.getByRole("alertdialog");
+  if (await ask.isVisible().catch(() => false)) await ask.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
+  await page.getByRole("tab", { name: "Profile & tips" }).click();
+  await page.getByRole("button", { name: "Download profile file" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).not.toContainText("Where am I with AI?");
+  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download" }).click()]);
+  const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: Record<string, unknown> };
+  expect(file.profile.team).toBe("Kite");
+  expect(file.profile).not.toHaveProperty("checks");
 });

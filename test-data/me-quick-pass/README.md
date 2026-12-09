@@ -26,15 +26,21 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 1. Reload. On `#/me` choose **Open your profile file** and pick `profile-dev-kite-two-results.json`. Answer **Yes, it's mine** if asked.
 2. **Your result**: **Go agentic**, from 30 Nov 2026, fluency 38 (Explorer, early), fundamentals 71 (strong).
 3. **Change since last time**: since 2 Oct 2026 (59 days earlier), Agentic fluency 8 to 38, up 30; Engineering fundamentals 67 to 71, up 4; Result: Go agentic (the same). A note says one of the two used only the six quick questions.
+4. One result a month: before 28 Dec 2026 there is no **Answer again** (and no **Sharpen**, since all 14 are answered); the card says "you can answer again from 28 Dec 2026". On the same day as your latest result, **Answer again** replaces it.
 
 ## 4. Keep your result
 
 1. In a private window answer the six questions. Under **Keep your result** type a team (for example "Kite") and choose **Make my profile file**, then **Download profile file**.
-2. The dialog lists **Where am I with AI?: 1 result, for your next visit**. **Download** saves a profile file with a `checks` list.
+2. The dialog lists **Where am I with AI?: 1 result with your answers, kept in this file for your next visit**, with a tick to leave them out of a copy you send. **Download** saves a profile file with a `checks` list; untick first and the file has none.
 3. Load that file in **Files and data** (Open every view › Files & data), then **Save team pack**: the team pack has no `checks`.
 
-## 5. The demo
+## 5. A lead never gets a member's results
+
+1. In a private window open `#/?circle=Kite&view=person` (a Circle where the lead sees each person), load `profile-dev-kite-two-results.json` in **Files & data**, then open **Profile & tips** and **Download profile file**.
+2. The dialog has no "Where am I with AI?" line, and the downloaded file has no `checks`.
+
+## 6. The demo
 
 1. In a private window open `#/me` and choose **Try the demo**.
-2. You see the demo bar with **Leave the demo**, and the invented developer's result: **Strengthen foundations** (28 Nov 2026), and the change since 31 Oct 2026 from **Grow step by step**. No **Sharpen** or **Answer again** buttons while the demo is on.
+2. You see the demo bar with **Leave the demo**, and only the invented developer's result (never mixed with yours): **Strengthen foundations** (28 Nov 2026), and the change since 31 Oct 2026 from **Grow step by step**. No **Sharpen** or **Answer again** buttons while the demo is on.
 3. **Leave the demo**: back to **Six quick questions**.

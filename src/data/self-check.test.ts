@@ -131,3 +131,25 @@ describe("survey rows (ADR-0042) and privacy (spec section 7)", () => {
     expect(none.ok && none.value.checks).toBeUndefined();
   });
 });
+
+describe("PR #52 review round 1", () => {
+  it("keeps the newest 50 results, and bad entries don't push good ones out", async () => {
+    const base = { id: "p1", submittedAt: "2026-11-28T09:00:00Z", name: "", role: "Developer", team: "Heron", answers: {} };
+    const day = (i: number) => new Date(Date.UTC(2020, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
+    const checks = [...Array.from({ length: 10 }, () => "junk"), ...Array.from({ length: 60 }, (_, i) => ({ date: day(i), answers: { af1: 1 } }))];
+    const parsed = parseResponse({ ...base, checks });
+    const kept = parsed.ok ? parsed.value.checks! : [];
+    expect(kept).toHaveLength(50);
+    expect(kept.at(-1)!.date).toBe(day(59));
+    expect(kept[0].date).toBe(day(10));
+  });
+
+  it("never counts the demo's sample profile as your own", async () => {
+    const { ownChecks, ownProfiles } = await import("@/features/hub-context");
+    const sample = SAMPLE_RESPONSES.find((r) => r.id === DEMO_PROFILE_ID)!;
+    const mine = { ...sample, id: "r-mine", checks: [{ date: "2026-12-01", answers: { af1: 3 } }] };
+    const ids = new Set([DEMO_PROFILE_ID, "r-mine"]);
+    expect(ownProfiles([sample, mine], ids).map((r) => r.id)).toEqual(["r-mine"]);
+    expect(ownChecks([sample, mine], ids, []).map((c) => c.date)).toEqual(["2026-12-01"]);
+  });
+});
