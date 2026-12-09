@@ -18,6 +18,6 @@ Test data: `test-data/…/`
 - [ ] `npm run lint`, `npm test`, `npm run build`
 - [ ] `npm run test:e2e` (UI changes)
 - [ ] Test data added or updated, or "No test data" with a reason
-- [ ] `pr-reviewer` run after opening and after each round of fixes; each report posted on this PR
+- [ ] `pr-reviewer` run after opening, and again only after code fixes for a Must fix (two rounds at most, ADR-0048); each report posted on this PR
 - [ ] Every "Later" item from the reviews added to the Backlog in `docs/planning/plan.md`
 - [ ] No real company names or real people's data (ADR-0025)
