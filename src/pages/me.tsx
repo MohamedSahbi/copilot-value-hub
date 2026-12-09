@@ -11,7 +11,7 @@ import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetwee
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { ownChecks, ownFluency, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
-import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay } from "@/features/me-board";
+import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
 import { OpenOwnProfile } from "@/features/profile-view";
@@ -65,7 +65,7 @@ export function MePage() {
   const teamFile = !sample && new Set(activity.map((d) => d.person_key)).size > 1;
   const keys = sample ? new Set(["lvesela"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
   const phases = myPhases(myDays(activity, keys, suffix));
-  const phaseState = (phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows") as "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
+  const phaseState: PhaseState = phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   // AI Fluency (ADR-0005), when the Circle has it on: your own profiles' files and those loaded here. The demo shows only its own.
   const fluencyOn = state.settings.enabled.fluency;
@@ -209,12 +209,15 @@ export function MePage() {
       )}
       {/* The answer first, then what sets it up (DESIGN.md, Layout): measured cards once they have data. */}
       {mode === "idle" && phases && <PhaseCard {...phaseProps} />}
+      {/* Your goal and, with two results, the change: two across, so no long run of full-width cards (DESIGN.md). */}
       {mode === "idle" && (latest || phases || demo) && (
-        <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
-          onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
+        <div className={cn("grid items-start gap-6", ((latest && change) || !latest) && "md:grid-cols-2")}>
+          <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
+            onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
+          {latest && change && <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />}
+          {!latest && <LearningCard />}
+        </div>
       )}
-      {mode === "idle" && !latest && (phases || demo) && <LearningCard />}
-      {mode === "idle" && latest && change && <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />}
       {mode === "idle" && fluencyOn && fluencyLoaded && <FluencyCard {...fluencyProps} />}
       {/* Cards that still wait for a file sit together, two across, after the answer. */}
       {mode === "idle" && (!phases || (fluencyOn && !fluencyLoaded)) && (

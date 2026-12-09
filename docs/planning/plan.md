@@ -98,3 +98,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Two question sets: `/me` asks 14 questions (spec section 7), the old Self-assessment 42 (ADR-0016). Decide whether the 42 stay (as "more questions" on `/me`, reusing your 14 answers) or go in B5, so a person is never asked the same thing twice | Mohamed (9 Dec) | ADR, before B5 |
 | Same check for leads: `/team` and the old Team board, Investment and Split metrics do overlapping jobs. List what each board still sends people to the old tabs for, and bring it over or link it from the card that needs it | Mohamed (9 Dec) | B3/B4, before B5 |
 | A Playwright journey test per audience, like `e2e/developer-journey.spec.ts`: lead (`/team`), value (`/value`), project (`/project`); fix each dead end or second wording found | Mohamed (9 Dec) | with B3, B4 |
+| Apply "One hero per board" (DESIGN.md, Layout) to `/team`, `/value` and `/project` as each is built or touched | PR #57 review round 1 | B3, B4 |
+| `/me`: consider folding "Keep your result" (profile file) in with the other setup cards, so all setup sits together after the answers | PR #57 review round 1 | B5 |

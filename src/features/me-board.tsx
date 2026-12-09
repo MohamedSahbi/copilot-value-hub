@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  AXIS_MEANING, AXIS_NAME, CHECK_ITEMS, QUADRANTS, SCALE, SUGGESTED_GAP_DAYS, THRESHOLDS, daysBetween,
+  AXIS_MEANING, AXIS_NAME, CHECK_ITEMS, QUADRANTS, SCALE, SUGGESTED_GAP_DAYS, THRESHOLDS, daysBetween, tipParts,
   type Axis, type Change, type CheckItem, type CheckResult, type QuadrantId,
 } from "@/data/self-check";
 import { cn } from "@/lib/utils";
@@ -104,7 +104,6 @@ function axisLevel(axis: Axis, r: CheckResult): string {
   if (axis === "fluency") return `${r.stage} stage · ${score >= THRESHOLDS.fluencyHigh ? `high (${THRESHOLDS.fluencyHigh} or more)` : `early (under ${THRESHOLDS.fluencyHigh})`}`;
   return score >= THRESHOLDS.fundamentalsStrong ? `strong (${THRESHOLDS.fundamentalsStrong} or more)` : `developing (under ${THRESHOLDS.fundamentalsStrong})`;
 }
-
 
 /** The latest result: where you are on the two axes, and how sure it is. */
 export function ResultCard({ r, demo, firstNote, onSharpen, onAgain }: {
@@ -225,11 +224,11 @@ export function TipsCard({ r }: { r: CheckResult }) {
       {/* Each tip a small tile: its first sentence as the title, the rest below. */}
       <ul className="grid gap-3 sm:grid-cols-2">
         {r.quadrant.tips.map((t) => {
-          const [head, ...rest] = t.split(/(?<=\.)\s+/);
+          const { title, body } = tipParts(t);
           return (
-            <li key={t} className="space-y-1 rounded-md border bg-muted/40 p-3">
-              <p className="text-sm font-medium">{head}</p>
-              {rest.length > 0 && <p className="text-sm text-muted-foreground">{rest.join(" ")}</p>}
+            <li key={t} className="space-y-1 rounded-md border bg-card p-3">
+              <p className="text-sm font-medium">{title}</p>
+              {body && <p className="text-sm text-muted-foreground">{body}</p>}
             </li>
           );
         })}
@@ -279,11 +278,14 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, askH
   );
 }
 
+/** Why "Your phase" shows phases or not: phases, no ID of yours, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
+export type PhaseState = "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
+
 /** Your phase per tool, beside GitHub's own label (D-09: your own page only), the change, and your own credits. */
 export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
   phases?: MyPhases; demo: boolean;
   /** Why there are no phases: no ID of yours known, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
-  state: "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
+  state: PhaseState;
   /** A typed handle is allowed only with a usage file of one person, never with a team's file (PR #54 review). */
   canType: boolean;
   onHandle: (handle: string) => void;

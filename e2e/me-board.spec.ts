@@ -277,7 +277,11 @@ test("the tips come right after the result, and your AI Fluency file loads on /m
   const order = await page.locator("main h2").allTextContents();
   expect(order.indexOf("What to try next")).toBe(order.indexOf("Your result") + 1);
 
+  // Waiting for a file, the card sits in "Add your data"; once loaded, it joins the answers (decision 181).
+  const addData = page.getByRole("region", { name: "Add your data" });
+  await expect(addData.getByRole("region", { name: "Your AI Fluency file" })).toBeVisible();
   await fluency.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/fluency-work-laptop.json");
+  await expect(addData.getByRole("region", { name: "Your AI Fluency file" })).toHaveCount(0);
   await expect(fluency).toContainText("Overall:");
   await expect(fluency).toContainText("Coaching tips from the extension");
   await expect(fluency.getByRole("button", { name: /Remove/ })).toHaveCount(1);
