@@ -27,7 +27,6 @@ export const ROADMAP: RoadmapItem[] = [
   { stage: "later", title: "A board for projects", detail: "A project lead picks repos and people and sees delivery against the project's own baseline." },
   { stage: "later", title: "Delivery data from your own systems", detail: "A small kit turns GitHub or Azure DevOps delivery data into team-week rows for lead time and quality." },
   { stage: "later", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
-  { stage: "now", title: "A work email next to your GitHub handle", detail: "You can add your work email to your profile, and a lead can add one per person to their list, so files from AI tools that name people by email match the right person." },
   { stage: "later", title: "More AI tools than Copilot", detail: "One phase scale for every tool, starting with a simple file any tool can fill." },
   { stage: "later", title: "Self-hosted Circles with shared storage", detail: "A company can keep its Circles in its own Azure storage with share links, and later with Entra ID sign-in." },
   { stage: "later", title: "Other languages", detail: "The app is written in English and ready for translation." },

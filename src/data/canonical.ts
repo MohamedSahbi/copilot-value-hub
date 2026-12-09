@@ -23,12 +23,39 @@ export interface ToolActivityDay {
 /** Problems an adapter met, by reason, with a count (for example "unknown field: foo": 3). Never person data. */
 export type Warnings = Record<string, number>;
 
+/** An empty set of warnings with no prototype, so a reason taken from file text such as `__proto__` or `constructor` counts like any other. */
+export function newWarnings(): Warnings {
+  return Object.create(null) as Warnings;
+}
+
 export function addWarning(w: Warnings, reason: string, n = 1): void {
-  w[reason] = (w[reason] ?? 0) + n;
+  w[reason] = (Object.hasOwn(w, reason) ? w[reason] : 0) + n;
+}
+
+/**
+ * Where a survey answer came from. `fluency_export` is the AI Engineering Fluency file a developer attaches: its
+ * stages are self-reported evidence, read like answers (decision 158).
+ */
+export type Instrument = "self_assessment" | "fluency_export" | "pulse";
+
+/** One answer to one item by one person (or by nobody, for an anonymous pulse) on one day. */
+export interface SurveyResponse {
+  /** The person's ID inside the Circle (handle, or work email without one). Null for anonymous answers. Never hashed here. */
+  respondent_key: string | null;
+  /** The team scope id, for example `team:heron`. Null when the answer names no team. */
+  team_key: string | null;
+  date: string;
+  instrument: Instrument;
+  /** A question id from the question bank (for example `f3`), or `overall` for a Fluency file's overall stage. */
+  item_id: string;
+  /** The answer as given: a choice, a number, or a list of choices. */
+  value: string | number | string[];
 }
 
 export interface AdapterResult {
   activity: ToolActivityDay[];
+  /** Survey rows, from adapters that read answers rather than tool use. */
+  surveys?: SurveyResponse[];
   warnings: Warnings;
 }
 

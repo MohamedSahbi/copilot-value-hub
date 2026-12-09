@@ -431,7 +431,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
               <TableHeader><TableRow>
                 <TableHead scope="col">GitHub handle</TableHead><TableHead scope="col" className="text-right">Active days</TableHead>
                 <TableHead scope="col" className="text-right">Interactions</TableHead><TableHead scope="col" className="text-right">Code generations</TableHead>
-                <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col" className="text-right">AI credits</TableHead><TableHead scope="col" className="text-right">Lines added</TableHead><TableHead scope="col">Agent</TableHead><TableHead scope="col">Chat</TableHead>
+                <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col" className="text-right">AI credits</TableHead><TableHead scope="col" className="text-right">Lines added</TableHead><TableHead scope="col">Agent edits</TableHead><TableHead scope="col">Chat</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {[...metrics].sort((a, b) => a.login.localeCompare(b.login)).map((m) => (

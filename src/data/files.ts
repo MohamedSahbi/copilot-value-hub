@@ -5,6 +5,7 @@ import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric } from "@
 export { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric };
 import { fromRow, normalizeSettings, type CircleSnapshot, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
 import { forSaving, type HandleLink } from "@/data/matching";
+import { usedFeature } from "@/data/adapters/github-copilot";
 import { membersForPack } from "@/data/roster";
 import { stampTime, type Costs } from "@/data/costs";
 import type { ToolActivityDay } from "@/data/canonical";
@@ -101,15 +102,17 @@ export function summarizeMetrics(lines: NdjsonLine[]): UserMetric[] {
     const generations = num(o.code_generation_activity_count);
     const acceptances = num(o.code_acceptance_activity_count);
     m.dayset.add(day);
-    if (o.used_agent === true) m.usedAgent = true;
     if (o.used_chat === true) m.usedChat = true;
     for (const [k, f] of SUMS) if (has(o[f])) m[k] = (m[k] ?? 0) + Math.max(0, o[f] as number);
     for (const [k, f] of MAXES) if (has(o[f])) m[k] = Math.max(m[k] ?? 0, o[f] as number);
     for (const [k, fs] of FLAGS) for (const f of fs) if (typeof o[f] === "boolean") m[k] = m[k] === true || o[f] === true;
-    const agent = o.used_agent === true || o.used_copilot_cloud_agent === true || o.used_copilot_coding_agent === true;
-    if (agent) m.agentSet.add(day);
-    if (["used_agent", "used_copilot_cloud_agent", "used_copilot_coding_agent"].some((f) => typeof o[f] === "boolean")) m.agentKnown = true;
-    if (interactions + generations + acceptances > 0 || agent || o.used_chat === true || o.used_cli === true || o.used_copilot_app === true) m.activeSet.add(day);
+    // Agent work is agent edits written to files or the cloud agent. Agent mode in the chat panel (`used_agent`) is
+    // chat, as in the phases (ADR-0047); it still makes the day active.
+    const edits = usedFeature(o, "agent_edit");
+    const agent = edits === true || o.used_copilot_cloud_agent === true || o.used_copilot_coding_agent === true;
+    if (agent) { m.agentSet.add(day); m.usedAgent = true; }
+    if (edits !== null || ["used_copilot_cloud_agent", "used_copilot_coding_agent"].some((f) => typeof o[f] === "boolean")) m.agentKnown = true;
+    if (interactions + generations + acceptances > 0 || agent || o.used_agent === true || o.used_chat === true || o.used_cli === true || o.used_copilot_app === true) m.activeSet.add(day);
     if (typeof o.day === "string" && o.day > m.lastDay) m.lastDay = o.day;
     if (typeof o.day === "string" && (!m.firstDay || o.day < m.firstDay)) m.firstDay = o.day;
   });

@@ -4,6 +4,8 @@ import { extractFluency, parseHubJson, parseNdjson, summarizeMetrics } from "@/d
 import { sameExport } from "@/data/fluency";
 import { combineSmallTeams, groupFloor } from "@/data/floors";
 import { DEFAULT_SETTINGS } from "@/data/assessment";
+import { readUsageLines } from "@/data/read-usage";
+import { phaseNotes } from "@/data/usage-notes";
 import { roster } from "@/data/roster";
 
 // The hand-check files in test-data/numbers-and-privacy/ (step 5b) read as their README says.
@@ -135,5 +137,17 @@ describe("test-data/work-email", () => {
     expect(r.shared).toEqual(["kestrel-dev-sample", "gull.sample@example.com"]);
     expect(r.waiting).toEqual(["rail-dev-sample"]);
     expect(r.outside.map((x) => x.handle)).toEqual(["snipe-dev-sample"]);
+  });
+});
+
+// test-data/agent-edits/ (A0b part 2): agent mode in chat is chat; code review from totals_by_feature.
+describe("test-data/agent-edits", () => {
+  it("only kite has agent edits, and GitHub's phase agrees for all three", () => {
+    const p = parseNdjson(readFileSync(new URL("../../test-data/agent-edits/usage-agent-mode-and-edits.ndjson", import.meta.url), "utf8"));
+    expect(Object.fromEntries(summarizeMetrics(p.lines).map((m) => [m.login, [m.usedAgent, m.usedChat]]))).toEqual({
+      "wren-dev-sample": [false, true], "kite-dev-sample": [true, true], "lark-dev-sample": [false, false],
+    });
+    const r = readUsageLines(p.lines, p.skipped);
+    expect(phaseNotes(r.activity, r.warnings)).toEqual([]);
   });
 });

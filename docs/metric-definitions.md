@@ -63,7 +63,7 @@ The overall score of a person is the average of their perspective scores. Team a
 | Missing people | Profiles with no matched usage line | People without a usage line are left out of these numbers; they never count as zero. | Usage export | n/a |
 | What is not counted | GitHub's usage metrics coverage page (checked 8 Dec 2026, V-03) | Not in the usage export: Copilot Chat on GitHub.com and GitHub Mobile. GitHub's usage metrics count the editors, Copilot CLI and agent apps. | Usage export | n/a |
 
-Also per person: days in report (distinct days with a line), interactions, code generations and acceptances (sums over the days), used agent / chat (true on any day). Read in step 4 for the value chain: credits (sum of `ai_credits_used`), lines added (sum of `loc_added_sum`), lines suggested (sum of `loc_suggested_to_add_sum`), agent days (days with `used_agent` or cloud agent), CLI, cloud agent and active code review use (true on any day), and the highest daily `distinct_skill_use_count`, `distinct_mcp_use_count` and `distinct_custom_agent_use_count` (a lower bound for the period). A field the export does not have is left out, never read as 0.
+Also per person: days in report (distinct days with a line), interactions, code generations and acceptances (sums over the days), used agent edits / chat (true on any day; agent edits are `agent_edit` or the cloud agent, ADR-0047). Read in step 4 for the value chain: credits (sum of `ai_credits_used`), lines added (sum of `loc_added_sum`), lines suggested (sum of `loc_suggested_to_add_sum`), agent days (days with agent edits written to files, `agent_edit` in `totals_by_feature`, or the cloud agent; agent mode in chat counts as chat, ADR-0047), CLI, cloud agent and active code review use (true on any day), and the highest daily `distinct_skill_use_count`, `distinct_mcp_use_count` and `distinct_custom_agent_use_count` (a lower bound for the period). A field the export does not have is left out, never read as 0.
 
 ### Investment quadrants
 
@@ -146,7 +146,7 @@ Notes shown in the app with the value chain:
 | Active seats | Logins with 1+ active day: every login in the export when the Circle is one team, else only logins matched to a profile in that team | Usage export | Measured | Usage export |
 | Idle seats | max(0, paid seats − active seats) | Typed + export | Solid | Usage export and paid seats |
 | Idle seat cost | Idle seats × licence price | Typed + export | Solid | Same |
-| Features used | Share of people per feature: export flags (`used_agent`, `used_chat`, `used_cli`, `used_copilot_app`, `used_copilot_cloud_agent`, `used_copilot_code_review_active`) when loaded, else the a1 checklist | Export or self-reported | Measured or Estimated | Works with the assessment alone |
+| Features used | Share of people per feature: export flags (`used_chat`, `used_cli`, `used_copilot_app`, `used_copilot_cloud_agent`, `used_copilot_code_review_active`) and agent edits (`agent_edit` in `totals_by_feature`; `used_agent` is agent mode in chat, counted as chat, ADR-0047) when loaded, else the a1 checklist | Export or self-reported | Measured or Estimated | Works with the assessment alone |
 
 "Paid vs active seats" chart: one bar for paid, one for active, the gap labelled idle with its cost. If active > paid, say the export holds people outside this Circle's seats.
 
@@ -156,7 +156,7 @@ Notes shown in the app with the value chain:
 |---|---|---|---|
 | Fluency stage per person | Fluency overall stage when attached; else the mean of the six self-rated stages (Skeptic 1 … Strategist 4) | Fluency or self-reported | Measured or Estimated |
 | Change in Fluency stage | Latest − previous stage per person with 2 assessments under the same handle; team = mean of those people | Same | Same |
-| Agent days share | Days with `used_agent` or cloud agent ÷ active days | Usage export | Measured |
+| Agent days share | Days with agent edits written to files (`agent_edit`) or the cloud agent ÷ active days. Agent mode in chat (`used_agent`) is chat (ADR-0047) | Usage export | Measured |
 | Skills, MCP, custom agents | Max over days of `distinct_skill_use_count`, `distinct_mcp_use_count`, `distinct_custom_agent_use_count` (a lower bound: days can overlap) | Usage export | Measured |
 
 "Training hours vs change in Fluency stage" chart: one dot per team; across = training hours per person in the month (typed per team, decision 58); up = change in stage. Needs two assessments (load the previous team pack too). Unlocked by: the previous team pack, and training hours.

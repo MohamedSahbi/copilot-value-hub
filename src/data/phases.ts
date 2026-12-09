@@ -79,7 +79,8 @@ export function phasesFor(activity: readonly ToolActivityDay[], windowEnd: strin
     if (g) g.push(d); else byPersonTool.set(k, [d]);
   }
   const people: PersonPhase[] = [];
-  const unknownLabels: Record<string, number> = {};
+  // Labels come from file text: a Map counts `__proto__` or `constructor` like any other label (PR #47 review).
+  const unknown = new Map<string, number>();
   let mismatches = 0;
   for (const days of byPersonTool.values()) {
     const { tool, person_key } = days[0];
@@ -92,12 +93,14 @@ export function phasesFor(activity: readonly ToolActivityDay[], windowEnd: strin
     let mismatch = false;
     if (set && vendorPhase) {
       const known = set.rows.filter((r) => r.vendor_label.toLowerCase() === vendorPhase.toLowerCase());
-      if (!known.length) unknownLabels[vendorPhase] = (unknownLabels[vendorPhase] ?? 0) + 1;
+      if (!known.length) unknown.set(vendorPhase, (unknown.get(vendorPhase) ?? 0) + 1);
       else if (!known.some((r) => r.universal_phase === phase)) { mismatch = true; mismatches += 1; }
     }
     people.push({ person_key, tool, phase, vendorPhase, mismatch, ...(set ? { mapping: set.label } : {}) });
   }
   people.sort((a, b) => a.tool.localeCompare(b.tool) || a.person_key.localeCompare(b.person_key));
+  const unknownLabels = Object.create(null) as Record<string, number>;
+  for (const [k, n] of unknown) unknownLabels[k] = n;
   return { windowEnd, people, mismatches, unknownLabels };
 }
 

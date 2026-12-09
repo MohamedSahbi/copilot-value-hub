@@ -129,7 +129,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
                   <h3 className="mb-2 text-sm font-medium">Usage metrics</h3>
                   <div className="mb-2"><NoteCallout r={r} about="usage" /></div>
                   <dl className="grid grid-cols-2 gap-2 text-sm">
-                    {([["Active days", `${m.activeDays} / ${m.days}`], ...(m.interactions !== undefined ? [["Interactions", m.interactions] as const] : []), ...(m.generations !== undefined ? [["Code generations", m.generations] as const] : []), ["Agent / chat", `${m.usedAgent ? "Yes" : "No"} / ${m.usedChat ? "Yes" : "No"}`],
+                    {([["Active days", `${m.activeDays} / ${m.days}`], ...(m.interactions !== undefined ? [["Interactions", m.interactions] as const] : []), ...(m.generations !== undefined ? [["Code generations", m.generations] as const] : []), ["Agent edits / chat", `${m.usedAgent ? "Yes" : "No"} / ${m.usedChat ? "Yes" : "No"}`],
                       ...(m.credits !== undefined ? [["AI credits", m.credits] as const] : []), ...(m.locAdded !== undefined ? [["Lines added", m.locAdded] as const] : [])] as const).map(([k, v]) => (
                       <div key={k} className="rounded-md border p-2"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
                     ))}

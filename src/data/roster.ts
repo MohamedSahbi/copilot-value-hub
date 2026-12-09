@@ -51,10 +51,14 @@ export function cleanMembers(x: unknown, max = MEMBERS_MAX): Member[] {
   const parts = Array.isArray(x) ? x.flatMap(memberOf) : typeof x === "string" ? x.split(/\r?\n/).flatMap(membersOfLine) : [];
   const out: Member[] = [];
   for (const p of parts) {
-    const same = out.find((m) => (p.handle && m.handle === p.handle) || (p.email && m.email === p.email));
-    if (same) {
-      if (!same.handle && p.handle && !out.some((m) => m.handle === p.handle)) same.handle = p.handle;
-      if (!same.email && p.email && !out.some((m) => m.email === p.email)) same.email = p.email;
+    const same = out.filter((m) => (p.handle && m.handle === p.handle) || (p.email && m.email === p.email));
+    if (same.length) {
+      // A line can join two entries, one with the handle and one with the email: they become one person (PR #49 review).
+      const [keep, other] = same;
+      const clash = other && ((keep.handle && other.handle) || (keep.email && other.email));
+      if (other && !clash) { keep.handle ??= other.handle; keep.email ??= other.email; out.splice(out.indexOf(other), 1); }
+      if (!keep.handle && p.handle && !out.some((m) => m.handle === p.handle)) keep.handle = p.handle;
+      if (!keep.email && p.email && !out.some((m) => m.email === p.email)) keep.email = p.email;
       continue;
     }
     if (out.length >= max) break;

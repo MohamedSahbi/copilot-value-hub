@@ -41,7 +41,8 @@ describe("usage metrics NDJSON", () => {
     const octo = metricFor(metrics, "OCTO");
     expect(octo).toMatchObject({ days: 2, activeDays: 1, interactions: 3, generations: 5, acceptances: 2, usedChat: true, usedAgent: false, lastDay: "2026-11-03" });
     expect(octo?.firstDay).toBe("2026-11-02");
-    expect(metricFor(metrics, "cat")).toMatchObject({ activeDays: 1, usedAgent: true });
+    // Agent mode in chat is chat (ADR-0047): an active day, but not agent work.
+    expect(metricFor(metrics, "cat")).toMatchObject({ activeDays: 1, usedAgent: false });
     expect(metricFor(metrics, undefined)).toBeUndefined();
   });
   it("leaves out interactions, generations and acceptances when the export has no such field (PR #21 review)", () => {
@@ -54,12 +55,13 @@ describe("usage metrics NDJSON", () => {
   });
   it("adds up credits and lines, counts agent days and keeps the highest distinct counts (metric definitions)", () => {
     const lines = [
-      { user_login: "dev", day: "2026-11-02", ai_credits_used: 1.25, loc_added_sum: 40, loc_suggested_to_add_sum: 60, used_agent: true, distinct_mcp_use_count: 2, distinct_skill_use_count: 1 },
+      { user_login: "dev", day: "2026-11-02", ai_credits_used: 1.25, loc_added_sum: 40, loc_suggested_to_add_sum: 60, used_agent: true, distinct_mcp_use_count: 2, distinct_skill_use_count: 1, totals_by_feature: [{ feature: "agent_edit", code_generation_activity_count: 3 }] },
+      { user_login: "dev", day: "2026-11-05", used_agent: true, totals_by_feature: [{ feature: "chat_panel_agent_mode", user_initiated_interaction_count: 4 }] },
       { user_login: "dev", day: "2026-11-03", ai_credits_used: 0.5, loc_added_sum: 10, used_agent: false, used_copilot_cloud_agent: true, used_cli: true, distinct_mcp_use_count: 1 },
       { user_login: "dev", day: "2026-11-04", used_agent: false, used_copilot_code_review_active: false },
     ].map((l) => JSON.stringify(l)).join("\n");
     expect(summarizeMetrics(parseNdjson(lines).lines)[0]).toMatchObject({
-      days: 3, activeDays: 2, credits: 1.75, locAdded: 50, locSuggested: 60, agentDays: 2,
+      days: 4, activeDays: 3, credits: 1.75, locAdded: 50, locSuggested: 60, agentDays: 2, usedAgent: true,
       usedCli: true, usedCloudAgent: true, usedCodeReview: false, mcpServers: 2, skills: 1,
     });
   });
@@ -67,7 +69,8 @@ describe("usage metrics NDJSON", () => {
     const m = summarizeMetrics(parseNdjson(ndjson).lines);
     expect(metricFor(m, "octo")).not.toHaveProperty("credits");
     expect(metricFor(m, "octo")).not.toHaveProperty("agentDays");
-    expect(metricFor(m, "cat")).toMatchObject({ agentDays: 1 });
+    // `used_agent` alone says nothing about agent edits or the cloud agent.
+    expect(metricFor(m, "cat")).not.toHaveProperty("agentDays");
   });
   it("tolerates fields GitHub adds later", () => {
     const line = JSON.stringify({ user_login: "x", day: "2026-11-04", some_new_field: { nested: [1, 2] } });
