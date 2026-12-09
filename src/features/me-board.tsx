@@ -2,7 +2,7 @@
 // the result before, one or two tips, and keeping the result in your own profile file. Private to the person.
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, FileUp, Minus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -16,6 +16,9 @@ import {
 import { cn } from "@/lib/utils";
 import { GOAL_TIPS, goalUntil, toolName, type MyPhases, type PhaseGoal } from "@/data/my-phase";
 import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
+import { mergeFluency, type FluencySummary } from "@/data/fluency";
+import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
+import { FileButton } from "@/features/shared";
 
 /** A day as people read it, for example "28 Nov 2026". */
 export function readableDay(day: string): string {
@@ -142,12 +145,12 @@ export function ResultCard({ r, demo, onSharpen, onAgain }: { r: CheckResult; de
         <CollapsibleContent className="space-y-2 text-sm text-muted-foreground">
           <p>Each answer counts 0 (never, or rarely true) to 4 (daily, or always true). Each axis is the sum of its answers ÷ (4 × questions answered) × 100, rounded.</p>
           <p>Agentic fluency is high from {THRESHOLDS.fluencyHigh}; its stages are Skeptic (0–24), Explorer (25–49), Collaborator (50–74) and Strategist (75–100). Fundamentals are strong from {THRESHOLDS.fundamentalsStrong}. These are initial thresholds, not yet tested with developers, so read the result as a starting point.</p>
-          <p>{r.provisional ? `This first result uses ${r.answered} of the ${CHECK_ITEMS.length} questions. Sharpen it with the other ${CHECK_ITEMS.length - r.answered}.` : `This result uses all ${CHECK_ITEMS.length} questions.`} It is your own view of the last two weeks, not a measure of skill, and it is never merged with your usage data.</p>
+          <p>{r.provisional ? `This first result uses ${r.answered} of the ${CHECK_ITEMS.length} questions. Answer the other ${CHECK_ITEMS.length - r.answered} for a full result; the ones you answered are kept.` : `This result uses all ${CHECK_ITEMS.length} questions.`} It is your own view of the last two weeks, not a measure of skill, and it is never merged with your usage data.</p>
         </CollapsibleContent>
       </Collapsible>
       {!demo && (onSharpen || onAgain) && (
         <div className="flex flex-wrap gap-3">
-          {onSharpen && <Button onClick={onSharpen}>Sharpen this result</Button>}
+          {onSharpen && <Button onClick={onSharpen}>Answer the other 8 questions</Button>}
           {onAgain && <Button variant={onSharpen ? "outline" : "default"} onClick={onAgain}>Answer again</Button>}
         </div>
       )}
@@ -250,13 +253,15 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, askH
 }
 
 /** Your phase per tool, beside GitHub's own label (D-09: your own page only), the change, and your own credits. */
-export function PhaseCard({ phases, state, demo, canType, onHandle }: {
+export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
   phases?: MyPhases; demo: boolean;
   /** Why there are no phases: no ID of yours known, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
   state: "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
   /** A typed handle is allowed only with a usage file of one person, never with a team's file (PR #54 review). */
   canType: boolean;
   onHandle: (handle: string) => void;
+  /** Reads a usage export here, on this page. */
+  onLoad: (file: File) => void;
 }) {
   const [handle, setHandle] = useState("");
   const askHandle = canType && (state === "no-id" || state === "no-rows");
@@ -281,8 +286,8 @@ export function PhaseCard({ phases, state, demo, canType, onHandle }: {
       )}
       {(state === "no-usage" || state === "no-rows" || state === "no-id") && (
         <div className="space-y-2 text-sm">
-          <p>{state === "no-rows" ? "The usage loaded on this page has no rows with your handle or work email." : "Load a GitHub Copilot usage export (NDJSON) in Files and data. Your lead can give you a file with only your own rows, from Split metrics."}</p>
-          <Button variant="outline" asChild><Link to="/explore" state={{ tab: "data" }}>Load your usage export</Link></Button>
+          <p>{state === "no-rows" ? "The usage loaded on this page has no rows with your handle or work email." : "Load a GitHub Copilot usage export (NDJSON file). Your lead can give you a file with only your own rows, from Split metrics."}</p>
+          {!demo && <FileButton label="Load your usage export" accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />}
         </div>
       )}
       {phases && phases.tools.map((t) => (
@@ -314,6 +319,73 @@ export function PhaseCard({ phases, state, demo, canType, onHandle }: {
           {demo ? "The demo's invented developer. " : ""}A diagnostic signal, not a performance measure. It sits beside your self-assessment result and is never merged with it.{" "}
           <Link to={{ pathname: "/reference", search: "?kpi=DEP-01" }} className="underline underline-offset-4 hover:text-foreground">How phases are counted</Link>
         </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Your AI Fluency file (ADR-0005): the stages the extension measured on your machine and its coaching tips. Files loaded
+ * here go in your profile file, like one attached in the self-assessment; `files` are those, `fromProfile` the ones your
+ * opened profile already holds.
+ */
+export function FluencyCard({ fromProfile, files, demo, onLoad, onRemove }: {
+  fromProfile: readonly FluencySummary[]; files: readonly FluencySummary[]; demo: boolean;
+  onLoad: (file: File) => void; onRemove: (i: number) => void;
+}) {
+  const f = mergeFluency([...fromProfile, ...files]);
+  const tips = (f?.categories ?? []).flatMap((c) => c.tips.map((t) => ({ c: c.name, t }))).slice(0, 4);
+  return (
+    <section aria-labelledby="me-fluency-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
+      <div className="space-y-1">
+        <h2 id="me-fluency-h" className="text-base font-semibold">Your AI Fluency file</h2>
+        <p className="text-sm text-muted-foreground">
+          The AI Engineering Fluency extension reads the Copilot sessions on your machine and gives a stage per category, from 1 Skeptic to 4 Strategist, with coaching tips. It sits beside your result and is never merged with it.
+        </p>
+      </div>
+      {f && (
+        <>
+          {f.categories?.length && f.generatedAt ? <p className="text-xs text-muted-foreground">Last 30 days up to {readableDay(f.generatedAt.slice(0, 10))}.</p> : null}
+          <FluencyFileSummary f={f} />
+          {tips.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold">Coaching tips from the extension</h3>
+              <ul className="space-y-2 text-sm">
+                {tips.map(({ c, t }, i) => (
+                  <li key={i} className="space-y-0.5">
+                    <p><span className="font-medium">{c}:</span> {t.text}</p>
+                    {t.links.length > 0 && (
+                      <p className="flex flex-wrap gap-x-3 text-xs">
+                        {t.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">{l.label}<ExternalLink className="size-3" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a>)}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+      {files.length > 0 && (
+        <ul className="space-y-1 text-sm" aria-label="AI Fluency files loaded here">
+          {files.map((x, i) => (
+            <li key={`${x.fileName}-${i}`} className="flex flex-wrap items-center gap-2">
+              <span>{x.fileName}</span>
+              <Button type="button" variant="ghost" size="sm" onClick={() => onRemove(i)}><X aria-hidden="true" />Remove<span className="sr-only"> {x.fileName}</span></Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {demo ? (
+        <p className="text-xs text-muted-foreground">The demo's invented developer.</p>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <FileButton label={f ? "Add a file from another machine" : "Load your AI Fluency file"} accept=".json,application/json" variant="outline" icon={FileUp} onFiles={(x) => onLoad(x[0])} />
+            <span className="text-xs text-muted-foreground">One file per machine. Kept: stages, tips and counts. Dropped: prompts, paths, repo names. It goes in your profile file; your lead sees it only if you send the file.</span>
+          </div>
+          {!f && <FluencyCommandTip />}
+        </div>
       )}
     </section>
   );

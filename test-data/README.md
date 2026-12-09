@@ -24,8 +24,8 @@ Keep the files small: a handful of people and teams is enough to show the behavi
 |---|---|---|
 | Profile file (`cvh.profile/…`) | Files & data › Load files, or Profile & tips › Open your profile file | JSON |
 | Team pack (`cvh.teampack/…`) | Files & data › Load files | JSON |
-| GitHub usage export | Files & data › Load files, or Split metrics | NDJSON (`.ndjson`, `.jsonl`) |
-| AI Fluency export | Self-assessment › Attach AI Fluency file | JSON |
+| GitHub usage export | Files & data › Load files, Split metrics, or Where am I with AI? › Your phase | NDJSON (`.ndjson`, `.jsonl`) |
+| AI Fluency export | Where am I with AI? › Your AI Fluency file, or Self-assessment › Attach AI Fluency file | JSON |
 | Direct reports or a handle list | Pasted in Settings › Your Circle, or in Split metrics | Text, one handle per line (`.txt`) |
 
 The quickest way to make a profile file or team pack in the current format is to fill the app in by hand and save it, then edit the handles and numbers.

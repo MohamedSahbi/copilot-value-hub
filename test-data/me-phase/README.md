@@ -12,7 +12,7 @@ Run `npm run dev` and open the app in a private window.
 ## 1. Your phase
 
 1. Open `#/me`, choose **Open your profile file**, pick `profile-dev-kite-two-results.json` and answer **Yes, it's mine**.
-2. **Your phase** asks you to load a usage export. Choose **Load your usage export** and load `usage-kite-october-november.ndjson` in Files & data. Go back with **Copilot Value Hub** › **Where am I with AI?**.
+2. **Your phase** asks you to load a usage export. Choose **Load your usage export** there and pick `usage-kite-october-november.ndjson`: it loads on this page, with "Loaded usage from …".
 3. **Your phase**, GitHub Copilot: **3 Delegate**, "28 days to 30 Nov 2026, active on 10 days", change "Up from 1 Assist in the 28 days before", **How GitHub classifies you**: "Phase 1 · Code-first (GitHub phases, May 2026)", and an amber note that GitHub's label and our phase differ. **AI credits used**: 45, "not money". `otter-sample`'s rows are not counted.
 4. Without a profile of yours, this file holds two people, so `/me` doesn't ask for a handle: **Your phase** says it uses only the handle or email in your own profile (so nobody can look up someone else's phase here). A typed handle works only with a file of one person's rows, for example a slice from Split metrics.
 

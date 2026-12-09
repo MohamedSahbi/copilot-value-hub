@@ -4,6 +4,8 @@ import type { HubSettings, Response } from "@/data/assessment";
 import { mergeActivity, type ToolActivityDay } from "@/data/canonical";
 import { groupFloor } from "@/data/floors";
 import type { HandleLink } from "@/data/matching";
+import { addFileEntries, type FileEntry } from "@/data/file-history";
+import type { UserMetric } from "@/data/usage";
 import { ensureBaselines, teamByPerson, teamScopes, type Scope } from "@/data/scope";
 
 interface Parts { records: Response[]; settings: HubSettings; handleLinks: HandleLink[]; activity: ToolActivityDay[]; scopes: Scope[] }
@@ -18,4 +20,11 @@ export function withUsage<T extends Parts>(cur: T, add: readonly ToolActivityDay
   const min = groupFloor(cur.settings, cur.records);
   const based = ensureBaselines(scopes, activity, teamByPerson(activity, cur.records, cur.settings.handleSuffix, cur.handleLinks), min);
   return { next: { ...cur, activity, scopes: based.scopes }, baselinesSet: based.set };
+}
+
+/** One usage file loaded on its own (Split metrics, "Where am I with AI?"): its people's summaries, its days and its line in the file list. */
+export function withUsageFile<T extends Parts & { metrics: UserMetric[]; files: FileEntry[] }>(cur: T, metrics: readonly UserMetric[], add: readonly ToolActivityDay[], entry: FileEntry): { next: T; baselinesSet: string[] } {
+  const keys = new Set(metrics.map((m) => m.login.toLowerCase()));
+  const { next, baselinesSet } = withUsage(cur, add);
+  return { next: { ...next, metrics: [...cur.metrics.filter((m) => !keys.has(m.login.toLowerCase())), ...metrics], files: addFileEntries(cur.files, [entry]) }, baselinesSet };
 }

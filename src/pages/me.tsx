@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { PlayCircle } from "lucide-react";
+import { ClipboardList, PlayCircle, UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ROLES, QUESTION_BANK_VERSION, type Response } from "@/data/assessment";
@@ -8,14 +9,21 @@ import { DEMO_PROFILE_ID, addDemo, nothingLoaded, removeDemo } from "@/data/demo
 import { checksFromRows, selfCheckRows } from "@/data/adapters/profiles";
 import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetween, mergeChecks, resultOf, withAnswers } from "@/data/self-check";
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
-import { ownChecks, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
+import { ownChecks, ownFluency, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
-import { ChangeCard, CheckQuestions, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, readableDay } from "@/features/me-board";
+import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, readableDay } from "@/features/me-board";
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
 import { OpenOwnProfile } from "@/features/profile-view";
 import { readSavedHandle, saveHandle } from "@/lib/device";
 import { countPage, track } from "@/lib/stats";
+import { MAX_FILE_MB, MAX_USAGE_MB, tooBig } from "@/data/usage";
+import { readUsageFile } from "@/data/read-usage";
+import { withUsageFile } from "@/data/with-usage";
+import { describeAdded, fileEntry } from "@/data/file-history";
+import { readTextFile, sameExport } from "@/data/fluency";
+import { MAX_MACHINES, describeSkipped, skippedCount } from "@/data/schemas";
+import { extractFluency } from "@/data/files";
 
 type Mode = "idle" | "quick" | "sharpen";
 
@@ -32,7 +40,7 @@ const today = () => {
  */
 export function MePage() {
   const b = boardById("me");
-  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal } = useHub();
+  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency } = useHub();
   const [savedHandle, setSavedHandle] = useState(readSavedHandle);
   const [mode, setMode] = useState<Mode>("idle");
   const resultHeading = useRef(false);
@@ -58,6 +66,9 @@ export function MePage() {
   const phases = myPhases(myDays(activity, keys, suffix));
   const phaseState = phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
+  // AI Fluency (ADR-0005), when the Circle has it on: your own profiles' files and those loaded here. The demo shows only its own.
+  const fluencyOn = state.settings.enabled.fluency;
+  const fluencyFromProfile = sample ? sample.fluency ?? [] : ownFluency(state.records, ownIds, []);
   const change = changeSince(checks);
   // At most one result a month (spec section 7): within a month of the latest, you can sharpen it or redo it on its
   // own day, but not start a new one.
@@ -83,7 +94,7 @@ export function MePage() {
     setOwnIds((cur) => new Set([...cur].filter((id) => id !== DEMO_PROFILE_ID)));
   };
   const answered = (answers: Record<string, number>) => {
-    // "Sharpen this result" adds to the latest result; a new result on the same day replaces that day's.
+    // "Answer the other 8 questions" (Sharpen) adds to the latest result; a new result on the same day replaces that day's.
     // Only the day answered is kept in the tab: earlier results stay in the profile they came from.
     const day = mode === "sharpen" && latest
       ? withAnswers(checks, latest.date, answers).find((c) => c.date === latest.date)!
@@ -101,11 +112,44 @@ export function MePage() {
     const r: Response = {
       id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
       role: ROLES[0], department: "Unassigned", team: p.team, seniority: "", environment: "", answers: {}, bank: QUESTION_BANK_VERSION,
-      checks: mergeChecks(checks), ...(goal ? { phaseGoal: goal } : {}),
+      checks: mergeChecks(checks), ...(goal ? { phaseGoal: goal } : {}), ...(fluencyOn && myFluency.length ? { fluency: [...myFluency] } : {}),
     };
     if (p.handle) { saveHandle(p.handle); setSavedHandle(readSavedHandle()); }
     openOwn(r);
     toast.success("Your profile is ready. Download it to keep your result.");
+  };
+  // Your usage export, read here: the same reader and baselines as Files and data (ADR-0042). With a team's file,
+  // only the IDs in your own profile count (decision 175).
+  const loadUsage = async (file: File) => {
+    if (tooBig(file, MAX_USAGE_MB)) { toast.error(`${file.name} is larger than ${MAX_USAGE_MB} MB. Ask your lead for a file with only your rows (Split metrics).`); return; }
+    try {
+      const res = await readUsageFile(file);
+      if (!res.rows) { toast.error(`${file.name} has no user rows. Pick a GitHub Copilot usage export (NDJSON).`); return; }
+      commit((cur) => withUsageFile(cur, res.metrics.map((m) => ({ ...m, file: file.name })), res.activity, fileEntry(file, "loaded", describeAdded({ users: res.metrics.length }))).next);
+      track("usage-export-loaded");
+      toast.success(`Loaded usage from ${file.name}.`);
+      // Lines left out are named, as in Files and data (PR #55 review).
+      if (skippedCount(res.skipped)) toast.warning(`${file.name}: ${describeSkipped(res.skipped, "line")}`);
+    } catch {
+      toast.error(`${file.name} could not be read. Pick a GitHub Copilot usage export (NDJSON).`);
+    }
+  };
+  // Your AI Fluency file, one per machine: kept in this tab, and in your profile file when you make or download it.
+  const loadFluency = async (file: File) => {
+    if (tooBig(file)) { toast.error(`${file.name} is larger than ${MAX_FILE_MB} MB. An AI Fluency file is much smaller: check that you picked the right file.`); return; }
+    try {
+      const f = extractFluency(JSON.parse(await readTextFile(file)), file.name);
+      if (!f.categories?.length && !f.values?.length) { toast.error(`No AI Fluency stages in ${file.name}. Open a profile file with "Open your profile file"; make a Fluency file with the command shown.`); return; }
+      const have = ownFluency(state.records, ownIds, myFluency);
+      if (have.some((x) => sameExport(x, f))) { toast.error(`${file.name} is already loaded. Load the file from another machine instead.`); return; }
+      if (have.length >= MAX_MACHINES) { toast.error(`Up to ${MAX_MACHINES} files, one per machine.`); return; }
+      // The newest list, so two files picked quickly both stay (PR #55 review).
+      setMyFluency((cur) => (cur.some((x) => sameExport(x, f)) ? cur : [...cur, f]));
+      track("fluency-attached");
+      toast.success(`Read ${f.categories?.length ?? 0} categories from ${file.name}.`);
+    } catch {
+      toast.error(`${file.name} could not be read as JSON.`);
+    }
   };
   const sharedId = (id: string) => !ownIds.has(id) && state.records.some((x) => x.id === id);
 
@@ -119,7 +163,7 @@ export function MePage() {
           intro="About the last two weeks. Pick the answer closest to how you work now; there are no right answers." />
       )}
       {mode === "sharpen" && (
-        <CheckQuestions items={SHARPEN_ITEMS} title="Sharpen this result" submitLabel="Update my result" onDone={answered} onCancel={() => setMode("idle")}
+        <CheckQuestions items={SHARPEN_ITEMS} title="The other 8 questions" submitLabel="Update my result" onDone={answered} onCancel={() => setMode("idle")}
           intro={`Eight more questions about the last two weeks. They are added to your result from ${latest ? readableDay(latest.date) : "today"}.`} />
       )}
 
@@ -144,13 +188,23 @@ export function MePage() {
       {latest && mode === "idle" && (
         <>
           <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined} />
-          <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />
+          {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec). */}
           <TipsCard r={latest} />
+          <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />
+        </>
+      )}
+      {/* Your own files load here, before or after the questions. */}
+      {mode === "idle" && (
+        <>
+          <PhaseCard phases={phases} state={phaseState} demo={demo} canType={!teamFile && !sample} onHandle={(h) => { saveHandle(h); setSavedHandle(h); }} onLoad={(f) => void loadUsage(f)} />
+          {fluencyOn && (
+            <FluencyCard fromProfile={fluencyFromProfile} files={demo ? [] : myFluency} demo={demo}
+              onLoad={(f) => void loadFluency(f)} onRemove={(i) => setMyFluency((cur) => cur.filter((_, k) => k !== i))} />
+          )}
         </>
       )}
       {mode === "idle" && (latest || phases || demo) && (
         <>
-          <PhaseCard phases={phases} state={phaseState} demo={demo} canType={!teamFile && !sample} onHandle={(h) => { saveHandle(h); setSavedHandle(h); }} />
           <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
             onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
           <LearningCard />
@@ -174,6 +228,16 @@ export function MePage() {
                 onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))} />
             )}
             <OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} />
+          </div>
+          {/* Links until B5 joins today's views into this page (Mohamed, 9 Dec). */}
+          <div className="space-y-2 border-t pt-3">
+            <p className="text-sm text-muted-foreground">
+              The full self-assessment (more questions about your work, time and value) and Profile & tips are on their own pages for now. The full self-assessment starts with your name, team and AI Fluency file from here.
+            </p>
+            <nav aria-label="More about you" className="flex flex-wrap gap-3">
+              <Button variant="outline" asChild><Link to="/explore" state={{ tab: "fill" }}><ClipboardList aria-hidden="true" />Full self-assessment</Link></Button>
+              <Button variant="outline" asChild><Link to="/explore" state={{ tab: "profile", ...(own ? { profile: own.id } : {}) }}><UserRound aria-hidden="true" />Profile & tips</Link></Button>
+            </nav>
           </div>
         </section>
       )}

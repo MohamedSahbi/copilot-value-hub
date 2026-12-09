@@ -9,10 +9,9 @@ import { DemoBanner, Landing, type StartTab } from "@/features/landing";
 import { readInvite } from "@/data/circle";
 import { matchUsage } from "@/data/matching";
 import { countedRecords, roster } from "@/data/roster";
-import { addFileEntries } from "@/data/file-history";
-import { withUsage } from "@/data/with-usage";
+import { withUsageFile } from "@/data/with-usage";
 import { Board } from "@/features/board";
-import { useHub } from "@/features/hub-context";
+import { ownFluency, ownProfiles, useHub } from "@/features/hub-context";
 import { EXPLORE_TABS } from "@/data/boards";
 import { LoadingState } from "@/components/states";
 import { LeaderCheck } from "@/features/leader-check";
@@ -55,7 +54,7 @@ export function HomePage() {
   useEffect(() => {
     if (search) navigate(pathname, { replace: true });
   }, [search, pathname, navigate]);
-  const { state, commit, ownIds, setOwnIds } = useHub();
+  const { state, commit, ownIds, setOwnIds, myFluency } = useHub();
   const { records, settings } = state;
   // Profiles people shared, not the built-in sample: a view switch after these are loaded needs a confirm (ADR-0010).
   const realProfiles = records.filter((r) => !isSample(r)).length;
@@ -122,6 +121,11 @@ export function HomePage() {
 
   if (landing) return <Landing circleName={settings.circleName} onStart={start} onFiles={loadFromLanding} onDemo={startDemo} />;
 
+  // What you gave on "Where am I with AI?": the full self-assessment starts from it (Mohamed, 9 Dec).
+  const mine = ownProfiles(records, ownIds).at(-1);
+  const startFromMe = mine || myFluency.length
+    ? { name: mine?.name, handle: mine?.handle, email: mine?.email, team: mine?.team, fluency: ownFluency(records, ownIds, myFluency) }
+    : undefined;
   const submit = (r: Response) => {
     const ok = commit((cur) => ({ ...cur, records: [...cur.records, r] }));
     if (ok) { toast.success("Saved. Here is your profile — download your profile file to share it."); track("assessment-saved"); }
@@ -151,7 +155,7 @@ export function HomePage() {
         </div>
         <TabsContent value="board" className="pt-3"><Board onDemo={demo ? undefined : startDemo} records={counted} metrics={metrics} settings={settings} onOpenProfile={openProfile} reports={reports} leadLeftOut={counted.length < records.length} /></TabsContent>
         <TabsContent value="invest" className="pt-3"><Tab><Investment records={counted} metrics={metrics} settings={settings} costs={state.costs} onCosts={(costs) => commit((cur) => ({ ...cur, costs }))} /></Tab></TabsContent>
-        <TabsContent value="fill" className="pt-3"><Tab><Assessment records={records} settings={settings} onSubmit={submit} /></Tab></TabsContent>
+        <TabsContent value="fill" className="pt-3"><Tab><Assessment records={records} settings={settings} onSubmit={submit} start={startFromMe} /></Tab></TabsContent>
         <TabsContent value="profile" className="pt-3"><Tab><Profile onOpenDemo={demo ? openDemoProfile : undefined} records={records} metrics={metrics} settings={settings} ownIds={ownIds} selectedId={profileId} onSelect={setProfileId}
           onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))}
           onOpenOwn={(r) => {
@@ -163,11 +167,10 @@ export function HomePage() {
           <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m, activity, entry) => {
             let based: string[] = [];
             const ok = commit((cur) => {
-              const keys = new Set(m.map((x) => x.login.toLowerCase()));
               // The slice goes through the same adapter and baselines as Files & data (ADR-0042).
-              const { next, baselinesSet } = withUsage(cur, activity);
+              const { next, baselinesSet } = withUsageFile(cur, m, activity, entry);
               based = baselinesSet;
-              return { ...next, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m], files: addFileEntries(cur.files, [entry]) };
+              return next;
             });
             return ok ? based : null;
           }} />
