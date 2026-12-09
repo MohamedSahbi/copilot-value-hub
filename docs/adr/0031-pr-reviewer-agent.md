@@ -1,6 +1,6 @@
 # ADR-0031: Every PR gets an independent reviewer agent before human review
 
-- **Status:** Accepted (7 Dec 2026, step 5)
+- **Status:** Accepted (7 Dec 2026, step 5), amended by ADR-0048
 - **Date:** 2026-12-07
 - **Tags:** process, agents, review
 

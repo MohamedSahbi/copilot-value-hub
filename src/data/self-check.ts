@@ -2,7 +2,7 @@
 // Two axes from 14 short questions about the last two weeks: agentic fluency (8) and engineering fundamentals (6).
 // A first visit asks 6 of them (the quick pass) and shows a first result; "Sharpen this result" asks the other 8.
 // Answers stay in the person's tab and their own profile file: no team view reads them (spec section 7, privacy).
-// The thresholds are initial and untested (D-05, decision 161): they live here, in one place, so a pilot can change them.
+// The thresholds are initial and untested (D-05, decision 166): they live here, in one place, so a pilot can change them.
 
 export type Axis = "fluency" | "fundamentals";
 
