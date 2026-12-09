@@ -60,7 +60,7 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | ~~`parseCsv` keeps the `'` that `csvCell` adds, so "-2" round-trips as "'-2": decide and test~~ Done in 3a: the guard is removed on read | PR #10 review | 3 |
 | ~~Fail e2e on axe "moderate" findings once current ones are fixed~~ Done in 5a: none were left, e2e now fails on moderate | PR #10 review | 5a |
 | ~~e2e first-visit test: also close the auto-opened guide and check focus lands on "Before you read this board"~~ Done in step 2 | PR #10 re-review | 2 |
-| ~~Run `/impeccable init` with Mohamed to write PRODUCT.md~~ Done in 4b (from a clone of pbakaus/impeccable). `/impeccable document` done in A3 (`DESIGN.md`). Still open: installing Impeccable in the repo from his laptop | Step 2 | after v1 |
+| ~~Run `/impeccable init` with Mohamed to write PRODUCT.md~~ Done in 4b (from a clone of pbakaus/impeccable). `/impeccable document` done in A3 (`DESIGN.md`). The rest (installing Impeccable in the repo) is an open row in plan.md | Step 2 | after v1 |
 | ~~Files & data still lists names and handles in a team-level Circle~~ Closed in 3a: kept, the lead needs them to manage files and pair usage rows (decision 49) | Step 2 | 3 |
 | ~~Ask to confirm when the view is switched after profiles are loaded, or changed by loading a team pack~~ Done in 3b | PR #12 review | 3b |
 | ~~axe-scan the team-level "No profile of yours yet" state on Profile & tips~~ Done in 3a (`e2e/data-rules.spec.ts`) | PR #12 re-review | 3 |
