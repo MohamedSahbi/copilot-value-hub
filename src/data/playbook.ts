@@ -102,7 +102,7 @@ export function redSignals(b: TeamBoard): SignalId[] {
     if (low / m.people.n >= 0.5) out.push("mostly-assist");
     if (m.rows.filter((r) => r.phase >= 3).every((r) => r.now === 0)) out.push("no-delegation");
     const medianUp = m.median !== null && m.baseline?.median != null && m.median > m.baseline.median;
-    if (m.baseline && m.pairUp.baseline !== null && m.baseline.end < m.windowEnd && m.pairUp.now <= m.pairUp.baseline && !medianUp) out.push("no-movement");
+    if (m.baseline && m.pairUp.baseline !== null && m.baseline.end < m.windowStart && m.pairUp.now <= m.pairUp.baseline && !medianUp) out.push("no-movement");
   }
   if (b.ready?.ok && b.ready.engaged > 0 && b.ready.ready / b.ready.engaged >= 0.5) out.push("ready-for-next");
   return out;

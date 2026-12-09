@@ -223,3 +223,15 @@ describe("a team's window is its own (PR #51 review round 1)", () => {
     expect(teamBoard({ ...demo, records: [...demo.records, ...own] }, c.units.find((u) => u.label === "Heron")!, c.floor).noUsage).toBe(true);
   });
 });
+
+describe("no-movement compares windows that don't overlap (PR #51 review round 3)", () => {
+  it("is not red while the baseline and now share days", () => {
+    const flat = usage.map((d) => ({ ...d, surfaces: ["ide_agent" as Surface] }));
+    const baseline = { start: "2026-10-25", end: "2026-11-21", setOn: "x", values: { people: 5, phase_median: 2, phase_0: 0, phase_1: 0, phase_2: 5, phase_3: 0, phase_4: 0 } };
+    const scopes: Scope[] = [{ id: "team:heron", kind: "team", name: "Heron", members: [], repos: [], baseline }];
+    const c = teamChoice(input(heron, flat));
+    expect(redSignals(teamBoard(input(heron, flat, {}, scopes), c.units[0], c.floor))).not.toContain("no-movement");
+    const older = [{ ...scopes[0], baseline: { ...baseline, start: "2026-09-01", end: "2026-09-28" } }];
+    expect(redSignals(teamBoard(input(heron, flat, {}, older), c.units[0], c.floor))).toContain("no-movement");
+  });
+});
