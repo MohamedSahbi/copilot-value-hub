@@ -14,7 +14,7 @@ Organisation and enterprise level only, for people with "View Copilot Metrics". 
 | Potential return on investment | Pick an average developer cost ($130k to $350k); cost per developer per month (from AI credits) and % of payroll, GitHub phases 0-1 vs 2-3 |
 | Engagement trends | Cohort mix and merged PRs per month, last 6 months |
 | Industry comparison | Opt-in benchmark by size and industry: share of agent-first users, PR merge rate. Not in the API or exports |
-| Next steps | Recommendations to move people from phase 1 to 3; link to the usage metrics API for team-level dashboards |
+| Next steps | Recommendations to move people from phase 1 to 3 (on 9 Dec: turn on Copilot CLI, cloud agent and code review, each ticked once on); link to the usage metrics API for team-level dashboards |
 
 Its cohort counts include everyone active in the 28 days, so they can be higher than the API and the NDJSON export ([changelog, 7 Aug 2026](https://github.blog/changelog/2026-08-07-copilot-impact-dashboard-adds-a-return-on-investment-section)).
 
