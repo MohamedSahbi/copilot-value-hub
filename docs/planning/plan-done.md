@@ -52,6 +52,8 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 
 | Item | From | Suggested step |
 |---|---|---|
+| ~~A lead who types a handle and its email on two lines gets two reports, and one profile then counts for both: merge list entries one profile matches, or hint at it~~ Done in B2: a profile that carries both joins the two entries | PR #49 review round 1 | B2 |
+| ~~A baseline from one load holding two exports (October and November together) uses the latest 28 days: decide whether it should use the earliest (ADR-0038 "first import")~~ Done in B2: the team's first 28 days, or its latest when too few people are in them (decision 171) | PR #47 review round 1 | B2 |
 | ~~The older tabs still count `used_agent` as agent work ("Agent days share", "Features used", agent-days lines in metric-definitions, `src/data/files.ts`); phases now call it chat (ADR-0047). Align them when those views move to canonical rows, and say on the Reference page which each number uses~~ Done in A0b-2 | PR #47 review round 4 | A0b-2 |
 | ~~The reports list keeps two people when a later line joins two entries (`ana`, then `ana@example.com`, then `ana ana@example.com`), so one profile counts as 2 of 2 shared: merge them into one~~ Done in A0b-2 | PR #49 review round 3 | A0b-2 |
 | ~~Code review signal: GitHub's field reference lists `code_review_active` and `code_review_passive` as `totals_by_feature` values (decision 154). Read them next to the `used_copilot_code_review_*` flags; `totals_by_client` "code_review" stays unused (decision 153)~~ Done in A0b-2 | PR #47 review round 4 | A0b-2 |
