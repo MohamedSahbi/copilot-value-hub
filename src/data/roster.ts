@@ -120,6 +120,15 @@ export function roster(records: Response[], s: Pick<HubSettings, "lead" | "membe
     if (same) same.ids = [...new Set([...same.ids, ...ids])];
     else members.push({ label: memberLabel(m), ids });
   }
+  // A handle on one line and the same person's email on another are one report once a profile carries both
+  // (PR #49 review): one profile never counts for two people.
+  for (const r of records) {
+    const ids = idsOf(r, s.handleSuffix);
+    const hits = members.filter((m) => m.ids.some((k) => ids.includes(k)));
+    if (hits.length < 2) continue;
+    hits[0].ids = [...new Set(hits.flatMap((m) => m.ids))];
+    for (const h of hits.slice(1)) members.splice(members.indexOf(h), 1);
+  }
   const memberIds = new Set(members.flatMap((m) => m.ids));
   const have = new Set(records.flatMap((r) => idsOf(r, s.handleSuffix)));
   const leadIds = new Set(lead ? records.filter((r) => handleKey(r.handle, s.handleSuffix) === lead).map((r) => r.id) : []);

@@ -1,5 +1,5 @@
 // The four boards the first visit opens (ADR-0037, spec docs/specs/boards-and-kpis.md "Boards").
-// Each is a placeholder until its own step ships (B1 `/me`, B2 `/team`, B3 `/value`, B4 `/project`).
+// Each is a placeholder until its own step ships (B1 `/me`, B3 `/value`, B4 `/project`). `/team` is built (B2, `src/pages/team-board.tsx`).
 
 export type BoardId = "me" | "team" | "value" | "project";
 

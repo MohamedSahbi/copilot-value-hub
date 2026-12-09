@@ -87,30 +87,44 @@ export function phaseValues(phases: readonly Phase[]): Record<string, number | n
   };
 }
 
+/** The phase of every person with usage in the 28 days ending on `end`: the highest in any tool (reach). */
+function reachByPerson(activity: readonly ToolActivityDay[], end: string): Map<string, Phase> {
+  const byPerson = new Map<string, { phase: Phase; tool: string }[]>();
+  for (const p of phasesFor(activity, end).people) byPerson.set(p.person_key, [...(byPerson.get(p.person_key) ?? []), p]);
+  return new Map([...byPerson].map(([k, ps]) => [k, reach(ps)!.phase]));
+}
+
 /**
- * Sets a baseline on every team that has none yet and has at least `minTeam` people with usage in the 28 days
- * ending on the latest loaded day. A team below that waits: a baseline is a team number too (ADR-0044).
+ * Sets a baseline on every team that has none yet and has at least `minTeam` people with usage. The baseline is the
+ * first 28 days loaded (ADR-0038 "first import"), so a load holding October and November together is compared from
+ * October (decision 162). A team with too few people in those first days takes the latest 28 days instead; a team
+ * below `minTeam` in both waits: a baseline is a team number too (ADR-0044).
  * Returns the scopes and the names of the teams that got one now.
  */
 export function ensureBaselines(
   scopes: readonly Scope[], activity: readonly ToolActivityDay[], teams: ReadonlyMap<string, string>, minTeam: number, now = new Date(),
 ): { scopes: Scope[]; set: string[] } {
   const copilot = activity.filter((d) => d.tool === GITHUB_COPILOT);
+  let first = "";
   let end = "";
-  for (const d of copilot) if (d.date > end) end = d.date;
+  for (const d of copilot) {
+    if (d.date > end) end = d.date;
+    if (!first || d.date < first) first = d.date;
+  }
   if (!end) return { scopes: [...scopes], set: [] };
-  const result = phasesFor(activity, end);
-  // Each person's overall phase: the highest in any tool (reach).
-  const byPerson = new Map<string, { phase: Phase; tool: string }[]>();
-  for (const p of result.people) byPerson.set(p.person_key, [...(byPerson.get(p.person_key) ?? []), p]);
+  const firstFull = minusDays(first, -(WINDOW_DAYS - 1));
+  const firstEnd = firstFull < end ? firstFull : end;
+  const windows = [...new Set([firstEnd, end])].map((e) => ({ end: e, phases: reachByPerson(activity, e) }));
   const set: string[] = [];
   const out = scopes.map((s) => {
     if (s.baseline || s.kind !== "team") return s;
-    const phases = [...byPerson].filter(([k]) => teams.get(k) === s.id).map(([, ps]) => reach(ps)!.phase);
-    if (phases.length < Math.max(1, minTeam)) return s;
-    set.push(s.name);
-    const start = minusDays(end, WINDOW_DAYS - 1);
-    return { ...s, baseline: { start, end, setOn: now.toISOString(), values: phaseValues(phases) } };
+    for (const w of windows) {
+      const phases = [...w.phases].filter(([k]) => teams.get(k) === s.id).map(([, p]) => p);
+      if (phases.length < Math.max(1, minTeam)) continue;
+      set.push(s.name);
+      return { ...s, baseline: { start: minusDays(w.end, WINDOW_DAYS - 1), end: w.end, setOn: now.toISOString(), values: phaseValues(phases) } };
+    }
+    return s;
   });
   return { scopes: out, set };
 }
