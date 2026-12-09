@@ -155,6 +155,9 @@ export function MePage() {
   const phaseProps = {
     phases, state: phaseState, demo, canType: !teamFile && !sample,
     onHandle: (h: string) => { saveHandle(h); setSavedHandle(h); }, onLoad: (f: File) => void loadUsage(f),
+    usageFiles: [...new Set(state.metrics.map((m) => m.file).filter((f): f is string => !!f))],
+    // Removes all usage on the page, as Files and data does: usage days don't record their file.
+    onRemove: () => { commit((cur) => ({ ...cur, metrics: [], activity: [] })); toast.success("Usage removed. Load another export."); },
   };
   const fluencyFiles = demo ? [] : myFluency;
   const fluencyLoaded = fluencyFromProfile.length + fluencyFiles.length > 0;

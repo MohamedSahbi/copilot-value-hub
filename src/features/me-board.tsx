@@ -282,7 +282,7 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, askH
 export type PhaseState = "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
 
 /** Your phase per tool, beside GitHub's own label (D-09: your own page only), the change, and your own credits. */
-export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
+export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usageFiles = [], onRemove }: {
   phases?: MyPhases; demo: boolean;
   /** Why there are no phases: no ID of yours known, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
   state: PhaseState;
@@ -291,6 +291,9 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
   onHandle: (handle: string) => void;
   /** Reads a usage export here, on this page. */
   onLoad: (file: File) => void;
+  /** The usage files loaded in this tab, by name, and removing them all (like Files and data's "Remove usage metrics"). */
+  usageFiles?: readonly string[];
+  onRemove?: () => void;
 }) {
   const [handle, setHandle] = useState("");
   const askHandle = canType && (state === "no-id" || state === "no-rows");
@@ -316,7 +319,6 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
       {(state === "no-usage" || state === "no-rows" || state === "no-id") && (
         <div className="space-y-2 text-sm">
           <p>{state === "no-rows" ? "The usage loaded on this page has no rows with your handle or work email." : "Load a GitHub Copilot usage export (NDJSON file). Your lead can give you a file with only your own rows, from Split metrics."}</p>
-          {!demo && <FileButton label="Load your usage export" accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />}
         </div>
       )}
       {phases && phases.tools.map((t) => (
@@ -348,6 +350,18 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
           {demo ? "The demo's invented developer. " : ""}A diagnostic signal, not a performance measure. It sits beside your self-assessment result and is never merged with it.{" "}
           <Link to={{ pathname: "/reference", search: "?kpi=DEP-01" }} className="underline underline-offset-4 hover:text-foreground">How phases are counted</Link>
         </p>
+      )}
+      {/* The same pattern as "Your AI Fluency file": the files loaded, Remove, and load another (Mohamed, 9 Dec). */}
+      {!demo && (
+        <div className="space-y-3">
+          {usageFiles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span>{usageFiles.join(", ")}</span>
+              {onRemove && <Button type="button" variant="ghost" size="sm" onClick={onRemove}><X aria-hidden="true" />Remove<span className="sr-only"> the usage loaded on this page</span></Button>}
+            </div>
+          )}
+          <FileButton label={usageFiles.length ? "Load another usage export" : "Load your usage export"} accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />
+        </div>
       )}
     </section>
   );

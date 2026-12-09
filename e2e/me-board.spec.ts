@@ -263,6 +263,13 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
   await keep.getByRole("button", { name: "Make my profile file" }).click();
   await expect(phase).toContainText("The usage loaded here has several people");
   await expect(phase).not.toContainText("Delegate");
+  // The wrong file can be removed and another loaded, as in "Your AI Fluency file" (Mohamed, 9 Dec).
+  await expect(phase).toContainText("usage-kite-october-november.ndjson");
+  await phase.getByRole("button", { name: /Remove/ }).click();
+  await expect(phase).not.toContainText("several people");
+  await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
+  await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
+  await expect(phase.getByRole("button", { name: "Load another usage export" })).toBeVisible();
 });
 
 test("the tips come right after the result, and your AI Fluency file loads on /me and goes in your profile file", async ({ page }) => {
