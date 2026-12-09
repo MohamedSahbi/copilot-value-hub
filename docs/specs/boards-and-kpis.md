@@ -374,7 +374,7 @@ V items are facts an agent can check against a real export or official docs; D i
 | V-14 | Check | Do Gemini Code Assist, Microsoft 365 Copilot or others publish per-person phases or comparable signals? | Second tool | Agent |
 | V-15 | Check | Do per-user report rows carry `pull_requests` (created, reviewed, merged)? | ADR-0041, B3 | Agent |
 | V-16 | Check | Organisation report: `totals_by_ai_adoption_phase` with `total_pull_requests_merged` and `users_in_phase_28d` in the NDJSON export | B3 | Agent |
-| V-17 | Check | Is `agent_edit` (in `totals_by_feature`) in GitHub's field reference, and does GitHub's Phase 1 use it? Seen in a real export on 9 Dec (ADR-0047) | A0b | Agent |
+| V-17 | Check | Is `agent_edit` (in `totals_by_feature`) in GitHub's field reference, and does GitHub's Phase 1 use it? Seen in a real export on 9 Dec (ADR-0047). _(9 Dec, A0b: yes. The reference lists it as a value of the `feature` dimension and counts "agent edits written directly to files" for Phase 1; agent mode questions record `chat_panel_agent_mode`, not `agent_edit`. Decision 154)_ | A0b | Agent |
 
 The V checks need a real export. Cloud sessions cannot download GitHub files, and real exports never go into the repo (ADR-0025): Mohamed checks a real export on his machine, or shares only the field names.
 

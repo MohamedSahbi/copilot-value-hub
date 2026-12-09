@@ -1,0 +1,22 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-09T09:00:00Z",
+  "profile": {
+    "id": "r-kestrel",
+    "submittedAt": "2026-12-09T09:00:00Z",
+    "name": "Kes Example",
+    "role": "Developer",
+    "department": "Shore",
+    "team": "Plover",
+    "seniority": "Senior",
+    "environment": "VS Code",
+    "answers": {
+      "u1": "daily",
+      "u2": "4",
+      "x1": "4",
+      "x2": "3",
+      "x3": "2"
+    },
+    "email": "kestrel.sample@example.com"
+  }
+}

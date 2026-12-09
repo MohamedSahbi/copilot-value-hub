@@ -15,6 +15,7 @@ import {
 } from "@/data/assessment";
 import { audienceText } from "@/data/circle";
 import { MAX_FILE_MB, tooBig } from "@/data/usage";
+import { emailKey } from "@/data/matching";
 import { mergeFluency, readTextFile, sameExport, stageAnswers } from "@/data/fluency";
 import { MAX_MACHINES } from "@/data/schemas";
 import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
@@ -154,7 +155,7 @@ function QuestionInput({ q, value, onChange }: { q: Question; value: string | st
 }
 
 export function Assessment({ records, settings, onSubmit }: { records: Response[]; settings: HubSettings; onSubmit: (r: Response) => boolean }) {
-  const [profile, setProfile] = useState(() => ({ name: "", handle: readSavedHandle(), role: "" as Role | "", department: "", team: settings.circleTeam, seniority: "", environment: "" }));
+  const [profile, setProfile] = useState(() => ({ name: "", handle: readSavedHandle(), email: "", role: "" as Role | "", department: "", team: settings.circleTeam, seniority: "", environment: "" }));
   const [answers, setAnswers] = useState<Answers>({});
   const [fluency, setFluency] = useState<FluencySummary[]>([]);
   // A section link opened in a new tab: scroll to it once the form is drawn.
@@ -165,7 +166,8 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
   const handleOk = profile.handle.trim() === "" || HANDLE_RE.test(profile.handle.trim());
   const required = qs.filter((q) => !q.optional);
   const answered = required.filter((q) => { const v = answers[q.id]; return Array.isArray(v) ? q.kind === "multi" : !!v; }).length;
-  const profileOk = !!profile.role && profile.department.trim() !== "" && profile.team.trim() !== "" && handleOk;
+  const emailOk = profile.email.trim() === "" || emailKey(profile.email) !== "";
+  const profileOk = !!profile.role && profile.department.trim() !== "" && profile.team.trim() !== "" && handleOk && emailOk;
   const departments = [...new Set(records.map((r) => r.department))];
   const teams = [...new Set(records.map((r) => r.team))];
   const set = (k: keyof typeof profile, v: string) => setProfile((p) => ({ ...p, [k]: v }));
@@ -175,7 +177,7 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
     if (!profileOk) return;
     const r: Response = {
       id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: profile.name.trim(),
-      handle: profile.handle.trim() || undefined, fluency: settings.enabled.fluency && fluency.length ? fluency : undefined,
+      handle: profile.handle.trim() || undefined, email: emailKey(profile.email) || undefined, fluency: settings.enabled.fluency && fluency.length ? fluency : undefined,
       role: profile.role as Role, department: profile.department.trim(), team: profile.team.trim(),
       seniority: profile.seniority, environment: profile.environment, answers: cleanAnswers(answers), bank: QUESTION_BANK_VERSION,
     };
@@ -211,6 +213,9 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
           <div className="grid gap-1.5"><Label htmlFor="p-handle">GitHub handle</Label>
             <Input id="p-handle" value={profile.handle} onChange={(e) => set("handle", e.target.value)} aria-invalid={!handleOk} aria-describedby="p-handle-help" autoComplete="username" />
             <p id="p-handle-help" className={cn("text-xs", handleOk ? "text-muted-foreground" : "text-red-800 dark:text-red-300")}>{handleOk ? "Links your answers to usage metrics" : "Letters, numbers, - and _ only"}</p></div>
+          <div className="grid gap-1.5"><Label htmlFor="p-email">Work email (optional)</Label>
+            <Input id="p-email" type="email" value={profile.email} onChange={(e) => set("email", e.target.value)} aria-invalid={!emailOk} aria-describedby="p-email-help" autoComplete="email" spellCheck={false} />
+            <p id="p-email-help" className={cn("text-xs", emailOk ? "text-muted-foreground" : "text-red-800 dark:text-red-300")}>{emailOk ? "Links your answers to other AI tools that name people by email. It is saved in your profile file, not in this browser." : "That isn't an email address, for example name@example.com"}</p></div>
           <div className="grid gap-1.5"><Label htmlFor="p-role">Role *</Label>
             <Select value={profile.role} onValueChange={(v) => set("role", v)}><SelectTrigger id="p-role" className="w-full"><SelectValue placeholder="Choose role" /></SelectTrigger>
               <SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
@@ -243,7 +248,7 @@ export function Assessment({ records, settings, onSubmit }: { records: Response[
         })}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!profileOk} aria-describedby="submit-help">Submit and see my profile</Button>
-          {!profileOk && <p id="submit-help" className="text-sm text-muted-foreground">Role, department and team are required{handleOk ? "" : ", and the GitHub handle needs fixing"}.</p>}
+          {!profileOk && <p id="submit-help" className="text-sm text-muted-foreground">Role, department and team are required{handleOk ? "" : ", and the GitHub handle needs fixing"}{emailOk ? "" : ", and the work email needs fixing"}.</p>}
         </div>
       </div>
     </form>

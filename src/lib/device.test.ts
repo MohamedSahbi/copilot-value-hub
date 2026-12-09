@@ -45,7 +45,7 @@ describe("settings remembered in this browser (ADR-0022, decision 54)", () => {
 describe("the list of direct reports is not remembered (ADR-0033)", () => {
   it("saves the lead and the count choice, but not the list", () => {
     const s = memoryStorage({});
-    saveSettings({ ...DEFAULT_SETTINGS, lead: "lea", members: ["ana", "bo"], countLead: false }, s);
+    saveSettings({ ...DEFAULT_SETTINGS, lead: "lea", members: [{ handle: "ana" }, { handle: "bo", email: "bo@example.com" }], countLead: false }, s);
     const back = readSavedSettings(s)!;
     expect(back.lead).toBe("lea");
     expect(back.countLead).toBe(false);

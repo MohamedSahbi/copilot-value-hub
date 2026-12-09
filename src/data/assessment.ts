@@ -2,7 +2,7 @@ import type { FluencySummary } from "@/data/fluency";
 import { cleanCircleName, isVisibility, type Visibility } from "@/data/circle";
 import { DEFAULT_DEPARTMENT_FLOOR, DEFAULT_TEAM_FLOOR, isFloor, type Floor } from "@/data/floors";
 import { cleanSuffix } from "@/data/matching";
-import { cleanHandle, cleanMembers } from "@/data/roster";
+import { cleanHandle, cleanMembers, type Member } from "@/data/roster";
 export type { FluencySummary } from "@/data/fluency";
 
 // Question bank, scoring, tips and sample responses for the Copilot value self-assessment.
@@ -343,6 +343,8 @@ export interface Response {
   submittedAt: string;
   name: string;
   handle?: string;
+  /** Optional work email the developer typed, for tools that name people by email (ADR-0045). Trimmed, lowercase. */
+  email?: string;
   /** One AI Fluency export per machine (ADR-0005). See `fluencyOf` for the combined view. */
   fluency?: FluencySummary[];
   /** The developer's own notes where they think the data is wrong (ADR-0018). */
@@ -383,8 +385,8 @@ export interface HubSettings {
   handleSuffix: string;
   /** The lead's GitHub handle (ADR-0033). Empty = not set. */
   lead: string;
-  /** The lead's direct reports' handles, up to 50 (ADR-0033). Never in the invite link, never saved in the browser. */
-  members: string[];
+  /** The lead's direct reports, up to 50, each by GitHub handle, work email or both (ADR-0033, ADR-0045). Never in the invite link, never saved in the browser. */
+  members: Member[];
   /** Whether the lead's own profile counts in the team averages (ADR-0033). */
   countLead: boolean;
   /** Costs per team on Investment: the inputs and every chart that uses them. Off = no money on the page. */

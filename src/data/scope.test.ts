@@ -28,6 +28,12 @@ describe("Scope (ADR-0039)", () => {
     const teams = teamByPerson(activity, records, "_acme", [{ login: "w-r-e-n", handle: "wren" }]);
     expect(Object.fromEntries(teams)).toEqual({ kite_acme: "team:heron", "w-r-e-n": "team:finch" });
   });
+  it("finds the team of days named by work email (ADR-0045)", () => {
+    const records = [{ ...person("kite", "Heron"), email: "kite@example.com" }, { ...SAMPLE_RESPONSES[0], id: "x", handle: undefined, email: "owl@example.com", team: "Finch" }];
+    const activity = [...days("kite@example.com", "chat", 1), ...days("owl@example.com", "chat", 1)];
+    expect(Object.fromEntries(teamByPerson(activity, records, "", []))).toEqual({ "kite@example.com": "team:heron", "owl@example.com": "team:finch" });
+    expect(teamScopes(records, []).find((s) => s.name === "Finch")?.members).toEqual(["owl@example.com"]);
+  });
 });
 
 describe("baseline (ADR-0038)", () => {

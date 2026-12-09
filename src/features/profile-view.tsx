@@ -69,7 +69,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold">{r.name || "Anonymous"}</h2>
-          <p className="text-sm text-muted-foreground">{r.handle && `@${r.handle} · `}{r.role} · {r.team} · {r.department}{r.seniority && ` · ${r.seniority}`} · {new Date(r.submittedAt).toLocaleDateString()}</p>
+          <p className="text-sm text-muted-foreground">{r.handle && `@${r.handle} · `}{r.email && `${r.email} · `}{r.role} · {r.team} · {r.department}{r.seniority && ` · ${r.seniority}`} · {new Date(r.submittedAt).toLocaleDateString()}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <LevelBadge score={overall(s)} />

@@ -15,7 +15,7 @@ import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
 import { enabledPillars, overall, scoreResponse, toRow, type HubSettings, type Response } from "@/data/assessment";
 import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
-import { cleanSuffix, handleKey, matchUsage, setLink, type HandleLink } from "@/data/matching";
+import { cleanSuffix, emailKey, handleKey, matchUsage, personKey, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
 import { addMember, cleanHandle, hasRoom, roster } from "@/data/roster";
 import { describeSkipped, skippedCount } from "@/data/schemas";
@@ -70,8 +70,9 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
   // The lead and direct reports (ADR-0033): who the lead is waiting for, and files from outside the list.
   const circle = useMemo(() => roster(records, settings), [records, settings]);
   const outsideIds = new Set(circle.outside.map((r) => r.id));
-  const addToCircle = (handle: string) => {
-    if (commit((cur) => ({ ...cur, settings: { ...cur.settings, members: addMember(cur.settings.members, handle) } }))) announce(`${handle} added to your direct reports.`);
+  const addToCircle = (who: { handle?: string; email?: string }) => {
+    const label = who.handle || who.email;
+    if (commit((cur) => ({ ...cur, settings: { ...cur.settings, members: addMember(cur.settings.members, who) } }))) announce(`${label} added to your direct reports.`);
   };
   const match = useMemo(() => matchUsage(metrics, records, settings.handleSuffix, state.handleLinks), [metrics, records, settings.handleSuffix, state.handleLinks]);
   const [suffix, setSuffix] = useState(settings.handleSuffix);
@@ -310,7 +311,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       <section aria-labelledby="resp-h" className="space-y-2">
         <h2 id="resp-h" className="font-semibold">Profiles <span className="font-normal text-muted-foreground tabular-nums">({records.length})</span></h2>
         {records.some((r) => r.sharedWith?.visibility === "team") && !teamLevel && <p className="max-w-prose rounded-md border border-red-700 p-2 text-sm">Some people shared their profile expecting team level, but this page shows each person. Switch to team level in Settings, or ask them first.</p>}
-        {teamLevel && <p className="max-w-prose text-sm text-muted-foreground">This Circle is set to team level, so single scores and profiles are not shown. Names and handles are listed so you can manage the files and match usage data.</p>}
+        {teamLevel && <p className="max-w-prose text-sm text-muted-foreground">This Circle is set to team level, so single scores and profiles are not shown. Names, handles and work emails are listed so you can manage the files and match usage data.</p>}
         {circle.active && (
           <div className="max-w-prose rounded-md border p-3 text-sm" data-testid="waiting-for">
             <p><span className="font-medium">{circle.shared.length} of {circle.shared.length + circle.waiting.length}</span> direct {circle.shared.length + circle.waiting.length === 1 ? "report" : "reports"} shared.{circle.waiting.length === 0 && " Everyone is in."}</p>
@@ -318,7 +319,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
               <p className="mt-1">Waiting for: {circle.waiting.join(", ")}</p>
               <p className="mt-1 text-muted-foreground">Sharing is a choice. Nudge kindly, once, and never chase anyone for it.</p>
             </>}
-            {circle.noHandle.length > 0 && <p className="mt-1 text-muted-foreground">{circle.noHandle.length} {circle.noHandle.length === 1 ? "profile has" : "profiles have"} no GitHub handle, so {circle.noHandle.length === 1 ? "it isn't" : "they aren't"} matched to your list. Someone on "Waiting for" may already have shared.</p>}
+            {circle.noId.length > 0 && <p className="mt-1 text-muted-foreground">{circle.noId.length} {circle.noId.length === 1 ? "profile has" : "profiles have"} no GitHub handle or work email, so {circle.noId.length === 1 ? "it isn't" : "they aren't"} matched to your list. Someone on "Waiting for" may already have shared.</p>}
           </div>
         )}
         {records.length === 0 ? <EmptyState title="No profiles" description="Load files or fill in the assessment." /> : (
@@ -326,7 +327,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
             <Table>
               <TableCaption className="sr-only">All self-assessment profiles</TableCaption>
               <TableHeader><TableRow>
-                <TableHead scope="col">Name</TableHead><TableHead scope="col">GitHub handle</TableHead><TableHead scope="col">Role</TableHead><TableHead scope="col">Team</TableHead>
+                <TableHead scope="col">Name</TableHead><TableHead scope="col">GitHub handle and work email</TableHead><TableHead scope="col">Role</TableHead><TableHead scope="col">Team</TableHead>
                 <TableHead scope="col">Submitted</TableHead>{!teamLevel && <TableHead scope="col">Overall</TableHead>}<TableHead scope="col">Usage metrics</TableHead><TableHead scope="col">Shared expecting</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
               </TableRow></TableHeader>
               <TableBody>
@@ -337,17 +338,17 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
                       {circle.leadIds.has(r.id) && <Badge variant="secondary" className="ml-2">Lead</Badge>}
                       {outsideIds.has(r.id) && <Badge variant="outline" className="ml-2 border-amber-700 text-amber-900 dark:text-amber-200">Not in your Circle</Badge>}
                     </TableHead>
-                    <TableCell>{r.handle || "–"}</TableCell>
+                    <TableCell>{r.handle || "–"}{r.email && <span className="block text-xs text-muted-foreground">{r.email}</span>}</TableCell>
                     <TableCell>{r.role}</TableCell><TableCell>{r.team}</TableCell>
                     <TableCell className="tabular-nums">{new Date(r.submittedAt).toLocaleDateString()}</TableCell>
                     {!teamLevel && <TableCell><LevelBadge score={overall(scoreResponse(r, pillars, settings.mindsetQuestions))} /></TableCell>}
-                    <TableCell>{metricFor(match.metrics, r.handle) ? "Matched" : "–"}</TableCell>
+                    <TableCell>{metricFor(match.metrics, personKey(r)) ? "Matched" : "–"}</TableCell>
                     <TableCell>{!r.sharedWith ? "–" : r.sharedWith.visibility === "team" && !teamLevel
                       ? <span className="font-medium text-red-800 dark:text-red-300">Team level, not each person</span>
                       : r.sharedWith.visibility === "team" ? "Team level" : "Each person"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      {outsideIds.has(r.id) && r.handle && cleanHandle(r.handle) && hasRoom(settings.members) && (
-                        <Button variant="outline" size="sm" aria-label={`Add to Circle: ${r.handle}`} onClick={() => addToCircle(cleanHandle(r.handle))}>Add to Circle</Button>
+                      {outsideIds.has(r.id) && (cleanHandle(r.handle) || emailKey(r.email)) && hasRoom(settings.members) && (
+                        <Button variant="outline" size="sm" aria-label={`Add to Circle: ${cleanHandle(r.handle) || emailKey(r.email)}`} onClick={() => addToCircle({ handle: cleanHandle(r.handle), email: emailKey(r.email) })}>Add to Circle</Button>
                       )}
                       {!teamLevel && <Button variant="ghost" size="sm" onClick={() => onOpenProfile(r.id)}>Profile</Button>}
                       <Button variant="ghost" size="icon" aria-label={`Delete profile ${i + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
@@ -428,7 +429,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
             <Table>
               <TableCaption className="sr-only">Usage metrics per GitHub user</TableCaption>
               <TableHeader><TableRow>
-                <TableHead scope="col">GitHub handle</TableHead><TableHead scope="col" className="text-right">Active days</TableHead>
+                <TableHead scope="col">GitHub handle and work email</TableHead><TableHead scope="col" className="text-right">Active days</TableHead>
                 <TableHead scope="col" className="text-right">Interactions</TableHead><TableHead scope="col" className="text-right">Code generations</TableHead>
                 <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col" className="text-right">AI credits</TableHead><TableHead scope="col" className="text-right">Lines added</TableHead><TableHead scope="col">Agent</TableHead><TableHead scope="col">Chat</TableHead>
               </TableRow></TableHeader>

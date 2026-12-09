@@ -7,6 +7,7 @@ import { isFloor, type Floor } from "@/data/floors";
 import type { FluencySummary } from "@/data/fluency";
 import { COST_KEYS, stampTime, type Costs, type TeamCosts } from "@/data/costs";
 import { SURFACES, isDay } from "@/data/canonical";
+import { emailKey } from "@/data/matching";
 
 /** What a parser left out, and why. Shown to the person who loaded the file. */
 export type Skipped = Record<string, number>;
@@ -103,6 +104,8 @@ export const ResponseSchema = z.object({
   submittedAt: z.string().max(40),
   name: text(120).catch(""),
   handle: z.string().trim().max(60).optional().catch(undefined).transform((h) => h || undefined),
+  // A work email that isn't one is dropped, never kept as typed (ADR-0045).
+  email: z.unknown().optional().transform((e) => emailKey(e) || undefined),
   role: z.enum(ROLES),
   department: text(80).catch("Unassigned").transform((d) => d.trim() || "Unassigned"),
   team: z.string().trim().min(1).max(80),

@@ -20,6 +20,12 @@ describe("majorOf", () => {
 });
 
 describe("profile schema", () => {
+  it("keeps a work email cleaned, and drops one that isn't an email (ADR-0045)", () => {
+    const email = (e: unknown) => { const r = parseResponse({ ...SAMPLE_RESPONSES[0], email: e }); return r.ok ? r.value.email : "failed"; };
+    expect(email(" Ana@Example.com ")).toBe("ana@example.com");
+    expect(email("<b>ana</b>")).toBeUndefined();
+    expect(email(42)).toBeUndefined();
+  });
   const person = SAMPLE_RESPONSES[0];
   it("keeps a valid profile as it is", () => {
     expect(parseResponse(person)).toEqual({ ok: true, value: person });

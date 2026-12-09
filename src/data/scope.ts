@@ -3,7 +3,7 @@
 import type { Response } from "@/data/assessment";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import type { ToolActivityDay } from "@/data/canonical";
-import { handleKey, matchUsage, type HandleLink } from "@/data/matching";
+import { handleKey, matchUsage, personKey, type HandleLink } from "@/data/matching";
 import { inWindow, medianPhase, minusDays, phaseCounts, phasesFor, reach, WINDOW_DAYS, type Phase } from "@/data/phases";
 
 export type ScopeKind = "team" | "project" | "department";
@@ -49,7 +49,7 @@ export function teamScopes(records: readonly Response[], cur: readonly Scope[], 
     if (!name) continue;
     const id = teamScopeId(name);
     const s = teams.get(id) ?? { id, kind: "team" as const, name, members: [], repos: [] };
-    const h = handleKey(r.handle, suffix);
+    const h = r.handle ? handleKey(r.handle, suffix) : personKey(r);
     if (h && !s.members.includes(h)) s.members.push(h);
     teams.set(id, s);
   }
@@ -63,12 +63,12 @@ export function teamScopes(records: readonly Response[], cur: readonly Scope[], 
   return [...out, ...kept].sort((a, b) => a.name.localeCompare(b.name)).slice(0, MAX_SCOPES);
 }
 
-/** The team of each person in the usage data, matched as Files & data matches them (handle, ending, pairs). */
+/** The team of each person in the usage data, matched as Files & data matches them (handle, ending, work email, pairs). */
 export function teamByPerson(activity: readonly ToolActivityDay[], records: readonly Response[], suffix: string, links: readonly HandleLink[]): Map<string, string> {
   const logins = [...new Set(activity.map((d) => d.person_key))];
   const rows = logins.map((login) => ({ login, days: 0, activeDays: 0, usedAgent: false, usedChat: false, lastDay: "" }));
   const { metrics } = matchUsage(rows, [...records], suffix, [...links]);
-  const teamOf = new Map(records.filter((r) => r.handle).map((r) => [handleKey(r.handle), r.team.trim()] as const));
+  const teamOf = new Map(records.filter((r) => personKey(r)).map((r) => [personKey(r), r.team.trim()] as const));
   const out = new Map<string, string>();
   for (const m of metrics) {
     const team = m.matchKey ? teamOf.get(m.matchKey) : undefined;
