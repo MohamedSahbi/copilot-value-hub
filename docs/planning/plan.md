@@ -206,5 +206,5 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Reference page: say why our phase counts can differ from GitHub's dashboard (it counts everyone active in the 28 days; the export doesn't) | GitHub impact dashboard check (9 Dec) | B1 |
 | Cost view quick start: pick an average developer cost from a few bands when no costs are typed, as GitHub does. After D-04; the chosen band shown and labelled Estimated, never prefilled silently (ADR-0004) | GitHub impact dashboard check (9 Dec) | B3 |
 | Playbook cards for Copilot phases link to GitHub's recommendations as further reading, beside our own wording (usage is diagnostic, never a target) | GitHub impact dashboard check (9 Dec) | B2 |
-| Check GitHub's "Chat-first users" (active, no phase-qualifying feature on 2 days; still `No Cohort` in the API) against the A0 mapping "No cohort -> 0 (chat-only users -> 1)" | PR #48 review round 1 | before A0 (second part) |
+| Check GitHub's "Chat-first users" (active, no phase-qualifying feature on 2 days; still `No Cohort` in the API) against the A0 mapping "No cohort -> 0 (chat-only users -> 1)" | PR #48 review round 1 | A0b |
 | README "Docs" list: add `docs/research/` once a second research note exists | PR #48 review round 1 | later |
