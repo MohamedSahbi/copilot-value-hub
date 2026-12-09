@@ -14,13 +14,13 @@ Run `npm run dev` and open the app in a private window.
 1. Open `#/me`, choose **Open your profile file**, pick `profile-dev-kite-two-results.json` and answer **Yes, it's mine**.
 2. **Your phase** asks you to load a usage export. Choose **Load your usage export** and load `usage-kite-october-november.ndjson` in Files & data. Go back with **Copilot Value Hub** › **Where am I with AI?**.
 3. **Your phase**, GitHub Copilot: **3 Delegate**, "28 days to 30 Nov 2026, active on 10 days", change "Up from 1 Assist in the 28 days before", **How GitHub classifies you**: "Phase 1 · Code-first (GitHub phases, May 2026)", and an amber note that GitHub's label and our phase differ. **AI credits used**: 45, "not money". `otter-sample`'s rows are not counted.
-4. Without a profile: in a new private window, answer the six questions on `#/me`. **Your phase** asks for **Your GitHub handle**: type `rowan-kite` and **Use this handle**, then load the usage file as above.
+4. Without a profile of yours, this file holds two people, so `/me` doesn't ask for a handle: **Your phase** says it uses only the handle or email in your own profile (so nobody can look up someone else's phase here). A typed handle works only with a file of one person's rows, for example a slice from Split metrics.
 
 ## 2. Your phase goal
 
 1. Under **Your phase goal**, only phases above 3 are offered: pick **4 Orchestrate** and **Set goal**.
 2. It reads "Goal: 4 Orchestrate by …" (28 days from today), "Your latest phase is 3 Delegate", and one thing to try. **Clear goal** removes it.
-3. Set it again, then **Download profile file**: the dialog lists **Phase goal**, and the file has `phaseGoal`. Load it in Files & data and **Save team pack**: the pack has no `phaseGoal`.
+3. Set it again, then **Download profile file**: the dialog lists **Phase goal** ("4 Orchestrate, set on …"), and the file has `phaseGoal`. Untick **Keep my results and phase goal** for a copy you send: that copy has neither. Load the first file in Files & data and **Save team pack**: the pack has no `phaseGoal`.
 
 ## 3. The demo
 

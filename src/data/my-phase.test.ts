@@ -54,3 +54,16 @@ describe("your phase goal (D-10)", () => {
     if (ok.ok) expect(forTeamPack(ok.value)).not.toHaveProperty("phaseGoal");
   });
 });
+
+describe("one person under two IDs (ADR-0045, PR #54 review)", () => {
+  it("counts the days of a handle and an email together", () => {
+    const days = [
+      row("2026-11-27", ["cloud_agent"], { person_key: "dev-a", credits_used: 2 }),
+      row("2026-11-28", ["cloud_agent"], { person_key: "dev.a@example.com", credits_used: 3 }),
+      row("2026-11-28", ["chat"], { person_key: "dev-a" }),
+    ];
+    const r = myPhases(days)!;
+    expect(r.tools).toHaveLength(1);
+    expect(r.tools[0]).toMatchObject({ phase: 3, activeDays: 2, credits: 5 });
+  });
+});

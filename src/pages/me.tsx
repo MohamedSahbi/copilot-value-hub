@@ -49,10 +49,14 @@ export function MePage() {
   // Your phase per tool, from the usage days with your handle or work email (ADR-0042, ADR-0043). In the demo, only
   // the invented developer's days, which never reach team views.
   const suffix = state.settings.handleSuffix;
-  const keys = sample ? new Set(["lvesela"]) : myKeys([...ownProfiles(state.records, ownIds), { handle: savedHandle }], suffix);
   const activity = sample ? DEMO_ME_ACTIVITY : state.activity;
+  // With usage for several people loaded (a team's export), only the IDs in your own profile count: a typed handle
+  // would let anyone look up one person's phase and credits here (PR #54 review). A file with only your rows (your
+  // slice from Split metrics) can use the handle typed or saved on this device.
+  const teamFile = !sample && new Set(activity.map((d) => d.person_key)).size > 1;
+  const keys = sample ? new Set(["lvesela"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
   const phases = myPhases(myDays(activity, keys, suffix));
-  const phaseState = phases ? "phases" : !keys.size ? "no-id" : !activity.length ? "no-usage" : "no-rows";
+  const phaseState = phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   const change = changeSince(checks);
   // At most one result a month (spec section 7): within a month of the latest, you can sharpen it or redo it on its
@@ -146,7 +150,7 @@ export function MePage() {
       )}
       {mode === "idle" && (latest || phases || demo) && (
         <>
-          <PhaseCard phases={phases} state={phaseState} demo={demo} onHandle={(h) => { saveHandle(h); setSavedHandle(h); }} />
+          <PhaseCard phases={phases} state={phaseState} demo={demo} canType={!teamFile && !sample} onHandle={(h) => { saveHandle(h); setSavedHandle(h); }} />
           <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
             onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
           <LearningCard />

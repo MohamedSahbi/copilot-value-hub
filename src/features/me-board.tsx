@@ -243,28 +243,34 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, onMa
 }
 
 /** Your phase per tool, beside GitHub's own label (D-09: your own page only), the change, and your own credits. */
-export function PhaseCard({ phases, state, demo, onHandle }: {
+export function PhaseCard({ phases, state, demo, canType, onHandle }: {
   phases?: MyPhases; demo: boolean;
-  /** Why there are no phases: no ID of yours known, no usage loaded, or no rows of yours in it. */
-  state: "phases" | "no-id" | "no-usage" | "no-rows";
+  /** Why there are no phases: no ID of yours known, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
+  state: "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
+  /** A typed handle is allowed only with a usage file of one person, never with a team's file (PR #54 review). */
+  canType: boolean;
   onHandle: (handle: string) => void;
 }) {
   const [handle, setHandle] = useState("");
+  const askHandle = canType && (state === "no-id" || state === "no-rows");
   return (
     <section aria-labelledby="me-phase-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
       <div className="space-y-1">
         <h2 id="me-phase-h" className="text-base font-semibold">Your phase</h2>
         <p className="text-sm text-muted-foreground">How much work you hand to AI, per tool, from your usage export: from 0 Not engaged to 4 Orchestrate. A use counts when it happened on 2 or more days in 28.</p>
       </div>
-      {state === "no-id" && (
+      {askHandle && (
         <form className="flex flex-wrap items-end gap-3" aria-label="Your GitHub handle" onSubmit={(e) => { e.preventDefault(); const h = handle.trim().replace(/^@/, ""); if (h) onHandle(h); }}>
           <div className="grid gap-1">
-            <Label htmlFor="me-phase-handle">Your GitHub handle</Label>
+            <Label htmlFor="me-phase-handle">{state === "no-rows" ? "Another GitHub handle of yours" : "Your GitHub handle"}</Label>
             <Input id="me-phase-handle" value={handle} maxLength={60} onChange={(e) => setHandle(e.target.value)} aria-describedby="me-phase-handle-help" />
           </div>
           <Button type="submit" variant="outline">Use this handle</Button>
           <p id="me-phase-handle-help" className="w-full text-xs text-muted-foreground">Your phase comes from the rows with your handle in a usage export. The handle is kept on this device; nothing else is.</p>
         </form>
+      )}
+      {state === "need-profile" && (
+        <p className="text-sm">The usage loaded here has several people, so your phase comes only from the GitHub handle or work email in your own profile. Open your profile file below, or load a file with only your rows (your lead can make it in Split metrics).</p>
       )}
       {(state === "no-usage" || state === "no-rows" || state === "no-id") && (
         <div className="space-y-2 text-sm">
@@ -284,7 +290,7 @@ export function PhaseCard({ phases, state, demo, onHandle }: {
             <dt className="text-muted-foreground">Window</dt>
             <dd>28 days to {readableDay(phases.windowEnd)}, active on {t.activeDays} {t.activeDays === 1 ? "day" : "days"}</dd>
             <dt className="text-muted-foreground">Change</dt>
-            <dd>{t.before === null ? "No earlier 28 days in the loaded files. Load an older export to see the change." : t.before === t.phase ? `The same as the 28 days before (${PHASE_NAMES[t.before]})` : `${t.phase > t.before ? "Up" : "Down"} from ${t.before} ${PHASE_NAMES[t.before]} in the 28 days before`}</dd>
+            <dd>{t.before === null ? "No earlier 28 days in the loaded files. Load an older export to see the change." : t.before === t.phase ? `The same as the 28 days before (${t.before} ${PHASE_NAMES[t.before]})` : `${t.phase > t.before ? "Up" : "Down"} from ${t.before} ${PHASE_NAMES[t.before]} in the 28 days before`}</dd>
             <dt className="text-muted-foreground">How GitHub classifies you</dt>
             <dd>{t.vendorLabel ? <>{t.vendorLabel}{t.mapping && <span className="text-muted-foreground"> ({t.mapping})</span>}</> : "No GitHub label in these days"}</dd>
             <dt className="text-muted-foreground">AI credits used</dt>

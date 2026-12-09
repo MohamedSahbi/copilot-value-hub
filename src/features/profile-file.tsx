@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { MAX_CHECKS } from "@/data/schemas";
 import { isSample } from "@/data/demo";
 import { PHASE_NAMES } from "@/data/phases";
+import { readableDay } from "@/features/me-board";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { NOTE_ABOUT, NOTE_MAX, type CircleSnapshot, type ContextNote, type HubSettings, type NoteAbout, type Response } from "@/data/assessment";
@@ -53,7 +54,8 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   // Your phase goal goes in your own file only, like your results (D-10).
   const goal = !canEdit ? undefined : isSample(r) ? r.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   const next: Response = { ...r, ...(canEdit ? { notes: cleaned.length ? cleaned : undefined } : {}), checks: checks.length ? checks : undefined, phaseGoal: goal };
-  const file = profileFile(keepChecks ? next : { ...next, checks: undefined }, circle);
+  // Unticked, the copy you send holds neither your results nor your goal (D-10: never shown to your lead).
+  const file = profileFile(keepChecks ? next : { ...next, checks: undefined, phaseGoal: undefined }, circle);
   const view = circle ? VISIBILITY_OPTIONS.find((o) => o.value === circle.visibility)?.label : undefined;
   const ticks = Object.keys(r.tipMarks ?? {}).length;
 
@@ -86,17 +88,17 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
           <dt className="text-muted-foreground">Role, team</dt><dd>{r.role} · {r.team} · {r.department}</dd>
           <dt className="text-muted-foreground">Answers</dt><dd>{Object.keys(r.answers).length}, including any comments you wrote</dd>
           <dt className="text-muted-foreground">AI Fluency</dt><dd>{r.fluency?.length ? `${r.fluency.length} file${r.fluency.length > 1 ? "s" : ""}: ${r.fluency.map((f) => f.machine || f.fileName).join(", ")} (can't be edited; leave it out on the assessment if you prefer)` : "Not attached"}</dd>
-          {canEdit && goal && <><dt className="text-muted-foreground">Phase goal</dt><dd>{PHASE_NAMES[goal.phase]}, set on {goal.set}, for you only: team packs leave it out</dd></>}
+          {canEdit && goal && <><dt className="text-muted-foreground">Phase goal</dt><dd>{goal.phase} {PHASE_NAMES[goal.phase]}, set on {readableDay(goal.set)}, {keepChecks ? "kept in this file for your next visit" : "left out of this copy"}</dd></>}
           {canEdit && <><dt className="text-muted-foreground">Where am I with AI?</dt><dd>{checks.length ? `${checks.length} result${checks.length > 1 ? "s" : ""} with your answers, ${keepChecks ? "kept in this file for your next visit" : "left out of this copy"}` : "No results"}</dd></>}
           <dt className="text-muted-foreground">Tip ticks</dt><dd>{ticks ? `${ticks}, for you only: they are left out when your lead saves a team pack` : "None"}</dd>
         </dl>
-        {canEdit && checks.length > 0 && (
+        {canEdit && (checks.length > 0 || !!goal) && (
           <div className="space-y-1 text-sm">
             <Label className="flex items-start gap-2 font-normal">
               <Checkbox checked={keepChecks} onCheckedChange={(c) => setKeepChecks(c === true)} className="mt-0.5" />
-              <span>Keep my results from "Where am I with AI?" in this file</span>
+              <span>Keep my results and phase goal from "Where am I with AI?" in this file</span>
             </Label>
-            <p className="pl-6 text-xs text-muted-foreground">They hold your answers. The app doesn't show them to your lead and team packs leave them out, but anyone you send the file to can read it. Untick for a copy you send.</p>
+            <p className="pl-6 text-xs text-muted-foreground">They hold your answers and your goal. The app doesn't show them to your lead and team packs leave them out, but anyone you send the file to can read it. Untick for a copy you send.</p>
           </div>
         )}
         {canEdit && (

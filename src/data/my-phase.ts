@@ -55,19 +55,35 @@ export interface MyPhases {
   reach?: { phase: Phase; tool: string };
 }
 
+/**
+ * Your rows as one person: one row per tool and day, with the uses of every ID added together, credits summed (null
+ * only when no row gives any) and the tool's label from the last row read.
+ */
+export function asOnePerson(days: readonly ToolActivityDay[]): ToolActivityDay[] {
+  const out = new Map<string, ToolActivityDay>();
+  for (const d of days) {
+    const k = `${d.tool}|${d.date}`;
+    const cur = out.get(k);
+    if (!cur) { out.set(k, { ...d, person_key: "me", surfaces: [...d.surfaces] }); continue; }
+    cur.surfaces = [...new Set([...cur.surfaces, ...d.surfaces])];
+    cur.credits_used = cur.credits_used === null && d.credits_used === null ? null : (cur.credits_used ?? 0) + (d.credits_used ?? 0);
+    cur.vendor_phase = d.vendor_phase ?? cur.vendor_phase;
+  }
+  return [...out.values()];
+}
+
 /** Your phase per tool for the latest 28 days in your rows, the 28 before, credits and GitHub's label. */
 export function myPhases(days: readonly ToolActivityDay[]): MyPhases | undefined {
   const windowEnd = latestDay(days);
   if (!windowEnd) return undefined;
-  const now = phasesFor(days, windowEnd);
-  const prevEnd = minusDays(windowEnd, WINDOW_DAYS);
-  const before = phasesFor(days, prevEnd);
+  // One person, maybe under two IDs (handle and email, ADR-0045): their days are counted together (PR #54 review).
+  const mine = asOnePerson(days);
+  const now = phasesFor(mine, windowEnd);
+  const before = phasesFor(mine, minusDays(windowEnd, WINDOW_DAYS));
   const tools: MyToolPhase[] = [];
-  // One person, maybe under two IDs (handle and email) in the same tool: keep the highest phase per tool.
-  const byTool = new Map<string, (typeof now.people)[number]>();
-  for (const p of now.people) { const cur = byTool.get(p.tool); if (!cur || p.phase > cur.phase) byTool.set(p.tool, p); }
-  for (const [tool, p] of [...byTool].sort((a, b) => a[0].localeCompare(b[0]))) {
-    const recent = inWindow(days.filter((d) => d.tool === tool), windowEnd);
+  for (const p of now.people) {
+    const tool = p.tool;
+    const recent = inWindow(mine.filter((d) => d.tool === tool), windowEnd);
     const prev = before.people.filter((x) => x.tool === tool);
     const credits = recent.some((d) => d.credits_used !== null) ? recent.reduce((s, d) => s + (d.credits_used ?? 0), 0) : null;
     tools.push({
