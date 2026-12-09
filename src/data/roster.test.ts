@@ -124,6 +124,12 @@ describe("PR #49 review", () => {
     expect(r.shared).toEqual(["ana"]);
     expect(r.waiting).toEqual(["bo"]);
   });
+  it("keeps the email of the entry it drops as a duplicate (round 2)", () => {
+    const r = roster([person("1", undefined, "ana@example.com")], settings({ members: [{ handle: "ana" }, { handle: "ana_acme", email: "ana@example.com" }], handleSuffix: "_acme" }));
+    expect(r.shared).toEqual(["ana"]);
+    expect(r.waiting).toEqual([]);
+    expect(r.outside).toEqual([]);
+  });
   it("accepts only emails the browser's own email field accepts too", () => {
     for (const bad of ["a@x..io", "a@-x.io", "a@x-.io", "ä@x.io", "a@x"]) expect(emailKey(bad)).toBe("");
     expect(emailKey("first.last+ai@mail.example-co.io")).toBe("first.last+ai@mail.example-co.io");

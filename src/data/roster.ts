@@ -106,23 +106,25 @@ export interface Roster {
 export function roster(records: Response[], s: Pick<HubSettings, "lead" | "members" | "handleSuffix">): Roster {
   const lead = handleKey(s.lead, s.handleSuffix);
   // The lead is never one of their own reports, even when their handle is on the list.
-  // A report named twice once the handle ending is removed (`ana` and `ana_acme`) counts once (PR #49 review).
-  const seen = new Set<string>();
-  const members = s.members.filter((m) => {
+  // A report named twice once the handle ending is removed (`ana` and `ana_acme`) counts once, keeping every ID
+  // either entry had (PR #49 review).
+  const members: { label: string; ids: string[] }[] = [];
+  for (const m of s.members) {
     const ids = idsOf(m, s.handleSuffix);
-    if ((lead && ids[0] === lead && m.handle) || ids.some((k) => seen.has(k))) return false;
-    ids.forEach((k) => seen.add(k));
-    return true;
-  });
-  const memberIds = new Set(members.flatMap((m) => idsOf(m, s.handleSuffix)));
+    if (lead && m.handle && ids[0] === lead) continue;
+    const same = members.find((x) => ids.some((k) => x.ids.includes(k)));
+    if (same) same.ids = [...new Set([...same.ids, ...ids])];
+    else members.push({ label: memberLabel(m), ids });
+  }
+  const memberIds = new Set(members.flatMap((m) => m.ids));
   const have = new Set(records.flatMap((r) => idsOf(r, s.handleSuffix)));
   const leadIds = new Set(lead ? records.filter((r) => handleKey(r.handle, s.handleSuffix) === lead).map((r) => r.id) : []);
   const active = members.length > 0;
-  const shared = (m: Member) => idsOf(m, s.handleSuffix).some((k) => have.has(k));
+  const shared = (m: { ids: string[] }) => m.ids.some((k) => have.has(k));
   return {
     active,
-    shared: members.filter(shared).map(memberLabel),
-    waiting: members.filter((m) => !shared(m)).map(memberLabel),
+    shared: members.filter(shared).map((m) => m.label),
+    waiting: members.filter((m) => !shared(m)).map((m) => m.label),
     outside: active ? records.filter((r) => { const ids = idsOf(r, s.handleSuffix); return ids.length > 0 && !leadIds.has(r.id) && !ids.some((k) => memberIds.has(k)); }) : [],
     noId: active ? records.filter((r) => idsOf(r, s.handleSuffix).length === 0) : [],
     leadIds,

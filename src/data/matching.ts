@@ -41,7 +41,7 @@ export function handleKey(handle: string | undefined | null, suffix = ""): strin
 
 export const EMAIL_MAX = 120;
 /**
- * A plain work email, no stricter than the browser's own email field: a simple local part, then domain labels of
+ * A plain work email, no looser than the browser's own email field (it also needs a dot): a simple local part, then domain labels of
  * letters, digits and inner hyphens, with at least one dot. No quotes or brackets that could break a list or a page.
  */
 const EMAIL = /^[a-z0-9.!#$%&*+/=?^_{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
