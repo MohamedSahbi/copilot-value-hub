@@ -55,6 +55,7 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | Step | What | Depends on | ADRs | Status |
 |---|---|---|---|---|
 | A0b-2 | Adapter layer, part 2, PR 2: canonical rows for the Fluency export and profiles (`SurveyResponse`); the old tabs' agent days follow ADR-0047; code review from `totals_by_feature` (decision 154); `Map` counters; GitHub's newest cohort names on screen and the "Chat-first users" check (from PR #48); views that still read the per-person usage summary move to canonical rows where a board needs them (none yet: B1 and B2 read the canonical rows; `/explore` stays until B5) | A0b-1 | 0042, 0047 | Done (PR #50) |
+| B1a | `/me`, PR 1 (decision 168): quick pass of 6 questions with a first result on two axes, "Sharpen this result", change since last time, 1–2 tips, results kept in your own profile file and never in a team pack. D-05 decided (166) | B0, A0b | 0037 | Done (PR #52) |
 
 ## Closed Backlog items
 
