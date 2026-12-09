@@ -26,10 +26,10 @@ const FIELD_NAME = /^[A-Za-z0-9_]{1,60}$/;
 /** `used_*` flags and the surface each one adds. Null or missing adds nothing. */
 const FLAGS: readonly (readonly [string, Surface])[] = [
   ["used_chat", "chat"],
-  // Agent mode in the chat panel is a conversation; it counts as chat. Pair needs agent edits written to files
-  // (`agent_edit` below), as in GitHub's phases (decision 152).
+  // Agent mode in the chat panel and the VS Code Agents window are conversations; they count as chat. Pair needs
+  // agent edits written to files (`agent_edit` below), as in GitHub's phases (decision 152, ADR-0047).
   ["used_agent", "chat"],
-  ["used_vscode_agent", "ide_agent"],
+  ["used_vscode_agent", "chat"],
   ["used_cli", "cli"],
   // Two names for the same value: read either.
   ["used_copilot_cloud_agent", "cloud_agent"],
@@ -92,7 +92,7 @@ export function toActivityDay(o: Record<string, unknown>, w: Warnings, unknown: 
   if (typeof o.used_copilot_code_review_active !== "boolean" && typeof o.used_copilot_code_review_passive !== "boolean") addWarning(w, "no code review signal on some days");
   const completion = usedCompletion(o);
   if (completion) surfaces.add("completion");
-  // Agent edits written to files: Pair, and GitHub's Phase 1 (V-02, decision 152).
+  // Agent edits written to files: Pair, and GitHub's Phase 1 (decision 152, ADR-0047; V-17 checks the name).
   if (usedFeature(o, "agent_edit")) surfaces.add("ide_agent");
   if (completion === null) addWarning(w, "no completion signal on some days (no totals_by_feature)");
   const credits = typeof o.ai_credits_used === "number" && Number.isFinite(o.ai_credits_used) && o.ai_credits_used >= 0 ? o.ai_credits_used : null;

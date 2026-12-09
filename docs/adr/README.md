@@ -50,6 +50,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0044](0044-hide-teams-under-5-by-default.md) | Hide teams with fewer than 5 people by default, and combine them | Accepted, supersedes ADR-0032's defaults and how small teams are shown | privacy, analytics, ux |
 | [ADR-0045](0045-one-person-many-ids-one-code.md) | One person, many IDs inside a Circle, one code outside it | Accepted, amends ADR-0021 | data, identity, privacy, multi-tool |
 | [ADR-0046](0046-passive-code-review-is-delegation.md) | Passive code review counts toward Delegate, as GitHub counts it | Accepted | metrics, multi-tool |
+| [ADR-0047](0047-pair-means-agent-edits.md) | Pair means agent edits written to files | Proposed | metrics, multi-tool |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)

@@ -75,6 +75,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| The older tabs still count `used_agent` as agent work ("Agent days share", "Features used", agent-days lines in metric-definitions, `src/data/files.ts`); phases now call it chat (ADR-0047). Align them when those views move to canonical rows, and say on the Reference page which each number uses | PR #47 review round 4 | A0b/B5 |
+| Code review signal: if GitHub's field reference documents `totals_by_client` "code_review", or `used_copilot_code_review_*` start showing in exports, check decision 153 again | PR #47 review round 4 | A0b |
 | ~~Give e2e its own tsconfig instead of adding the DOM lib to tsconfig.node.json~~ Done in 5a (`tsconfig.e2e.json`) | PR #10 review | 5a |
 | ~~Radar chart is aria-hidden with no text alternative~~ Done in 4a: a visually hidden table of the same scores | PR #10 review | 4a |
 | ~~`parseCsv` keeps the `'` that `csvCell` adds, so "-2" round-trips as "'-2": decide and test~~ Done in 3a: the guard is removed on read | PR #10 review | 3 |

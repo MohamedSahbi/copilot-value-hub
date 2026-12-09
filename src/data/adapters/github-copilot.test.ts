@@ -14,9 +14,9 @@ describe("GitHub Copilot adapter (ADR-0042, spec section 3)", () => {
     expect([...activity[0].surfaces].sort()).toEqual(["app", "chat", "cli", "cloud_agent", "code_review_active", "code_review_passive"]);
     expect(activity[0]).toMatchObject({ person_key: "finch-dev", tool: "github-copilot", date: "2026-11-03" });
   });
-  it("reads the older used_copilot_coding_agent and the VS Code agents window too", () => {
+  it("reads the older used_copilot_coding_agent, and the VS Code Agents window as chat", () => {
     const { activity } = githubCopilotAdapter.read([line({ used_copilot_coding_agent: true, used_vscode_agent: true })]);
-    expect([...activity[0].surfaces].sort()).toEqual(["cloud_agent", "ide_agent"]);
+    expect([...activity[0].surfaces].sort()).toEqual(["chat", "cloud_agent"]);
   });
   it("AT-01: a null code review flag adds no surface, logs a warning and sets nothing to 0", () => {
     const { activity, warnings } = githubCopilotAdapter.read([line({ used_copilot_code_review_active: null })]);
@@ -38,6 +38,8 @@ describe("GitHub Copilot adapter (ADR-0042, spec section 3)", () => {
     expect([...edits.activity[0].surfaces].sort()).toEqual(["chat", "ide_agent"]);
     const talk = githubCopilotAdapter.read([line({ used_agent: true, totals_by_feature: [{ feature: "chat_panel_agent_mode", user_initiated_interaction_count: 3 }] })]);
     expect(talk.activity[0].surfaces).toEqual(["chat"]);
+    const none = githubCopilotAdapter.read([line({ totals_by_feature: [{ feature: "agent_edit", code_generation_activity_count: 0, code_acceptance_activity_count: 0 }] })]);
+    expect(none.activity[0].surfaces).not.toContain("ide_agent");
   });
   it("reads the report window fields without listing them as unknown", () => {
     expect(githubCopilotAdapter.read([line({ report_start_day: "2026-11-11", report_end_day: "2026-12-08" })]).warnings).toEqual({});

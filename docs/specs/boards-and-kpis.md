@@ -152,7 +152,7 @@ A generic CSV adapter (backlog, second tool) accepts the columns `login, date, t
 | `used_chat` | `surfaces += chat` |  |
 | `used_agent` | `surfaces += chat` | _(9 Dec, decision 152: agent mode in the chat panel is a conversation, so it counts as chat. GitHub's phases count it the same way.)_ |
 | `totals_by_feature[]` entry with `feature: "agent_edit"` | `surfaces += ide_agent` | _(9 Dec, decision 152)_ Agent edits written to files, when any activity count is above 0. GitHub's Phase 1 uses this |
-| `used_vscode_agent` | `surfaces += ide_agent` | Nullable; VS Code Agents window |
+| `used_vscode_agent` | `surfaces += chat` | Nullable; VS Code Agents window. _(9 Dec, decision 152, ADR-0047: counts as chat like `used_agent`; Pair needs `agent_edit`.)_ |
 | `used_cli` | `surfaces += cli` |  |
 | `used_copilot_cloud_agent` (same value as `used_copilot_coding_agent`) | `surfaces += cloud_agent` | Read either; they carry the same value |
 | `used_copilot_code_review_active` / `_passive` | `surfaces += code_review_active` / `code_review_passive` | Null means no signal, not false. _(9 Dec, decision 153: a real export had neither flag on any line; `totals_by_client` "code_review" did not match GitHub's phases, so it is not used.)_ |
@@ -374,6 +374,7 @@ V items are facts an agent can check against a real export or official docs; D i
 | V-14 | Check | Do Gemini Code Assist, Microsoft 365 Copilot or others publish per-person phases or comparable signals? | Second tool | Agent |
 | V-15 | Check | Do per-user report rows carry `pull_requests` (created, reviewed, merged)? | ADR-0041, B3 | Agent |
 | V-16 | Check | Organisation report: `totals_by_ai_adoption_phase` with `total_pull_requests_merged` and `users_in_phase_28d` in the NDJSON export | B3 | Agent |
+| V-17 | Check | Is `agent_edit` (in `totals_by_feature`) in GitHub's field reference, and does GitHub's Phase 1 use it? Seen in a real export on 9 Dec (ADR-0047) | A0b | Agent |
 
 The V checks need a real export. Cloud sessions cannot download GitHub files, and real exports never go into the repo (ADR-0025): Mohamed checks a real export on his machine, or shares only the field names.
 
