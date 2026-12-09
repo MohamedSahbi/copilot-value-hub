@@ -148,17 +148,18 @@ A generic CSV adapter (backlog, second tool) accepts the columns `login, date, t
 | GitHub field | Canonical field | Rule |
 |---|---|---|
 | `user_login` | `person_key` | The handle is one of the person's IDs inside the Circle; no hashing at import. The code is made only for what leaves the Circle (ADR-0045) |
-| Record date (1-day reports); `report_start_day`, `report_end_day` (28-day reports) | `date` | VERIFY the per-record date field name. Prefer 1-day reports; 28-day reports contain a record per day in the window |
+| `day` (1-day reports); `report_start_day`, `report_end_day` (28-day reports) | `date` | Confirmed 8 Dec (V-01). Prefer 1-day reports; 28-day reports contain a record per day in the window |
 | `used_chat` | `surfaces += chat` |  |
-| `used_agent` | `surfaces += ide_agent` | IDE agent mode; excludes code review |
-| `used_vscode_agent` | `surfaces += ide_agent` | Nullable; VS Code Agents window |
+| `used_agent` | `surfaces += chat` | _(9 Dec, decision 152: agent mode in the chat panel is a conversation, so it counts as chat. GitHub's phases count it the same way.)_ |
+| `totals_by_feature[]` entry with `feature: "agent_edit"` | `surfaces += ide_agent` | _(9 Dec, decision 152)_ Agent edits written to files, when any activity count is above 0. GitHub's Phase 1 uses this |
+| `used_vscode_agent` | `surfaces += chat` | Nullable; VS Code Agents window. _(9 Dec, decision 152, ADR-0047: counts as chat like `used_agent`; Pair needs `agent_edit`.)_ |
 | `used_cli` | `surfaces += cli` |  |
 | `used_copilot_cloud_agent` (same value as `used_copilot_coding_agent`) | `surfaces += cloud_agent` | Read either; they carry the same value |
-| `used_copilot_code_review_active` / `_passive` | `surfaces += code_review_active` / `code_review_passive` | Null means no signal, not false |
+| `used_copilot_code_review_active` / `_passive` | `surfaces += code_review_active` / `code_review_passive` | Null means no signal, not false. _(9 Dec, decision 153: a real export had neither flag on any line; `totals_by_client` "code_review" did not match GitHub's phases, so it is not used.)_ |
 | `used_copilot_app` | `surfaces += app` |  |
-| Code-completion activity | `surfaces += completion` | VERIFY: the per-user `used_*` list has no completion flag; find the completion signal in the code-generation fields |
+| `totals_by_feature[]` entry with `feature: "code_completion"` | `surfaces += completion` | Confirmed 8 Dec (V-02): when any of its activity counts is above 0. No `totals_by_feature` means no signal, not "not used" |
 | `ai_credits_used` | `credits_used` | Consumption units, not an invoice amount |
-| `ai_adoption_phase` | `vendor_phase` | Kept raw for audit and cross-checks only |
+| `ai_adoption_phase.phase` (object with `phase`, `phase_number`, `version`) | `vendor_phase` | Kept raw for audit and cross-checks only |
 | `used_local_byok` | not imported | Not needed for any KPI |
 | `pull_requests.total_merged` | `prs_merged` | Repository-level report |
 | `pull_requests.total_merged_created_by_copilot` | `prs_merged_ai_authored` |  |
@@ -172,6 +173,8 @@ A generic CSV adapter (backlog, second tool) accepts the columns `login, date, t
 
 GitHub's usage metrics may exclude some surfaces, such as Copilot Chat on GitHub.com and GitHub Mobile. VERIFY coverage, and show a note in the UI where a surface isn't counted.
 
+_(9 Dec: a real per-user export (28 days, used locally only, never committed) confirms `pull_requests` with `total_created`, `total_reviewed`, `total_merged`, `total_created_by_copilot`, `total_reviewed_by_copilot`, `total_merged_created_by_copilot` and `total_merged_reviewed_by_copilot` on about one line in six, and `ai_adoption_phase` values "No Cohort" (phase_number 0), "Phase 1", "Phase 2", "Phase 3", version "v1". V-15 still needs GitHub's field reference before KPIs use it.)_
+
 _(8 Dec: per-user rows may now carry a `pull_requests` object (created, reviewed, merged), reported 4 Dec 2026 but not yet in the field reference: VERIFY as V-15 before mapping it. The organisation report's `totals_by_ai_adoption_phase` (`total_pull_requests_merged`, `users_in_phase_28d`) feeds OUT-01 by phase cohort: VERIFY as V-16.)_
 
 ## 4. Phase classification
@@ -180,14 +183,15 @@ Each person gets one phase per tool per 28-day window, computed from canonical `
 
 ```
 const ENGAGED_DAYS = 2;
-const DELEGATE_SURFACES = ["cli", "cloud_agent", "code_review_active"];
+// Active and passive code review are one feature (ADR-0046).
+const DELEGATE_FEATURES = [["cli"], ["cloud_agent"], ["code_review_active", "code_review_passive"]];
 
 function classifyPhase(days: ToolActivityDay[], windowEnd: string): 0 | 1 | 2 | 3 | 4 {
   const inWindow = days.filter(d => d.date > minusDays(windowEnd, 28) && d.date <= windowEnd);
-  const engaged = (s: Surface) =>
-    new Set(inWindow.filter(d => d.surfaces.includes(s)).map(d => d.date)).size >= ENGAGED_DAYS;
+  const engaged = (...s: Surface[]) =>
+    new Set(inWindow.filter(d => d.surfaces.some(x => s.includes(x))).map(d => d.date)).size >= ENGAGED_DAYS;
 
-  const delegateCount = DELEGATE_SURFACES.filter(engaged).length;
+  const delegateCount = DELEGATE_FEATURES.filter(f => engaged(...f)).length;
   if (engaged("app") || delegateCount >= 2) return 4;           // Orchestrate
   if (delegateCount === 1) return 3;                             // Delegate
   if (engaged("ide_agent")) return 2;                            // Pair
@@ -198,7 +202,7 @@ function classifyPhase(days: ToolActivityDay[], windowEnd: string): 0 | 1 | 2 | 
 
 Edge rules:
 
-- `code_review_passive` never counts toward a phase: Copilot reviewed the PR without the person acting.
+- ~~`code_review_passive` never counts toward a phase~~ _(8 Dec, ADR-0046: active and passive code review are one Delegate feature, as GitHub counts them. Automatic review on every PR is delegation that has become routine.)_
 - GitHub classes Copilot CLI as an agent surface (Delegate), even though CLI sessions can be interactive. The tool follows GitHub; changing this needs an ADR. _(8 Dec: D-02 decided, keep GitHub's rule, decision 133.)_
 - Chat-only users are phase 1 here but "No Cohort" in GitHub's phases. This is the one intended difference.
 - For Copilot data, compare the result with `vendor_phase`: tool phase 0 ↔ No Cohort (except chat-only users), 1 and 2 ↔ Phase 1, 3 ↔ Phase 2, 4 ↔ Phase 3. Log mismatches as warnings; never overwrite the computed phase.
@@ -213,7 +217,7 @@ Edge rules:
 | P-06 | ide_agent on 15 days, cloud_agent on 2 days | 3 Delegate |
 | P-07 | cli on 2 days, code_review_active on 3 days | 4 Orchestrate |
 | P-08 | app on 2 days | 4 Orchestrate |
-| P-09 | code_review_passive on 20 days, nothing else | 0 Not engaged |
+| P-09 | code_review_passive on 20 days, nothing else | 3 Delegate _(was 0 before ADR-0046)_ |
 | P-10 | cloud_agent on 2 days, both 30+ days before window end | 0 Not engaged |
 
 _(8 Dec, ADR-0043: the classification runs per tool. Add the reach rule — a person's overall phase is the highest phase in any tool, with the tool named — and the median rule for teams; phases are never averaged. Every translated vendor label shows its mapping version, for example "GitHub phases, May 2026". Chat-only users are Assist: D-08 decided, decision 134.)_
@@ -223,6 +227,22 @@ _(8 Dec, ADR-0043: the classification runs per tool. Add the reach rule — a pe
 | P-11 | Copilot: completion on 10 days; Claude Code: background tasks on 3 days | Copilot 1 Assist, Claude Code 3 Delegate, reach 3 Delegate (Claude Code); never 2 |
 | P-12 | Team of 5 with phases 0, 1, 1, 3, 4 | Single number: median 1 Assist, labelled "median" |
 | P-13 | Computed phase 1, GitHub label Phase 2 | Both kept, mismatch warning count +1, no value changed |
+
+### How other tools count phases (checked 8 Dec 2026, step A0a)
+
+No vendor publishes a phase formula across tools; GitHub is the only one with per-person phases. This hub uses one formula on its 0–4 scale and maps each tool's signals to the same surfaces in its adapter (ADR-0042, ADR-0043). The Claude Code and Cursor columns are proposals for the second-tool adapter (V-12 to V-14), not built yet.
+
+| Phase | This hub (any tool) | GitHub Copilot | Claude Code (Analytics API) | Cursor (daily usage export) |
+|---|---|---|---|---|
+| 0 Not engaged | No surface on 2+ days in 28 | No Cohort | no phases | no phases |
+| 1 Assist | completion or chat | Phase 1 (completions); chat-only is No Cohort | none (no completions) | accepted tabs, chat, Cmd-K |
+| 2 Pair | ide_agent: agent edits written to files (`agent_edit`) | also Phase 1 (agent edits count with completions) | any session (it edits files) | Composer and agent requests |
+| 3 Delegate | one of cli, cloud_agent, code review (active or passive, ADR-0046) | Phase 2: same | remote sessions (`is_remote`) | Bugbot; the background agent is not in the export |
+| 4 Orchestrate | app, or 2+ Delegate surfaces | Phase 3: same | no signal for parallel sessions | no signal |
+
+Deliberate differences from GitHub, each shown in the count of people where the labels differ: chat-only people are Assist (D-08); agent mode in the editor is Pair, not Phase 1 (ADR-0043). Passive code review counts as GitHub counts it (ADR-0046). Wider frameworks describe the same idea, how much work goes to AI: JetBrains Research's five levels of delegation per task, and GitLab's six-stage maturity ladder for teams, not people.
+
+Sources: [GitHub AI adoption phases](https://docs.github.com/en/copilot/reference/copilot-usage-metrics/ai-adoption-phases), [Claude Code Analytics API](https://platform.claude.com/docs/en/manage-claude/claude-code-analytics-api), [Cursor daily metrics as listed by DX](https://docs.getdx.com/schema/cursor_daily_user_metrics), [JetBrains levels of AI delegation](https://blog.jetbrains.com/research/2026/09/levels-of-ai-delegation/), [GitLab maturity ladder](https://about.gitlab.com/ai-native-playbook/about/maturity-ladder/).
 
 ## 7. Self-assessment
 
@@ -317,9 +337,9 @@ Each item blocks the release shown. _(8 Dec: releases map to the new steps: R1 �
 
 | # | Question | Blocks | How to resolve |
 |---|---|---|---|
-| V-01 | What is the per-record date field in Copilot per-user 1-day reports? | R1 | Field reference page and a real NDJSON sample |
-| V-02 | Which field signals code-completion use per user, since the `used_*` flags don't include it? | R1 | Code-generation section of the field reference |
-| V-03 | Which Copilot surfaces are missing from usage metrics (for example Chat on GitHub.com, GitHub Mobile)? | R1 | GitHub docs; add a coverage note in the UI |
+| V-01 | What is the per-record date field in Copilot per-user 1-day reports? | R1 | Field reference page and a real NDJSON sample. _(8 Dec, A0a: `day`, `YYYY-MM-DD`, from the field reference and example schema; the synthetic samples use it.)_ |
+| V-02 | Which field signals code-completion use per user, since the `used_*` flags don't include it? | R1 | Code-generation section of the field reference. _(8 Dec, A0a: a `totals_by_feature` entry with `feature: "code_completion"` and any activity count above 0; GitHub's phases use this dimension and not `code_acceptance_activity_count`.)_ |
+| V-03 | Which Copilot surfaces are missing from usage metrics (for example Chat on GitHub.com, GitHub Mobile)? | R1 | GitHub docs; add a coverage note in the UI. _(8 Dec, A0a: IDE metrics leave out Copilot Chat on GitHub.com and GitHub Mobile; the note is in the usage panel. `ai_adoption_phase` is an object, for example `{"phase": "Phase 2", "phase_number": 2, "version": "v1"}`, default "No Cohort".)_ |
 | V-04 | What is the format of the seat assignment export? | R2 | Copilot user management API docs |
 | V-05 | What does the billing or premium-request report contain, and does it include token-cap hits and overage fees? | R2 | A real billing export |
 | V-06 | How do the collector script and CSV kit define `rework_rate` and `share_new_work`, given that work-item tags differ by team? | R2 | ADR with a default definition plus a team-level override |
@@ -354,6 +374,7 @@ V items are facts an agent can check against a real export or official docs; D i
 | V-14 | Check | Do Gemini Code Assist, Microsoft 365 Copilot or others publish per-person phases or comparable signals? | Second tool | Agent |
 | V-15 | Check | Do per-user report rows carry `pull_requests` (created, reviewed, merged)? | ADR-0041, B3 | Agent |
 | V-16 | Check | Organisation report: `totals_by_ai_adoption_phase` with `total_pull_requests_merged` and `users_in_phase_28d` in the NDJSON export | B3 | Agent |
+| V-17 | Check | Is `agent_edit` (in `totals_by_feature`) in GitHub's field reference, and does GitHub's Phase 1 use it? Seen in a real export on 9 Dec (ADR-0047) | A0b | Agent |
 
 The V checks need a real export. Cloud sessions cannot download GitHub files, and real exports never go into the repo (ADR-0025): Mohamed checks a real export on his machine, or shares only the field names.
 

@@ -86,7 +86,7 @@ test("usage without credits: gaps are named, never shown as 0, idle seats or a s
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByRole("cell", { name: /Self-reported: no one in this team is matched to the usage export/ }).first()).toBeVisible();
   const chain = page.getByRole("region", { name: "Value chain" });
-  await expect(chain.getByText(/No one in Fleet Insights is matched to the usage export, so active seats can't be counted/)).toBeVisible();
+  await expect(chain.getByText(/No one matched in Fleet Insights\. Active seats can't be counted/)).toBeVisible();
   await expect(page.getByRole("table", { name: "Paid vs active seats per team" }).getByRole("row", { name: /Fleet Insights/ })).toHaveCount(0);
   const roi = page.getByRole("region", { name: "Return on investment, as a range" });
   await expect(roi.getByText(/this usage export has no AI credits, so the credit price can't be used/)).toBeVisible();

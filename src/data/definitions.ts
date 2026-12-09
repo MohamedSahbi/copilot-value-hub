@@ -25,6 +25,7 @@ export const DEF = {
   credits: "AI credits: the sum of ai_credits_used over the days in the report, rounded to 2 decimals. GitHub counts it for usage analysis, not for invoices.",
   linesAdded: "Lines added: the sum of loc_added_sum, lines added in the editor with Copilot, agent edits included. Lines are activity, not value: deleting code can be the best work of the week.",
   usageMissing: "People without a usage line are left out of these numbers; they never count as zero.",
+  usageCoverage: "Not in the usage export: Copilot Chat on GitHub.com and GitHub Mobile. GitHub's usage metrics count the editors, Copilot CLI and agent apps.",
 
   // Investment quadrants
   quadDot: "One dot is one team. A bigger dot means more people.",
@@ -33,6 +34,8 @@ export const DEF = {
   quadValue: "Value (up): each person's average of Delivery value and Experience, then averaged over the team. Self-reported.",
   quadSpread: "Grey lines: lowest to highest person in the team. A long line means people work very differently, so look at people, not the average.",
   quadCut: "Dashed lines at 60: a fixed split chosen for this tool, not an industry benchmark.",
+  quadSource: "Each team uses the usage export when at least one of its people is matched to it; otherwise its usage is self-reported.",
+  quadNoneMatched: "No one in these teams is matched to the usage export, so usage is self-reported for every team. Pair usage logins with profiles in Files & data.",
   quadContext: "Context first: when half or more of a team say last month had little hands-on engineering or was not typical (admin, leave, new role), low usage is not treated as a problem.",
 
   // Fluency
@@ -58,6 +61,9 @@ export const DEF = {
   roi: "ROI range: value minus cost, divided by cost, for the low, expected and high hours saved. Value is hours saved times 4.33 weeks times the hourly cost. Only people who answered count; nobody is extrapolated.",
   breakEven: "Break-even: the hours each person must save per week to cover the monthly cost, and how many people say they save at least that.",
   roiEstimated: "Estimated: time saved is each person's own estimate. Read the ROI next to the solid numbers beside it, never alone.",
+  costsOff: "Costs per team are switched off for this Circle (Settings), so paid seats, training hours and return on investment are not shown.",
+  costsOffCard: "Needs costs per team, which are switched off for this Circle (Settings).",
+  seatsNoneMatched: "Active seats can't be counted for a team with no one matched to the usage export. Pair usage logins with profiles in Files & data.",
   lens: "Experience lens: answers counted as disagree (1–2), neutral (3) or agree (4–5). Counts, never averages. Teams with fewer than the number of people set in Settings are left out.",
 } as const;
 

@@ -6,6 +6,7 @@ import { NOTE_MAX, ROLES, type Response } from "@/data/assessment";
 import { isFloor, type Floor } from "@/data/floors";
 import type { FluencySummary } from "@/data/fluency";
 import { COST_KEYS, stampTime, type Costs, type TeamCosts } from "@/data/costs";
+import { SURFACES, isDay } from "@/data/canonical";
 
 /** What a parser left out, and why. Shown to the person who loaded the file. */
 export type Skipped = Record<string, number>;
@@ -182,6 +183,35 @@ export const UserMetricSchema = z.object({
 /** The lead's manual pairing of a usage-export login with a profile handle (ADR-0021). */
 export const HandleLinkSchema = z.object({ login: z.string().trim().min(1).max(60), handle: z.string().trim().min(1).max(60) });
 
+// ---------- Canonical rows and scopes in the team pack (A0, ADR-0039, ADR-0042) ----------
+const dayField = z.string().refine(isDay);
+const keyField = z.string().trim().min(1).max(120);
+export const ToolActivityDaySchema = z.object({
+  person_key: keyField.transform((s) => s.toLowerCase()),
+  tool: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  date: dayField,
+  surfaces: z.array(z.enum(SURFACES)).max(SURFACES.length).transform((a) => [...new Set(a)]),
+  credits_used: z.number().finite().min(0).nullable().catch(null),
+  vendor_phase: z.string().max(40).nullable().catch(null),
+});
+
+const BaselineSchema = z.object({
+  start: dayField,
+  end: dayField,
+  setOn: z.string().max(40),
+  values: z.record(z.string().max(40), z.number().finite().nullable()).refine((v) => Object.keys(v).length <= 50),
+});
+
+export const ScopeSchema = z.object({
+  id: z.string().trim().min(1).max(120),
+  kind: z.enum(["team", "project", "department"]),
+  name: z.string().trim().min(1).max(80),
+  members: z.array(keyField).max(500).catch([]),
+  repos: z.array(z.string().trim().min(1).max(140)).max(500).catch([]),
+  parent: z.string().max(120).optional().catch(undefined),
+  baseline: BaselineSchema.optional().catch(undefined),
+});
+
 // ---------- Usage metrics NDJSON: one line per user per day, from GitHub ----------
 const loginField = z.string().trim().min(1).max(60);
 export const NdjsonLineSchema = z.looseObject({
@@ -233,6 +263,10 @@ export const TeamPackSchema = z.looseObject({
   metrics: z.array(z.unknown()).catch([]),
   handleLinks: z.array(z.unknown()).catch([]),
   costs: z.unknown().optional(),
+  // A0: canonical usage days, scopes with their baselines, and the Circle's secret (ADR-0045).
+  activity: z.array(z.unknown()).catch([]),
+  scopes: z.array(z.unknown()).catch([]),
+  secret: z.unknown().optional(),
 });
 
 /** The major version in a `cvh.<kind>/<major>[.<minor>]` tag. */

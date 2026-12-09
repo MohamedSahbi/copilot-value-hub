@@ -4,10 +4,13 @@ import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric } from "@
 // Re-exported so older imports keep working; light modules import from "@/data/usage" to keep zod out of the first load.
 export { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric };
 import { fromRow, normalizeSettings, type CircleSnapshot, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
-import { withoutMatchKey, type HandleLink } from "@/data/matching";
+import { forSaving, type HandleLink } from "@/data/matching";
 import { stampTime, type Costs } from "@/data/costs";
+import type { ToolActivityDay } from "@/data/canonical";
+import { cleanSecret } from "@/data/circle-code";
+import type { Scope } from "@/data/scope";
 import {
-  HandleLinkSchema, NdjsonLineSchema, ProfileFileSchema, CURRENT_MAJOR, OLDEST_MAJOR, TeamPackSchema, UserMetricSchema,
+  HandleLinkSchema, NdjsonLineSchema, ScopeSchema, ToolActivityDaySchema, ProfileFileSchema, CURRENT_MAJOR, OLDEST_MAJOR, TeamPackSchema, UserMetricSchema,
   addSkip, majorOf, ndjsonLogin, parseCosts, parseResponse, type Skipped,
 } from "@/data/schemas";
 
@@ -164,12 +167,19 @@ export function forTeamPack(r: Response): Response {
   return rest;
 }
 
-export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = [], costs?: Costs) {
+/** What A0 adds to the team pack the lead keeps: canonical usage days, scopes with baselines, the Circle's secret. */
+export interface PackExtra { activity?: readonly ToolActivityDay[]; scopes?: readonly Scope[]; secret?: string }
+
+export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = [], costs?: Costs, extra: PackExtra = {}) {
   return {
     schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings, profiles: records.map(forTeamPack),
-    metrics: metrics.map(withoutMatchKey), handleLinks,
+    metrics: metrics.map(forSaving), handleLinks,
     // Typed costs live here and in memory only, never in browser storage (ADR-0022).
     ...(costs && (costs.currency || Object.keys(costs.teams).length) ? { costs } : {}),
+    ...(extra.activity?.length ? { activity: extra.activity } : {}),
+    ...(extra.scopes?.length ? { scopes: extra.scopes } : {}),
+    // The Circle's secret stays in the pack the lead keeps; a pack sent on will hold codes only (ADR-0045, B3).
+    ...(extra.secret ? { secret: extra.secret } : {}),
   };
 }
 
@@ -183,6 +193,10 @@ export interface ParsedImport {
   createdAt?: string;
   /** Settings an older team pack does not hold. The current values are kept for these. */
   missingSettings?: (keyof HubSettings)[];
+  /** Canonical usage days, scopes and the Circle's secret from a team pack (A0). */
+  activity?: ToolActivityDay[];
+  scopes?: Scope[];
+  secret?: string;
   /** Items left out, by reason. */
   skipped: Skipped;
   error?: string;
@@ -240,12 +254,24 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
       if (r.success) metrics.push(r.data); else addSkip(skipped, "usage row without a login or day counts");
     }
     const handleLinks = pack.data.handleLinks.flatMap((l) => { const r = HandleLinkSchema.safeParse(l); return r.success ? [r.data] : []; });
+    const activity: ToolActivityDay[] = [];
+    for (const d of pack.data.activity) {
+      const r = ToolActivityDaySchema.safeParse(d);
+      if (r.success) activity.push(r.data); else addSkip(skipped, "usage day that can't be read");
+    }
+    const scopes: Scope[] = [];
+    for (const x of pack.data.scopes) {
+      const r = ScopeSchema.safeParse(x);
+      if (r.success) scopes.push(r.data); else addSkip(skipped, "team or project that can't be read");
+    }
+    const secret = cleanSecret(pack.data.secret);
     const raw = pack.data.settings && typeof pack.data.settings === "object" ? pack.data.settings as Record<string, unknown> : {};
     const missingSettings = KEEP_IF_MISSING.filter((k) => !(k in raw));
     const costs = pack.data.costs === undefined ? undefined : parseCosts(pack.data.costs);
     // A pack with no settings (or an empty object, as in a hand-made costs-only pack) leaves the page's Circle settings alone.
     const settings = Object.keys(raw).length ? normalizeSettings(pack.data.settings) : undefined;
-    return { profiles, metrics, ...(settings ? { settings, missingSettings } : {}), handleLinks, ...(costs ? { costs } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
+    return { profiles, metrics, ...(settings ? { settings, missingSettings } : {}), handleLinks, ...(costs ? { costs } : {}),
+      ...(activity.length ? { activity } : {}), ...(scopes.length ? { scopes } : {}), ...(secret ? { secret } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];
