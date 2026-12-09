@@ -167,7 +167,7 @@ export function MePage() {
                 : "Open your profile file to see your last result and, after you answer again, what changed."}
             </p>
           </div>
-          {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} onMake={makeProfile} />}
+          {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} askHandle={!teamFile} onMake={makeProfile} />}
           <div className="flex flex-wrap gap-3">
             {latest && own && (
               <ProfileFileDialog r={own} settings={state.settings} canEdit

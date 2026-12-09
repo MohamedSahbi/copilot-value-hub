@@ -209,8 +209,11 @@ export function TipsCard({ r }: { r: CheckResult }) {
 }
 
 /** Without a profile of your own in this tab: what the profile file needs before it can be made. */
-export function MakeProfileForm({ team: initialTeam, handle: initialHandle, onMake }: {
-  team: string; handle: string; onMake: (p: { team: string; name: string; handle: string }) => void;
+export function MakeProfileForm({ team: initialTeam, handle: initialHandle, askHandle = true, onMake }: {
+  team: string; handle: string;
+  /** False while a team's usage is loaded: a handle typed here would count as yours on `/me` (decision 175). */
+  askHandle?: boolean;
+  onMake: (p: { team: string; name: string; handle: string }) => void;
 }) {
   const [team, setTeam] = useState(initialTeam);
   const [name, setName] = useState("");
@@ -219,7 +222,7 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, onMa
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!team.trim()) { setTried(true); document.getElementById("me-team")?.focus(); return; }
-    onMake({ team: team.trim(), name: name.trim(), handle: handle.trim().replace(/^@/, "") });
+    onMake({ team: team.trim(), name: name.trim(), handle: askHandle ? handle.trim().replace(/^@/, "") : "" });
   };
   return (
     <form onSubmit={submit} className="grid items-start gap-3 sm:grid-cols-3" aria-label="Make your profile file">
@@ -232,11 +235,15 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, onMa
         <Label htmlFor="me-name">Name (optional)</Label>
         <Input id="me-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
       </div>
-      <div className="grid gap-1">
-        <Label htmlFor="me-handle">GitHub handle (optional)</Label>
-        <Input id="me-handle" value={handle} maxLength={60} onChange={(e) => setHandle(e.target.value)} aria-describedby="me-handle-help" />
-        <p id="me-handle-help" className="text-xs text-muted-foreground">Kept on this device, to know your file next time.</p>
-      </div>
+      {askHandle ? (
+        <div className="grid gap-1">
+          <Label htmlFor="me-handle">GitHub handle (optional)</Label>
+          <Input id="me-handle" value={handle} maxLength={60} onChange={(e) => setHandle(e.target.value)} aria-describedby="me-handle-help" />
+          <p id="me-handle-help" className="text-xs text-muted-foreground">Kept on this device, to know your file next time.</p>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">The usage loaded here has several people or IDs, so this file is made without a GitHub handle. Your phase needs a profile file that already has your handle or work email.</p>
+      )}
       <div className="sm:col-span-3"><Button type="submit">Make my profile file</Button></div>
     </form>
   );
@@ -270,7 +277,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle }: {
         </form>
       )}
       {state === "need-profile" && (
-        <p className="text-sm">The usage loaded here has several people, so your phase comes only from the GitHub handle or work email in your own profile. Open your profile file below, or load a file with only your rows (your lead can make it in Split metrics).</p>
+        <p className="text-sm">The usage loaded here has several people or IDs, so your phase comes only from the GitHub handle or work email in your own profile. Open your profile file below, or load a file with only your rows (your lead can make it in Split metrics).</p>
       )}
       {(state === "no-usage" || state === "no-rows" || state === "no-id") && (
         <div className="space-y-2 text-sm">

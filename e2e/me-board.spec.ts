@@ -247,4 +247,11 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
   await expect(phase).toContainText("The usage loaded here has several people");
   await expect(phase.getByLabel(/GitHub handle/)).toHaveCount(0);
   await expect(phase).not.toContainText("Delegate");
+  // Making a profile here asks no handle either, so it can't be used to look someone up.
+  const keep = page.getByRole("region", { name: "Keep your result" });
+  await expect(keep.getByLabel(/GitHub handle/)).toHaveCount(0);
+  await keep.getByLabel("Your team").fill("Kite");
+  await keep.getByRole("button", { name: "Make my profile file" }).click();
+  await expect(phase).toContainText("The usage loaded here has several people");
+  await expect(phase).not.toContainText("Delegate");
 });
