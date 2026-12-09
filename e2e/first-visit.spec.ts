@@ -33,7 +33,8 @@ test("the first visit asks one question with four answers, and no tabs, with no 
   expect(errors).toEqual([]);
 });
 
-for (const q of QUESTIONS) {
+// `/team` is built (step B2): e2e/team-board.spec.ts checks it.
+for (const q of QUESTIONS.filter((x) => x.path !== "#/team")) {
   test(`"${q.answer}" opens its board with focus on its heading, and the board leads to today's views`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
     await page.goto("/");
@@ -91,11 +92,12 @@ test("what is loaded stays when you go back to the question and open another boa
   await page.getByRole("link", { name: "Copilot Value Hub" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.getByRole("link", { name: /How is my team doing\?/ }).click();
-  // The demo is loaded, so the board opens the tab itself and no longer offers the demo.
+  // The demo is loaded, so the team board shows it and no longer offers the demo.
   await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Open the Team board" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
-  await expect(page.getByRole("tabpanel")).toContainText("Customer Portal");
+  await expect(page.getByRole("heading", { name: "Movement between phases" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Team" }).click();
+  await expect(page.getByRole("option", { name: "Customer Portal" })).toBeVisible();
 });
 
 test("a board doesn't offer the demo over your own files", async ({ page }) => {

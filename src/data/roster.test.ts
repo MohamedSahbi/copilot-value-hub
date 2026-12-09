@@ -153,3 +153,17 @@ describe("PR #49 review round 3", () => {
   });
 });
 
+
+describe("one profile is one report (plan Backlog, step B2)", () => {
+  it("a handle on one line and the same person's email on another count once when a profile carries both", () => {
+    const members = cleanMembers("ana\nana@example.com\nbo");
+    expect(members).toHaveLength(3);
+    const r = roster([person("1", "ana", "ana@example.com")], settings({ members }));
+    expect(r.shared).toEqual(["ana"]);
+    expect(r.waiting).toEqual(["bo"]);
+  });
+  it("keeps them apart while no profile joins them", () => {
+    const r = roster([], settings({ members: cleanMembers("ana\nana@example.com") }));
+    expect(r.waiting).toEqual(["ana", "ana@example.com"]);
+  });
+});

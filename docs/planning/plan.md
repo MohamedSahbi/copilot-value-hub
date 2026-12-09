@@ -15,7 +15,7 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | A0c | Claude Code reader (decision 156): an adapter for Claude Code usage, matched by work email. Needs a sample export first (Admin API or OpenTelemetry) | A0b-1; a sample from Mohamed | 0042, 0043, 0045 | |
 | B1a | `/me`, PR 1 (decision 168): quick pass of 6 questions with a first result on two axes, "Sharpen this result", change since last time, 1–2 tips, results kept in your own profile file and never in a team pack. D-05 decided (166) | B0, A0b | 0037 | In review (`feat/me-quick-pass`) |
 | B1b | `/me`, PR 2: phase per tool with "How GitHub classifies you" (own page only, teams see counts, D-09 decided, 167), beside the result, never merged; phase change; own credits privately; private phase goal | B1a | 0043 | |
-| B2 | `/team`: DEP-01 movement, ADO-01 funnel, ADO-03, OUT-03 with OUT-04 where data exists, EXP-05, playbook cards; optional "show in GitHub's terms" | B0, A0a; D-06 | 0038, 0043 | |
+| B2 | `/team`: DEP-01 movement, ADO-01 funnel, ADO-03, OUT-03 with OUT-04 where data exists, EXP-05, playbook cards; optional "show in GitHub's terms". OUT-03, OUT-04 and EXP-05 say which file fills them until O1 and the community file exist; D-06 decided (decision 170) | B0, A0a; D-06 | 0038, 0043, 0044 | In review (PR #51, `feat/team-board`) |
 | B4 | `/project`: project scope (repos + roster), repo-level report adapter, delivery tiles against the project's baseline, credits range as context | B0, A0; D-01 | 0039 | |
 | O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs) | A0; V-04 to V-07; D-03 | 0042 | |
 | B3 | `/value`: OUT-01 by phase cohort, OC-01 with OC-02 against baseline, OC-06 value stories, EXP-01; the cost view (the "Costs per team" switch, default off, packs carry no costs while it is off) with break-even and ROI with r; one-page export | B2, O1; V-15, V-16; D-04; r (decision 119) | 0040, 0041 | |
@@ -33,14 +33,13 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 |---|---|---|
 | Pairing by hand with an email: `pairable` in Files & data keeps only profiles with a handle, so a usage row named by email can't be paired with an email-only profile (ADR-0045). Allow it when the first reader that names people by email lands | PR #49 review round 1 | A0c |
 | Views outside Files & data still find usage by `r.handle` (`profile-view.tsx`, `board.tsx`, `investment.tsx`, `value-chain.ts`): use `personKey(r)` so email-only profiles get their usage once an export names people by email | PR #49 review round 1 | A0b-2/A0c |
-| A lead who types a handle and its email on two lines gets two reports, and one profile then counts for both: merge list entries one profile matches, or hint at it | PR #49 review round 1 | B2 |
 | Survey rows include free-text answers (`win`, `pain`): when B3 sends rows outside the Circle (codes, CSV), leave free text out or ask first | PR #50 review round 1 | B3 |
-| A `totals_by_feature` list without `agent_edit`: should agent days be 0 ("known") or left out ("not reported"), as decision 159 says for code review? Decide when "Agent days share" moves to a board | PR #50 review round 1 | B2 |
+| A `totals_by_feature` list without `agent_edit`: should agent days be 0 ("known") or left out ("not reported"), as decision 159 says for code review? Decide when "Agent days share" moves to a board (`/team` doesn't show it) | PR #50 review round 1 | B3 or B5 |
 | `tooMany` in Circle setup runs `cleanMembers(text, Infinity)` on every render: fine at 50, slow on a pasted list of thousands. Count unique IDs with a `Set` | PR #49 review round 1 | later |
 | Name GoatCounter in the privacy pack when it is written: what is sent, what never is, public site only (ADR-0020, ADR-0024) | PR #25 review | with D-01 |
 | Team packs still carry costs while "Costs per team" is off: leave them out (ADR-0040) | PR #27 review | B3 |
 | Make "PR body / how-to-test" and "CI / actionlint" required checks in branch protection (owner setting) | PR #33 review | Mohamed |
-| Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header. B0's pages don't use the header, so it stays | PR #31 review | B1 or B2, if a board uses the header |
+| Move `HEADER_SLOT` from `app-shell.tsx` to `src/lib/` if more pages put controls in the header. B0's pages and `/team` don't use the header, so it stays | PR #31 review | B1, B3 or B4, if a board uses the header |
 | After the release PR is next updated, check its body ends with the "No test data" footer and "PR body / how-to-test" passes | PR #37 review | after v1 |
 | What's new: a feature added and reverted in one release shows only as Added (the revert has no PR link and is taken for a duplicate). Never de-duplicate Reverts entries, or match by words only against BREAKING CHANGES notes | PR #38 review round 4 | after v1 |
 | "Files loaded in this tab" leaves out Profile & tips › Open your profile file and the AI Fluency file attached on the Self-assessment. Add them if people ask | Step A8 | after v1 |
@@ -53,6 +52,12 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Learning-phase marker on trend charts | KPI review | after A0 baselines |
 | Stale-use nudges beyond ADO-03 | KPI review | after B1 |
 | Community metrics input for EXP-05 (manual CSV) | KPI review | after B2 |
+| `/team`: "Small teams combined" has a baseline only when every team in it has one, and a team gets one only at N people, so that row shows levels only. Decide whether small teams keep a baseline for the combined row (a team pack would then hold a small team's numbers) | B2 | after B2 |
+| `/team`: the funnel's base is the team's profiles; with a seat export (V-04) it becomes seats, as ADO-01 says, and people on the reports list with no profile count too | B2 | O1 or B3 |
+| `/team`: DEP-01 per tool, side by side, once a second tool has an adapter (A0c). Today it says "tools: GitHub Copilot" | B2 | A0c |
+| `/team`: a baseline column in "Show in GitHub's terms" (GitHub's labels at the baseline), once a baseline keeps those labels | PR #51 review round 1 | after B2 |
+| `/team`: the funnel says "with access" but counts profiles, not seats: reword it, or leave it until the seat export (V-04), with the seats row above | PR #51 review round 1 | O1 or B3 |
+| `/team`: a real team named like a demo team ("Customer Portal") loaded while the demo is on keeps a baseline that may include demo days after "Leave the demo": recompute it then, or set no baseline from demo days for teams real profiles also name | PR #51 review round 3 | after B2 |
 | Junior track and short senior version of the self-assessment | KPI review | after D-05 |
 | Department view with the SEI/Accenture maturity level (optional; full model not checked, V-09) | KPI review | after B3 |
 | Second AI tool adapter: generic CSV first, then one native, with its phase mapping, per-tool distributions side by side, a combined view by reach, the median rule (V-12 to V-14) | KPI review, ADR-0043 | after A0 |
@@ -63,16 +68,15 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `pr-body.ts`: give `NO_TEST_DATA` and the empty-item patterns one shared list-marker prefix (`+`, `1.`, `1)`, checkboxes), so `1. No test data: <reason>` or an empty `1. [ ]` no longer counts as a step | PR #41 review round 2 | later |
 | DESIGN.md: describe the Investment quadrant pills (pale fill, dark `-100` text) and the green "done" mark on the Self-assessment, or point to them as a fill pattern like Score levels | PR #41 review round 2 | later |
 | Value chain: combine teams under N into one row too, as the board and the Investment chart do, instead of leaving them out (costs per team are summed for the combined row) | A9 (decision 131) | B3 |
-| A Department filter leaves out people whose team is in the "Small teams combined" row with teams from other departments; the board says so. Decide if boards need more than that | A9 | B2 |
-| Show the adapter warnings that are logged but not shown ("no completion signal on some days", "no code review signal on some days") in "Files loaded in this tab", in plain words, once boards rely on them (AT-01) | PR #47 review round 1 | B1 or B2 |
+| A Department filter leaves out people whose team is in the "Small teams combined" row with teams from other departments; the board says so. Decide if boards need more than that (`/team` has no Department filter) | A9 | B3 |
+| Show the adapter warnings that are logged but not shown ("no completion signal on some days", "no code review signal on some days") in "Files loaded in this tab", in plain words, once boards rely on them (AT-01) | PR #47 review round 1 | B1, or a small PR after it |
 | Owner spot-check: the adapter's list of known GitHub fields and the sources in spec section 4 against the live pages; re-check `phase-mappings.json` when GitHub changes its phases (add a new set, never edit one) | PR #47 review round 1 | Mohamed |
-| A baseline from one load holding two exports (October and November together) uses the latest 28 days: decide whether it should use the earliest (ADR-0038 "first import") | PR #47 review round 1 | B2 |
 | A secret made on this page and saved in a pack gives way silently to a loaded pack with another secret; the earlier download then keeps a secret the page no longer uses. Tell the lead, or ask, before B3 sends codes out | PR #47 review round 2 | B3 |
-| A team really named "Small teams combined" collides with the combined row (and the Investment row key `r.team`): key rows by `unit.key` and reserve or suffix that name | PR #42 review round 1 | B2 |
+| A team really named "Small teams combined" collides with the combined row (and the Investment row key `r.team`): key rows by `unit.key` and reserve or suffix that name (`/team` keys its rows by `unit.key` since B2; Investment doesn't yet) | PR #42 review round 1 | B3 |
 | Reference ships the whole `metric-definitions.md` (Parts 1 to 3, about 46 KB) in its chunk: cut it to Part 3 at build time | PR #46 review round 1 | later |
 | The Reference page leaves out the break-even "Detail" table, which holds "no ROI until r is set": put that rule in Part 3 in plain words | PR #46 review round 1 | B3 |
-| `HubProvider` rebuilds its value on every navigation: memoise it if the boards re-render heavily | PR #46 review round 1 | B1 or B2 |
-| Boards decide "empty" by "nothing loaded": with only costs loaded the Team board tab still opens empty, as does Investment with one self-assessment. Each board says which file fills each tile | PR #46 review round 5 | B2, B3 |
+| `HubProvider` rebuilds its value on every navigation: memoise it if the boards re-render heavily (`/team` memoises its own numbers) | PR #46 review round 1 | B1, B3 |
+| Boards decide "empty" by "nothing loaded": with only costs loaded the Team board tab still opens empty, as does Investment with one self-assessment. Each board says which file fills each tile (`/team` does since B2) | PR #46 review round 5 | B3 |
 | `/project` "Try the demo" opens the Team board, which shows teams, not a project: picture a project in the demo | PR #46 review round 6 | B4 |
 | Put decision 141 ("never a bare number or label without its context") in DESIGN.md's do's and don'ts, so every board review checks it | PR #46 review round 8 | B1 |
 | The guide's phone-fit test checks 375x667 only: add 320x568 if the text grows again | PR #46 review round 8 | later |
