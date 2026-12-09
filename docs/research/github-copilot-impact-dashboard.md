@@ -31,6 +31,7 @@ Its cohort counts include everyone active in the 28 days, so they can be higher 
 
 ## What GitHub leaves out (why this tool exists)
 
+- Repos outside GitHub: an organisation on Azure Repos or Bitbucket sees 0 PRs in every GitHub tile. Our outcome import kit (O1) covers them.
 - Teams and Circles: GitHub stops at the organisation; teams need the API.
 - The developer's own view (`/me`) and the self-assessment: GitHub's dashboard is for admins.
 - Tools other than Copilot.
@@ -42,9 +43,9 @@ Its cohort counts include everyone active in the 28 days, so they can be higher 
 ## What we reuse
 
 1. Link to GitHub's dashboard beside our organisation-level Copilot phase and throughput views, as the vendor view. Dropping ours instead would be Mohamed's call (ADR-0036, ADR-0043).
-2. GitHub's cohort and feature names in "show in GitHub's terms" (B2) and the mapping (A0).
-3. The developer-cost picker as a quick start for the cost view, after D-04: the chosen band shown and labelled Estimated, never prefilled silently (ADR-0004).
-4. GitHub's recommendations, linked from playbook cards as further reading beside our own wording, not instead of it.
+2. GitHub's current cohort names, exactly as the dashboard shows them (Chat-first users, Phase 1 Code-first, Phase 2 Agent-first, Phase 3 Multi-agent), in "show in GitHub's terms" (B2) and the mapping (A0b). Our five phase names stay.
+3. The developer-cost picker as a quick start for the hourly cost that ROI and break-even already need (annual cost ÷ working hours), after D-04: the chosen band shown and labelled Estimated, never prefilled silently (ADR-0004).
+4. GitHub's recommendations as tips for people who use GitHub Copilot, labelled "From GitHub", next to our own tips (Mohamed, 9 Dec). Its team rollout guide ([drive team agentic adoption](https://docs.github.com/en/enterprise-cloud@latest/copilot/tutorials/roll-out-at-scale/enable-developers/drive-team-agentic-adoption)) fits the team playbook cards.
 
 ## Sources
 
