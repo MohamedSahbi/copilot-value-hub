@@ -22,6 +22,7 @@ export const ROADMAP: RoadmapItem[] = [
   { stage: "now", title: "A Reference page for every number", detail: "Each number on the boards with its definition, formula and the research behind it." },
   { stage: "now", title: "Where am I with AI?", detail: "Six questions give you a first result on two axes with tips; answer eight more to sharpen it, and keep it in your profile file to see what changed next time." },
   { stage: "now", title: "Your phase next to GitHub's label", detail: "Where am I with AI? adds your phase per tool beside how GitHub classifies you, your own credits, and a goal only you see." },
+  { stage: "now", title: "A board for team leads", detail: "How is my team doing? shows how people move between phases since the team's starting point, who has started, who is ready for a next step, and a card with next steps where a signal needs attention." },
   { stage: "now", title: "Progress against your own starting point", detail: "A team's first usage export now sets its starting point; the boards will show how it changed since then, not how it ranks against others." },
   { stage: "next", title: "Five phases of AI use, for every tool", detail: "Your use of each AI tool gets a phase from Not engaged to Orchestrate, shown next to GitHub's own label so you can see where they differ." },
   { stage: "later", title: "Cost only when a Circle turns it on", detail: "Costs stay hidden until the Circle switches them on, and members are told when it is." },

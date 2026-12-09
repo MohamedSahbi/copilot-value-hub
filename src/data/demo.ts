@@ -1,6 +1,12 @@
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import { hasCosts, mergeCosts, sameCurrency, type Costs, type TeamCosts } from "@/data/costs";
 import type { UserMetric } from "@/data/usage";
+import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
+import type { Surface, ToolActivityDay } from "@/data/canonical";
+import type { HubSettings } from "@/data/assessment";
+import type { HandleLink } from "@/data/matching";
+import { teamScopeId, type Scope } from "@/data/scope";
+import { withUsage } from "@/data/with-usage";
 
 // The demo: invented teams and people, loaded only when someone asks for it (not on first open),
 // so a real Circle never starts with someone else's data on its board.
@@ -65,6 +71,59 @@ export const DEMO_METRICS: readonly UserMetric[] = SAMPLE_RESPONSES.filter((r) =
   } satisfies UserMetric;
 });
 
+// ---------- Canonical usage days for the boards ----------
+// 94 invented days (27 Aug to 29 Nov 2026) per sample handle, so `/team` has a baseline (the first 28 days),
+// movement since then and "ready for a next step" (ADR-0038). Some people took up a new way of working in
+// October (`MOVERS`); the others work as they did. Nothing here comes from a real export.
+
+const DEMO_FIRST = "2026-08-27";
+const DEMO_DAYS = 94;
+/** The day the movers start using their newest surface. Before it they work one phase lower. */
+const DEMO_SWITCH = "2026-09-30";
+const MOVERS = new Set(["lvesela", "jpeeters", "sclaes", "kmala", "rnovak", "tduskova", "wdesmet"]);
+const SURFACE_OF: Record<string, Surface> = { completion: "completion", chat: "chat", agent: "ide_agent", cli: "cli", cloud: "cloud_agent", review: "code_review_active", app: "app" };
+/** The surface a mover adds in October: the one that lifts their phase. */
+const NEWEST: readonly Surface[] = ["app", "cli", "code_review_active", "cloud_agent", "ide_agent"];
+/** GitHub's own label for the phase the plan reaches, as the export would carry it. */
+function demoLabel(s: readonly Surface[]): string {
+  const delegate = ["cli", "cloud_agent", "code_review_active"].filter((x) => s.includes(x as Surface)).length;
+  if (s.includes("app") || delegate >= 2) return "Phase 3";
+  if (delegate === 1) return "Phase 2";
+  return s.includes("completion") || s.includes("ide_agent") ? "Phase 1" : "No Cohort";
+}
+const onDay = (u: string, day: string): boolean => {
+  const d = new Date(`${day}T00:00:00Z`);
+  const wd = d.getUTCDay();
+  if (u === "monthly") return d.getUTCDate() === 15;
+  if (wd === 0 || wd === 6) return false;
+  if (u === "daily") return true;
+  if (u === "most") return wd !== 3 && wd !== 5;
+  return wd === 2;
+};
+
+export const DEMO_ACTIVITY: readonly ToolActivityDay[] = SAMPLE_RESPONSES.filter((r) => r.handle && !NO_USAGE.has(r.handle)).flatMap((r) => {
+  const plan = ((r.answers.a1 as string[] | undefined) ?? []).map((t) => SURFACE_OF[t]).filter((x): x is Surface => !!x);
+  const dropped = MOVERS.has(r.handle!) ? NEWEST.find((x) => plan.includes(x)) : undefined;
+  const early = plan.filter((x) => x !== dropped);
+  const u = String(r.answers.u1);
+  const out: ToolActivityDay[] = [];
+  let k = 0;
+  for (let i = 0; i < DEMO_DAYS; i++) {
+    const date = new Date(Date.parse(`${DEMO_FIRST}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
+    if (!onDay(u, date)) continue;
+    const use = date < DEMO_SWITCH ? early : plan;
+    // Completions and chat on every active day; agents and review on every other one.
+    const surfaces = use.filter((x) => x === "completion" || x === "chat" || k % 2 === 0);
+    k += 1;
+    if (surfaces.length) out.push({ person_key: r.handle!, tool: GITHUB_COPILOT, date, surfaces, credits_used: null, vendor_phase: demoLabel(use) });
+  }
+  return out;
+});
+
+const DEMO_TEAM_IDS = new Set(SAMPLE_RESPONSES.map((r) => teamScopeId(r.team)));
+const DEMO_DAY_SET: ReadonlySet<ToolActivityDay> = new Set(DEMO_ACTIVITY);
+const isDemoDay = (d: ToolActivityDay) => DEMO_DAY_SET.has(d);
+
 const team = (paidSeats: number, trainingHours: number, practiceHours: number): TeamCosts =>
   ({ paidSeats, licencePrice: 39, creditPrice: 0.04, trainingHours, practiceHours, hourlyCost: 65 });
 
@@ -81,7 +140,11 @@ export const DEMO_COSTS: Costs = {
   updated: Object.fromEntries(["Customer Portal", "Fleet Insights", "Tools Connectivity", "Cloud Automation", "Data Platform"].map((t) => [t, DEMO_STAMP])),
 };
 
-interface DemoParts { records: Response[]; metrics: UserMetric[]; costs: Costs }
+interface DemoParts {
+  records: Response[]; metrics: UserMetric[]; costs: Costs;
+  /** The hub's canonical rows. When present, the demo adds its usage days and sets its teams' baselines. */
+  activity?: ToolActivityDay[]; scopes?: Scope[]; settings?: HubSettings; handleLinks?: HandleLink[];
+}
 
 const isDemoMetric = (m: UserMetric) => (DEMO_METRICS as UserMetric[]).includes(m);
 /** A team's costs are the demo's while they still carry the demo's stamp: typing a cost gives it a newer one. */
@@ -101,7 +164,7 @@ export function addDemo<T extends DemoParts>(cur: T): T {
     teams[t] = c;
     updated[t] = DEMO_STAMP;
   }
-  return {
+  const next = {
     ...cur,
     records: withDemo(cur.records),
     metrics: [...cur.metrics, ...DEMO_METRICS.filter((m) => !logins.has(m.login.toLowerCase()))],
@@ -109,6 +172,11 @@ export function addDemo<T extends DemoParts>(cur: T): T {
       ? { ...cur.costs, teams, updated }
       : { ...cur.costs, currency: DEMO_COSTS.currency, teams, updated, demoCurrency: true },
   };
+  // The usage days go in the way a loaded export does, so the demo's teams get their baselines the same way.
+  if (!next.activity || !next.scopes || !next.settings || !next.handleLinks) return next;
+  const parts = { records: next.records, settings: next.settings, handleLinks: next.handleLinks, activity: next.activity, scopes: next.scopes };
+  const { next: used } = withUsage(parts, DEMO_ACTIVITY);
+  return { ...next, activity: used.activity, scopes: used.scopes };
 }
 
 /**
@@ -161,10 +229,18 @@ export function mergeOverDemo(current: Costs, incoming: Costs, packCreatedAt = "
 
 /** Takes the demo out again: its people, its usage rows and the costs it added. Everything the person added stays. */
 export function removeDemo<T extends DemoParts>(cur: T): T {
-  return { ...cur, records: withoutDemo(cur.records), metrics: cur.metrics.filter((m) => !isDemoMetric(m)), costs: ownCosts(cur.costs) };
+  const records = withoutDemo(cur.records);
+  const out = { ...cur, records, metrics: cur.metrics.filter((m) => !isDemoMetric(m)), costs: ownCosts(cur.costs) };
+  if (cur.activity) out.activity = cur.activity.filter((d) => !isDemoDay(d));
+  // A demo team's scope goes with it, unless someone loaded keeps the team.
+  if (cur.scopes) {
+    const real = new Set(records.map((r) => teamScopeId(r.team)));
+    out.scopes = cur.scopes.filter((s) => !DEMO_TEAM_IDS.has(s.id) || real.has(s.id));
+  }
+  return out;
 }
 
 /** True when any part of the demo is on the page: exports then leave it out and say so. */
 export function hasDemo(cur: DemoParts): boolean {
-  return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
+  return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
 }

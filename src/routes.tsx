@@ -4,6 +4,7 @@ import { HomePage } from "@/pages/home";
 import { FirstVisitPage } from "@/pages/first-visit";
 import { BoardPage } from "@/pages/board";
 import { MePage } from "@/pages/me";
+import { TeamBoardPage } from "@/pages/team-board";
 import { LoadingState } from "@/components/states";
 
 // Loads on first visit, so the app's first screen does not carry the release history.
@@ -30,7 +31,7 @@ export const routes: AppRoute[] = [
   // The first visit asks one question; each answer opens a board (ADR-0037). Today's tabs stay at /explore until the boards replace them.
   { path: "/", element: <FirstVisitPage />, label: "Home", icon: HomeIcon },
   { path: "me", element: <MePage /> },
-  { path: "team", element: <BoardPage key="team" id="team" /> },
+  { path: "team", element: <TeamBoardPage /> },
   { path: "value", element: <BoardPage key="value" id="value" /> },
   { path: "project", element: <BoardPage key="project" id="project" /> },
   { path: "explore", element: <HomePage /> },
