@@ -57,7 +57,7 @@ export function cleanMembers(x: unknown, max = MEMBERS_MAX): Member[] {
       const [keep, other] = same;
       const clash = other && ((keep.handle && other.handle) || (keep.email && other.email));
       if (other && !clash) { keep.handle ??= other.handle; keep.email ??= other.email; out.splice(out.indexOf(other), 1); }
-      if (!keep.handle && p.handle) keep.handle = p.handle;
+      if (!keep.handle && p.handle && !out.some((m) => m.handle === p.handle)) keep.handle = p.handle;
       if (!keep.email && p.email && !out.some((m) => m.email === p.email)) keep.email = p.email;
       continue;
     }

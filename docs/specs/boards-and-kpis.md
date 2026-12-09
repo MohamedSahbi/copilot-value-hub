@@ -114,7 +114,7 @@ All views read only these entities. Adapters (section 3) convert each tool's exp
 | CostRecord | `month`, `tool`, `cost_center`, `category`, `amount`, `currency`, `source` | mixed | `category`: `seat`, `usage`, `platform`, `other`. `source`: `billing` or `manual` |
 | DeliveryRecord | `team_key`, `week_start` | string | Team-week grain only; no person-level delivery data |
 | DeliveryRecord | `prs_merged`, `pr_size_median`, `pr_size_p90`, `review_hours_median`, `lead_time_hours_median`, `deploys`, `change_failure_rate`, `rework_rate`, `incidents`, `vuln_fix_days_median`, `share_new_work`, `reviews_per_reviewer` | number \| null | From the CSV kit or collector script. Rates are 0–1 |
-| SurveyResponse | `respondent_key`, `team_key`, `date`, `instrument`, `item_id`, `value` | mixed | `respondent_key` is null for anonymous pulses. `instrument`: `pulse` or `self_assessment` |
+| SurveyResponse | `respondent_key`, `team_key`, `date`, `instrument`, `item_id`, `value` | mixed | `respondent_key` is null for anonymous pulses. `instrument`: `pulse` or `self_assessment` _(9 Dec, A0b, decision 158: also `fluency_export`, the AI Engineering Fluency file's stages, with `item_id` the category's question id or `overall`; `respondent_key` is the GitHub handle, or the work email without one; numeric answers are numbers)_ |
 | ValueStory | `id`, `team_key`, `title`, `problem`, `value_type`, `cost_low`, `cost_high`, `value_low`, `value_high`, `evidence`, `confidence`, `created_on` | mixed | `value_type`: `cost`, `capacity`, `risk`, `quality`, `revenue` |
 | Experiment | `id`, `team_key`, `hypothesis`, `kpi_id`, `baseline`, `target`, `start`, `end`, `stop_rule`, `scale_rule`, `decision` | mixed | `decision`: `open`, `scale`, `stop`, `change` |
 

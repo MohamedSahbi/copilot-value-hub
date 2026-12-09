@@ -1,7 +1,7 @@
 // Profiles into canonical survey rows (ADR-0042, spec section 2): the self-assessment answers, and the stages of
 // the AI Engineering Fluency files attached to a profile. Same `Adapter` interface as the usage export.
 import { addWarning, isDay, newWarnings, type Adapter, type AdapterResult, type SurveyResponse } from "@/data/canonical";
-import type { Response } from "@/data/assessment";
+import { QUESTIONS, type Response } from "@/data/assessment";
 import { fluencyOf } from "@/data/fluency";
 import { personKey } from "@/data/matching";
 import { teamScopeId } from "@/data/scope";
@@ -20,6 +20,19 @@ function who(r: Response): Pick<SurveyResponse, "respondent_key" | "team_key"> {
   return { respondent_key: personKey(r) || null, team_key: team ? teamScopeId(team) : null };
 }
 
+/** Questions whose answer is a number: scales (1 to 5) and typed numbers. Their rows carry numbers, not text. */
+const NUMERIC = new Set(QUESTIONS.filter((q) => q.kind === "scale" || q.kind === "number").map((q) => q.id));
+
+/** One answer as a row value: a number for numeric questions (dropped when it isn't one), else the text or list as given. */
+function valueOf(item: string, v: string | string[]): string | number | string[] | undefined {
+  if (Array.isArray(v)) { const list = v.filter((x) => typeof x === "string" && x); return list.length ? list : undefined; }
+  const t = typeof v === "string" ? v.trim() : "";
+  if (!t) return undefined;
+  if (!NUMERIC.has(item)) return t;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 /** Self-assessment answers, one row per answered question. Empty answers are left out, never stored as 0 or "". */
 export const selfAssessmentAdapter: Adapter<Response> = {
   tool: SELF_ASSESSMENT,
@@ -31,8 +44,8 @@ export const selfAssessmentAdapter: Adapter<Response> = {
       const date = dayOf(r.submittedAt);
       if (!date) { addWarning(warnings, "skipped: a profile without a date"); continue; }
       for (const [item_id, v] of Object.entries(r.answers)) {
-        const value = Array.isArray(v) ? v.filter((x) => typeof x === "string" && x) : typeof v === "string" ? v.trim() : "";
-        if (!value.length) continue;
+        const value = valueOf(item_id, v);
+        if (value === undefined) continue;
         surveys.push({ ...who(r), date, instrument: "self_assessment", item_id, value });
       }
     }

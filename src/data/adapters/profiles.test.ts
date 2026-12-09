@@ -30,6 +30,13 @@ describe("self-assessment answers as survey rows (ADR-0042)", () => {
   });
 });
 
+describe("numbers stay numbers (PR #50 review)", () => {
+  it("scale and number answers become numbers; one that isn't a number is left out", () => {
+    const { surveys } = selfAssessmentAdapter.read([{ ...base, answers: { u2: "4", x3: "2", d1x: "abc", u1: "daily" } }]);
+    expect(surveys!.map((s) => [s.item_id, s.value])).toEqual([["u2", 4], ["x3", 2], ["u1", "daily"]]);
+  });
+});
+
 describe("Fluency files as survey rows (ADR-0042, decision 158)", () => {
   const categories = [{ qid: "f1", name: "Prompting", stage: 2, evidence: [], tips: [] }, { qid: "f2", name: "Context", stage: 4, evidence: [], tips: [] }];
   it("gives one row per category stage and the overall stage, dated by the file", () => {
