@@ -147,6 +147,8 @@ export const ResponseSchema = z.object({
     const list = (l ?? []).slice(0, MAX_CHECKS * 4).flatMap((c) => { const r = SelfCheckSchema.safeParse(c); return r.success && Object.keys(r.data.answers).length ? [r.data] : []; });
     return list.length ? mergeChecks(list).slice(-MAX_CHECKS) : undefined;
   }),
+  // A private phase goal (D-10): a phase from 1 to 4 and the day it was set. Anything else is dropped.
+  phaseGoal: z.object({ phase: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), set: z.string().refine(isDay) }).optional().catch(undefined),
   sharedWith: CircleSnapshotSchema.optional().catch(undefined),
   bank: z.number().int().min(1).max(99).optional().catch(undefined),
 });

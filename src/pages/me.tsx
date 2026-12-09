@@ -8,9 +8,10 @@ import { DEMO_PROFILE_ID, addDemo, nothingLoaded, removeDemo } from "@/data/demo
 import { checksFromRows, selfCheckRows } from "@/data/adapters/profiles";
 import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetween, mergeChecks, resultOf, withAnswers } from "@/data/self-check";
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
-import { ownChecks, ownProfiles, useHub } from "@/features/hub-context";
+import { ownChecks, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
-import { ChangeCard, CheckQuestions, MakeProfileForm, ResultCard, TipsCard, readableDay } from "@/features/me-board";
+import { ChangeCard, CheckQuestions, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, readableDay } from "@/features/me-board";
+import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
 import { OpenOwnProfile } from "@/features/profile-view";
 import { readSavedHandle, saveHandle } from "@/lib/device";
@@ -31,7 +32,8 @@ const today = () => {
  */
 export function MePage() {
   const b = boardById("me");
-  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks } = useHub();
+  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal } = useHub();
+  const [savedHandle, setSavedHandle] = useState(readSavedHandle);
   const [mode, setMode] = useState<Mode>("idle");
   const resultHeading = useRef(false);
   useEffect(() => { countPage("me"); }, []);
@@ -43,6 +45,19 @@ export function MePage() {
   // In the demo only the invented developer's results show, never mixed with yours (PR #52 review).
   const checks = checksFromRows(selfCheckRows(sample ? sample.checks ?? [] : ownChecks(state.records, ownIds, myChecks)));
   const latest = checks.length ? resultOf(checks[checks.length - 1]) : undefined;
+
+  // Your phase per tool, from the usage days with your handle or work email (ADR-0042, ADR-0043). In the demo, only
+  // the invented developer's days, which never reach team views.
+  const suffix = state.settings.handleSuffix;
+  const activity = sample ? DEMO_ME_ACTIVITY : state.activity;
+  // With usage for several people loaded (a team's export), only the IDs in your own profile count: a typed handle
+  // would let anyone look up one person's phase and credits here (PR #54 review). A file with only your rows (your
+  // slice from Split metrics) can use the handle typed or saved on this device.
+  const teamFile = !sample && new Set(activity.map((d) => d.person_key)).size > 1;
+  const keys = sample ? new Set(["lvesela"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
+  const phases = myPhases(myDays(activity, keys, suffix));
+  const phaseState = phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows";
+  const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   const change = changeSince(checks);
   // At most one result a month (spec section 7): within a month of the latest, you can sharpen it or redo it on its
   // own day, but not start a new one.
@@ -86,9 +101,9 @@ export function MePage() {
     const r: Response = {
       id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
       role: ROLES[0], department: "Unassigned", team: p.team, seniority: "", environment: "", answers: {}, bank: QUESTION_BANK_VERSION,
-      checks: mergeChecks(checks),
+      checks: mergeChecks(checks), ...(goal ? { phaseGoal: goal } : {}),
     };
-    if (p.handle) saveHandle(p.handle);
+    if (p.handle) { saveHandle(p.handle); setSavedHandle(readSavedHandle()); }
     openOwn(r);
     toast.success("Your profile is ready. Download it to keep your result.");
   };
@@ -133,6 +148,14 @@ export function MePage() {
           <TipsCard r={latest} />
         </>
       )}
+      {mode === "idle" && (latest || phases || demo) && (
+        <>
+          <PhaseCard phases={phases} state={phaseState} demo={demo} canType={!teamFile && !sample} onHandle={(h) => { saveHandle(h); setSavedHandle(h); }} />
+          <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
+            onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
+          <LearningCard />
+        </>
+      )}
 
       {!demo && (
         <section aria-labelledby="me-keep-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
@@ -144,7 +167,7 @@ export function MePage() {
                 : "Open your profile file to see your last result and, after you answer again, what changed."}
             </p>
           </div>
-          {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} onMake={makeProfile} />}
+          {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} askHandle={!teamFile} onMake={makeProfile} />}
           <div className="flex flex-wrap gap-3">
             {latest && own && (
               <ProfileFileDialog r={own} settings={state.settings} canEdit
