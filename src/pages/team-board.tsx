@@ -51,8 +51,9 @@ function Tile({ id, title, kpis, label, intro, children }: { id: string; title: 
   );
 }
 
-function NotEnough({ n, floor, what }: { n: number; floor: number; what: string }) {
-  return <p className="text-sm"><span className="font-medium">Not enough data.</span> {`${what}: ${people(n)}; numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people"). Change in Settings.`}</p>;
+/** A count under N: says what is missing and never prints the count itself (AT-02, PR #51 review round 2). */
+function NotEnough({ floor, what }: { floor: number; what: string }) {
+  return <p className="text-sm"><span className="font-medium">Not enough data.</span> {`Fewer than ${floor} ${what}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people"). Change in Settings.`}</p>;
 }
 
 function MovementTile({ m, floor }: { m: Movement; floor: number }) {
@@ -61,7 +62,7 @@ function MovementTile({ m, floor }: { m: Movement; floor: number }) {
   return (
     <Tile id="movement" title="Movement between phases" kpis={["DEP-01"]} label="Solid"
       intro={`How much work people hand to AI, from 0 Not engaged to 4 Orchestrate, now (${day(m.windowStart)} to ${day(m.windowEnd)}) against the team's baseline. People with Copilot use in those 28 days; the funnel below counts the others. ${DIAGNOSTIC}`}>
-      {!m.people.ok ? <NotEnough n={m.people.n} floor={floor} what="People with Copilot use in this team" /> : (
+      {!m.people.ok ? <NotEnough floor={floor} what="people in this team used Copilot in the 28 days" /> : (
         <>
           <div className="space-y-1">
             <p className="text-2xl font-semibold tracking-tight" data-testid="movement-headline">
@@ -140,7 +141,7 @@ function FunnelTile({ f, floor }: { f: Funnel; floor: number }) {
   ];
   return (
     <Tile id="funnel" title="Who has started" kpis={["ADO-01"]} label="Solid" intro={`Where people are on the way in, out of everyone in the team. From ${USAGE_FILE} and the team's profiles. ${DIAGNOSTIC}`}>
-      {!f.ok ? <><p className="text-sm">{people(f.members)} in the team.</p><NotEnough n={f.active} floor={floor} what="People in this team who used Copilot" /></> : (
+      {!f.ok ? <><p className="text-sm">{people(f.members)} in the team.</p><NotEnough floor={floor} what="people in this team used Copilot in the 28 days" /></> : (
         <>
           <p className="text-2xl font-semibold tracking-tight" data-testid="not-started">{f.notStarted === 0 ? "Everyone has started" : `${people(f.notStarted)} with access ${f.notStarted === 1 ? "hasn't" : "haven't"} started yet`}</p>
           <ol className="space-y-2">
@@ -164,7 +165,7 @@ function ReadyTile({ r, daysLoaded, floor }: { r: ReadyForNext | null; daysLoade
     <Tile id="ready" title="Ready for a next step" kpis={["ADO-03"]} label="Measured"
       intro={`Engaged people whose way of working hasn't moved for a while: their phase is no higher than ${STALE_DAYS} days ago and they started no new feature in the last 60 days. A nudge to show them something new, never a judgement. ${DIAGNOSTIC}`}>
       {!r ? <p className="text-sm"><span className="font-medium">Needs {STALE_DAYS} days of usage.</span> {`Loaded: ${daysLoaded} ${daysLoaded === 1 ? "day" : "days"}. Load older usage exports too, in Files and data.`}</p>
-        : !r.ok ? <NotEnough n={r.engaged} floor={floor} what="Engaged people in this team" />
+        : !r.ok ? <NotEnough floor={floor} what="people in this team are engaged (phase 1 or higher)" />
           : <p className="text-2xl font-semibold tracking-tight" data-testid="ready">{share(r.ready, r.engaged)} <span className="text-base font-normal">engaged people</span></p>}
       <HowCalculated>
         <li>Compares each engaged person's phase in the first 28 of the last {STALE_DAYS} days with the last 28, and the features they used in the last 60 days with the 30 before.</li>
