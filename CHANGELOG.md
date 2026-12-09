@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.3](https://github.com/MohamedSahbi/copilot-value-hub/compare/v0.1.2...v0.1.3) (2026-12-09)
+
+
+### Features
+
+* add a work email next to the GitHub handle, and match people on either ([#49](https://github.com/MohamedSahbi/copilot-value-hub/issues/49)) ([de8ada2](https://github.com/MohamedSahbi/copilot-value-hub/commit/de8ada2e3083c081d156aaeaf3ae946f897d6091))
+* add the team board, with phase movement, who has started and next steps ([#51](https://github.com/MohamedSahbi/copilot-value-hub/issues/51)) ([5e588b6](https://github.com/MohamedSahbi/copilot-value-hub/commit/5e588b63b8933a54d214c5b91ea84a5d4c345e9f))
+* answer six quick questions on "Where am I with AI?" and see your result, tips and change ([#52](https://github.com/MohamedSahbi/copilot-value-hub/issues/52)) ([e32bd8f](https://github.com/MohamedSahbi/copilot-value-hub/commit/e32bd8f8f392977ad159755ce3805ffdffa99b9b))
+* count agent edits, not agent mode in chat, and read profiles and Fluency files as survey rows ([#50](https://github.com/MohamedSahbi/copilot-value-hub/issues/50)) ([93e69f0](https://github.com/MohamedSahbi/copilot-value-hub/commit/93e69f0c304dd6c56d4ec833c52378f88a53a9c7))
+* hide teams with fewer than 5 people by default, and combine small teams into one row ([#42](https://github.com/MohamedSahbi/copilot-value-hub/issues/42)) ([c935272](https://github.com/MohamedSahbi/copilot-value-hub/commit/c93527230b522b7bc87a263764fa6fb0e15c6160))
+* offer the Circle from loaded profile files when this page has none ([#44](https://github.com/MohamedSahbi/copilot-value-hub/issues/44)) ([a3877af](https://github.com/MohamedSahbi/copilot-value-hub/commit/a3877af0bea54a241bf768a58acff33a01c788a2))
+* read the usage export through one adapter, with phases and baselines ([#47](https://github.com/MohamedSahbi/copilot-value-hub/issues/47)) ([7e985f3](https://github.com/MohamedSahbi/copilot-value-hub/commit/7e985f349d3a298aee9f46b9b16ac537c495c08e))
+* see your phase next to GitHub's label, your credits and a private goal on "Where am I with AI?" ([#54](https://github.com/MohamedSahbi/copilot-value-hub/issues/54)) ([6c6efff](https://github.com/MohamedSahbi/copilot-value-hub/commit/6c6efff49abe2262bbb00a9afed3ce56040167b0))
+* start with one question, and a Reference page for every number ([#46](https://github.com/MohamedSahbi/copilot-value-hub/issues/46)) ([465f989](https://github.com/MohamedSahbi/copilot-value-hub/commit/465f9894d848eb942ea0465160d6deb48c7c9de8))
+
 ## [0.1.2](https://github.com/MohamedSahbi/copilot-value-hub/compare/v0.1.1...v0.1.2) (2026-12-08)
 
 
