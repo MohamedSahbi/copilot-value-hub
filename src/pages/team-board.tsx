@@ -76,7 +76,7 @@ function MovementTile({ m, floor }: { m: Movement; floor: number }) {
               <ConfidenceBadge n={m.people.n} />
             </p>
             <p className="text-sm text-muted-foreground">
-              {b ? `Baseline: ${day(b.start)} to ${day(b.end)}, the first 28 days loaded for this team.`
+              {b ? `Baseline: ${day(b.start)} to ${day(b.end)}, set when this team's usage was first loaded.`
                 : m.missingBaseline.length ? `No baseline yet for ${m.missingBaseline.join(", ")}: a team gets one when its usage is first loaded with at least ${floor} people in it. Until then this tile shows levels only.`
                   : "No baseline yet."}
             </p>
@@ -131,7 +131,7 @@ function MovementTile({ m, floor }: { m: Movement; floor: number }) {
   );
 }
 
-function FunnelTile({ f }: { f: Funnel }) {
+function FunnelTile({ f, floor }: { f: Funnel; floor: number }) {
   const steps: { label: string; n: number; hint: string }[] = [
     { label: "People in the team", n: f.members, hint: "Everyone with a profile in this team." },
     { label: "Used Copilot", n: f.active, hint: "On at least one day in the 28 days." },
@@ -140,16 +140,20 @@ function FunnelTile({ f }: { f: Funnel }) {
   ];
   return (
     <Tile id="funnel" title="Who has started" kpis={["ADO-01"]} label="Solid" intro={`Where people are on the way in, out of everyone in the team. From ${USAGE_FILE} and the team's profiles. ${DIAGNOSTIC}`}>
-      <p className="text-2xl font-semibold tracking-tight" data-testid="not-started">{f.notStarted === 0 ? "Everyone has started" : `${people(f.notStarted)} with access ${f.notStarted === 1 ? "hasn't" : "haven't"} started yet`}</p>
-      <ol className="space-y-2">
-        {steps.map((s) => (
-          <li key={s.label} className="space-y-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm"><span className="font-medium">{s.label}</span><span className="tabular-nums">{s === steps[0] ? people(s.n) : share(s.n, f.members)}</span></div>
-            <div className="h-2 rounded-full bg-muted" aria-hidden="true"><div className="h-2 rounded-full bg-[var(--viz-1)]" style={{ width: `${f.members ? Math.round((s.n / f.members) * 100) : 0}%` }} /></div>
-            <p className="text-xs text-muted-foreground">{s.hint}</p>
-          </li>
-        ))}
-      </ol>
+      {!f.ok ? <><p className="text-sm">{people(f.members)} in the team.</p><NotEnough n={f.active} floor={floor} what="People in this team who used Copilot" /></> : (
+        <>
+          <p className="text-2xl font-semibold tracking-tight" data-testid="not-started">{f.notStarted === 0 ? "Everyone has started" : `${people(f.notStarted)} with access ${f.notStarted === 1 ? "hasn't" : "haven't"} started yet`}</p>
+          <ol className="space-y-2">
+            {steps.map((s) => (
+              <li key={s.label} className="space-y-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm"><span className="font-medium">{s.label}</span><span className="tabular-nums">{s === steps[0] ? people(s.n) : share(s.n, f.members)}</span></div>
+                <div className="h-2 rounded-full bg-muted" aria-hidden="true"><div className="h-2 rounded-full bg-[var(--viz-1)]" style={{ width: `${f.members ? Math.round((s.n / f.members) * 100) : 0}%` }} /></div>
+                <p className="text-xs text-muted-foreground">{s.hint}</p>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
       <ConfidenceBadge n={f.members} />
     </Tile>
   );
@@ -278,14 +282,14 @@ export function TeamBoardPage() {
 
           {board.noUsage ? (
             <section aria-labelledby="no-usage-h" className="space-y-2 rounded-lg border border-amber-700 p-4">
-              <h2 id="no-usage-h" className="text-base font-semibold tracking-tight">Load the usage export to fill this board</h2>
-              <p className="text-sm">Movement between phases, who has started and who is ready for a next step come from {USAGE_FILE}. Load it in Files and data; it stays in this tab.</p>
+              <h2 id="no-usage-h" className="text-base font-semibold tracking-tight">{state.activity.length ? "No one in this team is in the loaded usage export" : "Load the usage export to fill this board"}</h2>
+              <p className="text-sm">Movement between phases, who has started and who is ready for a next step come from {USAGE_FILE}. {state.activity.length ? "Load this team's export, or check in Files and data that its handles or work emails match the profiles." : "Load it in Files and data; it stays in this tab."}</p>
               <Button asChild size="sm"><Link to="/explore" state={{ tab: "data" }}>Load your own files</Link></Button>
             </section>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="lg:col-span-2">{board.movement && <MovementTile m={board.movement} floor={choice.floor} />}</div>
-              {board.funnel && <FunnelTile f={board.funnel} />}
+              {board.funnel && <FunnelTile f={board.funnel} floor={choice.floor} />}
               <ReadyTile r={board.ready} daysLoaded={board.daysLoaded} floor={choice.floor} />
             </div>
           )}

@@ -22,7 +22,9 @@ async function loadThenOpenTeam(page: Page, files: string[]) {
   }
   await page.getByRole("link", { name: "Copilot Value Hub" }).click();
   await page.getByRole("link", { name: /How is my team doing\?/ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How is my team doing?");
+  const h1 = page.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveText("How is my team doing?");
+  await expect(h1).toBeFocused();
 }
 
 test("with nothing loaded, /team offers your own files first, then the demo, with no accessibility issues", async ({ page }) => {
@@ -66,10 +68,23 @@ test("Try the demo fills the board in place: movement, funnel, playbook cards an
   await page.getByRole("combobox", { name: "Team" }).click();
   await page.getByRole("option", { name: /^Small teams combined/ }).click();
   await expect(page.getByRole("region", { name: "Movement between phases" })).toContainText("Not enough data");
-  await expect(page.getByTestId("not-started")).toHaveText("1 person with access hasn't started yet");
+  await expect(page.getByRole("region", { name: "Who has started" })).toContainText("Not enough data");
+  await expect(page.getByTestId("not-started")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Leave the demo" }).click();
   await expect(page.getByRole("heading", { name: "Nothing is loaded yet" })).toBeVisible();
+});
+
+test("in dark mode the filled board has no accessibility issues either", async ({ page }) => {
+  // Set before the page opens: switching while it is open runs axe during the colour transition.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/#/team");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("combobox", { name: "Team" }).click();
+  await page.getByRole("option", { name: "Fleet Insights" }).click();
+  await page.getByRole("switch", { name: "Show in GitHub's terms" }).click();
+  await expect(page.getByTestId("playbook-card")).toHaveCount(2);
+  await noSeriousIssues(page);
 });
 
 test("the Osprey test data: baseline from the first file, movement, ready for a next step and one card", async ({ page }) => {

@@ -22,7 +22,7 @@ What the files hold. From 1 October two people take a step: `pine-dev-sample` ad
 
 1. Open the app, then **Open every view** (or go to `/#/explore`), **Files & data** › **Load files**: load the Osprey team pack, then both usage files (one at a time, or all three at once).
 2. Click **Copilot Value Hub** at the top, then **How is my team doing?**
-3. **Movement between phases**: "Median phase: Assist at baseline, Pair now"; "Pair or higher (phase 2+): 2 of 5 at baseline, 3 of 5 now"; "Baseline: 28 Aug 2026 to 24 Sept 2026, the first 28 days loaded for this team". The table: Assist 3 → 2 (-1), Pair 1 → 1, Delegate 0 → 1 (+1), Orchestrate 1 → 1.
+3. **Movement between phases**: "Median phase: Assist at baseline, Pair now"; "Pair or higher (phase 2+): 2 of 5 at baseline, 3 of 5 now"; "Baseline: 28 Aug 2026 to 24 Sept 2026, set when this team's usage was first loaded". The table: Assist 3 → 2 (-1), Pair 1 → 1, Delegate 0 → 1 (+1), Orchestrate 1 → 1.
 4. Switch on **Show in GitHub's terms**: Chat-first users 1, Phase 1 · Code-first 2, Phase 2 · Agent-first 1, Phase 3 · Multi-agent 1, "compared with GitHub phases, May 2026", and "here they agree for everyone".
 5. **Who has started**: "Everyone has started"; Used Copilot 5 of 5, Engaged 5 of 5, Hand work to agents 2 of 5 (40%).
 6. **Ready for a next step**: "3 of 5 (60%) engaged people" (moss, reed and sage work as they did 90 days ago; no names are shown).
@@ -44,5 +44,5 @@ What the files hold. From 1 October two people take a step: `pine-dev-sample` ad
 
 1. Fresh page, `/#/team`, **Try the demo**: the board fills in place. It opens on Cloud Automation ("Median phase: Pair at baseline, Delegate now", no card). The line under the picker says "2 teams under 5 people are combined. Change in Settings."
 2. Pick **Fleet Insights**: two cards, "Try agent edits together" and "Check the agents are switched on for your organisation" (From GitHub).
-3. Pick **Small teams combined (2 teams, 5 people)**: only 4 of them use Copilot, so **Movement between phases** says "Not enough data", and **Who has started** says "1 person with access hasn't started yet". The combined row has no baseline: its teams are under 5 people.
+3. Pick **Small teams combined (2 teams, 5 people)**: only 4 of them use Copilot, so **Movement between phases** and **Who has started** both say "Not enough data" and show no counts under 5. The combined row has no baseline: its teams are under 5 people.
 4. In **Settings** set "Hide teams with fewer than N people" to 1, come back: every team has its own row, and small teams show a "Low confidence" label.

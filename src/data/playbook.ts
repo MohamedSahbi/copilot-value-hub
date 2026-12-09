@@ -96,7 +96,7 @@ export function redSignals(b: TeamBoard): SignalId[] {
   const out: SignalId[] = [];
   const f = b.funnel;
   const m = b.movement;
-  if (f && f.members > 0 && f.notStarted / f.members >= 0.2) out.push("not-started");
+  if (f?.ok && f.members > 0 && f.notStarted / f.members >= 0.2) out.push("not-started");
   if (m?.people.ok) {
     const low = m.rows.filter((r) => r.phase <= 1).reduce((s, r) => s + r.now, 0);
     if (low / m.people.n >= 0.5) out.push("mostly-assist");

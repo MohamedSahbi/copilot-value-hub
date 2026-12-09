@@ -96,37 +96,49 @@ function reachByPerson(activity: readonly ToolActivityDay[], end: string): Map<s
 
 /**
  * Sets a baseline on every team that has none yet and has at least `minTeam` people with usage. The baseline is the
- * first 28 days loaded (ADR-0038 "first import"), so a load holding October and November together is compared from
- * October (decision 162). A team with too few people in those first days takes the latest 28 days instead; a team
- * below `minTeam` in both waits: a baseline is a team number too (ADR-0044).
+ * team's first 28 days loaded (ADR-0038 "first import"), so a load holding October and November together is compared
+ * from October (decision 162). A team with too few people in those first days takes its latest 28 days instead; a
+ * team below `minTeam` in both waits: a baseline is a team number too (ADR-0044). The days are the team's own, so
+ * another team's later export (or the demo) never moves them (PR #51 review).
  * Returns the scopes and the names of the teams that got one now.
  */
 export function ensureBaselines(
   scopes: readonly Scope[], activity: readonly ToolActivityDay[], teams: ReadonlyMap<string, string>, minTeam: number, now = new Date(),
 ): { scopes: Scope[]; set: string[] } {
   const copilot = activity.filter((d) => d.tool === GITHUB_COPILOT);
-  let first = "";
-  let end = "";
+  const byTeam = new Map<string, ToolActivityDay[]>();
   for (const d of copilot) {
-    if (d.date > end) end = d.date;
-    if (!first || d.date < first) first = d.date;
+    const t = teams.get(d.person_key);
+    if (!t) continue;
+    const g = byTeam.get(t);
+    if (g) g.push(d); else byTeam.set(t, [d]);
   }
-  if (!end) return { scopes: [...scopes], set: [] };
-  const firstFull = minusDays(first, -(WINDOW_DAYS - 1));
-  const firstEnd = firstFull < end ? firstFull : end;
-  const windows = [...new Set([firstEnd, end])].map((e) => ({ end: e, phases: reachByPerson(activity, e) }));
   const set: string[] = [];
   const out = scopes.map((s) => {
-    if (s.baseline || s.kind !== "team") return s;
-    for (const w of windows) {
-      const phases = [...w.phases].filter(([k]) => teams.get(k) === s.id).map(([, p]) => p);
+    const days = byTeam.get(s.id);
+    if (s.baseline || s.kind !== "team" || !days) return s;
+    const { first, end } = dayRange(days);
+    const firstFull = minusDays(first, -(WINDOW_DAYS - 1));
+    for (const e of [...new Set([firstFull < end ? firstFull : end, end])]) {
+      const phases = [...reachByPerson(days, e).values()];
       if (phases.length < Math.max(1, minTeam)) continue;
       set.push(s.name);
-      return { ...s, baseline: { start: minusDays(w.end, WINDOW_DAYS - 1), end: w.end, setOn: now.toISOString(), values: phaseValues(phases) } };
+      return { ...s, baseline: { start: minusDays(e, WINDOW_DAYS - 1), end: e, setOn: now.toISOString(), values: phaseValues(phases) } };
     }
     return s;
   });
   return { scopes: out, set };
+}
+
+/** The first and last day in the rows ("" for none). */
+export function dayRange(days: readonly Pick<ToolActivityDay, "date">[]): { first: string; end: string } {
+  let first = "";
+  let end = "";
+  for (const d of days) {
+    if (d.date > end) end = d.date;
+    if (!first || d.date < first) first = d.date;
+  }
+  return { first, end };
 }
 
 /**

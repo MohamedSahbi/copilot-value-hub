@@ -58,7 +58,7 @@ describe("teamBoard (step B2)", () => {
     expect(b.movement?.mismatches).toBe(1);
   });
   it("ADO-01: the funnel's base is everyone in the team, and the first step names who hasn't started", () => {
-    expect(b.funnel).toEqual({ members: 6, active: 5, engaged: 5, delegating: 2, notStarted: 1 });
+    expect(b.funnel).toEqual({ members: 6, active: 5, engaged: 5, delegating: 2, notStarted: 1, ok: true });
   });
   it("hides a count under N (AT-02), and shows it when the Circle lowers N", () => {
     const four = usage.filter((d) => d.person_key !== "e");
@@ -128,10 +128,12 @@ describe("playbook cards (D-06: in the repo, like tips)", () => {
     expect(red).toEqual(["mostly-assist", "no-delegation"]);
     expect(cardsFor(red).map((x) => x.id)).toEqual(["pair-on-agent-edits", "turn-on-agents"]);
   });
-  it("never shows a card from a count under N", () => {
+  it("never shows a card or a funnel count from a count under N (AT-02, PR #51 review)", () => {
     const few = usage.filter((d) => d.person_key === "a").map((d) => ({ ...d, surfaces: ["completion" as Surface] }));
     const c = teamChoice(input(heron, few));
-    expect(redSignals(teamBoard(input(heron, few), c.units[0], c.floor))).toEqual(["not-started"]);
+    const b = teamBoard(input(heron, few), c.units[0], c.floor);
+    expect(b.funnel?.ok).toBe(false);
+    expect(redSignals(b)).toEqual([]);
   });
 });
 
@@ -184,7 +186,7 @@ describe("test-data/team-board reads as its README says", () => {
     expect(b.movement?.baseline).toMatchObject({ start: "2026-08-28", end: "2026-09-24", median: 1 });
     expect(b.movement?.rows.map((r) => [r.baseline, r.now])).toEqual([[0, 0], [3, 2], [1, 1], [0, 1], [1, 1]]);
     expect(b.movement?.median).toBe(2);
-    expect(b.funnel).toEqual({ members: 5, active: 5, engaged: 5, delegating: 2, notStarted: 0 });
+    expect(b.funnel).toEqual({ members: 5, active: 5, engaged: 5, delegating: 2, notStarted: 0, ok: true });
     expect(b.ready).toEqual({ ready: 3, engaged: 5, ok: true });
     expect(redSignals(b)).toEqual(["ready-for-next"]);
   });
@@ -195,5 +197,29 @@ describe("test-data/team-board reads as its README says", () => {
     expect(b.movement?.baseline).toMatchObject({ start: "2026-09-29", end: "2026-10-26" });
     expect(b.ready).toBeNull();
     expect(b.daysLoaded).toBe(60);
+  });
+});
+
+describe("a team's window is its own (PR #51 review round 1)", () => {
+  // A lead's own team, Assist in October and Pair in November, loaded while the demo (to 27 Nov) is on.
+  const own = ["a", "b", "c", "d", "e"].map((h) => person(h, "Heron"));
+  const oct = ["a", "b", "c", "d", "e"].flatMap((h) => days(h, ["completion"], 28, "2026-10-28"));
+  const nov = ["a", "b", "c", "d", "e"].flatMap((h) => days(h, ["ide_agent"], 28, "2026-11-29"));
+  const empty = { records: [] as Response[], metrics: [], costs: EMPTY_COSTS, activity: [] as ToolActivityDay[], scopes: [] as Scope[], settings: DEFAULT_SETTINGS, handleLinks: [] };
+  const demo = addDemo(empty);
+  const loaded = withUsage({ ...demo, records: [...demo.records, ...own] }, [...oct, ...nov]).next;
+  it("sets the baseline from the team's own first 28 days, not the demo's", () => {
+    expect(loaded.scopes.find((s) => s.id === "team:heron")?.baseline).toMatchObject({ start: "2026-10-01", end: "2026-10-28", values: { phase_1: 5 } });
+  });
+  it("needs 90 days of the team's own usage before Ready shows", () => {
+    const c = teamChoice(loaded);
+    const b = teamBoard(loaded, c.units.find((u) => u.label === "Heron")!, c.floor);
+    expect(b.movement?.windowEnd).toBe("2026-11-29");
+    expect(b.ready).toBeNull();
+    expect(b.daysLoaded).toBe(60);
+  });
+  it("a team with none of its people in the export has no usage of its own", () => {
+    const c = teamChoice({ ...demo, records: [...demo.records, ...own] });
+    expect(teamBoard({ ...demo, records: [...demo.records, ...own] }, c.units.find((u) => u.label === "Heron")!, c.floor).noUsage).toBe(true);
   });
 });

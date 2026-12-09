@@ -177,6 +177,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/team`: "Small teams combined" has a baseline only when every team in it has one, and a team gets one only at N people, so that row shows levels only. Decide whether small teams keep a baseline for the combined row (a team pack would then hold a small team's numbers) | B2 | after B2 |
 | `/team`: the funnel's base is the team's profiles; with a seat export (V-04) it becomes seats, as ADO-01 says, and people on the reports list with no profile count too | B2 | O1 or B3 |
 | `/team`: DEP-01 per tool, side by side, once a second tool has an adapter (A0c). Today it says "tools: GitHub Copilot" | B2 | A0c |
+| `/team`: a baseline column in "Show in GitHub's terms" (GitHub's labels at the baseline), once a baseline keeps those labels | PR #51 review round 1 | after B2 |
+| `/team`: the funnel says "with access" but counts profiles, not seats: reword it, or leave it until the seat export (V-04), with the seats row above | PR #51 review round 1 | O1 or B3 |
 | Junior track and short senior version of the self-assessment | KPI review | after D-05 |
 | Department view with the SEI/Accenture maturity level (optional; full model not checked, V-09) | KPI review | after B3 |
 | Second AI tool adapter: generic CSV first, then one native, with its phase mapping, per-tool distributions side by side, a combined view by reach, the median rule (V-12 to V-14) | KPI review, ADR-0043 | after A0 |

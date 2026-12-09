@@ -10,7 +10,7 @@ import type { HandleLink } from "@/data/matching";
 import { githubCohortName, mappingFor } from "@/data/phase-mappings";
 import { inWindow, medianPhase, minusDays, phaseCounts, phasesFor, reach, PHASES, WINDOW_DAYS, type Phase, type PersonPhase } from "@/data/phases";
 import { countedRecords } from "@/data/roster";
-import { teamByPerson, teamScopeId, type Baseline, type Scope } from "@/data/scope";
+import { dayRange, teamByPerson, teamScopeId, type Baseline, type Scope } from "@/data/scope";
 
 /** ADO-03 looks back this far: the first 28 of these days are compared with the last 28. */
 export const STALE_DAYS = 90;
@@ -88,6 +88,8 @@ export interface Funnel {
   delegating: number;
   /** "People with access who haven't started yet": members with no use in the 28 days. */
   notStarted: number;
+  /** False when fewer than N people used Copilot: then only the head count shows (AT-02, PR #51 review). */
+  ok: boolean;
 }
 
 export interface ReadyForNext {
@@ -147,19 +149,14 @@ export function unitBaseline(unit: TeamUnit, scopes: readonly Scope[]): { baseli
 /** Everything the board shows for one row (a team, or the small teams combined). */
 export function teamBoard(input: TeamBoardInput, unit: TeamUnit, floor: number): TeamBoard {
   const copilot = input.activity.filter((d) => d.tool === GITHUB_COPILOT);
-  let first = "";
-  let end = "";
-  for (const d of copilot) {
-    if (d.date > end) end = d.date;
-    if (!first || d.date < first) first = d.date;
-  }
-  if (!end) return { unit, floor, noUsage: true, movement: null, funnel: null, ready: null, daysLoaded: 0 };
-  const daysLoaded = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86_400_000) + 1;
-
   // Who is in this row: usage matched to a profile in one of its teams, as Files & data matches it.
   const teamOf = teamByPerson(copilot, [...input.records], input.settings.handleSuffix, [...input.handleLinks]);
   const ids = new Set(unit.teams.map(teamScopeId));
   const mine = copilot.filter((d) => ids.has(teamOf.get(d.person_key) ?? ""));
+  // The row's own days: another team's later export (or the demo) never moves its window (PR #51 review).
+  const { first, end } = dayRange(mine);
+  if (!end) return { unit, floor, noUsage: true, movement: null, funnel: null, ready: null, daysLoaded: 0 };
+  const daysLoaded = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86_400_000) + 1;
   const now = reachOf(mine, end);
 
   // DEP-01: everyone with use in the 28 days, by reach; the baseline counted the same way (ADR-0038).
@@ -197,7 +194,7 @@ export function teamBoard(input: TeamBoardInput, unit: TeamUnit, floor: number):
   const phasesNow = [...now.values()].map((x) => x.phase);
   const engaged = Math.min(active, phasesNow.filter((p) => p >= 1).length);
   const delegating = Math.min(engaged, phasesNow.filter((p) => p >= 3).length);
-  const funnel: Funnel = { members, active, engaged, delegating, notStarted: members - active };
+  const funnel: Funnel = { members, active, engaged, delegating, notStarted: members - active, ok: active >= floor };
 
   return { unit, floor, noUsage: false, movement, funnel, ready: readyForNext(mine, first, end, floor), daysLoaded };
 }
