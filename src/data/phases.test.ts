@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Surface, ToolActivityDay } from "@/data/canonical";
-import { mappingFor, PHASE_MAPPINGS } from "@/data/phase-mappings";
+import { githubCohortName, mappingFor, PHASE_MAPPINGS } from "@/data/phase-mappings";
 import { classifyPhase, medianPhase, phaseCounts, phasesFor, reach, type Phase } from "@/data/phases";
 
 const END = "2026-11-28";
@@ -88,3 +88,22 @@ describe("reach, median and the GitHub mapping (ADR-0043)", () => {
     expect(phasesFor(row("a", "github-copilot", "chat", 3), "2027-06-01").people).toEqual([]);
   });
 });
+
+describe("GitHub's newest cohort names on screen (Mohamed, 9 Dec)", () => {
+  it("names each raw label as GitHub's dashboard does, and keeps an unknown label as it is", () => {
+    expect(githubCohortName("Phase 1", true)).toBe("Phase 1 · Code-first");
+    expect(githubCohortName("phase 2", true)).toBe("Phase 2 · Agent-first");
+    expect(githubCohortName("Phase 3", true)).toBe("Phase 3 · Multi-agent");
+    expect(githubCohortName("Phase 9", true)).toBe("Phase 9");
+  });
+  it("Chat-first users only for people with some Copilot use; no use, no GitHub label", () => {
+    expect(githubCohortName("No Cohort", true)).toBe("Chat-first users");
+    expect(githubCohortName("No Cohort", false)).toBeNull();
+    expect(githubCohortName(null, true)).toBeNull();
+  });
+  it("an unknown label named like an object key is counted like any other (PR #47 review)", () => {
+    const day = { person_key: "a", tool: "github-copilot", date: "2026-11-28", surfaces: ["chat" as const], credits_used: null, vendor_phase: "__proto__" };
+    expect(Object.entries(phasesFor([day], "2026-11-28").unknownLabels)).toEqual([["__proto__", 1]]);
+  });
+});
+

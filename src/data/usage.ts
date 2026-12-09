@@ -20,6 +20,7 @@ export interface UserMetric {
   generations?: number;
   /** Sum of `code_acceptance_activity_count`. Left out when missing. */
   acceptances?: number;
+  /** True on any day with agent edits written to files or the cloud agent (ADR-0047). Agent mode in chat counts as chat. */
   usedAgent: boolean;
   usedChat: boolean;
   lastDay: string;
@@ -31,7 +32,7 @@ export interface UserMetric {
   locAdded?: number;
   /** Sum of `loc_suggested_to_add_sum`. */
   locSuggested?: number;
-  /** Days with `used_agent` or `used_copilot_cloud_agent` (or the older `used_copilot_coding_agent`). */
+  /** Days with agent edits written to files (`agent_edit` in `totals_by_feature`) or the cloud agent (`used_copilot_cloud_agent`, or the older `used_copilot_coding_agent`). Agent mode in chat is chat (ADR-0047). */
   agentDays?: number;
   usedCli?: boolean;
   usedCloudAgent?: boolean;

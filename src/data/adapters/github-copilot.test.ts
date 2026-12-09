@@ -76,3 +76,20 @@ describe("GitHub Copilot adapter (ADR-0042, spec section 3)", () => {
     expect(githubCopilotAdapter.fills.ToolActivityDay).toContain("vendor_phase");
   });
 });
+
+describe("code review from totals_by_feature (decision 154)", () => {
+  const review = (feature: string) => ({ feature, user_initiated_interaction_count: 1 });
+  it("reads code_review_active and code_review_passive feature entries, with no warning", () => {
+    const { activity, warnings } = githubCopilotAdapter.read([{ user_login: "a", day: "2026-11-03", totals_by_feature: [review("code_review_active"), review("code_review_passive")] }]);
+    expect([...activity[0].surfaces].sort()).toEqual(["code_review_active", "code_review_passive"]);
+    expect(warnings["no code review signal on some days"]).toBeUndefined();
+  });
+  it("a feature list without code review is not reported, not 'not used': the warning stays", () => {
+    const { warnings } = githubCopilotAdapter.read([{ user_login: "a", day: "2026-11-03", totals_by_feature: [review("chat"), review("vscode_agent")] }]);
+    expect(warnings["no code review signal on some days"]).toBe(1);
+  });
+  it("chat and vscode_agent in the newer report shape add no phase surface (ADR-0047)", () => {
+    const { activity } = githubCopilotAdapter.read([{ user_login: "a", day: "2026-11-03", totals_by_feature: [review("chat"), review("vscode_agent")] }]);
+    expect(activity[0].surfaces).toEqual([]);
+  });
+});

@@ -141,3 +141,12 @@ describe("PR #49 review", () => {
     expect(normalizeSettings(JSON.parse(JSON.stringify(pack.settings))).members).toEqual(members);
   });
 });
+
+describe("PR #49 review round 3", () => {
+  it("a line that joins two entries makes them one person", () => {
+    expect(cleanMembers("ana\nana@example.com\nana ana@example.com")).toEqual([{ handle: "ana", email: "ana@example.com" }]);
+    const r = roster([person("1", "ana", "ana@example.com")], settings({ members: cleanMembers("ana\nana@example.com\nana ana@example.com") }));
+    expect(r.shared).toEqual(["ana"]);
+  });
+});
+

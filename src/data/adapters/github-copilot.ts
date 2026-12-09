@@ -1,7 +1,7 @@
 // GitHub Copilot usage metrics (the per-user 1-day NDJSON export) into canonical rows (ADR-0042, spec section 3).
 // Field names checked on 8 Dec 2026 against GitHub's field reference, example schema and AI adoption phases pages
 // (V-01 to V-03, decision log). Nothing here guesses a field: a missing field gives no surface, never a zero.
-import { addWarning, isDay, type Adapter, type AdapterResult, type Surface, type ToolActivityDay, type Warnings } from "@/data/canonical";
+import { addWarning, isDay, newWarnings, type Adapter, type AdapterResult, type Surface, type ToolActivityDay, type Warnings } from "@/data/canonical";
 
 export const GITHUB_COPILOT = "github-copilot";
 
@@ -86,10 +86,14 @@ export function toActivityDay(o: Record<string, unknown>, w: Warnings, unknown: 
   if (!isDay(o.day)) { addWarning(w, "skipped: a line without a day"); return null; }
   const surfaces = new Set<Surface>();
   for (const [f, s] of FLAGS) if (o[f] === true) surfaces.add(s);
-  // Null means no signal, not false (AT-01): say so, add nothing.
-  // Real exports seen on 9 Dec had no code review flags at all; `totals_by_client` "code_review" did not match
-  // GitHub's own phases, so it is not used (decision 153).
-  if (typeof o.used_copilot_code_review_active !== "boolean" && typeof o.used_copilot_code_review_passive !== "boolean") addWarning(w, "no code review signal on some days");
+  // Code review also shows as `totals_by_feature` entries "code_review_active" and "code_review_passive", values
+  // GitHub's field reference lists (decision 154). `totals_by_client` "code_review" is not used (decision 153).
+  if (usedFeature(o, "code_review_active")) surfaces.add("code_review_active");
+  if (usedFeature(o, "code_review_passive")) surfaces.add("code_review_passive");
+  // Null means no signal, not false (AT-01): say so, add nothing. Real exports seen on 9 Dec had no code review
+  // flags at all, and a feature missing from `totals_by_feature` is "not reported", not "not used".
+  if (typeof o.used_copilot_code_review_active !== "boolean" && typeof o.used_copilot_code_review_passive !== "boolean"
+    && !surfaces.has("code_review_active") && !surfaces.has("code_review_passive")) addWarning(w, "no code review signal on some days");
   const completion = usedCompletion(o);
   if (completion) surfaces.add("completion");
   // Agent edits written to files: Pair, and GitHub's Phase 1 (decision 152, ADR-0047; in GitHub's field reference, V-17).
@@ -110,7 +114,7 @@ export const githubCopilotAdapter: Adapter = {
   tool: GITHUB_COPILOT,
   fills: { ToolActivityDay: ["person_key", "tool", "date", "surfaces", "credits_used", "vendor_phase"] },
   read(records): AdapterResult {
-    const warnings: Warnings = {};
+    const warnings = newWarnings();
     const unknown = new Set<string>();
     const byDay = new Map<string, ToolActivityDay>();
     for (const o of records) {
