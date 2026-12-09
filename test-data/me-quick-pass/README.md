@@ -16,9 +16,9 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 4. Skip an answer and choose **See my result**: "Pick one answer." shows under it and focus goes to it.
 5. **What to try next** shows two tips for that result. **Change since last time** says it is your first result.
 
-## 2. Sharpen this result
+## 2. Answer the other 8 questions
 
-1. Choose **Sharpen this result**: eight more questions. Answer them all with **Never** or **Rarely true** and choose **Update my result**.
+1. Choose **Answer the other 8 questions**: eight more questions. Answer them all with **Never** or **Rarely true** and choose **Update my result**.
 2. The result now counts 14 questions (no "First result" badge) and reads **Grow step by step** (fluency 38, fundamentals 50). The **Sharpen** button is gone; **Answer again** stays.
 
 ## 3. Change since last time, from a profile file

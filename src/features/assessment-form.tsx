@@ -154,10 +154,19 @@ function QuestionInput({ q, value, onChange }: { q: Question; value: string | st
   );
 }
 
-export function Assessment({ records, settings, onSubmit }: { records: Response[]; settings: HubSettings; onSubmit: (r: Response) => boolean }) {
-  const [profile, setProfile] = useState(() => ({ name: "", handle: readSavedHandle(), email: "", role: "" as Role | "", department: "", team: settings.circleTeam, seniority: "", environment: "" }));
-  const [answers, setAnswers] = useState<Answers>({});
-  const [fluency, setFluency] = useState<FluencySummary[]>([]);
+/** `start`: what you already gave on "Where am I with AI?" (your profile's name, handle, email and team, your AI Fluency
+ * files), so you don't type it again (Mohamed, 9 Dec). The Fluency files fill in the Fluency stages. */
+export function Assessment({ records, settings, onSubmit, start }: {
+  records: Response[]; settings: HubSettings; onSubmit: (r: Response) => boolean;
+  start?: { name?: string; handle?: string; email?: string; team?: string; fluency?: readonly FluencySummary[] };
+}) {
+  const [profile, setProfile] = useState(() => ({
+    name: start?.name ?? "", handle: start?.handle || readSavedHandle(), email: start?.email ?? "", role: "" as Role | "", department: "",
+    team: start?.team || settings.circleTeam, seniority: "", environment: "",
+  }));
+  const startFluency = settings.enabled.fluency ? [...(start?.fluency ?? [])] : [];
+  const [answers, setAnswers] = useState<Answers>(() => (startFluency.length ? stageAnswers(mergeFluency(startFluency)) : {}));
+  const [fluency, setFluency] = useState<FluencySummary[]>(startFluency);
   // A section link opened in a new tab: scroll to it once the form is drawn.
   useEffect(() => { showPendingAnchor((id) => id.startsWith("sec-")); }, []);
   const pillars = enabledPillars(settings);

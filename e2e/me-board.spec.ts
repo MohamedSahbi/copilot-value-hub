@@ -55,7 +55,7 @@ test("the six quick questions give a first result with tips, with no accessibili
   await noSeriousIssues(page);
 
   // Sharpen: the other eight, added to the same result.
-  await page.getByRole("button", { name: "Sharpen this result" }).click();
+  await page.getByRole("button", { name: "Answer the other 8 questions" }).click();
   await expect(page.getByRole("radiogroup")).toHaveCount(8);
   await answerAll(page, 0);
   await page.getByRole("button", { name: "Update my result" }).click();
@@ -63,7 +63,7 @@ test("the six quick questions give a first result with tips, with no accessibili
   await expect(result).toContainText("Agentic fluency: 38 of 100");
   await expect(result).toContainText("Engineering fundamentals: 50 of 100");
   await expect(result).not.toContainText("First result");
-  await expect(page.getByRole("button", { name: "Sharpen this result" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Answer the other 8 questions" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -129,7 +129,7 @@ test("within a month of your latest result you can't start a new one, and your o
   await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
   await expect(page.getByRole("region", { name: "Your result", exact: true })).toContainText("Go agentic");
   await expect(page.getByRole("button", { name: "Answer again" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Sharpen this result" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Answer the other 8 questions" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Change since last time" })).toContainText("you can answer again from 28 Dec 2026");
 
   await page.getByRole("button", { name: "Download profile file" }).click();
@@ -289,4 +289,13 @@ test("the tips come right after the result, and your AI Fluency file loads on /m
   const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download" }).click()]);
   const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: { fluency?: unknown[] } };
   expect(file.profile.fluency).toHaveLength(1);
+});
+
+test("the menu on every page brings you back to /me, also from today's views (decision 179)", async ({ page }) => {
+  await page.goto("/#/explore");
+  const menu = page.getByRole("navigation", { name: "Boards" });
+  await menu.getByRole("link", { name: "Me", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Me", exact: true })).toHaveAttribute("aria-current", "page");
+  await noSeriousIssues(page);
 });

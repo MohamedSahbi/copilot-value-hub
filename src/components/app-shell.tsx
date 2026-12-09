@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { Gauge } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { jumpTo } from "@/lib/utils";
@@ -18,6 +18,11 @@ function OutLink({ href, children, onClick }: { href: string; children: string; 
     </a>
   );
 }
+
+/** On every page, so each board is one click away, also from today's views (Mohamed, 9 Dec: "once you leave /me you never find your way back"). */
+const MENU = [
+  { to: "/me", label: "Me" }, { to: "/team", label: "Team" }, { to: "/value", label: "Value" }, { to: "/project", label: "Project" }, { to: "/reference", label: "Reference" },
+] as const;
 
 /** Where a page can put a control in the sticky header, beside the theme switch. */
 export const HEADER_SLOT = "header-slot";
@@ -69,12 +74,20 @@ export function AppShell() {
         Skip to content
       </a>
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-14 w-full max-w-7xl flex-wrap items-center gap-x-3 px-4 sm:px-6">
           {/* Back to the question. What is loaded stays: it lives above the routes. */}
           <Link to="/" className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Gauge className="size-4" aria-hidden="true" /></span>
             <span className="font-semibold">Copilot Value Hub</span>
           </Link>
+          <nav aria-label="Boards" className="order-last -mx-1 flex w-full gap-1 overflow-x-auto pb-2 md:order-none md:mx-0 md:w-auto md:pb-0">
+            {MENU.map((m) => (
+              <NavLink key={m.to} to={m.to}
+                className={({ isActive }) => `whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring ${isActive ? "bg-muted font-medium text-foreground" : "text-muted-foreground"}`}>
+                {m.label}
+              </NavLink>
+            ))}
+          </nav>
           {/* The top right is where the eye lands first after the name (Z pattern): pages put their "On this page" button here. */}
           <div className="ml-auto flex items-center gap-2"><div id={HEADER_SLOT} className="contents" /><ThemeSwitch value={theme} onChange={changeTheme} /></div>
         </div>

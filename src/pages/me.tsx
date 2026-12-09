@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { PlayCircle } from "lucide-react";
+import { ClipboardList, PlayCircle, UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ROLES, QUESTION_BANK_VERSION, type Response } from "@/data/assessment";
@@ -93,7 +94,7 @@ export function MePage() {
     setOwnIds((cur) => new Set([...cur].filter((id) => id !== DEMO_PROFILE_ID)));
   };
   const answered = (answers: Record<string, number>) => {
-    // "Sharpen this result" adds to the latest result; a new result on the same day replaces that day's.
+    // "Answer the other 8 questions" (Sharpen) adds to the latest result; a new result on the same day replaces that day's.
     // Only the day answered is kept in the tab: earlier results stay in the profile they came from.
     const day = mode === "sharpen" && latest
       ? withAnswers(checks, latest.date, answers).find((c) => c.date === latest.date)!
@@ -162,7 +163,7 @@ export function MePage() {
           intro="About the last two weeks. Pick the answer closest to how you work now; there are no right answers." />
       )}
       {mode === "sharpen" && (
-        <CheckQuestions items={SHARPEN_ITEMS} title="Sharpen this result" submitLabel="Update my result" onDone={answered} onCancel={() => setMode("idle")}
+        <CheckQuestions items={SHARPEN_ITEMS} title="The other 8 questions" submitLabel="Update my result" onDone={answered} onCancel={() => setMode("idle")}
           intro={`Eight more questions about the last two weeks. They are added to your result from ${latest ? readableDay(latest.date) : "today"}.`} />
       )}
 
@@ -227,6 +228,16 @@ export function MePage() {
                 onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))} />
             )}
             <OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} />
+          </div>
+          {/* Links until B5 joins today's views into this page (Mohamed, 9 Dec). */}
+          <div className="space-y-2 border-t pt-3">
+            <p className="text-sm text-muted-foreground">
+              The full self-assessment (more questions about your work, time and value) and Profile & tips are on their own pages for now. The full self-assessment starts with your name, team and AI Fluency file from here.
+            </p>
+            <nav aria-label="More about you" className="flex flex-wrap gap-3">
+              <Button variant="outline" asChild><Link to="/explore" state={{ tab: "fill" }}><ClipboardList aria-hidden="true" />Full self-assessment</Link></Button>
+              <Button variant="outline" asChild><Link to="/explore" state={{ tab: "profile", ...(own ? { profile: own.id } : {}) }}><UserRound aria-hidden="true" />Profile & tips</Link></Button>
+            </nav>
           </div>
         </section>
       )}

@@ -145,12 +145,12 @@ export function ResultCard({ r, demo, onSharpen, onAgain }: { r: CheckResult; de
         <CollapsibleContent className="space-y-2 text-sm text-muted-foreground">
           <p>Each answer counts 0 (never, or rarely true) to 4 (daily, or always true). Each axis is the sum of its answers ÷ (4 × questions answered) × 100, rounded.</p>
           <p>Agentic fluency is high from {THRESHOLDS.fluencyHigh}; its stages are Skeptic (0–24), Explorer (25–49), Collaborator (50–74) and Strategist (75–100). Fundamentals are strong from {THRESHOLDS.fundamentalsStrong}. These are initial thresholds, not yet tested with developers, so read the result as a starting point.</p>
-          <p>{r.provisional ? `This first result uses ${r.answered} of the ${CHECK_ITEMS.length} questions. Sharpen it with the other ${CHECK_ITEMS.length - r.answered}.` : `This result uses all ${CHECK_ITEMS.length} questions.`} It is your own view of the last two weeks, not a measure of skill, and it is never merged with your usage data.</p>
+          <p>{r.provisional ? `This first result uses ${r.answered} of the ${CHECK_ITEMS.length} questions. Answer the other ${CHECK_ITEMS.length - r.answered} for a full result; the ones you answered are kept.` : `This result uses all ${CHECK_ITEMS.length} questions.`} It is your own view of the last two weeks, not a measure of skill, and it is never merged with your usage data.</p>
         </CollapsibleContent>
       </Collapsible>
       {!demo && (onSharpen || onAgain) && (
         <div className="flex flex-wrap gap-3">
-          {onSharpen && <Button onClick={onSharpen}>Sharpen this result</Button>}
+          {onSharpen && <Button onClick={onSharpen}>Answer the other 8 questions</Button>}
           {onAgain && <Button variant={onSharpen ? "outline" : "default"} onClick={onAgain}>Answer again</Button>}
         </div>
       )}

@@ -29,3 +29,10 @@ Run `npm run dev` and open the app in a private window.
 1. Open `#/me` in a new private window, choose **Open your profile file** and pick `profile-dev-kite-two-results.json` (**Yes, it's mine**).
 2. In **Your phase**, choose **Load your usage export** and pick `usage-kite-october-november.ndjson`. "Loaded usage from …" shows and **Your phase** reads **3 Delegate**; `otter-sample`'s rows are not counted.
 3. **Open every view** › Files & data lists the file under "Files loaded in this tab".
+
+## 4. From /me to the other pages and back
+
+1. On `#/me`, answer the six questions, load `fluency-work-laptop.json`, type a name and team and **Make my profile file**.
+2. Under **Keep your result**, choose **Full self-assessment**: name, team and the Fluency file are already filled in, and so are the Fluency stages.
+3. In the menu at the top, choose **Me**: your result is still there.
+4. Choose **Profile & tips**: your own profile opens. **Me** in the menu brings you back again.
