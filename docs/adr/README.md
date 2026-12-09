@@ -34,7 +34,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0028](0028-browser-security.md) | Browser security rules | Accepted | security |
 | [ADR-0029](0029-metric-definitions.md) | One document defines every formula | Accepted, amended by ADR-0036 | analytics, transparency |
 | [ADR-0030](0030-releases-for-self-hosters.md) | Versioned releases for self-hosters | Accepted | release, self-hosted |
-| [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Accepted | process, agents, review |
+| [ADR-0031](0031-pr-reviewer-agent.md) | Every PR gets an independent reviewer agent before human review | Accepted, amended by ADR-0048 | process, agents, review |
 | [ADR-0032](0032-group-floors-are-a-circle-setting.md) | Group floors are a Circle setting | Accepted, supersedes ADR-0011; defaults and small-team display superseded by ADR-0044 | privacy, analytics, ux |
 | [ADR-0033](0033-the-circle-knows-its-lead-and-members.md) | The Circle knows its lead and members | Accepted | privacy, ux, data |
 | [ADR-0034](0034-wording-only-edits-of-accepted-adrs.md) | Wording-only edits of accepted ADRs | Accepted, amends ADR-0001 | process, agents |
@@ -51,6 +51,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0045](0045-one-person-many-ids-one-code.md) | One person, many IDs inside a Circle, one code outside it | Accepted, amends ADR-0021 | data, identity, privacy, multi-tool |
 | [ADR-0046](0046-passive-code-review-is-delegation.md) | Passive code review counts toward Delegate, as GitHub counts it | Accepted | metrics, multi-tool |
 | [ADR-0047](0047-pair-means-agent-edits.md) | Pair means agent edits written to files | Accepted, amends ADR-0043's GitHub mapping | metrics, multi-tool |
+| [ADR-0048](0048-fewer-lighter-review-rounds.md) | Fewer and lighter review rounds | Accepted, amends ADR-0031 | process, agents, review |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)
