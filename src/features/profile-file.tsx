@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MAX_CHECKS } from "@/data/schemas";
+import { isSample } from "@/data/demo";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { NOTE_ABOUT, NOTE_MAX, type CircleSnapshot, type ContextNote, type HubSettings, type NoteAbout, type Response } from "@/data/assessment";
@@ -46,7 +47,8 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   // Someone else's file never carries their results out of this page: they are for that person's own view (spec section 7).
   const { state, ownIds, myChecks } = useHub();
   const [keepChecks, setKeepChecks] = useState(true);
-  const checks = canEdit ? ownChecks(state.records, ownIds, [...(r.checks ?? []), ...myChecks]).slice(-MAX_CHECKS) : [];
+  // The demo's sample profile keeps only its own invented results, never yours (PR #52 review round 2).
+  const checks = !canEdit ? [] : isSample(r) ? r.checks ?? [] : ownChecks(state.records, ownIds, [...(r.checks ?? []), ...myChecks]).slice(-MAX_CHECKS);
   const next: Response = { ...r, ...(canEdit ? { notes: cleaned.length ? cleaned : undefined } : {}), checks: checks.length ? checks : undefined };
   const file = profileFile(keepChecks ? next : { ...next, checks: undefined }, circle);
   const view = circle ? VISIBILITY_OPTIONS.find((o) => o.value === circle.visibility)?.label : undefined;

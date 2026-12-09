@@ -181,7 +181,7 @@ export function ChangeCard({ change, latestDay, today, demo }: { change?: Change
         <p className="text-sm">This is your first result. Keep it in your profile file below; next time, open the file here to see what changed.</p>
       )}
       {!demo && <p className="text-xs text-muted-foreground">
-        {gap < SUGGESTED_GAP_DAYS ? `One result a month, so results compare well: you can answer again from ${readableDay(addDays(latestDay, SUGGESTED_GAP_DAYS))}.` : "It has been a month or more: a good time to answer again."}
+        {gap >= 0 && gap < SUGGESTED_GAP_DAYS ? `One result a month, so results compare well: you can answer again from ${readableDay(addDays(latestDay, SUGGESTED_GAP_DAYS))}.` : "It has been a month or more: a good time to answer again."}
       </p>}
     </section>
   );

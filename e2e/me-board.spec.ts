@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { openDemo } from "./demo";
 
 // Step B1, first PR: "Where am I with AI?" (`/me`): six quick questions, the result, Sharpen, the change, the profile file.
 
@@ -153,4 +154,20 @@ test("a lead downloading a member's profile file never gets the member's results
   const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: Record<string, unknown> };
   expect(file.profile.team).toBe("Kite");
   expect(file.profile).not.toHaveProperty("checks");
+});
+
+test("your own results never go into the demo's sample profile file (PR #52 review round 2)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/#/me");
+  await page.getByRole("button", { name: "Answer six questions" }).click();
+  await answerAll(page, 3);
+  await page.getByRole("button", { name: "See my result" }).click();
+  await page.getByRole("link", { name: "Files and data" }).click();
+  await openDemo(page);
+  await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Open the sample profile" }).click();
+  await page.getByRole("button", { name: "Download profile file" }).click();
+  await expect(page.getByRole("dialog")).toContainText("2 results with your answers");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "Download" }).click()]);
+  const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: { checks: { date: string }[] } };
+  expect(file.profile.checks.map((c) => c.date)).toEqual(["2026-10-31", "2026-11-28"]);
 });

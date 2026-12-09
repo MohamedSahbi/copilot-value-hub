@@ -47,8 +47,9 @@ export function MePage() {
   // At most one result a month (spec section 7): within a month of the latest, you can sharpen it or redo it on its
   // own day, but not start a new one.
   const gap = latest ? daysBetween(latest.date, today()) : Infinity;
-  const canAgain = !latest || latest.date === today() || gap >= SUGGESTED_GAP_DAYS;
-  const canSharpen = !!latest?.provisional && gap < SUGGESTED_GAP_DAYS;
+  // A latest result dated after today (a wrong clock, a hand-edited file) never blocks answering.
+  const canAgain = !latest || latest.date === today() || gap < 0 || gap >= SUGGESTED_GAP_DAYS;
+  const canSharpen = !!latest?.provisional && gap >= 0 && gap < SUGGESTED_GAP_DAYS;
 
   // After answering, focus moves to the result, so a keyboard or screen reader user hears it.
   useEffect(() => {
