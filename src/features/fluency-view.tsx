@@ -27,7 +27,7 @@ export function FluencyCommandTip() {
     <div className="space-y-2 rounded-md bg-muted/60 p-3 text-sm">
       <p className="flex items-center gap-2 font-medium"><Terminal className="size-4" aria-hidden="true" />Get your file: run this in a terminal</p>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded border bg-background px-2 py-1.5 font-mono text-xs">{FLUENCY_COMMAND}</code>
+        <code tabIndex={0} aria-label={`Command: ${FLUENCY_COMMAND}`} className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded border bg-background px-2 py-1.5 font-mono text-xs">{FLUENCY_COMMAND}</code>
         <Button type="button" size="sm" variant="outline" onClick={() => void copy()} aria-label="Copy command"><Copy aria-hidden="true" />Copy</Button>
       </div>
       <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">

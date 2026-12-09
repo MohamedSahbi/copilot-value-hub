@@ -46,12 +46,18 @@ test("the six quick questions give a first result with tips, with no accessibili
   const result = page.getByRole("region", { name: "Your result", exact: true });
   await expect(page.getByRole("heading", { name: "Your result", exact: true })).toBeFocused();
   await expect(result).toContainText("Lead and orchestrate");
-  await expect(result).toContainText("Agentic fluency: 100 of 100 · Strategist stage · high (50 or more)");
-  await expect(result).toContainText("Engineering fundamentals: 100 of 100 · strong (60 or more)");
+  const fluencyTile = result.getByRole("group", { name: "Agentic fluency" });
+  const basicsTile = result.getByRole("group", { name: "Engineering fundamentals" });
+  await expect(fluencyTile).toContainText("100 of 100");
+  await expect(fluencyTile).toContainText("Strategist stage · high (50 or more)");
+  await expect(basicsTile).toContainText("100 of 100");
+  await expect(basicsTile).toContainText("strong (60 or more)");
   await expect(result).toContainText("First result: 6 of 14 questions");
   await expect(result.locator('[aria-current="true"]')).toContainText("You are here");
   await expect(page.getByRole("region", { name: "What to try next" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByRole("region", { name: "Change since last time" })).toContainText("This is your first result");
+  // No empty "Change since last time" card: the result says how to see a change (decision 181).
+  await expect(result).toContainText("This is your first result");
+  await expect(page.getByRole("region", { name: "Change since last time" })).toHaveCount(0);
   await noSeriousIssues(page);
 
   // Sharpen: the other eight, added to the same result.
@@ -60,8 +66,8 @@ test("the six quick questions give a first result with tips, with no accessibili
   await answerAll(page, 0);
   await page.getByRole("button", { name: "Update my result" }).click();
   await expect(result).toContainText("Grow step by step");
-  await expect(result).toContainText("Agentic fluency: 38 of 100");
-  await expect(result).toContainText("Engineering fundamentals: 50 of 100");
+  await expect(fluencyTile).toContainText("38 of 100");
+  await expect(basicsTile).toContainText("50 of 100");
   await expect(result).not.toContainText("First result");
   await expect(page.getByRole("button", { name: "Answer the other 8 questions" })).toHaveCount(0);
   expect(errors).toEqual([]);

@@ -36,3 +36,9 @@ Run `npm run dev` and open the app in a private window.
 2. Under **Keep your result**, choose **Full self-assessment**: name, team and the Fluency file are already filled in, and so are the Fluency stages.
 3. In the menu at the top, choose **Me**: your result is still there.
 4. Choose **Profile & tips**: your own profile opens. **Me** in the menu brings you back again.
+
+## 5. The page layout (decision 181)
+
+1. Open `#/me` and answer the six questions. **Your result** is the one card with a grey fill: the result name and both scores in large type, each with its level in words, and the 2×2 grid. Below the scores: "This is your first result…" (no empty "Change since last time" card).
+2. Next, **What to try next** shows two tiles, with **A habit that keeps you learning** beside it on a wide screen. Then **Your phase goal**.
+3. **Add your data** holds the cards still waiting for a file, side by side. Load the AI Fluency file: its card moves up among the answers.
