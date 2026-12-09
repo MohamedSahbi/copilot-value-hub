@@ -97,7 +97,7 @@ function reachByPerson(activity: readonly ToolActivityDay[], end: string): Map<s
 /**
  * Sets a baseline on every team that has none yet and has at least `minTeam` people with usage. The baseline is the
  * team's first 28 days loaded (ADR-0038 "first import"), so a load holding October and November together is compared
- * from October (decision 167). A team with too few people in those first days takes its latest 28 days instead; a
+ * from October (decision 171). A team with too few people in those first days takes its latest 28 days instead; a
  * team below `minTeam` in both waits: a baseline is a team number too (ADR-0044). The days are the team's own, so
  * another team's later export (or the demo) never moves them (PR #51 review).
  * Returns the scopes and the names of the teams that got one now.

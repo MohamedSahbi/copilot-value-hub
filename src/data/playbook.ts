@@ -23,7 +23,7 @@ export interface PlaybookCard {
   checked: string;
 }
 
-/** When a signal is red. Each threshold is a nudge to look, not a goal (decision 168). */
+/** When a signal is red. Each threshold is a nudge to look, not a goal (decision 172). */
 export const SIGNAL_RULES: Record<SignalId, string> = {
   "not-started": "1 in 5 people or more haven't used Copilot in the 28 days.",
   "mostly-assist": "Half the people using Copilot or more are at Assist (phase 1) or not engaged.",

@@ -56,7 +56,7 @@ describe("baseline (ADR-0038)", () => {
     expect(again.set).toEqual([]);
     expect(again.scopes[0].baseline).toEqual(first[0].baseline);
   });
-  it("takes the first 28 days when one load holds two months (decision 167)", () => {
+  it("takes the first 28 days when one load holds two months (decision 171)", () => {
     const shift = (d: ToolActivityDay, n: number) => ({ ...d, date: new Date(Date.parse(`${d.date}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10) });
     const october = activity.map((d) => ({ ...shift(d, 30), surfaces: ["completion" as Surface] }));
     const { scopes } = ensureBaselines(teamScopes(records, []), [...october, ...activity], teams, 5, now);
