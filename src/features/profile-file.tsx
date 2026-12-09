@@ -17,7 +17,7 @@ import { VISIBILITY_OPTIONS, smallTeamText } from "@/data/circle";
 import { profileFile } from "@/data/files";
 import { download, slug } from "@/features/util";
 import { track } from "@/lib/stats";
-import { ownChecks, ownGoal, useHub } from "@/features/hub-context";
+import { ownChecks, ownFluency, ownGoal, useHub } from "@/features/hub-context";
 
 export function circleOf(settings: HubSettings): CircleSnapshot | undefined {
   return settings.circleName ? { name: settings.circleName, visibility: settings.visibility, minTeam: settings.minTeam } : undefined;
@@ -47,13 +47,15 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   const cleaned: ContextNote[] = NOTE_ABOUT.flatMap((n) => (notes[n.value].trim() ? [{ about: n.value, text: notes[n.value].trim().slice(0, NOTE_MAX) }] : []));
   // Your own file keeps every result you have on "Where am I with AI?", also those answered in this tab (B1).
   // Someone else's file never carries their results out of this page: they are for that person's own view (spec section 7).
-  const { state, ownIds, myChecks, myGoal } = useHub();
+  const { state, ownIds, myChecks, myGoal, myFluency } = useHub();
   const [keepChecks, setKeepChecks] = useState(true);
   // The demo's sample profile keeps only its own invented results, never yours (PR #52 review round 2).
   const checks = !canEdit ? [] : isSample(r) ? r.checks ?? [] : ownChecks(state.records, ownIds, [...(r.checks ?? []), ...myChecks]).slice(-MAX_CHECKS);
   // Your phase goal goes in your own file only, like your results (D-10).
   const goal = !canEdit ? undefined : isSample(r) ? r.phaseGoal : ownGoal(state.records, ownIds, myGoal);
-  const next: Response = { ...r, ...(canEdit ? { notes: cleaned.length ? cleaned : undefined } : {}), checks: checks.length ? checks : undefined, phaseGoal: goal };
+  // AI Fluency files loaded on "Where am I with AI?" join your own file, like one attached in the self-assessment.
+  const fluency = canEdit && !isSample(r) && state.settings.enabled.fluency && myFluency.length ? ownFluency([r], new Set([r.id]), myFluency) : r.fluency;
+  const next: Response = { ...r, ...(canEdit ? { notes: cleaned.length ? cleaned : undefined } : {}), checks: checks.length ? checks : undefined, phaseGoal: goal, fluency };
   // Unticked, the copy you send holds neither your results nor your goal (D-10: never shown to your lead).
   const file = profileFile(keepChecks ? next : { ...next, checks: undefined, phaseGoal: undefined }, circle);
   const view = circle ? VISIBILITY_OPTIONS.find((o) => o.value === circle.visibility)?.label : undefined;
@@ -87,7 +89,7 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
           <dt className="text-muted-foreground">GitHub handle</dt><dd>{r.handle || "None"}</dd>
           <dt className="text-muted-foreground">Role, team</dt><dd>{r.role} · {r.team} · {r.department}</dd>
           <dt className="text-muted-foreground">Answers</dt><dd>{Object.keys(r.answers).length}, including any comments you wrote</dd>
-          <dt className="text-muted-foreground">AI Fluency</dt><dd>{r.fluency?.length ? `${r.fluency.length} file${r.fluency.length > 1 ? "s" : ""}: ${r.fluency.map((f) => f.machine || f.fileName).join(", ")} (can't be edited; leave it out on the assessment if you prefer)` : "Not attached"}</dd>
+          <dt className="text-muted-foreground">AI Fluency</dt><dd>{fluency?.length ? `${fluency.length} file${fluency.length > 1 ? "s" : ""}: ${fluency.map((f) => f.machine || f.fileName).join(", ")} (can't be edited; your lead sees it if you send the file)` : "Not attached"}</dd>
           {canEdit && goal && <><dt className="text-muted-foreground">Phase goal</dt><dd>{goal.phase} {PHASE_NAMES[goal.phase]}, set on {readableDay(goal.set)}, {keepChecks ? "kept in this file for your next visit" : "left out of this copy"}</dd></>}
           {canEdit && <><dt className="text-muted-foreground">Where am I with AI?</dt><dd>{checks.length ? `${checks.length} result${checks.length > 1 ? "s" : ""} with your answers, ${keepChecks ? "kept in this file for your next visit" : "left out of this copy"}` : "No results"}</dd></>}
           <dt className="text-muted-foreground">Tip ticks</dt><dd>{ticks ? `${ticks}, for you only: they are left out when your lead saves a team pack` : "None"}</dd>

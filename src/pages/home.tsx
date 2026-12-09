@@ -9,8 +9,7 @@ import { DemoBanner, Landing, type StartTab } from "@/features/landing";
 import { readInvite } from "@/data/circle";
 import { matchUsage } from "@/data/matching";
 import { countedRecords, roster } from "@/data/roster";
-import { addFileEntries } from "@/data/file-history";
-import { withUsage } from "@/data/with-usage";
+import { withUsageFile } from "@/data/with-usage";
 import { Board } from "@/features/board";
 import { useHub } from "@/features/hub-context";
 import { EXPLORE_TABS } from "@/data/boards";
@@ -163,11 +162,10 @@ export function HomePage() {
           <SplitMetrics records={records} circleName={settings.circleName} onLoad={(m, activity, entry) => {
             let based: string[] = [];
             const ok = commit((cur) => {
-              const keys = new Set(m.map((x) => x.login.toLowerCase()));
               // The slice goes through the same adapter and baselines as Files & data (ADR-0042).
-              const { next, baselinesSet } = withUsage(cur, activity);
+              const { next, baselinesSet } = withUsageFile(cur, m, activity, entry);
               based = baselinesSet;
-              return { ...next, metrics: [...cur.metrics.filter((x) => !keys.has(x.login.toLowerCase())), ...m], files: addFileEntries(cur.files, [entry]) };
+              return next;
             });
             return ok ? based : null;
           }} />

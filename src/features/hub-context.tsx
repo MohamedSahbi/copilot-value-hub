@@ -4,6 +4,8 @@ import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings, type Response } 
 import { mergeChecks, type SelfCheck } from "@/data/self-check";
 import { isSample } from "@/data/demo";
 import type { PhaseGoal } from "@/data/my-phase";
+import { sameExport, type FluencySummary } from "@/data/fluency";
+import { MAX_MACHINES } from "@/data/schemas";
 import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
 import { EMPTY_COSTS } from "@/data/costs";
 import type { Commit, HubState } from "@/features/data-view";
@@ -38,6 +40,20 @@ export interface Hub {
   /** A phase goal set or cleared on "Where am I with AI?" in this tab (D-10). Undefined: not touched here; null: cleared. */
   myGoal: PhaseGoal | null | undefined;
   setMyGoal: (goal: PhaseGoal | null | undefined) => void;
+  /** AI Fluency files loaded on "Where am I with AI?" in this tab: they go in your profile file when you make or download it. Memory only. */
+  myFluency: readonly FluencySummary[];
+  setMyFluency: (files: readonly FluencySummary[]) => void;
+}
+
+/** Your AI Fluency files, one per machine: those in your own profiles, then those loaded in this tab. The same export once. */
+export function ownFluency(records: readonly Response[], ownIds: ReadonlySet<string>, myFluency: readonly FluencySummary[]): FluencySummary[] {
+  const all: FluencySummary[] = [];
+  for (const f of [...ownProfiles(records, ownIds).flatMap((r) => r.fluency ?? []), ...myFluency]) {
+    const i = all.findIndex((x) => sameExport(x, f));
+    if (i >= 0) all.splice(i, 1);
+    all.push(f);
+  }
+  return all.slice(-MAX_MACHINES);
 }
 
 /** Your phase goal: the one set or cleared in this tab, else the newest of your own profiles'. */
@@ -110,7 +126,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [circleOfferDeclined, setDeclined] = useState(false);
   const [myChecks, setMyChecks] = useState<readonly SelfCheck[]>([]);
   const [myGoal, setMyGoal] = useState<PhaseGoal | null | undefined>(undefined);
-  const hub: Hub = { state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks, myGoal, setMyGoal };
+  const [myFluency, setMyFluency] = useState<readonly FluencySummary[]>([]);
+  const hub: Hub = { state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency };
   return <HubContext.Provider value={hub}>{children}</HubContext.Provider>;
 }
 

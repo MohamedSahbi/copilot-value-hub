@@ -11,6 +11,11 @@ async function noSeriousIssues(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
+/** "Open your profile file" on /me: the page has other file buttons too (your usage export, your AI Fluency file). */
+async function openOwnFile(page: Page, path: string) {
+  await page.getByRole("region", { name: "Been here before?" }).locator('input[type="file"]').setInputFiles(path);
+}
+
 async function answerAll(page: Page, pick: number) {
   const groups = page.getByRole("radiogroup");
   const n = await groups.count();
@@ -64,7 +69,7 @@ test("the six quick questions give a first result with tips, with no accessibili
 
 test("opening your profile file shows the change since the result before", async ({ page }) => {
   await page.goto("/#/me");
-  await page.locator('input[type="file"]').setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
+  await openOwnFile(page, "test-data/me-quick-pass/profile-dev-kite-two-results.json");
   // No handle saved on this device, so it asks first.
   await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
   await expect(page.getByRole("region", { name: "Your result", exact: true })).toContainText("Go agentic");
@@ -120,7 +125,7 @@ test("the demo shows an invented developer's result and change, and can be left"
 test("within a month of your latest result you can't start a new one, and your own download can leave results out (PR #52 review)", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-09T12:00:00"));
   await page.goto("/#/me");
-  await page.locator('input[type="file"]').setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
+  await openOwnFile(page, "test-data/me-quick-pass/profile-dev-kite-two-results.json");
   await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
   await expect(page.getByRole("region", { name: "Your result", exact: true })).toContainText("Go agentic");
   await expect(page.getByRole("button", { name: "Answer again" })).toHaveCount(0);
@@ -175,16 +180,14 @@ test("your own results never go into the demo's sample profile file (PR #52 revi
 test("B1b: your phase beside GitHub's label, the change, your credits, and a private goal", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
-  await page.locator('input[type="file"]').setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
+  await openOwnFile(page, "test-data/me-quick-pass/profile-dev-kite-two-results.json");
   await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
   const phase = page.getByRole("region", { name: "Your phase", exact: true });
   await expect(phase).toContainText("Load a GitHub Copilot usage export");
-  await phase.getByRole("link", { name: "Load your usage export" }).click();
-  await expect(page.getByRole("tab", { name: "Files & data" })).toHaveAttribute("aria-selected", "true");
-  await page.locator('input[type="file"]').first().setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
-  await expect(page.getByText(/usage for 2 users/).first()).toBeVisible();
-  await page.getByRole("link", { name: "Copilot Value Hub" }).click();
-  await page.getByRole("link", { name: /Where am I with AI\?/ }).click();
+  // Loaded right here, no trip to Files and data (Mohamed, 9 Dec).
+  await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
+  await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
+  await expect(page.getByText("Loaded usage from usage-kite-october-november.ndjson.")).toBeVisible();
 
   await expect(phase).toContainText("3 Delegate");
   await expect(phase).toContainText("28 days to 30 Nov 2026, active on 10 days");
@@ -254,4 +257,36 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
   await keep.getByRole("button", { name: "Make my profile file" }).click();
   await expect(phase).toContainText("The usage loaded here has several people");
   await expect(phase).not.toContainText("Delegate");
+});
+
+test("the tips come right after the result, and your AI Fluency file loads on /me and goes in your profile file", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/#/me");
+  // Your files can load before the questions too.
+  const fluency = page.getByRole("region", { name: "Your AI Fluency file" });
+  await expect(fluency).toContainText("Get your file: run this in a terminal");
+  await page.getByRole("button", { name: "Answer six questions" }).click();
+  await answerAll(page, 2);
+  await page.getByRole("button", { name: "See my result" }).click();
+  const order = await page.locator("main h2").allTextContents();
+  expect(order.indexOf("What to try next")).toBe(order.indexOf("Your result") + 1);
+
+  await fluency.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/fluency-work-laptop.json");
+  await expect(fluency).toContainText("Overall:");
+  await expect(fluency).toContainText("Coaching tips from the extension");
+  await expect(fluency.getByRole("button", { name: /Remove/ })).toHaveCount(1);
+  // The same file twice is refused.
+  await fluency.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/fluency-work-laptop.json");
+  await expect(page.getByText(/is already loaded/)).toBeVisible();
+  await noSeriousIssues(page);
+
+  const keep = page.getByRole("region", { name: "Keep your result" });
+  await keep.getByLabel("Your team").fill("Kite");
+  await keep.getByRole("button", { name: "Make my profile file" }).click();
+  await page.getByRole("button", { name: "Download profile file" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("1 file: fluency-work-laptop.json");
+  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download" }).click()]);
+  const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: { fluency?: unknown[] } };
+  expect(file.profile.fluency).toHaveLength(1);
 });
