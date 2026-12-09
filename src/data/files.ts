@@ -5,6 +5,7 @@ import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric } from "@
 export { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric };
 import { fromRow, normalizeSettings, type CircleSnapshot, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
 import { forSaving, type HandleLink } from "@/data/matching";
+import { membersForPack } from "@/data/roster";
 import { stampTime, type Costs } from "@/data/costs";
 import type { ToolActivityDay } from "@/data/canonical";
 import { cleanSecret } from "@/data/circle-code";
@@ -172,7 +173,7 @@ export interface PackExtra { activity?: readonly ToolActivityDay[]; scopes?: rea
 
 export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = [], costs?: Costs, extra: PackExtra = {}) {
   return {
-    schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings, profiles: records.map(forTeamPack),
+    schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings: { ...settings, members: membersForPack(settings.members) }, profiles: records.map(forTeamPack),
     metrics: metrics.map(forSaving), handleLinks,
     // Typed costs live here and in memory only, never in browser storage (ADR-0022).
     ...(costs && (costs.currency || Object.keys(costs.teams).length) ? { costs } : {}),

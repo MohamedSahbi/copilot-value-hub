@@ -1,0 +1,45 @@
+{
+  "schema": "cvh.teampack/2",
+  "createdAt": "2026-12-09T09:00:00.000Z",
+  "settings": {
+    "circleName": "Shore Circle",
+    "circleTeam": "Plover",
+    "visibility": "team",
+    "lead": "tern-lead-sample",
+    "members": [
+      {
+        "handle": "kestrel-dev-sample",
+        "email": "kestrel.sample@example.com"
+      },
+      {
+        "email": "gull.sample@example.com"
+      },
+      {
+        "handle": "rail-dev-sample"
+      }
+    ],
+    "countLead": true
+  },
+  "profiles": [
+    {
+      "id": "r-tern",
+      "submittedAt": "2026-12-09T09:00:00Z",
+      "name": "Tia Example",
+      "role": "Engineering manager",
+      "department": "Shore",
+      "team": "Plover",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "answers": {
+        "u1": "daily",
+        "u2": "4",
+        "x1": "4",
+        "x2": "3",
+        "x3": "2"
+      },
+      "handle": "tern-lead-sample"
+    }
+  ],
+  "metrics": [],
+  "handleLinks": []
+}

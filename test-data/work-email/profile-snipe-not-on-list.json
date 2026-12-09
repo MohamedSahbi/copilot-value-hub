@@ -1,0 +1,23 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-09T09:00:00Z",
+  "profile": {
+    "id": "r-snipe",
+    "submittedAt": "2026-12-09T09:00:00Z",
+    "name": "Sam Example",
+    "role": "Developer",
+    "department": "Shore",
+    "team": "Plover",
+    "seniority": "Senior",
+    "environment": "VS Code",
+    "answers": {
+      "u1": "daily",
+      "u2": "4",
+      "x1": "4",
+      "x2": "3",
+      "x3": "2"
+    },
+    "handle": "snipe-dev-sample",
+    "email": "snipe.sample@example.com"
+  }
+}

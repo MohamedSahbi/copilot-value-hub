@@ -92,7 +92,7 @@ export function toActivityDay(o: Record<string, unknown>, w: Warnings, unknown: 
   if (typeof o.used_copilot_code_review_active !== "boolean" && typeof o.used_copilot_code_review_passive !== "boolean") addWarning(w, "no code review signal on some days");
   const completion = usedCompletion(o);
   if (completion) surfaces.add("completion");
-  // Agent edits written to files: Pair, and GitHub's Phase 1 (decision 152, ADR-0047; V-17 checks the name).
+  // Agent edits written to files: Pair, and GitHub's Phase 1 (decision 152, ADR-0047; in GitHub's field reference, V-17).
   if (usedFeature(o, "agent_edit")) surfaces.add("ide_agent");
   if (completion === null) addWarning(w, "no completion signal on some days (no totals_by_feature)");
   const credits = typeof o.ai_credits_used === "number" && Number.isFinite(o.ai_credits_used) && o.ai_credits_used >= 0 ? o.ai_credits_used : null;

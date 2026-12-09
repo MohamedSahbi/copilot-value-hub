@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import type { UserMetric } from "@/data/files";
 import { metricFor } from "@/data/files";
-import { cleanSuffix, handleKey, matchUsage, setLink } from "@/data/matching";
+import { cleanSuffix, emailKey, handleKey, matchUsage, personKey, setLink } from "@/data/matching";
 
 const usage = (login: string): UserMetric => ({ login, days: 5, activeDays: 3, interactions: 1, generations: 1, acceptances: 1, usedAgent: false, usedChat: true, lastDay: "2026-11-30" });
-const person = (id: string, handle?: string): Response => ({ ...SAMPLE_RESPONSES[0], id, handle });
+const person = (id: string, handle?: string, email?: string): Response => ({ ...SAMPLE_RESPONSES[0], id, handle, email });
 
 describe("handleKey", () => {
   it("trims, drops a leading @ and lowercases", () => {
@@ -63,5 +63,24 @@ describe("setLink", () => {
     links = setLink(links, "ZED", "ana");
     expect(links).toEqual([{ login: "ZED", handle: "ana" }]);
     expect(setLink(links, "zed", "")).toEqual([]);
+  });
+});
+
+describe("work emails (ADR-0045)", () => {
+  it("cleans an email and refuses what isn't one", () => {
+    expect(emailKey("  Ana.Dev@Example.COM ")).toBe("ana.dev@example.com");
+    for (const bad of ["ana", "ana@example", "a b@example.com", "<a>@x.io", "a@b.c,d@e.f", 5, `${"a".repeat(120)}@x.io`]) expect(emailKey(bad)).toBe("");
+  });
+  it("a person is known by their handle, or by their email without one", () => {
+    expect(personKey({ handle: "@Ana", email: "x@example.com" })).toBe("ana");
+    expect(personKey({ email: "X@example.com" })).toBe("x@example.com");
+    expect(personKey({})).toBe("");
+  });
+  it("matches a row named by email to the profile with that email", () => {
+    const records = [person("1", "ana", "ana@example.com"), person("2", undefined, "bo@example.com"), person("3", "cy")];
+    const m = matchUsage([usage("Ana@Example.com"), usage("bo@example.com"), usage("zed@example.com")], records, "", []);
+    expect(m.metrics.map((x) => x.matchKey)).toEqual(["ana", "bo@example.com", undefined]);
+    expect(m.unmatchedProfiles.map((r) => r.id)).toEqual(["3"]);
+    expect(metricFor(m.metrics, personKey(records[1]))?.login).toBe("bo@example.com");
   });
 });

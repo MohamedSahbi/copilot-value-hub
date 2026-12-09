@@ -143,7 +143,7 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   await circle.getByLabel("You (the lead)").fill("@TBroz");
   await circle.getByLabel("Your direct reports").fill("lvesela, mholub\nnobody-yet <b>");
   await circle.getByLabel("Your direct reports").blur();
-  await expect(circle.getByText("Not GitHub handles, left out: <b>.")).toBeVisible();
+  await expect(circle.getByText("Not GitHub handles or work emails, left out: <b>.")).toBeVisible();
   await circle.getByRole("switch", { name: "Count my own answers in the team average" }).click();
   await noSeriousIssues(page, "#circle-h");
 

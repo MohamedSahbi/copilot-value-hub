@@ -11,7 +11,7 @@ import { useConfirm, type ConfirmOptions } from "@/hooks/use-confirm";
 import type { CircleSnapshot, HubSettings } from "@/data/assessment";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CIRCLE_NAME_MAX, COACHING_NOTE, VISIBILITY_OPTIONS, cleanCircleName, inviteLink, isVisibility, smallTeamText, type Visibility } from "@/data/circle";
-import { MEMBERS_MAX, cleanHandle, cleanMembers, leadInList, rejectedMembers } from "@/data/roster";
+import { MEMBERS_MAX, cleanHandle, cleanMembers, leadInList, membersText, rejectedMembers } from "@/data/roster";
 import { FLOOR_OPTIONS, agreedAbove, agreedFloor, floorLabel, isFloor, settingFloor, settingLabel, smallTeamsHow, type Floor } from "@/data/floors";
 import { HowCalculated } from "@/features/shared";
 import { track } from "@/lib/stats";
@@ -56,19 +56,20 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
     rememberLeadHandle(h);
     if (h !== settings.lead && onChange({ ...settings, lead: h })) onStatus(h ? `Lead set to ${h}.` : "Lead removed.");
   };
-  const joined = settings.members.join("\n");
+  const joined = membersText(settings.members);
   const [text, setText] = useState(joined);
   // A team pack or "Add to Circle" can change the list: show the new one.
   const [shown, setShown] = useState(joined);
   if (shown !== joined) { setShown(joined); setText(joined); }
   const bad = rejectedMembers(text);
-  const tooMany = new Set(text.split(/[\s,;]+/).map(cleanHandle).filter(Boolean)).size > MEMBERS_MAX;
+  const tooMany = cleanMembers(text, Infinity).length > MEMBERS_MAX;
   const saveMembers = () => {
     const list = cleanMembers(text);
-    // Keep what was typed while some of it isn't a handle, so the lead sees what was left out.
-    setShown(list.join("\n"));
-    if (bad.length === 0) setText(list.join("\n"));
-    if (list.join("\n") !== joined && onChange({ ...settings, members: list })) onStatus(`${list.length} direct ${list.length === 1 ? "report" : "reports"} in your Circle.`);
+    const listText = membersText(list);
+    // Keep what was typed while some of it isn't a handle or an email, so the lead sees what was left out.
+    setShown(listText);
+    if (bad.length === 0) setText(listText);
+    if (listText !== joined && onChange({ ...settings, members: list })) onStatus(`${list.length} direct ${list.length === 1 ? "report" : "reports"} in your Circle.`);
   };
   return (
     <fieldset className="space-y-3">
@@ -83,10 +84,10 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="circle-members">Your direct reports</Label>
-        <Textarea id="circle-members" value={text} rows={4} className="sm:w-80" placeholder={"One GitHub handle per line"} spellCheck={false}
+        <Textarea id="circle-members" value={text} rows={4} className="sm:w-80" placeholder={"One person per line: GitHub handle, work email, or both"} spellCheck={false}
           aria-invalid={bad.length > 0} aria-describedby="circle-members-hint" onChange={(e) => setText(e.target.value)} onBlur={saveMembers} />
         <p id="circle-members-hint" className={bad.length ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
-          {bad.length ? `Not GitHub handles, left out: ${bad.slice(0, 5).join(", ")}${bad.length > 5 ? "…" : ""}.` : `Up to ${MEMBERS_MAX}, one per line or separated by commas.`}
+          {bad.length ? `Not GitHub handles or work emails, left out: ${bad.slice(0, 5).join(", ")}${bad.length > 5 ? "…" : ""}.` : `Up to ${MEMBERS_MAX}, one person per line. Add a work email after the handle (for example "ana-dev ana@example.com") so files from tools that name people by email match too.`}
           {tooMany && ` Only the first ${MEMBERS_MAX} are kept.`}
           {leadInList(settings) && " Your own handle is on the list: it counts as Lead, not as a report."}
         </p>

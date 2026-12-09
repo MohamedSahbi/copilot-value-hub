@@ -4,6 +4,7 @@ import { extractFluency, parseHubJson, parseNdjson, summarizeMetrics } from "@/d
 import { sameExport } from "@/data/fluency";
 import { combineSmallTeams, groupFloor } from "@/data/floors";
 import { DEFAULT_SETTINGS } from "@/data/assessment";
+import { roster } from "@/data/roster";
 
 // The hand-check files in test-data/numbers-and-privacy/ (step 5b) read as their README says.
 const dir = new URL("../../test-data/numbers-and-privacy/", import.meta.url);
@@ -118,5 +119,21 @@ describe("test-data/adapter-layer", async () => {
   it("October adds a person missing from November, so the two cover about two months", () => {
     const oct = summarizeMetrics(parseNdjson(readFileSync(new URL("usage-osprey-october.ndjson", a0), "utf8")).lines);
     expect(oct.map((m) => m.login).sort()).toEqual(["dune-dev-sample", "pine-dev-sample"]);
+  });
+});
+
+// The hand-check files in test-data/work-email/ (A0b) read as their README says.
+describe("test-data/work-email", () => {
+  const wd = new URL("../../test-data/work-email/", import.meta.url);
+  const load = (f: string) => parseHubJson(JSON.parse(readFileSync(new URL(f, wd), "utf8")), f);
+  it("two of three reports match, one on an email only; Snipe is outside", () => {
+    const pack = load("team-pack-plover-reports.json");
+    const settings = { ...DEFAULT_SETTINGS, ...pack.settings! };
+    const records = ["team-pack-plover-reports.json", "profile-kestrel-email-only.json", "profile-gull-handle-and-email.json", "profile-snipe-not-on-list.json"].flatMap((f) => load(f).profiles);
+    expect(records.map((r) => r.email)).toEqual([undefined, "kestrel.sample@example.com", "gull.sample@example.com", "snipe.sample@example.com"]);
+    const r = roster(records, settings);
+    expect(r.shared).toEqual(["kestrel-dev-sample", "gull.sample@example.com"]);
+    expect(r.waiting).toEqual(["rail-dev-sample"]);
+    expect(r.outside.map((x) => x.handle)).toEqual(["snipe-dev-sample"]);
   });
 });
