@@ -11,8 +11,8 @@ async function noSeriousIssues(page: Page) {
 
 // With nothing loaded, each board offers its own first step and "Try the demo" (Mohamed, 8 Dec). Boards whose tab
 // would be empty offer "Load your own files" instead of opening it.
+// "Where am I with AI?" has its own board since B1 (e2e/me-board.spec.ts).
 const QUESTIONS = [
-  { answer: "Where am I with AI?", path: "#/me", meanwhile: "Start the self-assessment", tab: "Self-assessment", demoTab: "Profile & tips" },
   { answer: "How is my team doing?", path: "#/team", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Team board" },
   { answer: "Is AI paying off?", path: "#/value", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Investment" },
   { answer: "How is AI helping my project?", path: "#/project", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Team board" },
@@ -25,6 +25,7 @@ test("the first visit asks one question with four answers, and no tabs, with no 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Start with your question");
   const answers = page.getByRole("navigation", { name: "Start with your question" }).getByRole("link");
   await expect(answers).toHaveCount(4);
+  await expect(answers.filter({ hasText: "Where am I with AI?" })).toHaveCount(1);
   for (const q of QUESTIONS) await expect(answers.filter({ hasText: q.answer })).toHaveCount(1);
   await expect(page.getByRole("tab")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -61,7 +62,6 @@ for (const q of QUESTIONS.filter((x) => x.path !== "#/team")) {
     await page.getByRole("button", { name: "Try the demo" }).click();
     await expect(page.getByRole("tab", { name: q.demoTab, exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
-    if (q.demoTab === "Profile & tips") await expect(page.getByRole("tabpanel")).toContainText("Lucie Veselá");
   });
 }
 

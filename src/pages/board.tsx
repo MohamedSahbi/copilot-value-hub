@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BookOpen, FolderOpen, PlayCircle, Settings } from "lucide-react";
+import { PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { boardById, type BoardId } from "@/data/boards";
 import { DEMO_PROFILE_ID, addDemo, nothingLoaded } from "@/data/demo";
 import { useHub } from "@/features/hub-context";
+import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { countPage, track } from "@/lib/stats";
 
 /**
@@ -31,11 +32,7 @@ export function BoardPage({ id }: { id: BoardId }) {
   useEffect(() => { countPage(id); }, [id]);
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
-      <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">{b.audience}</p>
-        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">{b.question}</h1>
-        <p className="text-muted-foreground">{b.opensOn}</p>
-      </div>
+      <BoardHeader b={b} />
 
       <section aria-labelledby="board-soon-h" className="space-y-4 rounded-lg border bg-muted/40 p-5">
         <h2 id="board-soon-h" className="text-lg font-semibold tracking-tight">This board is being built</h2>
@@ -62,12 +59,7 @@ export function BoardPage({ id }: { id: BoardId }) {
         </div>
       </section>
 
-      <nav aria-label="More" className="flex flex-wrap gap-3">
-        <Button variant="outline" asChild><Link to="/reference"><BookOpen aria-hidden="true" />Reference</Link></Button>
-        <Button variant="outline" asChild><Link to="/explore" state={{ tab: "data" }}><FolderOpen aria-hidden="true" />Files and data</Link></Button>
-        <Button variant="outline" asChild><Link to="/explore" state={{ tab: "settings" }}><Settings aria-hidden="true" />Settings</Link></Button>
-        <Button variant="ghost" asChild><Link to="/">Ask another question</Link></Button>
-      </nav>
+      <BoardLinks />
     </div>
   );
 }

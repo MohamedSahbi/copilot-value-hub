@@ -8,6 +8,7 @@ import type { FluencySummary } from "@/data/fluency";
 import { COST_KEYS, stampTime, type Costs, type TeamCosts } from "@/data/costs";
 import { SURFACES, isDay } from "@/data/canonical";
 import { emailKey } from "@/data/matching";
+import { CHECK_IDS, isAnswer, mergeChecks } from "@/data/self-check";
 
 /** What a parser left out, and why. Shown to the person who loaded the file. */
 export type Skipped = Record<string, number>;
@@ -99,6 +100,16 @@ export const CircleSnapshotSchema = z.object({
   // Files saved before ADR-0044 without a value were shared when every team was shown: 1 raises nothing.
   minTeam: z.number().refine(isFloor).transform((n) => n as Floor).catch(1 as Floor),
 });
+/** The most results a profile file keeps: about four years at one a month. */
+export const MAX_CHECKS = 50;
+export const SelfCheckSchema = z.object({
+  date: z.string().refine(isDay),
+  answers: z.record(z.string(), z.unknown()).transform((o) => {
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(o)) if (CHECK_IDS.has(k) && isAnswer(v)) out[k] = v;
+    return out;
+  }),
+});
 export const ResponseSchema = z.object({
   id: z.string().min(1).max(80),
   submittedAt: z.string().max(40),
@@ -129,6 +140,12 @@ export const ResponseSchema = z.object({
     const out: Record<string, "done" | "skip"> = {};
     for (const [k, v] of Object.entries(m).slice(0, 200)) if (k.length <= 60 && (v === "done" || v === "skip")) out[k] = v;
     return Object.keys(out).length ? out : undefined;
+  }),
+  // Results on "Where am I with AI?": a day and answers 0 to 4 to known questions. Anything else is dropped.
+  checks: z.array(z.unknown()).optional().catch(undefined).transform((l) => {
+    // Read every entry first, then keep the newest: bad entries never push good ones out (PR #52 review).
+    const list = (l ?? []).slice(0, MAX_CHECKS * 4).flatMap((c) => { const r = SelfCheckSchema.safeParse(c); return r.success && Object.keys(r.data.answers).length ? [r.data] : []; });
+    return list.length ? mergeChecks(list).slice(-MAX_CHECKS) : undefined;
   }),
   sharedWith: CircleSnapshotSchema.optional().catch(undefined),
   bank: z.number().int().min(1).max(99).optional().catch(undefined),

@@ -48,6 +48,14 @@ One small PR per change. Mohamed's own requests come first, then the "after v1" 
 | A8 | Mohamed's request (8 Dec): "Files loaded in this tab" on Files & data (memory only, newest first, what each file added or why not); a shorter "Before you read this board", one situation per screen so it fits a phone | 0022, 0028 | Done (PR #39) |
 | A9 | Small teams: the Settings block becomes "Hide teams with fewer than N people", 5 by default, lowerable to 1, 2 or 3; teams under N are combined into a "Small teams combined" row; the board says how many and where to change it; invite links without `min` mean 5; saved values stay (decisions 126–127). Own small PR with tests and test data, before B0, after ADR-0044 is accepted | 0044, 0032 | Done (PR #42, PR #44) |
 
+## Boards
+
+Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
+
+| Step | What | Depends on | ADRs | Status |
+|---|---|---|---|---|
+| A0b-2 | Adapter layer, part 2, PR 2: canonical rows for the Fluency export and profiles (`SurveyResponse`); the old tabs' agent days follow ADR-0047; code review from `totals_by_feature` (decision 154); `Map` counters; GitHub's newest cohort names on screen and the "Chat-first users" check (from PR #48); views that still read the per-person usage summary move to canonical rows where a board needs them (none yet: B1 and B2 read the canonical rows; `/explore` stays until B5) | A0b-1 | 0042, 0047 | Done (PR #50) |
+
 ## Closed Backlog items
 
 | Item | From | Suggested step |

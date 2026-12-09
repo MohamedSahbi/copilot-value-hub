@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings } from "@/data/assessment";
+import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
+import { mergeChecks, type SelfCheck } from "@/data/self-check";
+import { isSample } from "@/data/demo";
 import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
 import { EMPTY_COSTS } from "@/data/costs";
 import type { Commit, HubState } from "@/features/data-view";
@@ -29,6 +31,19 @@ export interface Hub {
   /** "Not now" to the Circle question from loaded files: not asked again in this tab (PR #44 review). Memory only. */
   circleOfferDeclined: boolean;
   declineCircleOffer: () => void;
+  /** Results answered on "Where am I with AI?" in this tab (B1). Memory only, like everything loaded. */
+  myChecks: readonly SelfCheck[];
+  setMyChecks: (checks: readonly SelfCheck[]) => void;
+}
+
+/** The person's own profiles in this tab, oldest first. The demo's sample profile is never one of them (PR #52 review). */
+export function ownProfiles(records: readonly Response[], ownIds: ReadonlySet<string>): Response[] {
+  return records.filter((r) => ownIds.has(r.id) && !isSample(r)).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+}
+
+/** Every result of the person's own: from their own profiles, then those answered in this tab (which win for a day). */
+export function ownChecks(records: readonly Response[], ownIds: ReadonlySet<string>, myChecks: readonly SelfCheck[]): SelfCheck[] {
+  return mergeChecks(...ownProfiles(records, ownIds).map((r) => r.checks), myChecks);
 }
 
 const HubContext = createContext<Hub | null>(null);
@@ -83,7 +98,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
 
   const [ownIds, setOwnIds] = useState<ReadonlySet<string>>(() => new Set());
   const [circleOfferDeclined, setDeclined] = useState(false);
-  const hub: Hub = { state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true) };
+  const [myChecks, setMyChecks] = useState<readonly SelfCheck[]>([]);
+  const hub: Hub = { state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks };
   return <HubContext.Provider value={hub}>{children}</HubContext.Provider>;
 }
 

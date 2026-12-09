@@ -5,6 +5,7 @@ import { QUESTIONS, type Response } from "@/data/assessment";
 import { fluencyOf } from "@/data/fluency";
 import { personKey } from "@/data/matching";
 import { teamScopeId } from "@/data/scope";
+import { CHECK_IDS, isAnswer, type SelfCheck } from "@/data/self-check";
 
 export const SELF_ASSESSMENT = "self-assessment";
 export const AI_FLUENCY = "ai-engineering-fluency";
@@ -87,4 +88,32 @@ export function surveyRows(records: readonly Response[]): { surveys: SurveyRespo
   const warnings = newWarnings();
   for (const w of [a.warnings, b.warnings]) for (const [k, n] of Object.entries(w)) addWarning(warnings, k, n);
   return { surveys: [...(a.surveys ?? []), ...(b.surveys ?? [])], warnings };
+}
+
+/**
+ * The developer's own results on `/me` as survey rows (instrument `self_assessment`, item ids `af*` and `eb*`).
+ * Kept apart from `surveyRows` on purpose: raw answers are for the person's own view only (spec section 7), so a
+ * team view reading every loaded profile never gets them. `who` is the person's own ID, or null without one.
+ */
+export function selfCheckRows(checks: readonly SelfCheck[], who: Pick<SurveyResponse, "respondent_key" | "team_key"> = { respondent_key: null, team_key: null }): SurveyResponse[] {
+  const rows: SurveyResponse[] = [];
+  for (const c of checks) {
+    if (!isDay(c.date)) continue;
+    for (const [item_id, value] of Object.entries(c.answers)) {
+      if (CHECK_IDS.has(item_id) && isAnswer(value)) rows.push({ ...who, date: c.date, instrument: "self_assessment", item_id, value });
+    }
+  }
+  return rows;
+}
+
+/** Survey rows back into one result per day, oldest first: what `/me` scores. Rows of other items are ignored. */
+export function checksFromRows(rows: readonly SurveyResponse[]): SelfCheck[] {
+  const byDay = new Map<string, Record<string, number>>();
+  for (const r of rows) {
+    if (r.instrument !== "self_assessment" || !CHECK_IDS.has(r.item_id) || !isAnswer(r.value)) continue;
+    const a = byDay.get(r.date) ?? {};
+    a[r.item_id] = r.value;
+    byDay.set(r.date, a);
+  }
+  return [...byDay].map(([date, answers]) => ({ date, answers })).sort((a, b) => a.date.localeCompare(b.date));
 }

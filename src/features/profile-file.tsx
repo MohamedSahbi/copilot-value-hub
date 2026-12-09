@@ -5,6 +5,9 @@ import { Download, FileText, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { MAX_CHECKS } from "@/data/schemas";
+import { isSample } from "@/data/demo";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { NOTE_ABOUT, NOTE_MAX, type CircleSnapshot, type ContextNote, type HubSettings, type NoteAbout, type Response } from "@/data/assessment";
@@ -12,6 +15,7 @@ import { VISIBILITY_OPTIONS, smallTeamText } from "@/data/circle";
 import { profileFile } from "@/data/files";
 import { download, slug } from "@/features/util";
 import { track } from "@/lib/stats";
+import { ownChecks, useHub } from "@/features/hub-context";
 
 export function circleOf(settings: HubSettings): CircleSnapshot | undefined {
   return settings.circleName ? { name: settings.circleName, visibility: settings.visibility, minTeam: settings.minTeam } : undefined;
@@ -39,8 +43,14 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   // A lead downloading a member's file keeps what that member agreed to, not the lead's current settings.
   const circle = canEdit ? circleOf(settings) : r.sharedWith ?? circleOf(settings);
   const cleaned: ContextNote[] = NOTE_ABOUT.flatMap((n) => (notes[n.value].trim() ? [{ about: n.value, text: notes[n.value].trim().slice(0, NOTE_MAX) }] : []));
-  const next: Response = canEdit ? { ...r, notes: cleaned.length ? cleaned : undefined } : r;
-  const file = profileFile(next, circle);
+  // Your own file keeps every result you have on "Where am I with AI?", also those answered in this tab (B1).
+  // Someone else's file never carries their results out of this page: they are for that person's own view (spec section 7).
+  const { state, ownIds, myChecks } = useHub();
+  const [keepChecks, setKeepChecks] = useState(true);
+  // The demo's sample profile keeps only its own invented results, never yours (PR #52 review round 2).
+  const checks = !canEdit ? [] : isSample(r) ? r.checks ?? [] : ownChecks(state.records, ownIds, [...(r.checks ?? []), ...myChecks]).slice(-MAX_CHECKS);
+  const next: Response = { ...r, ...(canEdit ? { notes: cleaned.length ? cleaned : undefined } : {}), checks: checks.length ? checks : undefined };
+  const file = profileFile(keepChecks ? next : { ...next, checks: undefined }, circle);
   const view = circle ? VISIBILITY_OPTIONS.find((o) => o.value === circle.visibility)?.label : undefined;
   const ticks = Object.keys(r.tipMarks ?? {}).length;
 
@@ -73,8 +83,18 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
           <dt className="text-muted-foreground">Role, team</dt><dd>{r.role} · {r.team} · {r.department}</dd>
           <dt className="text-muted-foreground">Answers</dt><dd>{Object.keys(r.answers).length}, including any comments you wrote</dd>
           <dt className="text-muted-foreground">AI Fluency</dt><dd>{r.fluency?.length ? `${r.fluency.length} file${r.fluency.length > 1 ? "s" : ""}: ${r.fluency.map((f) => f.machine || f.fileName).join(", ")} (can't be edited; leave it out on the assessment if you prefer)` : "Not attached"}</dd>
+          {canEdit && <><dt className="text-muted-foreground">Where am I with AI?</dt><dd>{checks.length ? `${checks.length} result${checks.length > 1 ? "s" : ""} with your answers, ${keepChecks ? "kept in this file for your next visit" : "left out of this copy"}` : "No results"}</dd></>}
           <dt className="text-muted-foreground">Tip ticks</dt><dd>{ticks ? `${ticks}, for you only: they are left out when your lead saves a team pack` : "None"}</dd>
         </dl>
+        {canEdit && checks.length > 0 && (
+          <div className="space-y-1 text-sm">
+            <Label className="flex items-start gap-2 font-normal">
+              <Checkbox checked={keepChecks} onCheckedChange={(c) => setKeepChecks(c === true)} className="mt-0.5" />
+              <span>Keep my results from "Where am I with AI?" in this file</span>
+            </Label>
+            <p className="pl-6 text-xs text-muted-foreground">They hold your answers. The app doesn't show them to your lead and team packs leave them out, but anyone you send the file to can read it. Untick for a copy you send.</p>
+          </div>
+        )}
         {canEdit && (
           <fieldset className="space-y-3">
             <legend className="text-sm font-medium">Context notes (optional)</legend>

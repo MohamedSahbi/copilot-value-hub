@@ -272,7 +272,7 @@ All items ask about the **last two weeks**. A person can retake it at most once 
 | B5 | Reviewers rarely send my AI-assisted PRs back for rework |
 | B6 | I notice when generated code breaks an architecture rule or a security practice |
 
-**Quick pass** _(8 Dec, ADR-0037)_: a first visit asks F1, F2, F6, B1, B4 and B5 and shows a provisional result; "Sharpen this result" asks the rest. D-05 confirms or swaps the six.
+**Quick pass** _(8 Dec, ADR-0037)_: a first visit asks F1, F2, F6, B1, B4 and B5 and shows a provisional result; "Sharpen this result" asks the rest. D-05 confirms or swaps the six. _(9 Dec, B1a, decision 166: the six and the thresholds as drafted, marked initial, in `src/data/self-check.ts`; question ids `af1`–`af8`, `eb1`–`eb6` (decision 169).)_
 
 **Learning item** (shown in the learning card, not scored): L1 "When AI writes code I don't understand, I ask it to explain before I keep it." Anthropic's trial found that people who used AI this way kept their learning.
 
@@ -360,10 +360,10 @@ V items are facts an agent can check against a real export or official docs; D i
 | D-02 | Decided 8 Dec | Copilot CLI counts as Delegate, GitHub's rule (ADR-0043, decision 133) | A0 | — |
 | D-03 | Decision | Which delivery systems the outcome script supports first (GitHub, Azure DevOps, Jira) | O1 | Pilot teams |
 | D-04 | Decision | Who supplies the loaded hourly cost and the realisation share r | B3 | Finance or controlling |
-| D-05 | Decision | Quick-pass and full self-assessment wording and thresholds, tested with 5–10 developers including juniors | B1 | Pilot developers |
+| D-05 | Decided 9 Dec | Quick-pass and full self-assessment wording and thresholds, tested with 5–10 developers including juniors | B1 | Pilot developers |
 | D-06 | Decision | Who writes and maintains the playbook cards | B2 | Champions, engineering managers |
 | D-08 | Decided 8 Dec | The five phase names as drafted; chat-only users are Assist (ADR-0043, decision 134) | A0 | — |
-| D-09 | Decision | "How GitHub classifies you": on the developer's own page only, or also on team views | B1 | Mohamed and the D-01 privacy owner |
+| D-09 | Decided 9 Dec | "How GitHub classifies you": on the developer's own page; team views show counts per GitHub phase, never who (decision 167) | B1 | — |
 | D-10 | Decided 8 Dec | A private personal phase goal on `/me`; no team phase goal (ADR-0043) | B1, B2 | — |
 | V-01 to V-03 | Check | Per-record date field; the completion signal; surfaces the usage metrics leave out (section 10) | A0 | Agent, with a real export |
 | V-04 to V-07 | Check | Seat export format; billing report contents; default rework and new-work definitions; median of daily medians vs PR-weighted | O1, B3 | Agent; V-06 with pilot teams |
