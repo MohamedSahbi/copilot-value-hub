@@ -31,6 +31,10 @@ describe("self-assessment answers as survey rows (ADR-0042)", () => {
 });
 
 describe("numbers stay numbers (PR #50 review)", () => {
+  it("stars become numbers, and values outside the question's range are left out (round 2)", () => {
+    const { surveys } = selfAssessmentAdapter.read([{ ...base, answers: { e1: "4", u2: "99", d1x: "5", x3: "0" } }]);
+    expect(surveys!.map((s) => [s.item_id, s.value])).toEqual([["e1", 4]]);
+  });
   it("scale and number answers become numbers; one that isn't a number is left out", () => {
     const { surveys } = selfAssessmentAdapter.read([{ ...base, answers: { u2: "4", x3: "2", d1x: "abc", u1: "daily" } }]);
     expect(surveys!.map((s) => [s.item_id, s.value])).toEqual([["u2", 4], ["x3", 2], ["u1", "daily"]]);

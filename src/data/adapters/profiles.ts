@@ -20,17 +20,19 @@ function who(r: Response): Pick<SurveyResponse, "respondent_key" | "team_key"> {
   return { respondent_key: personKey(r) || null, team_key: team ? teamScopeId(team) : null };
 }
 
-/** Questions whose answer is a number: scales (1 to 5) and typed numbers. Their rows carry numbers, not text. */
-const NUMERIC = new Set(QUESTIONS.filter((q) => q.kind === "scale" || q.kind === "number").map((q) => q.id));
+/** Questions whose answer is a number, with its range: scales and stars (1 to 5) and typed numbers (their own min and max). */
+const NUMERIC = new Map(QUESTIONS.flatMap((q) =>
+  q.kind === "scale" || q.kind === "stars" ? [[q.id, [1, 5]] as const] : q.kind === "number" ? [[q.id, [q.min ?? -Infinity, q.max ?? Infinity]] as const] : []));
 
-/** One answer as a row value: a number for numeric questions (dropped when it isn't one), else the text or list as given. */
+/** One answer as a row value: a number in range for numeric questions (else dropped), otherwise the text or list as given. */
 function valueOf(item: string, v: string | string[]): string | number | string[] | undefined {
   if (Array.isArray(v)) { const list = v.filter((x) => typeof x === "string" && x); return list.length ? list : undefined; }
   const t = typeof v === "string" ? v.trim() : "";
   if (!t) return undefined;
-  if (!NUMERIC.has(item)) return t;
+  const range = NUMERIC.get(item);
+  if (!range) return t;
   const n = Number(t);
-  return Number.isFinite(n) ? n : undefined;
+  return Number.isFinite(n) && n >= range[0] && n <= range[1] ? n : undefined;
 }
 
 /** Self-assessment answers, one row per answered question. Empty answers are left out, never stored as 0 or "". */
