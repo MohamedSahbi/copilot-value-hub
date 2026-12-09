@@ -194,7 +194,9 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/project` "Try the demo" opens the Team board, which shows teams, not a project: picture a project in the demo | PR #46 review round 6 | B4 |
 | Put decision 141 ("never a bare number or label without its context") in DESIGN.md's do's and don'ts, so every board review checks it | PR #46 review round 8 | B1 |
 | The guide's phone-fit test checks 375x667 only: add 320x568 if the text grows again | PR #46 review round 8 | later |
-| Link to GitHub's Copilot impact dashboard where we'd show the same organisation-level Copilot number (phase cohorts, PRs per user by phase); build only what it leaves out (`docs/research/github-copilot-impact-dashboard.md`) | GitHub impact dashboard check (9 Dec) | B3 |
+| Link to GitHub's Copilot impact dashboard beside our organisation-level DEP-01 and OUT-01 by cohort, as the vendor view; ours stay on the five phases against baseline (`docs/research/github-copilot-impact-dashboard.md`) | GitHub impact dashboard check (9 Dec) | B3 |
 | Reference page: say why our phase counts can differ from GitHub's dashboard (it counts everyone active in the 28 days; the export doesn't) | GitHub impact dashboard check (9 Dec) | B1 |
-| Cost view quick start: pick an average developer cost from a few bands when no costs are typed, as GitHub does | GitHub impact dashboard check (9 Dec) | B3 |
-| Playbook cards for Copilot phases link to GitHub's own recommendations instead of new text | GitHub impact dashboard check (9 Dec) | B2 |
+| Cost view quick start: pick an average developer cost from a few bands when no costs are typed, as GitHub does. After D-04; the chosen band shown and labelled Estimated, never prefilled silently (ADR-0004) | GitHub impact dashboard check (9 Dec) | B3 |
+| Playbook cards for Copilot phases link to GitHub's recommendations as further reading, beside our own wording (usage is diagnostic, never a target) | GitHub impact dashboard check (9 Dec) | B2 |
+| Check GitHub's "Chat-first users" (active, no phase-qualifying feature on 2 days; still `No Cohort` in the API) against the A0 mapping "No cohort -> 0 (chat-only users -> 1)" | PR #48 review round 1 | A0b |
+| README "Docs" list: add `docs/research/` once a second research note exists | PR #48 review round 1 | later |
