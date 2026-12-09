@@ -1,6 +1,6 @@
 # ADR-0047: Pair means agent edits written to files
 
-- **Status:** Proposed
+- **Status:** Accepted (Mohamed, 9 Dec, decision card)
 - **Date:** 2026-12-09
 - **Tags:** metrics, multi-tool
 - **Decision log:** item 152
