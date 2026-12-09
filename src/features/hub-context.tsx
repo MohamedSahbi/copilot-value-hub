@@ -42,7 +42,7 @@ export interface Hub {
   setMyGoal: (goal: PhaseGoal | null | undefined) => void;
   /** AI Fluency files loaded on "Where am I with AI?" in this tab: they go in your profile file when you make or download it. Memory only. */
   myFluency: readonly FluencySummary[];
-  setMyFluency: (files: readonly FluencySummary[]) => void;
+  setMyFluency: (change: (cur: readonly FluencySummary[]) => readonly FluencySummary[]) => void;
 }
 
 /** Your AI Fluency files, one per machine: those in your own profiles, then those loaded in this tab. The same export once. */

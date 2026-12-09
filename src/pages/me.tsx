@@ -21,7 +21,7 @@ import { readUsageFile } from "@/data/read-usage";
 import { withUsageFile } from "@/data/with-usage";
 import { describeAdded, fileEntry } from "@/data/file-history";
 import { readTextFile, sameExport } from "@/data/fluency";
-import { MAX_MACHINES } from "@/data/schemas";
+import { MAX_MACHINES, describeSkipped, skippedCount } from "@/data/schemas";
 import { extractFluency } from "@/data/files";
 
 type Mode = "idle" | "quick" | "sharpen";
@@ -127,6 +127,8 @@ export function MePage() {
       commit((cur) => withUsageFile(cur, res.metrics.map((m) => ({ ...m, file: file.name })), res.activity, fileEntry(file, "loaded", describeAdded({ users: res.metrics.length }))).next);
       track("usage-export-loaded");
       toast.success(`Loaded usage from ${file.name}.`);
+      // Lines left out are named, as in Files and data (PR #55 review).
+      if (skippedCount(res.skipped)) toast.warning(`${file.name}: ${describeSkipped(res.skipped, "line")}`);
     } catch {
       toast.error(`${file.name} could not be read. Pick a GitHub Copilot usage export (NDJSON).`);
     }
@@ -140,7 +142,8 @@ export function MePage() {
       const have = ownFluency(state.records, ownIds, myFluency);
       if (have.some((x) => sameExport(x, f))) { toast.error(`${file.name} is already loaded. Load the file from another machine instead.`); return; }
       if (have.length >= MAX_MACHINES) { toast.error(`Up to ${MAX_MACHINES} files, one per machine.`); return; }
-      setMyFluency([...myFluency, f]);
+      // The newest list, so two files picked quickly both stay (PR #55 review).
+      setMyFluency((cur) => (cur.some((x) => sameExport(x, f)) ? cur : [...cur, f]));
       track("fluency-attached");
       toast.success(`Read ${f.categories?.length ?? 0} categories from ${file.name}.`);
     } catch {
@@ -195,7 +198,7 @@ export function MePage() {
           <PhaseCard phases={phases} state={phaseState} demo={demo} canType={!teamFile && !sample} onHandle={(h) => { saveHandle(h); setSavedHandle(h); }} onLoad={(f) => void loadUsage(f)} />
           {fluencyOn && (
             <FluencyCard fromProfile={fluencyFromProfile} files={demo ? [] : myFluency} demo={demo}
-              onLoad={(f) => void loadFluency(f)} onRemove={(i) => setMyFluency(myFluency.filter((_, k) => k !== i))} />
+              onLoad={(f) => void loadFluency(f)} onRemove={(i) => setMyFluency((cur) => cur.filter((_, k) => k !== i))} />
           )}
         </>
       )}
