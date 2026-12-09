@@ -1,0 +1,21 @@
+{
+  "note": "Vendor phase labels translated to the universal phase (ADR-0043). Data, not code: add a new version, never edit an old one, so history stays correct.",
+  "sets": [
+    {
+      "tool": "github-copilot",
+      "version": "github-2026-05",
+      "label": "GitHub phases, May 2026",
+      "from": "2026-05-29",
+      "source_url": "https://docs.github.com/en/copilot/reference/copilot-usage-metrics/ai-adoption-phases",
+      "checked_on": "2026-12-08",
+      "rows": [
+        { "vendor_label": "No Cohort", "universal_phase": 0, "rule": "No qualifying feature on 2 or more days in 28." },
+        { "vendor_label": "No Cohort", "universal_phase": 1, "rule": "Chat only: GitHub leaves chat out of its phases, we count it as Assist (D-08)." },
+        { "vendor_label": "Phase 1", "universal_phase": 1, "rule": "Code first: inline completions." },
+        { "vendor_label": "Phase 1", "universal_phase": 2, "rule": "Code first with agent edits in the editor: Pair." },
+        { "vendor_label": "Phase 2", "universal_phase": 3, "rule": "Agent first: exactly one of Copilot CLI, cloud agent or code review." },
+        { "vendor_label": "Phase 3", "universal_phase": 4, "rule": "Multi-agent: the Copilot app, or two or more Phase 2 surfaces." }
+      ]
+    }
+  ]
+}

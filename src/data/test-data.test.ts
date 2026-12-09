@@ -86,3 +86,37 @@ describe("test-data/small-teams (ADR-0044)", () => {
     expect(groupFloor({ ...DEFAULT_SETTINGS, minTeam: 3, minDepartment: 3 }, shared)).toBe(5);
   });
 });
+
+// The hand-check files in test-data/adapter-layer/ (A0a) read as their README says.
+describe("test-data/adapter-layer", async () => {
+  const { githubCopilotAdapter } = await import("@/data/adapters/github-copilot");
+  const { phasesFor } = await import("@/data/phases");
+  const { phaseNotes } = await import("@/data/usage-notes");
+  const { ensureBaselines, teamByPerson, teamScopes } = await import("@/data/scope");
+  const a0 = new URL("../../test-data/adapter-layer/", import.meta.url);
+  const usage = (f: string) => githubCopilotAdapter.read(parseNdjson(readFileSync(new URL(f, a0), "utf8")).lines.map((l) => l.obj));
+  it("November classifies each person, and one GitHub label differs", () => {
+    const nov = usage("usage-osprey-november.ndjson");
+    const res = phasesFor(nov.activity, "2026-11-28");
+    expect(Object.fromEntries(res.people.map((p) => [p.person_key, p.phase]))).toEqual({
+      "fern-dev-sample": 2, "moss-dev-sample": 1, "pine-dev-sample": 1, "reed-dev-sample": 3, "sage-lead-sample": 4,
+    });
+    expect(res.mismatches).toBe(1);
+    expect(phaseNotes(nov.activity, nov.warnings)).toEqual([
+      "GitHub's own phase differs from this hub's for 1 person (GitHub phases, May 2026); this hub's phase is kept",
+      "fields this hub doesn't read yet: used_copilot_spaces",
+    ]);
+  });
+  it("the Osprey pack plus November sets a baseline for Osprey", () => {
+    const pack = parseHubJson(JSON.parse(readFileSync(new URL("team-pack-osprey-profiles.json", a0), "utf8")), "t");
+    expect(pack.profiles).toHaveLength(5);
+    const { activity } = usage("usage-osprey-november.ndjson");
+    const res = ensureBaselines(teamScopes(pack.profiles, []), activity, teamByPerson(activity, pack.profiles, "", []), 5);
+    expect(res.set).toEqual(["Osprey"]);
+    expect(res.scopes[0].baseline?.values).toMatchObject({ people: 5, phase_median: 2 });
+  });
+  it("October adds a person missing from November, so the two cover about two months", () => {
+    const oct = summarizeMetrics(parseNdjson(readFileSync(new URL("usage-osprey-october.ndjson", a0), "utf8")).lines);
+    expect(oct.map((m) => m.login).sort()).toEqual(["dune-dev-sample", "pine-dev-sample"]);
+  });
+});

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/assessment";
-import { MONTH_DAYS, usagePeriod, type UserMetric } from "@/data/usage";
+import { MONTH_DAYS, oldestExport, usagePeriod, type UserMetric } from "@/data/usage";
 import { demoCostsHidden, shownCosts } from "@/data/demo";
 import { DEF } from "@/data/definitions";
 import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
@@ -35,6 +35,7 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
   const shown = useMemo(() => shownCosts(costs), [costs]);
   const { rows, floor, hidden } = useMemo(() => teamValues(records, metrics, shown, settings), [records, metrics, shown, settings]);
   const period = useMemo(() => usagePeriod(metrics), [metrics]);
+  const oldest = useMemo(() => oldestExport(metrics), [metrics]);
   // Teams with costs but no profile on the page (a costs-only pack loaded first): say so, never drop them silently.
   const noProfiles = useMemo(() => {
     const known = new Set(records.map((r) => r.team));
@@ -65,6 +66,7 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
         {useMetrics && period && !period.aboutAMonth && (
           <p role="note" data-testid="period-note" className="mt-2 max-w-prose rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200">
             The usage export covers {period.days} days ({period.first} to {period.last}), {period.days < MONTH_DAYS.min ? "much less" : "much more"} than a month. Costs are for one month and nothing is converted, so seats, credits and return on investment compare different lengths of time. Export about one month (GitHub's 28-day report fits).
+            {oldest && <> The oldest rows come from <span className="font-medium" data-testid="oldest-export">{oldest.file}</span> ({oldest.first} to {oldest.last}): people missing from a newer export keep those. To use one month only, remove the usage metrics in Files &amp; data and load the newest export alone.</>}
           </p>
         )}
       </div>
@@ -113,8 +115,8 @@ export function ValueChain({ records, metrics, settings, costs, onCosts }: {
 }
 
 /** Shown where a chart or the inputs need costs per team while they are switched off. */
-const COSTS_OFF = "Costs per team are switched off for this Circle (Settings), so paid seats, training hours and return on investment are not shown.";
-const COSTS_OFF_CARD = "Needs costs per team, which are switched off for this Circle (Settings).";
+const COSTS_OFF = DEF.costsOff;
+const COSTS_OFF_CARD = DEF.costsOffCard;
 
 function sumLens(list: LensCount[][]): LensCount[] {
   const out = new Map<string, LensCount>();
@@ -223,7 +225,7 @@ function NoneMatched({ teams }: { teams: string[] }) {
   if (!teams.length) return null;
   return (
     <p className="text-xs text-muted-foreground">
-      No one in {teams.join(", ")} is matched to the usage export, so active seats can't be counted. Pair usage logins with profiles in Files &amp; data.
+      No one matched in {teams.join(", ")}. {DEF.seatsNoneMatched}
     </p>
   );
 }

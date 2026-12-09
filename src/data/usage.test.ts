@@ -19,3 +19,23 @@ describe("usagePeriod", () => {
     expect(usagePeriod([])).toBeUndefined();
   });
 });
+
+describe("oldest export (PR #34 review)", () => {
+  it("names the export whose rows start earliest, only when there are two or more", async () => {
+    const { oldestExport } = await import("@/data/usage");
+    const m = (login: string, firstDay: string, lastDay: string, file?: string) => ({ login, days: 1, activeDays: 1, usedAgent: false, usedChat: false, firstDay, lastDay, ...(file ? { file } : {}) });
+    expect(oldestExport([m("a", "2026-11-01", "2026-11-28", "nov.ndjson")])).toBeUndefined();
+    expect(oldestExport([m("a", "2026-11-01", "2026-11-28", "nov.ndjson"), m("b", "2026-10-01", "2026-10-28", "oct.ndjson"), m("c", "2026-10-03", "2026-10-30", "oct.ndjson"), m("d", "2026-09-01", "2026-09-28")]))
+      .toEqual({ file: "oct.ndjson", first: "2026-10-01", last: "2026-10-30" });
+  });
+});
+
+describe("impossible days in usage rows (PR #47 review)", () => {
+  it("are left out of the period and of the oldest export", async () => {
+    const { oldestExport, usagePeriod } = await import("@/data/usage");
+    const m = (login: string, firstDay: string, lastDay: string, file: string) => ({ login, days: 1, activeDays: 1, usedAgent: false, usedChat: false, firstDay, lastDay, file });
+    const rows = [m("a", "2026-11-01", "2026-11-28", "nov.ndjson"), m("b", "2026-02-30", "2026-03-01", "bad.ndjson"), m("c", "2026-10-01", "2026-13-01", "bad.ndjson")];
+    expect(usagePeriod(rows)).toMatchObject({ first: "2026-11-01", last: "2026-11-28", days: 28 });
+    expect(oldestExport(rows)).toBeUndefined();
+  });
+});

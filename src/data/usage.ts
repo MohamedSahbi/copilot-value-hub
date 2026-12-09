@@ -1,4 +1,5 @@
 // Usage rows and file limits, without zod, so the first screen loads without the file readers (step 5 bundle split).
+import { isDay } from "@/data/canonical";
 import { handleKey } from "@/data/matching";
 
 /** Largest profile, team pack, CSV or Fluency file read, in MB. Usage exports can be bigger (streamed). */
@@ -44,6 +45,8 @@ export interface UserMetric {
   customAgents?: number;
   /** Set by `matchUsage`: the profile handle this row belongs to. Never saved. */
   matchKey?: string;
+  /** The usage export this row was read from, so the period note can name the oldest one. Memory only, never saved. */
+  file?: string;
 }
 
 /**
@@ -59,7 +62,6 @@ export function metricFor(metrics: UserMetric[], handle?: string): UserMetric | 
 /** What counts as "about a month" for an export (decision 58): GitHub's 28-day report fits, so does a calendar month. */
 export const MONTH_DAYS = { min: 21, max: 42 } as const;
 
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The days the usage export covers, from the earliest first day to the latest last day of the rows that say both
@@ -68,7 +70,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function usagePeriod(metrics: readonly UserMetric[]): { first: string; last: string; days: number; aboutAMonth: boolean } | undefined {
   let first = "", last = "";
   for (const m of metrics) {
-    if (!m.firstDay || !DAY_RE.test(m.firstDay) || !DAY_RE.test(m.lastDay)) continue;
+    if (!m.firstDay || !isDay(m.firstDay) || !isDay(m.lastDay)) continue;
     if (!first || m.firstDay < first) first = m.firstDay;
     if (m.lastDay > last) last = m.lastDay;
   }
@@ -76,4 +78,20 @@ export function usagePeriod(metrics: readonly UserMetric[]): { first: string; la
   const days = Math.round((Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86_400_000) + 1;
   if (!Number.isFinite(days) || days < 1) return undefined;
   return { first, last, days, aboutAMonth: days >= MONTH_DAYS.min && days <= MONTH_DAYS.max };
+}
+
+/**
+ * When rows come from more than one usage export, the export whose rows start earliest, with its days.
+ * A person missing from a newer export keeps their rows from the older one, which stretches the period (PR #34 review).
+ */
+export function oldestExport(metrics: readonly UserMetric[]): { file: string; first: string; last: string } | undefined {
+  const byFile = new Map<string, { first: string; last: string }>();
+  for (const m of metrics) {
+    if (!m.file || !m.firstDay || !isDay(m.firstDay) || !isDay(m.lastDay)) continue;
+    const cur = byFile.get(m.file);
+    byFile.set(m.file, { first: !cur || m.firstDay < cur.first ? m.firstDay : cur.first, last: !cur || m.lastDay > cur.last ? m.lastDay : cur.last });
+  }
+  if (byFile.size < 2) return undefined;
+  const [file, days] = [...byFile].sort((a, b) => a[1].first.localeCompare(b[1].first) || a[0].localeCompare(b[0]))[0];
+  return { file, ...days };
 }
