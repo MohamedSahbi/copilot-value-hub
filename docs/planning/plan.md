@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 
 ## Setup (done)
 
@@ -167,8 +167,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Second AI tool adapter: generic CSV first, then one native, with its phase mapping, per-tool distributions side by side, a combined view by reach, the median rule (V-12 to V-14) | KPI review, ADR-0043 | after A0 |
 | Model-routing what-if, inside the cost view only | KPI review | after B3 |
 | Agent-fleet observability, once the exports offer it | KPI review | later |
+| Industry benchmarks, dated and labelled Estimated. Mohamed to decide: GitHub's opt-in industry comparison may cover it (9 Dec) | ADR-0038 | after B3 |
 | PR complexity score to normalise PRs (LLM judge), no agreed method yet | KPI review | after O1 |
-| Industry benchmarks, dated and labelled Estimated | ADR-0038 | after B3 |
 | ~~PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted~~ Done in B0 | ADR-0035 | B0 |
 | ~~When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index~~ Done in B0 | PR #40 review | B0 |
 | List the open owner decision r (decision 119; matching people, D-02 and D-08 were decided 8 Dec) under "Open, to be decided later" in `docs/adr/README.md` | PR #40 review | before A0 |
@@ -194,3 +194,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/project` "Try the demo" opens the Team board, which shows teams, not a project: picture a project in the demo | PR #46 review round 6 | B4 |
 | Put decision 141 ("never a bare number or label without its context") in DESIGN.md's do's and don'ts, so every board review checks it | PR #46 review round 8 | B1 |
 | The guide's phone-fit test checks 375x667 only: add 320x568 if the text grows again | PR #46 review round 8 | later |
+| Link to GitHub's Copilot impact dashboard where we'd show the same organisation-level Copilot number (phase cohorts, PRs per user by phase); build only what it leaves out (`docs/research/github-copilot-impact-dashboard.md`) | GitHub impact dashboard check (9 Dec) | B3 |
+| Reference page: say why our phase counts can differ from GitHub's dashboard (it counts everyone active in the 28 days; the export doesn't) | GitHub impact dashboard check (9 Dec) | B1 |
+| Cost view quick start: pick an average developer cost from a few bands when no costs are typed, as GitHub does | GitHub impact dashboard check (9 Dec) | B3 |
+| Playbook cards for Copilot phases link to GitHub's own recommendations instead of new text | GitHub impact dashboard check (9 Dec) | B2 |
