@@ -209,7 +209,7 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
 
 /** Opens the developer's own saved profile file, to get back to their tips (ADR-0022). */
 /** `sharedId`: true for a profile someone else shared with this page, which only its owner may open here (ADR-0010). */
-function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string }) {
+export function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string }) {
   const confirm = useConfirm();
   const open = async (file: File) => {
     if (tooBig(file)) { toast.error(`This file is larger than ${MAX_FILE_MB} MB. A profile file is much smaller: check that you picked the right one.`); return; }

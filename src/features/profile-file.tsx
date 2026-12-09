@@ -12,6 +12,7 @@ import { VISIBILITY_OPTIONS, smallTeamText } from "@/data/circle";
 import { profileFile } from "@/data/files";
 import { download, slug } from "@/features/util";
 import { track } from "@/lib/stats";
+import { ownChecks, useHub } from "@/features/hub-context";
 
 export function circleOf(settings: HubSettings): CircleSnapshot | undefined {
   return settings.circleName ? { name: settings.circleName, visibility: settings.visibility, minTeam: settings.minTeam } : undefined;
@@ -39,7 +40,10 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   // A lead downloading a member's file keeps what that member agreed to, not the lead's current settings.
   const circle = canEdit ? circleOf(settings) : r.sharedWith ?? circleOf(settings);
   const cleaned: ContextNote[] = NOTE_ABOUT.flatMap((n) => (notes[n.value].trim() ? [{ about: n.value, text: notes[n.value].trim().slice(0, NOTE_MAX) }] : []));
-  const next: Response = canEdit ? { ...r, notes: cleaned.length ? cleaned : undefined } : r;
+  // Your own file keeps every result you have on "Where am I with AI?", also those answered in this tab (B1).
+  const { state, ownIds, myChecks } = useHub();
+  const checks = canEdit ? ownChecks(state.records, ownIds, [...(r.checks ?? []), ...myChecks]) : r.checks;
+  const next: Response = canEdit ? { ...r, notes: cleaned.length ? cleaned : undefined, checks: checks?.length ? checks : undefined } : r;
   const file = profileFile(next, circle);
   const view = circle ? VISIBILITY_OPTIONS.find((o) => o.value === circle.visibility)?.label : undefined;
   const ticks = Object.keys(r.tipMarks ?? {}).length;
@@ -73,6 +77,7 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
           <dt className="text-muted-foreground">Role, team</dt><dd>{r.role} · {r.team} · {r.department}</dd>
           <dt className="text-muted-foreground">Answers</dt><dd>{Object.keys(r.answers).length}, including any comments you wrote</dd>
           <dt className="text-muted-foreground">AI Fluency</dt><dd>{r.fluency?.length ? `${r.fluency.length} file${r.fluency.length > 1 ? "s" : ""}: ${r.fluency.map((f) => f.machine || f.fileName).join(", ")} (can't be edited; leave it out on the assessment if you prefer)` : "Not attached"}</dd>
+          <dt className="text-muted-foreground">Where am I with AI?</dt><dd>{next.checks?.length ? `${next.checks.length} result${next.checks.length > 1 ? "s" : ""}, for your next visit: the app never shows them to your lead, and team packs leave them out` : "No results"}</dd>
           <dt className="text-muted-foreground">Tip ticks</dt><dd>{ticks ? `${ticks}, for you only: they are left out when your lead saves a team pack` : "None"}</dd>
         </dl>
         {canEdit && (

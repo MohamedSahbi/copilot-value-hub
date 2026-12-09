@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from "react";
+import { PlayCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { ROLES, QUESTION_BANK_VERSION, type Response } from "@/data/assessment";
+import { boardById } from "@/data/boards";
+import { DEMO_PROFILE_ID, addDemo, nothingLoaded, removeDemo } from "@/data/demo";
+import { checksFromRows, selfCheckRows } from "@/data/adapters/profiles";
+import { QUICK_ITEMS, SHARPEN_ITEMS, changeSince, mergeChecks, resultOf, withAnswers } from "@/data/self-check";
+import { BoardHeader, BoardLinks } from "@/features/board-frame";
+import { ownChecks, ownProfiles, useHub } from "@/features/hub-context";
+import { DemoBanner } from "@/features/landing";
+import { ChangeCard, CheckQuestions, MakeProfileForm, ResultCard, TipsCard, readableDay } from "@/features/me-board";
+import { ProfileFileDialog } from "@/features/profile-file";
+import { OpenOwnProfile } from "@/features/profile-view";
+import { readSavedHandle, saveHandle } from "@/lib/device";
+import { countPage, track } from "@/lib/stats";
+
+type Mode = "idle" | "quick" | "sharpen";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * "Where am I with AI?" (`/me`, step B1, ADR-0037): six quick questions give a first result on two axes, "Sharpen
+ * this result" asks the other eight, with the change since the result before and one or two tips. Private to the
+ * person: the answers live in this tab and in their own profile file, never in a team pack (spec section 7).
+ */
+export function MePage() {
+  const b = boardById("me");
+  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks } = useHub();
+  const [mode, setMode] = useState<Mode>("idle");
+  const resultHeading = useRef(false);
+  useEffect(() => { countPage("me"); }, []);
+
+  const demo = ownIds.has(DEMO_PROFILE_ID) && state.records.some((r) => r.id === DEMO_PROFILE_ID);
+  const mine = ownProfiles(state.records, ownIds);
+  const own = mine.filter((r) => r.id !== DEMO_PROFILE_ID).at(-1);
+  // Boards read canonical rows (ADR-0042): the person's own results become survey rows, then one result per day.
+  const checks = checksFromRows(selfCheckRows(ownChecks(state.records, ownIds, myChecks)));
+  const latest = checks.length ? resultOf(checks[checks.length - 1]) : undefined;
+  const change = changeSince(checks);
+
+  // After answering, focus moves to the result, so a keyboard or screen reader user hears it.
+  useEffect(() => {
+    if (!resultHeading.current || mode !== "idle") return;
+    resultHeading.current = false;
+    document.getElementById("me-result-h")?.focus();
+  }, [mode, latest?.date, latest?.answered]);
+
+  const tryDemo = () => {
+    commit(addDemo);
+    setOwnIds((cur) => new Set(cur).add(DEMO_PROFILE_ID));
+    track("demo-opened");
+  };
+  const leaveDemo = () => {
+    commit(removeDemo);
+    setOwnIds((cur) => new Set([...cur].filter((id) => id !== DEMO_PROFILE_ID)));
+  };
+  const answered = (answers: Record<string, number>) => {
+    const day = mode === "sharpen" && latest ? latest.date : today();
+    // A new result on the same day replaces that day's; "Sharpen this result" adds to the latest one.
+    setMyChecks(mode === "sharpen" ? withAnswers(checks, day, answers) : mergeChecks(checks, [{ date: day, answers }]));
+    track(mode === "sharpen" ? "result-sharpened" : "quick-pass-answered");
+    resultHeading.current = true;
+    setMode("idle");
+  };
+  const openOwn = (r: Response) => {
+    commit((cur) => ({ ...cur, records: [...cur.records.filter((x) => x.id !== r.id), r] }));
+    setOwnIds((cur) => new Set(cur).add(r.id));
+  };
+  const makeProfile = (p: { team: string; name: string; handle: string }) => {
+    const r: Response = {
+      id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
+      role: ROLES[0], department: "Unassigned", team: p.team, seniority: "", environment: "", answers: {}, bank: QUESTION_BANK_VERSION,
+      checks: mergeChecks(checks),
+    };
+    if (p.handle) saveHandle(p.handle);
+    openOwn(r);
+    toast.success("Your profile is ready. Download it to keep your result.");
+  };
+  const sharedId = (id: string) => !ownIds.has(id) && state.records.some((x) => x.id === id);
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <BoardHeader b={b} />
+      {demo && <DemoBanner onLeave={leaveDemo} />}
+
+      {mode === "quick" && (
+        <CheckQuestions items={QUICK_ITEMS} title="Six quick questions" submitLabel="See my result" onDone={answered} onCancel={() => setMode("idle")}
+          intro="About the last two weeks. Pick the answer closest to how you work now; there are no right answers." />
+      )}
+      {mode === "sharpen" && (
+        <CheckQuestions items={SHARPEN_ITEMS} title="Sharpen this result" submitLabel="Update my result" onDone={answered} onCancel={() => setMode("idle")}
+          intro={`Eight more questions about the last two weeks. They are added to your result from ${latest ? readableDay(latest.date) : "today"}.`} />
+      )}
+
+      {mode === "idle" && !latest && (
+        <section aria-labelledby="me-start-h" className="space-y-4 rounded-lg border bg-muted/40 p-5">
+          <h2 id="me-start-h" className="text-lg font-semibold tracking-tight">Six quick questions</h2>
+          <p className="text-sm">
+            How you work with AI agents, and the engineering habits around it, in the last two weeks. About a minute.
+            You get a first result on two axes and one or two things to try next.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Your own step first, then the demo (decision 142). */}
+            <Button onClick={() => setMode("quick")}>Answer six questions</Button>
+            {nothingLoaded(state) && <Button variant="secondary" onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Your answers stay in this browser tab until you keep them in your profile file. The demo shows an invented developer's results.
+          </p>
+        </section>
+      )}
+
+      {latest && mode === "idle" && (
+        <>
+          <ResultCard r={latest} demo={demo} onSharpen={() => setMode("sharpen")} onAgain={() => setMode("quick")} />
+          <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />
+          <TipsCard r={latest} />
+        </>
+      )}
+
+      {!demo && (
+        <section aria-labelledby="me-keep-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
+          <div className="space-y-1">
+            <h2 id="me-keep-h" className="text-base font-semibold">{latest ? "Keep your result" : "Been here before?"}</h2>
+            <p className="text-sm text-muted-foreground">
+              {latest
+                ? "This browser doesn't keep your answers. Your profile file keeps your results for next time; you choose whether to send it to anyone. The app never shows these answers to your lead."
+                : "Open your profile file to see your last result and, after you answer again, what changed."}
+            </p>
+          </div>
+          {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} onMake={makeProfile} />}
+          <div className="flex flex-wrap gap-3">
+            {latest && own && (
+              <ProfileFileDialog r={own} settings={state.settings} canEdit
+                onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))} />
+            )}
+            <OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} />
+          </div>
+        </section>
+      )}
+
+      <BoardLinks />
+    </div>
+  );
+}

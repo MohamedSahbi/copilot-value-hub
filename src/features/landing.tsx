@@ -83,12 +83,12 @@ export function Landing({ circleName, onStart, onFiles, onDemo }: {
 }
 
 /** Shown above the tabs while the demo's invented people are on the page. */
-export function DemoBanner({ onOpenProfile, onLeave }: { onOpenProfile: () => void; onLeave: () => void }) {
+export function DemoBanner({ onOpenProfile, onLeave }: { onOpenProfile?: () => void; onLeave: () => void }) {
   return (
     <section aria-label="Demo" className="flex flex-wrap items-center gap-3 rounded-md border border-primary/50 bg-accent/60 px-4 py-3 text-sm">
       <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
       <p className="flex-1"><span className="font-medium">Demo.</span> These teams and people are invented. Anything you add yourself stays when you leave the demo.</p>
-      <Button variant="outline" size="sm" onClick={onOpenProfile}>Open the sample profile</Button>
+      {onOpenProfile && <Button variant="outline" size="sm" onClick={onOpenProfile}>Open the sample profile</Button>}
       <Button variant="ghost" size="sm" onClick={onLeave}>Leave the demo</Button>
     </section>
   );

@@ -1,0 +1,21 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-11-30T10:00:00.000Z",
+  "profile": {
+    "id": "r-kite-1",
+    "submittedAt": "2026-11-30T10:00:00.000Z",
+    "name": "Rowan Example",
+    "handle": "rowan-kite",
+    "role": "Developer",
+    "department": "Unassigned",
+    "team": "Kite",
+    "seniority": "",
+    "environment": "",
+    "answers": {},
+    "bank": 2,
+    "checks": [
+      { "date": "2026-10-02", "answers": { "af1": 0, "af2": 0, "af6": 1, "eb1": 3, "eb4": 3, "eb5": 2 } },
+      { "date": "2026-11-30", "answers": { "af1": 2, "af2": 1, "af3": 2, "af4": 0, "af5": 2, "af6": 2, "af7": 1, "af8": 2, "eb1": 3, "eb2": 3, "eb3": 3, "eb4": 3, "eb5": 3, "eb6": 2 } }
+    ]
+  }
+}

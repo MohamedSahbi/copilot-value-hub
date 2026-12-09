@@ -1,0 +1,117 @@
+import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+// Step B1, first PR: "Where am I with AI?" (`/me`): six quick questions, the result, Sharpen, the change, the profile file.
+
+async function noSeriousIssues(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+}
+
+async function answerAll(page: Page, pick: number) {
+  const groups = page.getByRole("radiogroup");
+  const n = await groups.count();
+  for (let i = 0; i < n; i++) await groups.nth(i).getByRole("radio").nth(pick).check();
+}
+
+test("the six quick questions give a first result with tips, with no accessibility issues", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByRole("link", { name: /Where am I with AI\?/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  // Your own step first, then the demo (decision 142).
+  const own = await page.getByRole("button", { name: "Answer six questions" }).boundingBox();
+  const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
+  expect(own!.x).toBeLessThan(demo!.x);
+  await noSeriousIssues(page);
+
+  await page.getByRole("button", { name: "Answer six questions" }).click();
+  await expect(page.getByRole("radiogroup")).toHaveCount(6);
+  await noSeriousIssues(page);
+  // A missing answer is named, and nothing is scored.
+  await page.getByRole("button", { name: "See my result" }).click();
+  await expect(page.getByText("Pick one answer.").first()).toBeVisible();
+  await answerAll(page, 4);
+  await page.getByRole("button", { name: "See my result" }).click();
+
+  const result = page.getByRole("region", { name: "Your result", exact: true });
+  await expect(page.getByRole("heading", { name: "Your result", exact: true })).toBeFocused();
+  await expect(result).toContainText("Lead and orchestrate");
+  await expect(result).toContainText("Agentic fluency: 100 of 100 · Strategist stage · high (50 or more)");
+  await expect(result).toContainText("Engineering fundamentals: 100 of 100 · strong (60 or more)");
+  await expect(result).toContainText("First result: 6 of 14 questions");
+  await expect(result.locator('[aria-current="true"]')).toContainText("You are here");
+  await expect(page.getByRole("region", { name: "What to try next" }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "Change since last time" })).toContainText("This is your first result");
+  await noSeriousIssues(page);
+
+  // Sharpen: the other eight, added to the same result.
+  await page.getByRole("button", { name: "Sharpen this result" }).click();
+  await expect(page.getByRole("radiogroup")).toHaveCount(8);
+  await answerAll(page, 0);
+  await page.getByRole("button", { name: "Update my result" }).click();
+  await expect(result).toContainText("Grow step by step");
+  await expect(result).toContainText("Agentic fluency: 38 of 100");
+  await expect(result).toContainText("Engineering fundamentals: 50 of 100");
+  await expect(result).not.toContainText("First result");
+  await expect(page.getByRole("button", { name: "Sharpen this result" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("opening your profile file shows the change since the result before", async ({ page }) => {
+  await page.goto("/#/me");
+  await page.locator('input[type="file"]').setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
+  // No handle saved on this device, so it asks first.
+  await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
+  await expect(page.getByRole("region", { name: "Your result", exact: true })).toContainText("Go agentic");
+  const change = page.getByRole("region", { name: "Change since last time" });
+  await expect(change).toContainText("Since 2 Oct 2026 (59 days earlier)");
+  await expect(change).toContainText("Agentic fluency: 8 to 38, up 30");
+  await expect(change).toContainText("Engineering fundamentals: 67 to 71, up 4");
+  await expect(change).toContainText("Result: Go agentic (the same)");
+  await noSeriousIssues(page);
+});
+
+test("your result goes in your own profile file, never in a team pack", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/#/me");
+  await page.getByRole("button", { name: "Answer six questions" }).click();
+  await answerAll(page, 2);
+  await page.getByRole("button", { name: "See my result" }).click();
+  await page.getByRole("button", { name: "Make my profile file" }).click();
+  await expect(page.getByText("Type your team's name.")).toBeVisible();
+  await page.getByLabel("Your team").fill("Kite");
+  await page.getByRole("button", { name: "Make my profile file" }).click();
+  await page.getByRole("button", { name: "Download profile file" }).click();
+  await expect(page.getByRole("dialog")).toContainText("1 result, for your next visit");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "Download" }).click()]);
+  const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: { team: string; checks: { answers: Record<string, number> }[] } };
+  expect(file.profile.team).toBe("Kite");
+  expect(file.profile.checks).toHaveLength(1);
+  expect(Object.keys(file.profile.checks[0].answers).sort()).toEqual(["af1", "af2", "af6", "eb1", "eb4", "eb5"]);
+
+  // The profile made on /me is loaded in this tab: a team pack saved now leaves its results out.
+  await page.getByRole("link", { name: "Files and data" }).click();
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
+  const [pack] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
+  const teamPack = JSON.parse(readFileSync((await pack.path())!, "utf8")) as { profiles: Record<string, unknown>[] };
+  expect(teamPack.profiles).toHaveLength(1);
+  expect(teamPack.profiles[0]).not.toHaveProperty("checks");
+});
+
+test("the demo shows an invented developer's result and change, and can be left", async ({ page }) => {
+  await page.goto("/#/me");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+  const result = page.getByRole("region", { name: "Your result", exact: true });
+  await expect(result).toContainText("The demo's invented developer, 28 Nov 2026");
+  await expect(result).toContainText("Strengthen foundations");
+  await expect(page.getByRole("region", { name: "Change since last time" })).toContainText("Result: Grow step by step to Strengthen foundations");
+  await expect(page.getByRole("button", { name: "Answer again" })).toHaveCount(0);
+  await noSeriousIssues(page);
+  await page.getByRole("button", { name: "Leave the demo" }).click();
+  await expect(page.getByRole("heading", { name: "Six quick questions" })).toBeVisible();
+});

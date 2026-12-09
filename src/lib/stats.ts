@@ -43,6 +43,8 @@ export const EVENTS = [
   "metrics-slice-downloaded",
   "demo-opened",
   "feedback-opened",
+  "quick-pass-answered",
+  "result-sharpened",
 ] as const;
 export type EventName = (typeof EVENTS)[number];
 

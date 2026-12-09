@@ -4,6 +4,7 @@ import { DEFAULT_DEPARTMENT_FLOOR, DEFAULT_TEAM_FLOOR, isFloor, type Floor } fro
 import { cleanSuffix } from "@/data/matching";
 import { cleanHandle, cleanMembers, type Member } from "@/data/roster";
 export type { FluencySummary } from "@/data/fluency";
+import type { SelfCheck } from "@/data/self-check";
 
 // Question bank, scoring, tips and sample responses for the Copilot value self-assessment.
 
@@ -351,6 +352,8 @@ export interface Response {
   notes?: ContextNote[];
   /** "Done" and "Skip" ticks on growth-plan tips (ADR-0022). Never saved in a team pack. */
   tipMarks?: Record<string, TipMark>;
+  /** The developer's own results on "Where am I with AI?", one per day (B1). For their own view only: never in a team pack. */
+  checks?: SelfCheck[];
   /** The Circle and view the member saw when they saved the file. */
   sharedWith?: CircleSnapshot;
   /** Question bank version the answers were given against (ADR-0016). Missing means 1. */
@@ -747,12 +750,22 @@ const LENS: [string, string, string][] = [
 ];
 const MINDSET: Record<number, [string, string]> = { 2: ["3", "2"], 5: ["2", "2"], 8: ["5", "4"], 11: ["3", "3"] };
 
+// The sample developer's two results on "Where am I with AI?" (DEMO_PROFILE_ID), a month apart: six quick questions
+// first, then all 14, so the demo shows a first result, a sharpened one and the change. Synthetic.
+const SAMPLE_CHECKS: Record<string, SelfCheck[]> = {
+  "seed-2": [
+    { date: "2026-10-31", answers: { af1: 1, af2: 0, af6: 1, eb1: 2, eb4: 2, eb5: 2 } },
+    { date: "2026-11-28", answers: { af1: 2, af2: 1, af3: 2, af4: 1, af5: 2, af6: 2, af7: 3, af8: 3, eb1: 2, eb2: 2, eb3: 2, eb4: 3, eb5: 2, eb6: 1 } },
+  ],
+};
+
 export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   id: `seed-${i + 1}`,
   handle: HANDLES[i],
   name: s[0], role: s[1], department: s[2], team: s[3], seniority: s[4], environment: s[5],
   submittedAt: `${s[6]}T09:00:00.000Z`,
   bank: QUESTION_BANK_VERSION,
+  ...(SAMPLE_CHECKS[`seed-${i + 1}`] ? { checks: SAMPLE_CHECKS[`seed-${i + 1}`] } : {}),
   answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
 }));
 

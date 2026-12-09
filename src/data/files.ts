@@ -164,10 +164,13 @@ export function profileFile(r: Response, circle?: CircleSnapshot) {
   return { schema: PROFILE_SCHEMA, exportedAt: new Date().toISOString(), ...(circle ? { circle } : {}), profile };
 }
 
-/** A profile as it goes into a team pack: the developer's tip ticks are their own and stay out (ADR-0022). */
+/**
+ * A profile as it goes into a team pack: the developer's tip ticks (ADR-0022) and their results on "Where am I with
+ * AI?" (spec section 7: raw answers stay with the person) are their own and stay out.
+ */
 export function forTeamPack(r: Response): Response {
-  const { tipMarks: _marks, ...rest } = r;
-  void _marks;
+  const { tipMarks: _marks, checks: _checks, ...rest } = r;
+  void _marks; void _checks;
   return rest;
 }
 
