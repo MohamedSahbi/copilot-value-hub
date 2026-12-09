@@ -170,7 +170,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Second AI tool adapter: generic CSV first, then one native, with its phase mapping, per-tool distributions side by side, a combined view by reach, the median rule (V-12 to V-14) | KPI review, ADR-0043 | after A0 |
 | Model-routing what-if, inside the cost view only | KPI review | after B3 |
 | Agent-fleet observability, once the exports offer it | KPI review | later |
-| Industry benchmarks, dated and labelled Estimated: only once we have real data for them; until then GitHub's opt-in industry comparison covers it (Mohamed, 9 Dec) | ADR-0038 | later |
 | PR complexity score to normalise PRs (LLM judge), no agreed method yet | KPI review | after O1 |
 | ~~PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted~~ Done in B0 | ADR-0035 | B0 |
 | ~~When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index~~ Done in B0 | PR #40 review | B0 |

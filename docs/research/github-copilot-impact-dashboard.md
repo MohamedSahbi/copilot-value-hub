@@ -27,7 +27,7 @@ Its cohort counts include everyone active in the 28 days, so they can be higher 
 | DEP-02 surface breadth, feature use | Agent adoption | Close. We read the same `totals_by_feature` |
 | Break-even and ROI on `/value` | Potential return on investment | Partly: GitHub counts AI credits only and assumes agent-first adds output |
 | Playbook cards | Recommendations | Link GitHub's as further reading; our cards keep "diagnostic, never a target" |
-| Industry benchmarks (Backlog) | Industry comparison | GitHub's needs many companies and a backend we won't run. Only once we have real data (Mohamed, 9 Dec) |
+| Industry benchmarks (Backlog) | Industry comparison | GitHub's needs many companies and a backend we won't run. Removed from our Backlog (Mohamed, 9 Dec): we log nothing, so we have no peer data. Dated, published figures stay as evidence beside a KPI (ADR-0038) |
 
 ## What GitHub leaves out (why this tool exists)
 
