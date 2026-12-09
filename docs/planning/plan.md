@@ -78,6 +78,10 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Item | From | Suggested step |
 |---|---|---|
 | The older tabs still count `used_agent` as agent work ("Agent days share", "Features used", agent-days lines in metric-definitions, `src/data/files.ts`); phases now call it chat (ADR-0047). Align them when those views move to canonical rows, and say on the Reference page which each number uses | PR #47 review round 4 | A0b-2 |
+| Pairing by hand with an email: `pairable` in Files & data keeps only profiles with a handle, so a usage row named by email can't be paired with an email-only profile (ADR-0045). Allow it when the first reader that names people by email lands | PR #49 review round 1 | A0c |
+| Views outside Files & data still find usage by `r.handle` (`profile-view.tsx`, `board.tsx`, `investment.tsx`, `value-chain.ts`): use `personKey(r)` so email-only profiles get their usage once an export names people by email | PR #49 review round 1 | A0b-2/A0c |
+| A lead who types a handle and its email on two lines gets two reports, and one profile then counts for both: merge list entries one profile matches, or hint at it | PR #49 review round 1 | B2 |
+| `tooMany` in Circle setup runs `cleanMembers(text, Infinity)` on every render: fine at 50, slow on a pasted list of thousands. Count unique IDs with a `Set` | PR #49 review round 1 | later |
 | Code review signal: GitHub's field reference lists `code_review_active` and `code_review_passive` as `totals_by_feature` values (decision 154). Read them next to the `used_copilot_code_review_*` flags; `totals_by_client` "code_review" stays unused (decision 153) | PR #47 review round 4 | A0b-2 |
 | ~~Give e2e its own tsconfig instead of adding the DOM lib to tsconfig.node.json~~ Done in 5a (`tsconfig.e2e.json`) | PR #10 review | 5a |
 | ~~Radar chart is aria-hidden with no text alternative~~ Done in 4a: a visually hidden table of the same scores | PR #10 review | 4a |

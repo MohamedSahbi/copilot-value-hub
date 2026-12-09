@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, SAMPLE_RESPONSES, normalizeSettings, type Response } from "@/data/assessment";
-import { MEMBERS_MAX, addMember, hasRoom, cleanHandle, cleanMembers, countedRecords, leadInList, membersText, rejectedMembers, roster, type Member } from "@/data/roster";
+import { MEMBERS_MAX, addMember, hasRoom, cleanHandle, cleanMembers, countedRecords, leadInList, membersForPack, membersText, rejectedMembers, roster, type Member } from "@/data/roster";
+import { emailKey } from "@/data/matching";
+import { teamPack } from "@/data/files";
 
 const person = (id: string, handle?: string, email?: string): Response => ({ ...SAMPLE_RESPONSES[0], id, handle, email });
 const h = (...handles: string[]): Member[] => handles.map((handle) => ({ handle }));
@@ -113,5 +115,23 @@ describe("a work email next to the handle (ADR-0045)", () => {
   it("Add to Circle carries the profile's email", () => {
     expect(addMember(h("ana"), { handle: "bo", email: "bo@example.com" })).toEqual([{ handle: "ana" }, { handle: "bo", email: "bo@example.com" }]);
     expect(addMember(h("ana"), { email: "cy@example.com" })).toEqual([{ handle: "ana" }, { email: "cy@example.com" }]);
+  });
+});
+
+describe("PR #49 review", () => {
+  it("counts a report once when two list entries are the same person after the handle ending is removed", () => {
+    const r = roster([person("1", "ana_acme")], settings({ members: h("ana", "ana_acme", "bo"), handleSuffix: "_acme" }));
+    expect(r.shared).toEqual(["ana"]);
+    expect(r.waiting).toEqual(["bo"]);
+  });
+  it("accepts only emails the browser's own email field accepts too", () => {
+    for (const bad of ["a@x..io", "a@-x.io", "a@x-.io", "ä@x.io", "a@x"]) expect(emailKey(bad)).toBe("");
+    expect(emailKey("first.last+ai@mail.example-co.io")).toBe("first.last+ai@mail.example-co.io");
+  });
+  it("a team pack keeps handle-only reports as plain strings, so older releases still read them", () => {
+    const members = [{ handle: "ana" }, { handle: "bo", email: "bo@example.com" }, { email: "cy@example.com" }];
+    expect(membersForPack(members)).toEqual(["ana", { handle: "bo", email: "bo@example.com" }, { email: "cy@example.com" }]);
+    const pack = teamPack([], [], settings({ members }));
+    expect(normalizeSettings(JSON.parse(JSON.stringify(pack.settings))).members).toEqual(members);
   });
 });

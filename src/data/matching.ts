@@ -40,8 +40,11 @@ export function handleKey(handle: string | undefined | null, suffix = ""): strin
 }
 
 export const EMAIL_MAX = 120;
-/** A plain work email: something@domain.tld, no spaces and none of the characters that could break a list or a page. */
-const EMAIL = /^[^\s@<>"'`,;()]+@[^\s@<>"'`,;()]+\.[^\s@<>"'`,;()]+$/;
+/**
+ * A plain work email, no stricter than the browser's own email field: a simple local part, then domain labels of
+ * letters, digits and inner hyphens, with at least one dot. No quotes or brackets that could break a list or a page.
+ */
+const EMAIL = /^[a-z0-9.!#$%&*+/=?^_{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 /** A work email trimmed and lowercased, or empty when it isn't one. */
 export function emailKey(x: unknown): string {

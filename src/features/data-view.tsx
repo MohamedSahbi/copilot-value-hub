@@ -429,7 +429,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
             <Table>
               <TableCaption className="sr-only">Usage metrics per GitHub user</TableCaption>
               <TableHeader><TableRow>
-                <TableHead scope="col">GitHub handle and work email</TableHead><TableHead scope="col" className="text-right">Active days</TableHead>
+                <TableHead scope="col">GitHub handle</TableHead><TableHead scope="col" className="text-right">Active days</TableHead>
                 <TableHead scope="col" className="text-right">Interactions</TableHead><TableHead scope="col" className="text-right">Code generations</TableHead>
                 <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col" className="text-right">AI credits</TableHead><TableHead scope="col" className="text-right">Lines added</TableHead><TableHead scope="col">Agent</TableHead><TableHead scope="col">Chat</TableHead>
               </TableRow></TableHeader>

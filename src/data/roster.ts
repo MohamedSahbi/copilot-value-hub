@@ -63,6 +63,11 @@ export function cleanMembers(x: unknown, max = MEMBERS_MAX): Member[] {
   return out;
 }
 
+/** The list as a team pack keeps it: a report with only a handle stays a plain string, so older releases still read it (PR #49 review). */
+export function membersForPack(members: readonly Member[]): (string | Member)[] {
+  return members.map((m) => (m.email ? { ...m } : m.handle ?? ""));
+}
+
 /** How a report is named in lists: the handle, or the email when there is no handle. */
 export function memberLabel(m: Member): string {
   return m.handle || m.email || "";
@@ -101,7 +106,14 @@ export interface Roster {
 export function roster(records: Response[], s: Pick<HubSettings, "lead" | "members" | "handleSuffix">): Roster {
   const lead = handleKey(s.lead, s.handleSuffix);
   // The lead is never one of their own reports, even when their handle is on the list.
-  const members = s.members.filter((m) => !lead || handleKey(m.handle, s.handleSuffix) !== lead);
+  // A report named twice once the handle ending is removed (`ana` and `ana_acme`) counts once (PR #49 review).
+  const seen = new Set<string>();
+  const members = s.members.filter((m) => {
+    const ids = idsOf(m, s.handleSuffix);
+    if ((lead && ids[0] === lead && m.handle) || ids.some((k) => seen.has(k))) return false;
+    ids.forEach((k) => seen.add(k));
+    return true;
+  });
   const memberIds = new Set(members.flatMap((m) => idsOf(m, s.handleSuffix)));
   const have = new Set(records.flatMap((r) => idsOf(r, s.handleSuffix)));
   const leadIds = new Set(lead ? records.filter((r) => handleKey(r.handle, s.handleSuffix) === lead).map((r) => r.id) : []);
