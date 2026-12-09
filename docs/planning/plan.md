@@ -170,7 +170,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Second AI tool adapter: generic CSV first, then one native, with its phase mapping, per-tool distributions side by side, a combined view by reach, the median rule (V-12 to V-14) | KPI review, ADR-0043 | after A0 |
 | Model-routing what-if, inside the cost view only | KPI review | after B3 |
 | Agent-fleet observability, once the exports offer it | KPI review | later |
-| Industry benchmarks, dated and labelled Estimated. Mohamed to decide: GitHub's opt-in industry comparison may cover it (9 Dec) | ADR-0038 | after B3 |
+| Industry benchmarks, dated and labelled Estimated: only once we have real data for them; until then GitHub's opt-in industry comparison covers it (Mohamed, 9 Dec) | ADR-0038 | later |
 | PR complexity score to normalise PRs (LLM judge), no agreed method yet | KPI review | after O1 |
 | ~~PRODUCT.md positioning line "A value and progress board, never a spend or punishment board" once ADR-0035 is accepted~~ Done in B0 | ADR-0035 | B0 |
 | ~~When ADR-0036 and ADR-0037 are accepted, set ADR-0029 and ADR-0002 to "amended by" in the ADR index~~ Done in B0 | PR #40 review | B0 |
@@ -202,9 +202,9 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/project` "Try the demo" opens the Team board, which shows teams, not a project: picture a project in the demo | PR #46 review round 6 | B4 |
 | Put decision 141 ("never a bare number or label without its context") in DESIGN.md's do's and don'ts, so every board review checks it | PR #46 review round 8 | B1 |
 | The guide's phone-fit test checks 375x667 only: add 320x568 if the text grows again | PR #46 review round 8 | later |
-| Link to GitHub's Copilot impact dashboard beside our organisation-level DEP-01 and OUT-01 by cohort, as the vendor view; ours stay on the five phases against baseline (`docs/research/github-copilot-impact-dashboard.md`) | GitHub impact dashboard check (9 Dec) | B3 |
+| Link to GitHub's Copilot impact dashboard beside our organisation-level DEP-01 and OUT-01 by cohort, as the vendor view; ours stay on the five phases against baseline. If ours turn out far from GitHub's, fix the number or drop ours and refer to GitHub's dashboard (Mohamed, 9 Dec) (`docs/research/github-copilot-impact-dashboard.md`) | GitHub impact dashboard check (9 Dec) | B3 |
 | Reference page: say why our phase counts can differ from GitHub's dashboard (it counts everyone active in the 28 days; the export doesn't) | GitHub impact dashboard check (9 Dec) | B1 |
 | Cost view quick start: pick an average developer cost from a few bands when no hourly cost is typed, as GitHub does; it fills the hourly cost that ROI and break-even already use, no new KPI. After D-04; the chosen band shown and labelled Estimated, never prefilled silently (ADR-0004) | GitHub impact dashboard check (9 Dec) | B3 |
-| Tips: curate and back up every tip with its exact source link and the date it was checked (today most say only "GitHub Docs" and a search). Add GitHub's recommendations as tips for GitHub Copilot users, labelled "From GitHub", next to ours; its team rollout guide feeds the team playbook cards (usage stays diagnostic, never a target) | Mohamed (9 Dec) | B1, B2 |
-| Check GitHub's "Chat-first users" (active, no phase-qualifying feature on 2 days; still `No Cohort` in the API) against the A0 mapping "No cohort -> 0 (chat-only users -> 1)" | PR #48 review round 1 | A0b |
+| Tips: curate and back up every tip with its exact source link and the date it was checked (today most say only "GitHub Docs" and a search). Add GitHub's recommendations as tips for GitHub Copilot users, labelled "From GitHub", in our words with a link, next to ours; its team rollout guide feeds the team playbook cards (usage stays diagnostic, never a target) | Mohamed (9 Dec) | B1, B2 |
+| Check GitHub's "Chat-first users" (active, no phase-qualifying feature on 2 days; still `No Cohort` in the API) against the GitHub mapping from A0a "No cohort -> 0 (chat-only users -> 1)" | PR #48 review round 1 | A0b |
 | README "Docs" list: add `docs/research/` once a second research note exists | PR #48 review round 1 | later |

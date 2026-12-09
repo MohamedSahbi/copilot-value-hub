@@ -27,7 +27,7 @@ Its cohort counts include everyone active in the 28 days, so they can be higher 
 | DEP-02 surface breadth, feature use | Agent adoption | Close. We read the same `totals_by_feature` |
 | Break-even and ROI on `/value` | Potential return on investment | Partly: GitHub counts AI credits only and assumes agent-first adds output |
 | Playbook cards | Recommendations | Link GitHub's as further reading; our cards keep "diagnostic, never a target" |
-| Industry benchmarks (Backlog) | Industry comparison | GitHub's needs many companies and a backend we won't run. Mohamed to decide whether to drop ours |
+| Industry benchmarks (Backlog) | Industry comparison | GitHub's needs many companies and a backend we won't run. Only once we have real data (Mohamed, 9 Dec) |
 
 ## What GitHub leaves out (why this tool exists)
 
@@ -42,10 +42,10 @@ Its cohort counts include everyone active in the 28 days, so they can be higher 
 
 ## What we reuse
 
-1. Link to GitHub's dashboard beside our organisation-level Copilot phase and throughput views, as the vendor view. Dropping ours instead would be Mohamed's call (ADR-0036, ADR-0043).
+1. Link to GitHub's dashboard beside our organisation-level Copilot phase and throughput views, as the vendor view. Mohamed (9 Dec): keep ours; if they turn out far from GitHub's, fix the number or drop ours and refer to GitHub's dashboard.
 2. GitHub's current cohort names, exactly as the dashboard shows them (Chat-first users, Phase 1 Code-first, Phase 2 Agent-first, Phase 3 Multi-agent), in "show in GitHub's terms" (B2) and the mapping (A0b). Our five phase names stay.
 3. The developer-cost picker as a quick start for the hourly cost that ROI and break-even already need (annual cost ÷ working hours), after D-04: the chosen band shown and labelled Estimated, never prefilled silently (ADR-0004).
-4. GitHub's recommendations as tips for people who use GitHub Copilot, labelled "From GitHub", next to our own tips (Mohamed, 9 Dec). Its team rollout guide ([drive team agentic adoption](https://docs.github.com/en/enterprise-cloud@latest/copilot/tutorials/roll-out-at-scale/enable-developers/drive-team-agentic-adoption)) fits the team playbook cards.
+4. GitHub's recommendations as tips for people who use GitHub Copilot, labelled "From GitHub", in our words with a link, next to our own tips (Mohamed, 9 Dec). Its team rollout guide ([drive team agentic adoption](https://docs.github.com/en/enterprise-cloud@latest/copilot/tutorials/roll-out-at-scale/enable-developers/drive-team-agentic-adoption)) fits the team playbook cards.
 
 ## Sources
 
