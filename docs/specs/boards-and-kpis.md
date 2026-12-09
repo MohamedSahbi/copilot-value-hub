@@ -363,7 +363,7 @@ V items are facts an agent can check against a real export or official docs; D i
 | D-05 | Decided 9 Dec | Quick-pass and full self-assessment wording and thresholds, tested with 5–10 developers including juniors | B1 | Pilot developers |
 | D-06 | Decision | Who writes and maintains the playbook cards | B2 | Champions, engineering managers |
 | D-08 | Decided 8 Dec | The five phase names as drafted; chat-only users are Assist (ADR-0043, decision 134) | A0 | — |
-| D-09 | Decided 9 Dec | "How GitHub classifies you": on the developer's own page; team views show counts per GitHub phase, never who (decision 167) | B1 | — |
+| D-09 | Decided 9 Dec | "How GitHub classifies you": on the developer's own page; team views show counts per GitHub phase, never who (decision 167, ADR-0049) | B1 | — |
 | D-10 | Decided 8 Dec | A private personal phase goal on `/me`; no team phase goal (ADR-0043) | B1, B2 | — |
 | V-01 to V-03 | Check | Per-record date field; the completion signal; surfaces the usage metrics leave out (section 10) | A0 | Agent, with a real export |
 | V-04 to V-07 | Check | Seat export format; billing report contents; default rework and new-work definitions; median of daily medians vs PR-weighted | O1, B3 | Agent; V-06 with pilot teams |

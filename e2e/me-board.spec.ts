@@ -171,3 +171,51 @@ test("your own results never go into the demo's sample profile file (PR #52 revi
   const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: { checks: { date: string }[] } };
   expect(file.profile.checks.map((c) => c.date)).toEqual(["2026-10-31", "2026-11-28"]);
 });
+
+test("B1b: your phase beside GitHub's label, the change, your credits, and a private goal", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/#/me");
+  await page.locator('input[type="file"]').setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
+  await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
+  const phase = page.getByRole("region", { name: "Your phase", exact: true });
+  await expect(phase).toContainText("Load a GitHub Copilot usage export");
+  await phase.getByRole("link", { name: "Load your usage export" }).click();
+  await expect(page.getByRole("tab", { name: "Files & data" })).toHaveAttribute("aria-selected", "true");
+  await page.locator('input[type="file"]').first().setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
+  await expect(page.getByText(/usage for 2 users/).first()).toBeVisible();
+  await page.getByRole("link", { name: "Copilot Value Hub" }).click();
+  await page.getByRole("link", { name: /Where am I with AI\?/ }).click();
+
+  await expect(phase).toContainText("3 Delegate");
+  await expect(phase).toContainText("28 days to 30 Nov 2026, active on 10 days");
+  await expect(phase).toContainText("Up from 1 Assist in the 28 days before");
+  await expect(phase).toContainText("Phase 1 · Code-first (GitHub phases, May 2026)");
+  await expect(phase).toContainText("GitHub's label and our phase differ");
+  await expect(phase).toContainText("45 in these 28 days");
+  await noSeriousIssues(page);
+
+  const goal = page.getByRole("region", { name: "Your phase goal" });
+  await expect(goal.getByRole("radio")).toHaveCount(1);
+  await goal.getByLabel(/4 Orchestrate/).check();
+  await goal.getByRole("button", { name: "Set goal" }).click();
+  const now = new Date();
+  const day = (d: Date) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const set = day(now);
+  const until = new Date(set.getTime() + 28 * 86_400_000);
+  await expect(goal).toContainText(`Goal: 4 Orchestrate by ${fmt(until)} (set on ${fmt(set)})`);
+  await expect(goal).toContainText("Your latest phase is 3 Delegate.");
+  await page.getByRole("button", { name: "Download profile file" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Phase goal");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "Download" }).click()]);
+  const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: { phaseGoal?: unknown } };
+  expect(file.profile.phaseGoal).toEqual({ phase: 4, set: set.toISOString().slice(0, 10) });
+  await goal.getByRole("button", { name: "Clear goal" }).click();
+  await expect(goal.getByRole("button", { name: "Set goal" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Files and data" }).click();
+  const [pack] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
+  const teamPack = JSON.parse(readFileSync((await pack.path())!, "utf8")) as { profiles: Record<string, unknown>[] };
+  expect(teamPack.profiles[0]).not.toHaveProperty("phaseGoal");
+  expect(teamPack.profiles[0]).not.toHaveProperty("checks");
+});

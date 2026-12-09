@@ -1,6 +1,7 @@
 // The parts of "Where am I with AI?" (`/me`, step B1): six quick questions, the result on two axes, the change since
 // the result before, one or two tips, and keeping the result in your own profile file. Private to the person.
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,8 @@ import {
   type Axis, type Change, type CheckItem, type CheckResult, type QuadrantId,
 } from "@/data/self-check";
 import { cn } from "@/lib/utils";
+import { GOAL_TIPS, goalUntil, toolName, type MyPhases, type PhaseGoal } from "@/data/my-phase";
+import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
 
 /** A day as people read it, for example "28 Nov 2026". */
 export function readableDay(day: string): string {
@@ -236,5 +239,125 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, onMa
       </div>
       <div className="sm:col-span-3"><Button type="submit">Make my profile file</Button></div>
     </form>
+  );
+}
+
+/** Your phase per tool, beside GitHub's own label (D-09: your own page only), the change, and your own credits. */
+export function PhaseCard({ phases, state, demo, onHandle }: {
+  phases?: MyPhases; demo: boolean;
+  /** Why there are no phases: no ID of yours known, no usage loaded, or no rows of yours in it. */
+  state: "phases" | "no-id" | "no-usage" | "no-rows";
+  onHandle: (handle: string) => void;
+}) {
+  const [handle, setHandle] = useState("");
+  return (
+    <section aria-labelledby="me-phase-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
+      <div className="space-y-1">
+        <h2 id="me-phase-h" className="text-base font-semibold">Your phase</h2>
+        <p className="text-sm text-muted-foreground">How much work you hand to AI, per tool, from your usage export: from 0 Not engaged to 4 Orchestrate. A use counts when it happened on 2 or more days in 28.</p>
+      </div>
+      {state === "no-id" && (
+        <form className="flex flex-wrap items-end gap-3" aria-label="Your GitHub handle" onSubmit={(e) => { e.preventDefault(); const h = handle.trim().replace(/^@/, ""); if (h) onHandle(h); }}>
+          <div className="grid gap-1">
+            <Label htmlFor="me-phase-handle">Your GitHub handle</Label>
+            <Input id="me-phase-handle" value={handle} maxLength={60} onChange={(e) => setHandle(e.target.value)} aria-describedby="me-phase-handle-help" />
+          </div>
+          <Button type="submit" variant="outline">Use this handle</Button>
+          <p id="me-phase-handle-help" className="w-full text-xs text-muted-foreground">Your phase comes from the rows with your handle in a usage export. The handle is kept on this device; nothing else is.</p>
+        </form>
+      )}
+      {(state === "no-usage" || state === "no-rows" || state === "no-id") && (
+        <div className="space-y-2 text-sm">
+          <p>{state === "no-rows" ? "The usage loaded on this page has no rows with your handle or work email." : "Load a GitHub Copilot usage export (NDJSON) in Files and data. Your lead can give you a file with only your own rows, from Split metrics."}</p>
+          <Button variant="outline" asChild><Link to="/explore" state={{ tab: "data" }}>Load your usage export</Link></Button>
+        </div>
+      )}
+      {phases && phases.tools.map((t) => (
+        <div key={t.tool} className="space-y-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{toolName(t.tool)}</h3>
+            <Badge variant="outline">Measured: from your usage export</Badge>
+          </div>
+          <p className="text-xl font-semibold tracking-tight">{t.phase} {PHASE_NAMES[t.phase]}</p>
+          <p className="text-sm">{PHASE_MEANING[t.phase]}</p>
+          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+            <dt className="text-muted-foreground">Window</dt>
+            <dd>28 days to {readableDay(phases.windowEnd)}, active on {t.activeDays} {t.activeDays === 1 ? "day" : "days"}</dd>
+            <dt className="text-muted-foreground">Change</dt>
+            <dd>{t.before === null ? "No earlier 28 days in the loaded files. Load an older export to see the change." : t.before === t.phase ? `The same as the 28 days before (${PHASE_NAMES[t.before]})` : `${t.phase > t.before ? "Up" : "Down"} from ${t.before} ${PHASE_NAMES[t.before]} in the 28 days before`}</dd>
+            <dt className="text-muted-foreground">How GitHub classifies you</dt>
+            <dd>{t.vendorLabel ? <>{t.vendorLabel}{t.mapping && <span className="text-muted-foreground"> ({t.mapping})</span>}</> : "No GitHub label in these days"}</dd>
+            <dt className="text-muted-foreground">AI credits used</dt>
+            <dd>{t.credits === null ? "Not in your export" : <><span className="tabular-nums">{t.credits.toLocaleString("en-GB")}</span> in these 28 days: the tool's own unit for premium use, not money. Only you see this here.</>}</dd>
+          </dl>
+          {t.mismatch && <p className="rounded-md border border-amber-700 p-2 text-sm text-amber-900 dark:text-amber-200">GitHub's label and our phase differ. The two scales count some uses differently: we count chat on its own as Assist, and agent edits in the editor as Pair.</p>}
+        </div>
+      ))}
+      {phases && phases.tools.length > 1 && phases.reach && (
+        <p className="text-sm"><span className="font-medium">Your overall phase:</span> {phases.reach.phase} {PHASE_NAMES[phases.reach.phase]}, the highest in any tool ({toolName(phases.reach.tool)}).</p>
+      )}
+      {phases && (
+        <p className="text-xs text-muted-foreground">
+          {demo ? "The demo's invented developer. " : ""}A diagnostic signal, not a performance measure. It sits beside your self-assessment result and is never merged with it.{" "}
+          <Link to={{ pathname: "/reference", search: "?kpi=DEP-01" }} className="underline underline-offset-4 hover:text-foreground">How phases are counted</Link>
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** A private phase goal for the next 28 days (D-10): never shown to your lead or counted in team numbers. */
+export function GoalCard({ goal, current, demo, today, onSet, onClear }: {
+  goal?: PhaseGoal; current?: Phase; demo: boolean; today: string; onSet: (phase: Exclude<Phase, 0>) => void; onClear: () => void;
+}) {
+  const [pick, setPick] = useState("");
+  const options = ([1, 2, 3, 4] as const).filter((p) => current === undefined || p > current);
+  return (
+    <section aria-labelledby="me-goal-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
+      <div className="space-y-1">
+        <h2 id="me-goal-h" className="text-base font-semibold">Your phase goal</h2>
+        <p className="text-sm text-muted-foreground">Only you see it: never your lead, never in team numbers. Not every task needs a higher phase; pick one you want to try.</p>
+      </div>
+      {goal ? (
+        <div className="space-y-2 text-sm">
+          <p><span className="font-medium">Goal: {goal.phase} {PHASE_NAMES[goal.phase]}</span> by {readableDay(goalUntil(goal))} (set on {readableDay(goal.set)}).</p>
+          <p>
+            {current === undefined ? "Load your usage export to see how you're doing."
+              : current >= goal.phase ? `Reached: your latest phase is ${current} ${PHASE_NAMES[current]}.`
+              : `Your latest phase is ${current} ${PHASE_NAMES[current]}.${goalUntil(goal) < today ? " The 28 days are over: set a new goal, or clear it." : ""}`}
+          </p>
+          {(current === undefined || current < goal.phase) && <p><span className="font-medium">To try:</span> {GOAL_TIPS[goal.phase]}</p>}
+          {!demo && <Button variant="outline" onClick={onClear}>Clear goal</Button>}
+        </div>
+      ) : options.length === 0 ? (
+        <p className="text-sm">You are at the highest phase. Keep the habits that work for you.</p>
+      ) : !demo && (
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (pick) { onSet(Number(pick) as Exclude<Phase, 0>); setPick(""); } }}>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Phase to reach in the next 28 days</legend>
+            <RadioGroup value={pick} onValueChange={setPick} className="grid gap-1 sm:grid-cols-2">
+              {options.map((p) => (
+                <Label key={p} htmlFor={`goal-${p}`} className="flex cursor-pointer items-start gap-2 rounded-md border p-2 font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-muted">
+                  <RadioGroupItem id={`goal-${p}`} value={String(p)} className="mt-0.5" />
+                  <span><span className="block text-sm">{p} {PHASE_NAMES[p]}</span><span className="block text-xs text-muted-foreground">{PHASE_MEANING[p]}</span></span>
+                </Label>
+              ))}
+            </RadioGroup>
+          </fieldset>
+          <Button type="submit" variant="outline" disabled={!pick}>Set goal</Button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+/** One habit that keeps you learning (spec section 7, L1). Shown, never scored. */
+export function LearningCard() {
+  return (
+    <section aria-labelledby="me-learn-h" className="space-y-2 rounded-lg border p-4 sm:p-5">
+      <h2 id="me-learn-h" className="text-base font-semibold">A habit that keeps you learning</h2>
+      <p className="text-sm">When AI writes code you don't understand, ask it to explain before you keep it.</p>
+      <p className="text-xs text-muted-foreground">In Anthropic's trial, people who used AI this way kept their learning. Not part of your score.</p>
+    </section>
   );
 }

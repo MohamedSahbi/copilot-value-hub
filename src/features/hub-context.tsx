@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
 import { mergeChecks, type SelfCheck } from "@/data/self-check";
 import { isSample } from "@/data/demo";
+import type { PhaseGoal } from "@/data/my-phase";
 import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
 import { EMPTY_COSTS } from "@/data/costs";
 import type { Commit, HubState } from "@/features/data-view";
@@ -34,6 +35,15 @@ export interface Hub {
   /** Results answered on "Where am I with AI?" in this tab (B1). Memory only, like everything loaded. */
   myChecks: readonly SelfCheck[];
   setMyChecks: (checks: readonly SelfCheck[]) => void;
+  /** A phase goal set or cleared on "Where am I with AI?" in this tab (D-10). Undefined: not touched here; null: cleared. */
+  myGoal: PhaseGoal | null | undefined;
+  setMyGoal: (goal: PhaseGoal | null | undefined) => void;
+}
+
+/** Your phase goal: the one set or cleared in this tab, else the newest of your own profiles'. */
+export function ownGoal(records: readonly Response[], ownIds: ReadonlySet<string>, myGoal: PhaseGoal | null | undefined): PhaseGoal | undefined {
+  if (myGoal !== undefined) return myGoal ?? undefined;
+  return ownProfiles(records, ownIds).map((r) => r.phaseGoal).filter((g): g is PhaseGoal => !!g).sort((a, b) => a.set.localeCompare(b.set)).at(-1);
 }
 
 /** The person's own profiles in this tab, oldest first. The demo's sample profile is never one of them (PR #52 review). */
@@ -99,7 +109,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [ownIds, setOwnIds] = useState<ReadonlySet<string>>(() => new Set());
   const [circleOfferDeclined, setDeclined] = useState(false);
   const [myChecks, setMyChecks] = useState<readonly SelfCheck[]>([]);
-  const hub: Hub = { state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks };
+  const [myGoal, setMyGoal] = useState<PhaseGoal | null | undefined>(undefined);
+  const hub: Hub = { state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks, myGoal, setMyGoal };
   return <HubContext.Provider value={hub}>{children}</HubContext.Provider>;
 }
 

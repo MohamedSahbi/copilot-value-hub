@@ -5,6 +5,7 @@ import { cleanSuffix } from "@/data/matching";
 import { cleanHandle, cleanMembers, type Member } from "@/data/roster";
 export type { FluencySummary } from "@/data/fluency";
 import type { SelfCheck } from "@/data/self-check";
+import type { PhaseGoal } from "@/data/my-phase";
 
 // Question bank, scoring, tips and sample responses for the Copilot value self-assessment.
 
@@ -354,6 +355,8 @@ export interface Response {
   tipMarks?: Record<string, TipMark>;
   /** The developer's own results on "Where am I with AI?", one per day (B1). For their own view only: never in a team pack. */
   checks?: SelfCheck[];
+  /** A private phase goal for the next 28 days, set on "Where am I with AI?" (D-10). For their own view only: never in a team pack. */
+  phaseGoal?: PhaseGoal;
   /** The Circle and view the member saw when they saved the file. */
   sharedWith?: CircleSnapshot;
   /** Question bank version the answers were given against (ADR-0016). Missing means 1. */
@@ -765,7 +768,7 @@ export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   name: s[0], role: s[1], department: s[2], team: s[3], seniority: s[4], environment: s[5],
   submittedAt: `${s[6]}T09:00:00.000Z`,
   bank: QUESTION_BANK_VERSION,
-  ...(SAMPLE_CHECKS[`seed-${i + 1}`] ? { checks: SAMPLE_CHECKS[`seed-${i + 1}`] } : {}),
+  ...(SAMPLE_CHECKS[`seed-${i + 1}`] ? { checks: SAMPLE_CHECKS[`seed-${i + 1}`], phaseGoal: { phase: 3 as const, set: "2026-11-28" } } : {}),
   answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
 }));
 
