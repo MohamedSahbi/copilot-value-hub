@@ -10,7 +10,7 @@ export const PHASE_NAMES: Record<Phase, string> = { 0: "Not engaged", 1: "Assist
 export const PHASE_MEANING: Record<Phase, string> = {
   0: "Did not use the tool on 2 or more days in the 28 days.",
   1: "Uses completions or chat: AI suggests, the person writes.",
-  2: "Works with an agent in the editor, step by step.",
+  2: "Lets an agent edit files in the editor, step by step.",
   3: "Hands work to one kind of agent: Copilot CLI, the cloud agent or code review.",
   4: "Runs several kinds of agents, or uses the Copilot app.",
 };

@@ -10,7 +10,8 @@ describe("GitHub Copilot adapter (ADR-0042, spec section 3)", () => {
       used_copilot_code_review_passive: true, used_copilot_app: true, used_local_byok: true,
     })]);
     expect(activity).toHaveLength(1);
-    expect([...activity[0].surfaces].sort()).toEqual(["app", "chat", "cli", "cloud_agent", "code_review_active", "code_review_passive", "ide_agent"]);
+    // used_agent is agent mode in the chat panel: chat. Pair needs agent edits (decision 152).
+    expect([...activity[0].surfaces].sort()).toEqual(["app", "chat", "cli", "cloud_agent", "code_review_active", "code_review_passive"]);
     expect(activity[0]).toMatchObject({ person_key: "finch-dev", tool: "github-copilot", date: "2026-11-03" });
   });
   it("reads the older used_copilot_coding_agent and the VS Code agents window too", () => {
@@ -31,6 +32,15 @@ describe("GitHub Copilot adapter (ADR-0042, spec section 3)", () => {
     const { activity, warnings } = githubCopilotAdapter.read([{ user_login: "a", day: "2026-11-03" }]);
     expect(activity[0].surfaces).toEqual([]);
     expect(warnings["no completion signal on some days (no totals_by_feature)"]).toBe(1);
+  });
+  it("Pair comes from agent edits written to files (feature agent_edit), as in GitHub's phases; agent mode chat alone is chat", () => {
+    const edits = githubCopilotAdapter.read([line({ used_agent: true, totals_by_feature: [{ feature: "chat_panel_agent_mode", user_initiated_interaction_count: 3 }, { feature: "agent_edit", code_generation_activity_count: 2 }] })]);
+    expect([...edits.activity[0].surfaces].sort()).toEqual(["chat", "ide_agent"]);
+    const talk = githubCopilotAdapter.read([line({ used_agent: true, totals_by_feature: [{ feature: "chat_panel_agent_mode", user_initiated_interaction_count: 3 }] })]);
+    expect(talk.activity[0].surfaces).toEqual(["chat"]);
+  });
+  it("reads the report window fields without listing them as unknown", () => {
+    expect(githubCopilotAdapter.read([line({ report_start_day: "2026-11-11", report_end_day: "2026-12-08" })]).warnings).toEqual({});
   });
   it("AT-12: a field it doesn't know is listed, and the line still loads", () => {
     const { activity, warnings } = githubCopilotAdapter.read([line({ used_teleport: true, totals_by_new_thing: [] })]);

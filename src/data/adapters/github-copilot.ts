@@ -10,7 +10,7 @@ export const GITHUB_COPILOT = "github-copilot";
  * Anything else is read nowhere and listed in the warnings (AT-12). Every `totals_by_*` breakdown is known.
  */
 const KNOWN = new Set([
-  "day", "enterprise_id", "organization_id", "user_id", "user_login", "login", "user", "ai_credits_used",
+  "day", "report_start_day", "report_end_day", "enterprise_id", "organization_id", "user_id", "user_login", "login", "user", "ai_credits_used",
   "user_initiated_interaction_count", "code_generation_activity_count", "code_acceptance_activity_count",
   "loc_suggested_to_add_sum", "loc_suggested_to_delete_sum", "loc_added_sum", "loc_deleted_sum", "pull_requests",
   "used_agent", "used_chat", "used_cli", "used_copilot_app", "used_local_byok", "used_copilot_coding_agent",
@@ -26,7 +26,9 @@ const FIELD_NAME = /^[A-Za-z0-9_]{1,60}$/;
 /** `used_*` flags and the surface each one adds. Null or missing adds nothing. */
 const FLAGS: readonly (readonly [string, Surface])[] = [
   ["used_chat", "chat"],
-  ["used_agent", "ide_agent"],
+  // Agent mode in the chat panel is a conversation; it counts as chat. Pair needs agent edits written to files
+  // (`agent_edit` below), as in GitHub's phases (decision 152).
+  ["used_agent", "chat"],
   ["used_vscode_agent", "ide_agent"],
   ["used_cli", "cli"],
   // Two names for the same value: read either.
@@ -39,18 +41,23 @@ const FLAGS: readonly (readonly [string, Surface])[] = [
 
 const COUNTS = ["code_generation_activity_count", "user_initiated_interaction_count", "code_acceptance_activity_count", "loc_added_sum", "loc_suggested_to_add_sum"];
 
-/**
- * Inline completions: a `totals_by_feature` entry with `feature: "code_completion"` and any activity that day (V-02).
- * Null when the record has no `totals_by_feature` at all, so "no signal" stays apart from "not used".
- */
-export function usedCompletion(o: Record<string, unknown>): boolean | null {
+/** True when a `totals_by_feature` entry for `feature` shows any activity that day. Null with no `totals_by_feature`. */
+export function usedFeature(o: Record<string, unknown>, feature: string): boolean | null {
   const list = o.totals_by_feature;
   if (!Array.isArray(list)) return null;
   return list.some((e) => {
     if (!e || typeof e !== "object") return false;
     const f = e as Record<string, unknown>;
-    return f.feature === "code_completion" && COUNTS.some((c) => typeof f[c] === "number" && (f[c] as number) > 0);
+    return f.feature === feature && COUNTS.some((c) => typeof f[c] === "number" && (f[c] as number) > 0);
   });
+}
+
+/**
+ * Inline completions: a `totals_by_feature` entry with `feature: "code_completion"` and any activity that day (V-02).
+ * Null when the record has no `totals_by_feature` at all, so "no signal" stays apart from "not used".
+ */
+export function usedCompletion(o: Record<string, unknown>): boolean | null {
+  return usedFeature(o, "code_completion");
 }
 
 /** GitHub's own phase label, for example "Phase 2" or "No Cohort". Null when the record has none. */
@@ -80,9 +87,13 @@ export function toActivityDay(o: Record<string, unknown>, w: Warnings, unknown: 
   const surfaces = new Set<Surface>();
   for (const [f, s] of FLAGS) if (o[f] === true) surfaces.add(s);
   // Null means no signal, not false (AT-01): say so, add nothing.
-  if (o.used_copilot_code_review_active === null || o.used_copilot_code_review_active === undefined) addWarning(w, "no code review signal on some days");
+  // Real exports seen on 9 Dec had no code review flags at all; `totals_by_client` "code_review" did not match
+  // GitHub's own phases, so it is not used (decision 153).
+  if (typeof o.used_copilot_code_review_active !== "boolean" && typeof o.used_copilot_code_review_passive !== "boolean") addWarning(w, "no code review signal on some days");
   const completion = usedCompletion(o);
   if (completion) surfaces.add("completion");
+  // Agent edits written to files: Pair, and GitHub's Phase 1 (V-02, decision 152).
+  if (usedFeature(o, "agent_edit")) surfaces.add("ide_agent");
   if (completion === null) addWarning(w, "no completion signal on some days (no totals_by_feature)");
   const credits = typeof o.ai_credits_used === "number" && Number.isFinite(o.ai_credits_used) && o.ai_credits_used >= 0 ? o.ai_credits_used : null;
   return { person_key, tool: GITHUB_COPILOT, date: o.day, surfaces: [...surfaces], credits_used: credits, vendor_phase: vendorPhase(o) };

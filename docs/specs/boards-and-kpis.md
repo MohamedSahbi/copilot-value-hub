@@ -150,11 +150,12 @@ A generic CSV adapter (backlog, second tool) accepts the columns `login, date, t
 | `user_login` | `person_key` | The handle is one of the person's IDs inside the Circle; no hashing at import. The code is made only for what leaves the Circle (ADR-0045) |
 | `day` (1-day reports); `report_start_day`, `report_end_day` (28-day reports) | `date` | Confirmed 8 Dec (V-01). Prefer 1-day reports; 28-day reports contain a record per day in the window |
 | `used_chat` | `surfaces += chat` |  |
-| `used_agent` | `surfaces += ide_agent` | IDE agent mode; excludes code review |
+| `used_agent` | `surfaces += chat` | _(9 Dec, decision 152: agent mode in the chat panel is a conversation, so it counts as chat. GitHub's phases count it the same way.)_ |
+| `totals_by_feature[]` entry with `feature: "agent_edit"` | `surfaces += ide_agent` | _(9 Dec, decision 152)_ Agent edits written to files, when any activity count is above 0. GitHub's Phase 1 uses this |
 | `used_vscode_agent` | `surfaces += ide_agent` | Nullable; VS Code Agents window |
 | `used_cli` | `surfaces += cli` |  |
 | `used_copilot_cloud_agent` (same value as `used_copilot_coding_agent`) | `surfaces += cloud_agent` | Read either; they carry the same value |
-| `used_copilot_code_review_active` / `_passive` | `surfaces += code_review_active` / `code_review_passive` | Null means no signal, not false |
+| `used_copilot_code_review_active` / `_passive` | `surfaces += code_review_active` / `code_review_passive` | Null means no signal, not false. _(9 Dec, decision 153: a real export had neither flag on any line; `totals_by_client` "code_review" did not match GitHub's phases, so it is not used.)_ |
 | `used_copilot_app` | `surfaces += app` |  |
 | `totals_by_feature[]` entry with `feature: "code_completion"` | `surfaces += completion` | Confirmed 8 Dec (V-02): when any of its activity counts is above 0. No `totals_by_feature` means no signal, not "not used" |
 | `ai_credits_used` | `credits_used` | Consumption units, not an invoice amount |
@@ -171,6 +172,8 @@ A generic CSV adapter (backlog, second tool) accepts the columns `login, date, t
 | Billing or premium-request usage report | CostRecord | VERIFY the export format before building the importer |
 
 GitHub's usage metrics may exclude some surfaces, such as Copilot Chat on GitHub.com and GitHub Mobile. VERIFY coverage, and show a note in the UI where a surface isn't counted.
+
+_(9 Dec: a real per-user export (28 days, used locally only, never committed) confirms `pull_requests` with `total_created`, `total_reviewed`, `total_merged`, `total_created_by_copilot`, `total_reviewed_by_copilot`, `total_merged_created_by_copilot` and `total_merged_reviewed_by_copilot` on about one line in six, and `ai_adoption_phase` values "No Cohort" (phase_number 0), "Phase 1", "Phase 2", "Phase 3", version "v1". V-15 still needs GitHub's field reference before KPIs use it.)_
 
 _(8 Dec: per-user rows may now carry a `pull_requests` object (created, reviewed, merged), reported 4 Dec 2026 but not yet in the field reference: VERIFY as V-15 before mapping it. The organisation report's `totals_by_ai_adoption_phase` (`total_pull_requests_merged`, `users_in_phase_28d`) feeds OUT-01 by phase cohort: VERIFY as V-16.)_
 
@@ -233,7 +236,7 @@ No vendor publishes a phase formula across tools; GitHub is the only one with pe
 |---|---|---|---|---|
 | 0 Not engaged | No surface on 2+ days in 28 | No Cohort | no phases | no phases |
 | 1 Assist | completion or chat | Phase 1 (completions); chat-only is No Cohort | none (no completions) | accepted tabs, chat, Cmd-K |
-| 2 Pair | ide_agent | also Phase 1 (agent edits count with completions) | any session (it edits files) | Composer and agent requests |
+| 2 Pair | ide_agent: agent edits written to files (`agent_edit`) | also Phase 1 (agent edits count with completions) | any session (it edits files) | Composer and agent requests |
 | 3 Delegate | one of cli, cloud_agent, code review (active or passive, ADR-0046) | Phase 2: same | remote sessions (`is_remote`) | Bugbot; the background agent is not in the export |
 | 4 Orchestrate | app, or 2+ Delegate surfaces | Phase 3: same | no signal for parallel sessions | no signal |
 

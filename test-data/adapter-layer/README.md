@@ -14,7 +14,7 @@ What the November file holds, and the phase this hub gives (28 days to 28 Novemb
 | --- | --- | --- | --- |
 | pine-dev-sample | completions | 1 Assist | Phase 1 |
 | moss-dev-sample | chat only | 1 Assist | No Cohort (GitHub leaves chat out) |
-| fern-dev-sample | completions and agent mode in the editor | 2 Pair | Phase 1 |
+| fern-dev-sample | completions, and agent edits written to files (`agent_edit`) | 2 Pair | Phase 1 |
 | reed-dev-sample | completions; Copilot reviews their PRs automatically (passive review) | 3 Delegate (passive review is delegated work, ADR-0046) | Phase 1: set on purpose to show one difference. A real export would say Phase 2, as GitHub counts passive review too |
 | sage-lead-sample | Copilot CLI and the cloud agent | 4 Orchestrate | Phase 3 |
 
