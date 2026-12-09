@@ -48,8 +48,8 @@ Its cohort counts include everyone active in the 28 days, so they can be higher 
 
 ## Sources
 
-- [New Copilot usage metrics impact dashboard](https://blog.github.com/changelog/2026-07-22-new-copilot-usage-metrics-impact-dashboard/) (22 Jul 2026)
+- [New Copilot usage metrics impact dashboard](https://github.blog/changelog/2026-07-22-new-copilot-usage-metrics-impact-dashboard) (22 Jul 2026)
 - [Impact dashboard adds a return on investment section](https://github.blog/changelog/2026-08-07-copilot-impact-dashboard-adds-a-return-on-investment-section) (7 Aug 2026)
 - [Impact dashboard now shows feature engagement](https://github.blog/changelog/2026-09-14-copilot-impact-dashboard-now-shows-feature-engagement) (14 Sep 2026)
 - [Industry comparisons in the impact dashboard](https://github.blog/changelog/2026-10-22-industry-comparisons-in-the-copilot-impact-dashboard) (22 Oct 2026)
-- [Impact dashboard adds chat and VS Code agent usage](https://github.blog/changelog/2026-11-06-copilot-impact-dashboard-adds-chat-and-vs-code-agent-usage/) (6 Nov 2026)
+- [Impact dashboard adds chat and VS Code agent usage](https://github.blog/changelog/2026-11-06-copilot-impact-dashboard-adds-chat-and-vs-code-agent-usage) (6 Nov 2026)
