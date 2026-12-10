@@ -6,3 +6,4 @@ coverage
 test-results
 playwright-report
 dist-stats
+public/delivery-kit/delivery-data.zip

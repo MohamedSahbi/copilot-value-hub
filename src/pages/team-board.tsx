@@ -219,13 +219,19 @@ function GetDeliveryFile() {
     <a href={`${KIT}${href}`} download className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground"><Download className="size-3" aria-hidden="true" />{label}</a>
   );
   return (
-    <div className="space-y-2 text-sm" data-testid="delivery-kit">
-      <p className="font-medium">Make the delivery file</p>
-      <ol className="list-decimal space-y-1 pl-5">
-        <li>With an AI agent (GitHub Copilot in VS Code or the CLI, or Claude Code): download the skill's two files, {file("delivery-data/SKILL.md", "SKILL.md")} and {file("delivery-data/make-delivery-file.mjs", "make-delivery-file.mjs")}, into a folder named <code>delivery-data</code> in <code>~/.copilot/skills/</code> (or <code>~/.claude/skills/</code>). Then ask "make my delivery file". It asks for your Azure DevOps or GitHub organisation, the repos and which team owns each, then counts on your computer with your own sign-in.</li>
-        <li>Or fill the {file("delivery-template.csv", "delivery file template")} by hand: one row per team and week.</li>
+    <div className="space-y-3 text-sm" data-testid="delivery-kit">
+      <p className="font-medium">Make the delivery file with your AI agent (GitHub Copilot or Claude Code)</p>
+      <ol className="list-decimal space-y-2 pl-5">
+        <li>
+          <Button asChild variant="outline" size="sm"><a href={`${KIT}delivery-data.zip`} download><Download aria-hidden="true" />Download the kit</a></Button>
+          <span className="mt-1 block">Unzip it into your skills folder:</span>
+          <code className="mt-1 block w-fit rounded bg-muted px-2 py-1 font-mono text-xs">unzip ~/Downloads/delivery-data.zip -d ~/.copilot/skills/</code>
+          <span className="mt-1 block text-xs text-muted-foreground">For Claude Code: <code>~/.claude/skills/</code></span>
+        </li>
+        <li>Ask your agent: "make my delivery file". It asks where your code is and which team owns what, then counts on your computer with your own sign-in.</li>
         <li>Load the file in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files and data</Link>. It holds counts per team and week, no names.</li>
       </ol>
+      <p className="text-xs text-muted-foreground">No agent? Fill the {file("delivery-template.csv", "delivery file template")} by hand, one row per team and week.</p>
     </div>
   );
 }

@@ -33,9 +33,9 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
   const tile = page.getByRole("region", { name: "Time to first review, with PR size" });
   await expect(tile).toContainText("No delivery data for this team yet.");
 
-  // The kit is offered where it is needed: the skill's two files and the template, each one a download that exists.
+  // The kit is offered where it is needed: one zip with the skill, and the template, each a download that exists.
   const kit = tile.getByTestId("delivery-kit");
-  for (const name of ["SKILL.md", "make-delivery-file.mjs", "delivery file template"]) {
+  for (const name of ["Download the kit", "delivery file template"]) {
     const href = await kit.getByRole("link", { name }).getAttribute("href");
     expect((await request.get(href!)).ok()).toBe(true);
   }

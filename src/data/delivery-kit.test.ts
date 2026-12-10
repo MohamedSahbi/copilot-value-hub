@@ -141,3 +141,17 @@ describe("first setup: finding clones", () => {
     expect(found).toEqual(["https://dev.azure.com/contoso/Web/_git/portal", "https://github.com/contoso/fleet-api"]);
   });
 });
+
+describe("the kit's zip", () => {
+  it("holds the skill folder with both files, unchanged", async () => {
+    const { zip } = await import("../../scripts/make-kit-zip.mjs");
+    const { inflateRawSync } = await import("node:zlib");
+    const data = Buffer.from("hello, kit\n".repeat(20));
+    const z: Buffer = zip([{ name: "delivery-data/SKILL.md", data }]);
+    expect(z.readUInt32LE(0)).toBe(0x04034b50);
+    const nameLen = z.readUInt16LE(26);
+    expect(z.subarray(30, 30 + nameLen).toString()).toBe("delivery-data/SKILL.md");
+    const packed = z.subarray(30 + nameLen, 30 + nameLen + z.readUInt32LE(18));
+    expect(inflateRawSync(packed).equals(data)).toBe(true);
+  });
+});

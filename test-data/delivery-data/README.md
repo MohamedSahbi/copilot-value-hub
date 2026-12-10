@@ -31,7 +31,7 @@
 
 ## 4. No delivery file
 
-Without a delivery file the tile says "No delivery data for this team yet." and offers the kit on the spot: the skill's two files (`SKILL.md`, `make-delivery-file.mjs`) and the CSV template, each a download, and where to load the result.
+Without a delivery file the tile says "No delivery data for this team yet." and offers the kit on the spot: one "Download the kit" button (a zip (the skill folder `delivery-data/` with `SKILL.md` and `make-delivery-file.mjs`)), one line to unzip it into the skills folder, the CSV template, and where to load the result.
 
 ## 5. The demo
 
