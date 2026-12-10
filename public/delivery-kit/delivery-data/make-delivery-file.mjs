@@ -424,6 +424,7 @@ async function main() {
     } else {
       prs.push(...(await githubPrs(r, period.from, period.to, tokenFor(r), a.check)));
     }
+    if (!a.check && prs.length > before) process.stderr.write(`  ${prs.length - before} merged PRs.\n`);
     if (prs.length === before) process.stderr.write(`  No merged PRs in ${name} from ${period.from} to ${period.to}.${a.check ? " Try a longer period, for example --weeks 26." : ""}\n`);
   }
   if (a.check) {
