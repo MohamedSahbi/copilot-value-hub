@@ -228,10 +228,23 @@ async function azurePrs(r, from, to, token, check) {
   }
   const out = [];
   const clone = expand(r.clone);
+  // --check: the field names of the first PR, and which thread types and comment types up to 20 PRs use.
+  // Those are fixed labels such as "VoteUpdate" or "text", never names or text.
+  const seen = { fields: null, threadTypes: new Set(), commentTypes: new Set(), sized: 0, checked: 0 };
   for (const pr of list) {
     if (!pr.closedDate || pr.closedDate.slice(0, 10) < from || pr.closedDate.slice(0, 10) > to) continue;
     const threads = (await getJson(`${base}/pullRequests/${pr.pullRequestId}/threads?api-version=7.1`, token, what)).value ?? [];
-    if (check) return [{ fields: fieldNames({ pullRequest: pr, thread: threads[0] }) }];
+    if (check) {
+      seen.fields ??= fieldNames({ pullRequest: pr, thread: threads[0] });
+      for (const t of threads) {
+        const type = t.properties?.CodeReviewThreadType;
+        if (type) seen.threadTypes.add(String(type.$value ?? type));
+        for (const c of t.comments ?? []) if (c.commentType) seen.commentTypes.add(String(c.commentType));
+      }
+      if (gitSize(clone, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId) !== null) seen.sized += 1;
+      if (++seen.checked >= 20) break;
+      continue;
+    }
     const authorId = pr.createdBy?.id;
     let first = null;
     const reviewers = new Set();
@@ -243,6 +256,10 @@ async function azurePrs(r, from, to, token, check) {
     out.push({ team: r.team, mergedAt: pr.closedDate, readyAt: pr.creationDate, firstReviewAt: first, reviewers: [...reviewers],
       size: gitSize(clone, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId) });
   }
+  if (check && seen.fields) return [{ fields: [...seen.fields,
+    `(${seen.checked} PRs) thread types: ${[...seen.threadTypes].sort().join(", ") || "none"}`,
+    `(${seen.checked} PRs) comment types: ${[...seen.commentTypes].sort().join(", ") || "none"}`,
+    `(${seen.checked} PRs) with a size from git: ${seen.sized}${clone ? "" : " (no local clone given)"}`] }];
   return out;
 }
 
@@ -376,7 +393,8 @@ async function main() {
     if (prs.length === before) process.stderr.write(`  No merged PRs in ${name} from ${period.from} to ${period.to}.${a.check ? " Try a longer period, for example --weeks 26." : ""}\n`);
   }
   if (a.check) {
-    // Field names only, never values: share these to check the source.
+    // Field names and fixed labels only, never names or text: safe to share when checking a source.
+    process.stdout.write("Check only: no file is written. Run again without --check to write the delivery file.\n");
     for (const p of prs) process.stdout.write(`${p.fields.join("\n")}\n---\n`);
     return;
   }
