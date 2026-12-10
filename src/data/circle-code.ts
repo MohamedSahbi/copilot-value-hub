@@ -33,9 +33,14 @@ export async function personCode(secret: string, firstId: string): Promise<strin
 /**
  * The secret to keep after loading packs. One that was loaded before stays, so codes keep lining up (ADR-0045); one made
  * on this page and never loaded gives way to the first pack's. `other` is true when a pack had a different secret.
+ * `replacedUsed` is true when the secret that gave way was already in a file saved from this page: that file's codes
+ * no longer match, so the lead is told to save it again (PR #47 review round 2).
  */
-export function pickSecret(cur: { secret?: string; secretMadeHere?: boolean }, packSecrets: readonly string[]): { secret?: string; madeHere?: boolean; other: boolean } {
+export function pickSecret(cur: { secret?: string; secretMadeHere?: boolean; secretUsed?: boolean }, packSecrets: readonly string[]): { secret?: string; madeHere?: boolean; other: boolean; replacedUsed: boolean } {
   const loaded = cur.secret && !cur.secretMadeHere ? cur.secret : undefined;
   const secret = loaded ?? packSecrets[0] ?? cur.secret;
-  return { secret, madeHere: secret === cur.secret ? cur.secretMadeHere : false, other: packSecrets.some((s) => s !== secret) };
+  return {
+    secret, madeHere: secret === cur.secret ? cur.secretMadeHere : false, other: packSecrets.some((s) => s !== secret),
+    replacedUsed: !!cur.secret && !!cur.secretUsed && secret !== cur.secret,
+  };
 }

@@ -320,7 +320,7 @@ The phase tests P-01 to P-10 in section 4 are also required. Numbers in these te
 | AT-08 | A month with 14 merged PRs in scope | INV-03 is computed | "Not enough data" is shown |
 | AT-09 | Fluency answers F1–F8 = 4, 2, 0, 0, 3, 2, 1, 4 and fundamentals B1–B6 = 3, 3, 2, 4, 3, 2 | Scores are computed | Fluency 50 (Collaborator, high), fundamentals 71 (strong), quadrant "Lead and orchestrate" |
 | AT-10 | Short senior version with B1 = 4, B2 = 3, B4 = 2 | The fundamentals score is computed | 75 |
-| AT-11 | A team pack is saved to send on (ADR-0045) | The file is inspected | It contains no login, email or display name, only codes, and no raw self-assessment answers |
+| AT-11 | A team pack is saved to send on (ADR-0045) | The file is inspected | It contains no login, email or display name, only codes, and no typed answers (wins, frustrations, notes, value stories) or project rosters. Picked answers stay, so time saved still adds up (decision 206) |
 | AT-12 | An export file with an unknown field | It is imported | The import succeeds and the field is listed in warnings |
 | AT-13 | Three teams named Zeta, Alpha and Mid with different values | A cross-team chart renders | Bars appear in the order Alpha, Mid, Zeta |
 | AT-14 | A person computed as phase 3 whose `vendor_phase` is Phase 1 | Classification runs | Phase 3 is kept and a mismatch warning is logged |

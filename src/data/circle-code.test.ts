@@ -21,14 +21,18 @@ describe("codes for what leaves the Circle (ADR-0045)", () => {
 describe("which secret a page keeps", () => {
   const [a, b, c] = ["a", "b", "c"].map((x) => x.repeat(64));
   it("a loaded secret stays, and a different one in a pack is reported", () => {
-    expect(pickSecret({ secret: a }, [b])).toEqual({ secret: a, madeHere: undefined, other: true });
+    expect(pickSecret({ secret: a }, [b])).toEqual({ secret: a, madeHere: undefined, other: true, replacedUsed: false });
     expect(pickSecret({ secret: a }, [a])).toMatchObject({ secret: a, other: false });
   });
   it("a secret made on this page gives way to last month's pack", () => {
-    expect(pickSecret({ secret: c, secretMadeHere: true }, [b])).toEqual({ secret: b, madeHere: false, other: false });
+    expect(pickSecret({ secret: c, secretMadeHere: true }, [b])).toEqual({ secret: b, madeHere: false, other: false, replacedUsed: false });
+  });
+  it("says so when the secret that gives way was already in a saved file", () => {
+    expect(pickSecret({ secret: c, secretMadeHere: true, secretUsed: true }, [b])).toMatchObject({ secret: b, replacedUsed: true });
+    expect(pickSecret({ secret: c, secretMadeHere: true, secretUsed: true }, [])).toMatchObject({ secret: c, replacedUsed: false });
   });
   it("two packs with different secrets keep the first and report the other; none keeps the page's", () => {
-    expect(pickSecret({}, [a, b])).toEqual({ secret: a, madeHere: false, other: true });
-    expect(pickSecret({ secret: c, secretMadeHere: true }, [])).toEqual({ secret: c, madeHere: true, other: false });
+    expect(pickSecret({}, [a, b])).toEqual({ secret: a, madeHere: false, other: true, replacedUsed: false });
+    expect(pickSecret({ secret: c, secretMadeHere: true }, [])).toEqual({ secret: c, madeHere: true, other: false, replacedUsed: false });
   });
 });
