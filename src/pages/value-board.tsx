@@ -11,7 +11,7 @@ import { boardById } from "@/data/boards";
 import { shareFromPercent } from "@/data/costs";
 import { addDemo, hasDemo, nothingLoaded, removeDemo, shownCosts } from "@/data/demo";
 import { MIN_MERGED_PRS } from "@/data/delivery";
-import { VALUE_TYPES, mergeStories, storiesSummary, type ValueStory, type ValueType } from "@/data/stories";
+import { MAX_STORIES, MONEY_MAX, VALUE_TYPES, cleanStory, mergeStories, storiesSummary, type ValueStory, type ValueType } from "@/data/stories";
 import { relChange, valueBoard, type CostLine, type Delivered, type TimeSaved, type ValueShown } from "@/data/value-board";
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { Tile } from "@/features/board-tile";
@@ -121,7 +121,7 @@ function Hero({ d, list, missing }: { d: Delivered | null; list: Headline[]; mis
 function Why({ s, floor, file }: { s: Exclude<ValueShown<unknown>, { ok: true }>; floor: number; file: string }) {
   if (s.reason === "no-data") return <p className="text-sm"><span className="font-medium">Not in the loaded files yet.</span> {`It comes from ${file}.`}</p>;
   if (s.reason === "too-few-prs") return <p className="text-sm"><span className="font-medium">Not enough pull requests.</span> {`Fewer than ${MIN_MERGED_PRS} merged in the 4 weeks, so one PR would move it a lot.`}</p>;
-  if (s.reason === "no-usage") return <p className="text-sm"><span className="font-medium">No usage for these weeks.</span> {`Per person needs ${USAGE_FILE} for the same weeks.`}</p>;
+  if (s.reason === "no-usage") return <p className="text-sm"><span className="font-medium">No people loaded for these teams.</span> {`Numbers show once ${USAGE_FILE} for the same weeks, or ${PROFILES}, shows at least ${floor} people behind them.`}</p>;
   return <p className="text-sm"><span className="font-medium">Not enough people.</span> {`Fewer than ${floor}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people"). Change in Settings.`}</p>;
 }
 
@@ -194,12 +194,14 @@ const EMPTY_DRAFT: StoryDraft = { title: "", team: "", type: "", problem: "", lo
 function StoryForm({ teams, currency, onSave, onCancel }: { teams: string[]; currency: string; onSave: (s: ValueStory) => void; onCancel: () => void }) {
   const [d, setD] = useState<StoryDraft>({ ...EMPTY_DRAFT, team: teams.length === 1 ? teams[0] : "" });
   const low = Number(d.low), high = Number(d.high);
-  const rangeOk = d.low.trim() !== "" && d.high.trim() !== "" && Number.isFinite(low) && Number.isFinite(high) && low >= 0 && low <= high;
+  const rangeOk = d.low.trim() !== "" && d.high.trim() !== "" && Number.isFinite(low) && Number.isFinite(high) && low >= 0 && low <= high && high <= MONEY_MAX;
   const ok = d.title.trim() && d.team.trim() && d.type && rangeOk;
   const save = () => {
     if (!ok) return;
     const added = new Date().toISOString().slice(0, 10);
-    onSave({ id: `story-${Date.now().toString(36)}`, title: d.title.trim(), team: d.team.trim(), type: d.type as ValueType, problem: d.problem.trim(), low, high, evidence: d.evidence.trim(), added });
+    // The same check a team pack gets on loading, so a story saved here always loads again (PR #64 review).
+    const story = cleanStory({ id: `story-${Date.now().toString(36)}`, title: d.title, team: d.team, type: d.type, problem: d.problem, low, high, evidence: d.evidence, added });
+    if (story) onSave(story);
   };
   const unit = currency ? ` (${currency})` : "";
   return (
@@ -229,7 +231,7 @@ function StoryForm({ teams, currency, onSave, onCancel }: { teams: string[]; cur
         <div className="grid gap-1.5"><Label htmlFor="story-low">Value, low end{unit}</Label><Input id="story-low" type="number" min={0} inputMode="decimal" value={d.low} onChange={(e) => setD({ ...d, low: e.target.value })} /></div>
         <div className="grid gap-1.5"><Label htmlFor="story-high">Value, high end{unit}</Label><Input id="story-high" type="number" min={0} inputMode="decimal" value={d.high} onChange={(e) => setD({ ...d, high: e.target.value })} /></div>
       </div>
-      {d.low.trim() !== "" && d.high.trim() !== "" && !rangeOk && <p className="text-sm text-red-800 dark:text-red-300">The low end must be 0 or more, and no higher than the high end.</p>}
+      {d.low.trim() !== "" && d.high.trim() !== "" && !rangeOk && <p className="text-sm text-red-800 dark:text-red-300">The low end must be 0 or more and no higher than the high end, up to {MONEY_MAX.toLocaleString("en-GB")}.</p>}
       <div className="grid gap-1.5">
         <Label htmlFor="story-evidence">Evidence (optional)</Label>
         <Input id="story-evidence" maxLength={120} aria-describedby="story-evidence-help" value={d.evidence} onChange={(e) => setD({ ...d, evidence: e.target.value })} />
@@ -264,8 +266,9 @@ function StoriesTile({ stories, teams, currency, onAdd, onRemove }: { stories: V
           </ul>
         </>
       ) : <p className="text-sm"><span className="font-medium">No story yet.</span> A story leaders can repeat often explains value better than any chart.</p>}
+      {!adding && stories.length >= MAX_STORIES && <p className="text-sm">{`Up to ${MAX_STORIES} stories: remove one to add another.`}</p>}
       {adding ? <StoryForm teams={teams} currency={currency} onCancel={() => setAdding(false)} onSave={(s) => { onAdd(s); setAdding(false); }} />
-        : <Button variant="outline" className="print:hidden" onClick={() => setAdding(true)}><Plus aria-hidden="true" />Add a value story</Button>}
+        : stories.length < MAX_STORIES && <Button variant="outline" className="print:hidden" onClick={() => setAdding(true)}><Plus aria-hidden="true" />Add a value story</Button>}
     </Tile>
   );
 }
@@ -273,7 +276,14 @@ function StoriesTile({ stories, teams, currency, onAdd, onRemove }: { stories: V
 const SHARE_PICKS = [25, 50, 75] as const;
 
 function ShareInput({ share, onChange }: { share?: number; onChange: (v: number | undefined) => void }) {
-  const [text, setText] = useState(share !== undefined ? String(Math.round(share * 100)) : "");
+  const shown = (x?: number) => (x !== undefined ? String(Math.round(x * 100)) : "");
+  const [text, setText] = useState(shown(share));
+  // A share that changes from outside (a team pack loaded) replaces what the box shows (PR #64 review).
+  const [seen, setSeen] = useState(share);
+  if (seen !== share) {
+    setSeen(share);
+    if (shareFromPercent(Number(text)) !== share && (share !== undefined || text.trim() === "" || shareFromPercent(Number(text)) !== undefined)) setText(shown(share));
+  }
   const set = (v: string) => { setText(v); onChange(v.trim() === "" ? undefined : shareFromPercent(Number(v))); };
   const bad = text.trim() !== "" && shareFromPercent(Number(text)) === undefined;
   return (
@@ -407,7 +417,7 @@ export function ValueBoardPage() {
           <Section id="cost-h" title="What it costs">
             {!state.settings.costs ? (
               <p className="rounded-lg border p-4 text-sm" data-testid="cost-off">
-                Cost is off for this Circle, so no money shows here. A lead who turns on "Costs per team" in <Link to="/explore" state={{ tab: "settings" }} className="underline underline-offset-4 hover:text-foreground">Settings</Link> sees this month's cost, break-even hours and the return, for teams of {v.floor} people or more.
+                Cost is off for this Circle, so no cost shows here. A lead who turns on "Costs per team" in <Link to="/explore" state={{ tab: "settings" }} className="underline underline-offset-4 hover:text-foreground">Settings</Link> sees this month's cost, break-even hours and the return, for teams of {v.floor} people or more.
               </p>
             ) : v.cost ? <CostTile c={v.cost} share={costs.share} onShare={setShare} /> : (
               <p className="rounded-lg border p-4 text-sm" data-testid="cost-none">

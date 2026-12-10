@@ -114,13 +114,18 @@ const inWeeks = (rows: readonly DeliveryRecord[], w: Weeks) => rows.filter((r) =
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 const values = (rows: readonly DeliveryRecord[], k: keyof DeliveryRecord) => rows.flatMap((r) => (typeof r[k] === "number" ? [r[k] as number] : []));
 
-/** OUT-01, OC-01 and OC-02 for one 4-week window. */
-function windowNumbers(rows: readonly DeliveryRecord[], people: number, floor: number) {
+/**
+ * OUT-01, OC-01 and OC-02 for one 4-week window. Every number needs N people behind it (ADR-0044, PR #64 review):
+ * OUT-01 the people who used Copilot then; OC-01 and OC-02 the people in the file's teams (their profiles, or the
+ * people who used Copilot when that is more). With neither loaded the board can't tell, so nothing shows.
+ */
+function windowNumbers(rows: readonly DeliveryRecord[], people: number, members: number, floor: number) {
   const counts = values(rows, "prs_merged");
   const prs = counts.length ? sum(counts) : null;
   const fewPrs = prs === null || prs < MIN_MERGED_PRS;
-  const guard = <T>(have: boolean, v: () => T, needsPeople = false): ValueShown<T> =>
-    !have ? { ok: false, reason: "no-data" } : fewPrs ? { ok: false, reason: "too-few-prs" } : needsPeople && people < floor ? { ok: false, reason: people ? "too-few-people" : "no-usage" } : { ok: true, value: v() };
+  const behind = (n: number): ValueShown<never> | null => (n >= floor ? null : { ok: false, reason: n ? "too-few-people" : "no-usage" });
+  const guard = <T>(have: boolean, v: () => T, active = false): ValueShown<T> =>
+    !have ? { ok: false, reason: "no-data" } : fewPrs ? { ok: false, reason: "too-few-prs" } : behind(active ? people : Math.max(people, members)) ?? { ok: true, value: v() };
   const output = guard<Output>(prs !== null, () => ({ prs: prs!, people, perPerson: prs! / people / DELIVERY_WEEKS, size: median(values(rows, "pr_size_median")) }), true);
   const leads = values(rows, "lead_time_hours_median");
   const leadTime = guard(leads.length > 0, () => median(leads)!);
@@ -150,9 +155,11 @@ export function delivered(input: Pick<ValueBoardInput, "delivery" | "activity" |
   const teamOf = teamByPerson(copilot, [...input.records], input.settings.handleSuffix, [...input.handleLinks]);
   const byTeam = [...teamOf.values()].some((t) => fileTeams.has(t));
   const inTeams = byTeam ? (k: string) => fileTeams.has(teamOf.get(k) ?? "") : null;
-  const now = windowNumbers(inWeeks(rows, w.now), activePeople(copilot, w.now, inTeams), floor);
+  // People with a profile in the file's teams: how many each team-level number covers.
+  const members = latestPerPerson([...input.records]).filter((r) => fileTeams.has(teamScopeId(r.team))).length;
+  const now = windowNumbers(inWeeks(rows, w.now), activePeople(copilot, w.now, inTeams), members, floor);
   let start: ReturnType<typeof windowNumbers> | null = null;
-  if (w.start) start = windowNumbers(inWeeks(rows, w.start), activePeople(copilot, w.start, inTeams), floor);
+  if (w.start) start = windowNumbers(inWeeks(rows, w.start), activePeople(copilot, w.start, inTeams), members, floor);
   const val = <T>(s: ValueShown<T> | undefined) => (s?.ok ? s.value : null);
   return {
     now: w.now, start: w.start, teams: fileTeams.size, byTeam,

@@ -70,6 +70,22 @@ describe("delivered: OUT-01, OC-01 and OC-02 from the delivery file (decision 20
     expect(d.byTeam).toBe(false);
     expect(d.output.now).toMatchObject({ ok: true, value: { people: 5 } });
   });
+  it("applies N people to time to ship and failed releases too, not only per person (ADR-0044, PR #64 review)", () => {
+    const two = heron.slice(0, 2);
+    const d = delivered(input({ records: two, activity: usage.filter((x) => two.some((p) => p.handle === x.person_key)), delivery: rows }), 5)!;
+    expect(d.output.now).toEqual({ ok: false, reason: "too-few-people" });
+    expect(d.leadTime.now).toEqual({ ok: false, reason: "too-few-people" });
+    expect(d.failures.now).toEqual({ ok: false, reason: "too-few-people" });
+    // With no profiles and no usage, the board can't tell how many people are behind the file: nothing shows.
+    expect(delivered(input({ delivery: rows }), 5)!.leadTime.now).toEqual({ ok: false, reason: "no-usage" });
+  });
+  it("shows no start when the first 4 weeks have too few PRs, while the latest show", () => {
+    const thin = rows.map((r, i) => (i < 4 ? { ...r, prs_merged: 2 } : r));
+    const d = delivered(input({ records: heron, activity: usage, delivery: thin }), 5)!;
+    expect(d.output.now.ok).toBe(true);
+    expect(d.output.start).toBeNull();
+    expect(d.leadTime.start).toBeNull();
+  });
   it("is null without a delivery file", () => {
     expect(delivered(input({ records: heron, activity: usage }), 5)).toBeNull();
   });
