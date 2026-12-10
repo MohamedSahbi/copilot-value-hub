@@ -174,14 +174,17 @@ export function MePage() {
     const sorted = await sortMyFiles(files);
     const done: string[] = [];
     const notHere: string[] = [];
+    // The profile opened here, so its own AI Fluency files count before the folder's (PR #61 review).
+    let opened: Response | undefined;
     if (sorted.profiles.length) {
       const read: { r: Response; time: number }[] = [];
       for (const file of sorted.profiles) {
         try {
-          const json = JSON.parse(await file.text()) as { exportedAt?: unknown };
+          const json: unknown = JSON.parse(await file.text());
           const res = parseHubJson(json, `own-${Date.now().toString(36)}`);
           if (res.error || res.settings || res.profiles.length !== 1) { notHere.push(file.name); continue; }
-          const at = typeof json.exportedAt === "string" ? Date.parse(json.exportedAt) : NaN;
+          const stamp = json && typeof json === "object" ? (json as Record<string, unknown>).exportedAt : undefined;
+          const at = typeof stamp === "string" ? Date.parse(stamp) : NaN;
           read.push({ r: res.profiles[0], time: Number.isNaN(at) ? file.lastModified : at });
         } catch { notHere.push(file.name); }
       }
@@ -194,6 +197,7 @@ export function MePage() {
         const older = read.filter((x) => x !== first && same(x.r));
         const added = mergeChecks(...older.map((x) => x.r.checks)).filter((c) => !(first.r.checks ?? []).some((k) => k.date === c.date));
         openOwn(first.r);
+        opened = first.r;
         if (added.length) setMyChecks(mergeChecks(myChecks, added));
         track("profile-file-opened");
         done.push(`your profile file${added.length ? ` (with ${countOf(added.length, "older result", "older results")})` : ""}`);
@@ -206,7 +210,7 @@ export function MePage() {
     if (sorted.fluency.length) {
       if (!fluencyOn) notHere.push(`${countOf(sorted.fluency.length, "AI Fluency file", "AI Fluency files")} (AI Fluency is off for your Circle)`);
       else {
-        let have = ownFluency(state.records, ownIds, myFluency);
+        let have = [...ownFluency(state.records, ownIds, myFluency), ...(opened?.fluency ?? [])];
         let n = 0;
         for (const file of sorted.fluency) {
           const f = await loadFluency(file, true, have);

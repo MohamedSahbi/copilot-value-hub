@@ -207,8 +207,6 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
   );
 }
 
-/** Opens the developer's own saved profile file, to get back to their tips (ADR-0022). */
-/** `sharedId`: true for a profile someone else shared with this page, which only its owner may open here (ADR-0010). */
 /**
  * Checks that a profile file is the person's own before it opens on their page (ADR-0010). With a saved handle the
  * handles must match (your own profile in a loaded team pack still opens). Without one, a profile someone shared
@@ -233,6 +231,8 @@ export function useOwnProfileCheck(sharedId: (id: string) => boolean, suffix: st
   };
 }
 
+/** Opens the developer's own saved profile file, to get back to their tips (ADR-0022). */
+/** `sharedId`: true for a profile someone else shared with this page, which only its owner may open here (ADR-0010). */
 export function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string }) {
   const isOwn = useOwnProfileCheck(sharedId, suffix);
   const open = async (file: File) => {

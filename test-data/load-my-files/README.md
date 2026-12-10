@@ -30,7 +30,7 @@ From the repo root (no AI Fluency run here, it needs your own VS Code logs):
 node public/delivery-kit/delivery-data/gather-my-files.mjs --no-fluency --look-in test-data/load-my-files/Downloads --to /tmp/me-test
 ```
 
-It prints "3 profile files, 1 usage export" and "1 team pack left where it is", and `/tmp/me-test` holds those four files, not the team pack or `settings-export.json`. Run it again: "(4 already in the folder)". Without `--no-fluency`, it runs the AI Fluency command and writes `fluency-<computer>.json`.
+It prints "3 profile files, 1 usage export" and "1 team pack left where it is", and `/tmp/me-test` holds those four files, not the team pack or `settings-export.json`. Run it again: "(4 already in the folder)". Add `--handle rowan-kite` (new `--to` folder): 2 profile files copied, "1 profile file with another handle left where it is". Without `--no-fluency`, it runs the AI Fluency command and writes `fluency-<computer>.json`.
 
 ## 3. The skill
 

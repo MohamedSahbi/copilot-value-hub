@@ -64,6 +64,11 @@ describe("the kit's gather-my-files script", () => {
     // A rerun leaves files that are already there alone.
     expect(copyInto(found.copy, to)).toHaveLength(0);
     expect(readdirSync(to).sort()).toEqual(["profile-ana-1.json", "profile-ana-2.json", "usage.ndjson"]);
+    // With a handle, a colleague's profile file stays where it is.
+    expect(findMyFiles(from, "@Dev-Ana-Sample").copy).toHaveLength(3);
+    const lead = findMyFiles(from, "dev-bo-sample");
+    expect(lead.copy.map((f: { kind: string }) => f.kind)).toEqual(["usage"]);
+    expect(lead.others).toBe(2);
   });
 
   it("names the AI Fluency file after the computer, so a rerun replaces it", () => {

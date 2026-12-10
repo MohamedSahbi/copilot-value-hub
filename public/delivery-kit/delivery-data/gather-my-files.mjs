@@ -7,9 +7,11 @@
 //   node gather-my-files.mjs                          runs the AI Fluency command, writes me/fluency-<computer>.json
 //   node gather-my-files.mjs --look-in ~/Downloads    also copies your profile files (and a usage export) found there
 //   node gather-my-files.mjs --no-fluency --look-in ~/Downloads   only copies files
+//   node gather-my-files.mjs --look-in ~/Downloads --handle dev-ana   copies only profile files with your GitHub handle
 //
 // --look-in reads only the top of the folder named (no subfolders), and only .json and .ndjson files. It copies:
-//   - profile files (the hub's "cvh.profile" files): the newest and the older ones, which hold your older results;
+//   - profile files (the hub's "cvh.profile" files): the newest and the older ones, which hold your older results.
+//     With --handle, a profile file with another handle (a colleague's, sent to a lead) is left where it is;
 //   - a GitHub Copilot usage export (NDJSON), if one is there. Getting one needs an org admin.
 // Team packs are left where they are: they hold other people's answers and belong in Files and data.
 
@@ -60,8 +62,9 @@ export function fluencyFileName(host = hostname()) {
 }
 
 /** The files to copy from one folder: profile files and usage exports, newest first. Reads only the top of the folder. */
-export function findMyFiles(folder) {
-  const found = { copy: [], teampacks: 0, other: 0 };
+export function findMyFiles(folder, handle = "") {
+  const found = { copy: [], teampacks: 0, others: 0, other: 0 };
+  const key = (h) => String(h).trim().replace(/^@/, "").toLowerCase();
   for (const name of readdirSync(folder)) {
     if (!/\.(json|ndjson|jsonl)$/i.test(name) || name.startsWith(".")) continue;
     const path = resolve(folder, name);
@@ -71,8 +74,13 @@ export function findMyFiles(folder) {
     if (st.size > MAX_USAGE_MB * 1024 * 1024) { found.other++; continue; }
     // Our files and AI Fluency files are small and read whole; for a large file, the first line tells a usage export.
     const big = st.size > MAX_JSON_MB * 1024 * 1024;
-    const kind = kindOf(big ? readHead(path) : readFileSync(path, "utf8"));
+    const text = big ? readHead(path) : readFileSync(path, "utf8");
+    const kind = kindOf(text);
     if (big && kind !== "usage") { found.other++; continue; }
+    if (kind === "profile" && handle) {
+      const theirs = JSON.parse(text.replace(/^\uFEFF/, "")).profile?.handle;
+      if (typeof theirs === "string" && theirs.trim() && key(theirs) !== key(handle)) { found.others++; continue; }
+    }
     if (kind === "profile" || kind === "usage") found.copy.push({ path, name, kind, time: st.mtimeMs });
     else if (kind === "teampack") found.teampacks++;
     else found.other++;
@@ -90,13 +98,17 @@ function readHead(path) {
   } finally { closeSync(fd); }
 }
 
-/** Copies the files into the folder; a file with the same name and size is left as it is. Returns the names written. */
+/** Copies the files into the folder; a copy that is already there and not older than the file is left as it is. Returns the names written. */
 export function copyInto(files, folder) {
   mkdirSync(folder, { recursive: true });
   const written = [];
   for (const f of files) {
     const to = resolve(folder, basename(f.name));
-    if (existsSync(to) && statSync(to).size === statSync(f.path).size) continue;
+    const from = statSync(f.path);
+    if (existsSync(to)) {
+      const there = statSync(to);
+      if (there.size === from.size && there.mtimeMs >= from.mtimeMs) continue;
+    }
     copyFileSync(f.path, to);
     written.push(basename(f.name));
   }
@@ -136,6 +148,7 @@ function args(argv) {
     if (argv[i] === "--look-in") a.lookIn.push(argv[++i]);
     else if (argv[i] === "--no-fluency") a.fluency = false;
     else if (argv[i] === "--to") a.to = argv[++i];
+    else if (argv[i] === "--handle") a.handle = argv[++i];
     else throw new Error(`Unknown option ${argv[i]}. See the top of this script.`);
   }
   return a;
@@ -154,11 +167,12 @@ async function main() {
   for (const look of a.lookIn) {
     const from = resolve(expand(look));
     if (!existsSync(from) || !statSync(from).isDirectory()) { lines.push(`${from} is not a folder.`); continue; }
-    const found = findMyFiles(from);
+    const found = findMyFiles(from, a.handle);
     const written = copyInto(found.copy, folder);
     const profiles = found.copy.filter((f) => f.kind === "profile").length;
     const usage = found.copy.filter((f) => f.kind === "usage").length;
     lines.push(`From ${from}: ${profiles} profile ${profiles === 1 ? "file" : "files"}, ${usage} usage ${usage === 1 ? "export" : "exports"}${written.length < found.copy.length ? ` (${found.copy.length - written.length} already in the folder)` : ""}.`);
+    if (found.others) lines.push(`${found.others} profile ${found.others === 1 ? "file" : "files"} with another handle left where ${found.others === 1 ? "it is" : "they are"}.`);
     if (found.teampacks) lines.push(found.teampacks === 1
       ? "1 team pack left where it is: it holds other people's answers and goes in Files and data."
       : `${found.teampacks} team packs left where they are: they hold other people's answers and go in Files and data.`);
