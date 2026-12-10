@@ -64,6 +64,7 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 
 | Item | From | Suggested step |
 |---|---|---|
+| ~~`/project` (B4): fill its delivery tile from the delivery rows (`state.delivery`, `src/data/delivery.ts`) once both are on main; rows with a `repo_key` (decision 194) can match the project's repos directly~~ Done in PR #60 (decision 197) | O1, B4 thread | whichever merges second |
 | ~~A lead who types a handle and its email on two lines gets two reports, and one profile then counts for both: merge list entries one profile matches, or hint at it~~ Done in B2: a profile that carries both joins the two entries | PR #49 review round 1 | B2 |
 | ~~A baseline from one load holding two exports (October and November together) uses the latest 28 days: decide whether it should use the earliest (ADR-0038 "first import")~~ Done in B2: the team's first 28 days, or its latest when too few people are in them (decision 171) | PR #47 review round 1 | B2 |
 | ~~The older tabs still count `used_agent` as agent work ("Agent days share", "Features used", agent-days lines in metric-definitions, `src/data/files.ts`); phases now call it chat (ADR-0047). Align them when those views move to canonical rows, and say on the Reference page which each number uses~~ Done in A0b-2 | PR #47 review round 4 | A0b-2 |

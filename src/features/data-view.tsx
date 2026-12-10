@@ -449,7 +449,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         </div>
         <p className="text-sm text-muted-foreground" data-testid="delivery-loaded">
           {state.delivery.length ? `Loaded: ${describeDelivery(state.delivery)}. ` : "None loaded. "}
-          The delivery file holds merged PRs, PR size and time to first review per team and week, with no names. It fills "Time to first review, with PR size" on the team board.
+          The delivery file holds merged PRs, PR size and time to first review per team and week, with no names. It fills "Time to first review, with PR size" on the team board, and on the project board when it has one row per repository.
         </p>
       </section>
 

@@ -60,7 +60,7 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   await expect(page.getByTestId("first-review")).toHaveText("3.5 hours typical wait");
   await expect(page.getByTestId("project-median")).toHaveText("Median phase: Pair");
   await expect(page.getByTestId("credits")).toHaveText("100 to 100 AI credits, about 100");
-  await expect(page.getByTestId("repos-loaded")).toContainText("Loaded for 2 of 2 repositories (5 of 5 people on the roster found in the usage export).");
+  await expect(page.getByTestId("repos-loaded")).toContainText("Repository report: 2 of 2 repositories. Delivery file: none of the project's repositories yet. Usage export: 5 of 5 people on the roster found.");
   await noSeriousIssues(page);
   await page.screenshot({ path: "test-results/project-2-board.png", fullPage: true });
 
@@ -97,4 +97,40 @@ test("with Costs per team off, credits don't show and the board says where to tu
   await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Project", exact: true }).click();
   await expect(page.getByTestId("tile-credits")).toHaveCount(0);
   await expect(page.getByTestId("tile-throughput")).toContainText("Credits of people working here show when Costs per team is on in Settings.");
+});
+
+test("a project in Azure Repos gets time to first review and PR size from the delivery file, loaded on the board", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/#/project");
+  await page.getByRole("button", { name: "Set up a project" }).click();
+  await page.getByLabel("Project name").fill("Osprey on Azure");
+  await page.getByLabel("Repositories").fill("example-org/Birds/osprey-api\nhttps://dev.azure.com/example-org/Birds/_git/osprey-web");
+  await page.getByLabel("People on the project").fill(ROSTER.join("\n"));
+  await page.getByRole("button", { name: "Save project" }).click();
+  await expect(page.getByRole("heading", { name: "Load this project's files" })).toBeVisible();
+
+  // The delivery file is offered and loaded on this board, like the other files (consistency rule).
+  const files = page.getByRole("region", { name: "Files for this project" });
+  await expect(files).toContainText("The delivery file (CSV, one row per repository and week)");
+  await files.locator('input[type="file"]').setInputFiles(["test-data/delivery-data/delivery-osprey-by-repo.csv"]);
+  const tile = page.getByTestId("tile-delivery");
+  await expect(tile.getByRole("heading", { name: "Time to first review, with PR size" })).toBeVisible();
+  await expect(tile).toContainText("30 merged PRs");
+  await expect(tile.getByTestId("first-review")).toContainText("9 hours median");
+  await expect(tile.getByTestId("pr-size")).toContainText("125 lines changed, median");
+  await expect(page.getByTestId("repos-loaded")).toContainText("Delivery file: 2 of 2 repositories.");
+  // No usage export or GitHub report yet: no hero number is made up.
+  await expect(page.getByTestId("tile-throughput")).toHaveCount(0);
+  await noSeriousIssues(page);
+  await page.screenshot({ path: "test-results/project-6-azure-delivery.png", fullPage: true });
+
+  // A team-level delivery file can't be split by repository: the board says so.
+  await files.locator('input[type="file"]').setInputFiles(["test-data/delivery-data/delivery-osprey.csv"]);
+  await expect(page.getByText(/one row per team, not per repository/)).toBeVisible();
+
+  // Files and data lists it, and the way back keeps the board.
+  await page.getByRole("link", { name: "Files and data" }).first().click();
+  await expect(page.getByTestId("delivery-loaded")).toContainText("Loaded:");
+  await page.goto("/#/project");
+  await expect(page.getByTestId("tile-delivery")).toBeVisible();
 });

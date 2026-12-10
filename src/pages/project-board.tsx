@@ -11,21 +11,24 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { boardById } from "@/data/boards";
 import { addDemo, hasDemo, nothingLoaded, removeDemo } from "@/data/demo";
-import { describeAdded, fileEntry } from "@/data/file-history";
+import { addFileEntries, describeAdded, fileEntry } from "@/data/file-history";
 import { groupFloor } from "@/data/floors";
 import { PHASE_MEANING, PHASE_NAMES, PHASES } from "@/data/phases";
 import {
   MAX_ROSTER, MIN_MERGED_PRS, parseRepos, projectBoard, projectScopeId, projects, removeProject, rosterEntries, rosterText, saveProject, type ProjectBoard, type Shown,
 } from "@/data/project";
+import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery, projectReviewAndSize, type ReviewAndSize } from "@/data/delivery";
 import { readUsageFile } from "@/data/read-usage";
 import { describeSkipped, skippedCount } from "@/data/schemas";
 import { MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { withRepoDays, withUsageFile } from "@/data/with-usage";
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
+import { DELIVERY_TITLE, DeliveryReview } from "@/features/delivery-tile";
 import { useHub } from "@/features/hub-context";
 import { useConfirm } from "@/hooks/use-confirm";
 import type { Scope } from "@/data/scope";
 import { ConfidenceBadge, FileButton, HowCalculated } from "@/features/shared";
+import { parseCsv } from "@/lib/csv";
 import { countPage, track } from "@/lib/stats";
 
 // The project lead's board (step B4, spec "Scope" and "Boards": "How is AI helping my project?").
@@ -34,6 +37,7 @@ import { countPage, track } from "@/lib/stats";
 
 const USAGE_FILE = "the GitHub Copilot usage export (NDJSON)";
 const REPO_FILE = "the GitHub Copilot repository report (NDJSON, the \"repos-1-day\" report)";
+const DELIVERY_FILE = "the delivery file (CSV, one row per repository and week)";
 const DIAGNOSTIC = "Diagnostic signal, not a performance measure.";
 
 function day(iso: string): string {
@@ -53,9 +57,9 @@ function KpiLinks({ kpis }: { kpis: string[] }) {
 }
 
 /** One card: title, a line on what it shows and which file fills it, then the numbers. */
-function Tile({ id, title, kpis, label, intro, hero, children }: { id: string; title: string; kpis: string[]; label: string; intro: ReactNode; hero?: boolean; children: ReactNode }) {
+function Tile({ id, title, kpis, label, intro, hero, wide, children }: { id: string; title: string; kpis: string[]; label: string; intro: ReactNode; hero?: boolean; wide?: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-h`} className={`space-y-3 rounded-lg border p-4 ${hero ? "bg-muted/40 sm:p-6" : "bg-card"}`} data-testid={`tile-${id}`}>
+    <section aria-labelledby={`${id}-h`} className={`space-y-3 rounded-lg border p-4 ${hero ? "bg-muted/40 sm:p-6" : "bg-card"}${wide ? " md:col-span-2" : ""}`} data-testid={`tile-${id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 id={`${id}-h`} className={`${hero ? "text-lg" : "text-base"} font-semibold tracking-tight`}>{title}</h2>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><ConfidenceLabel>{label}</ConfidenceLabel><KpiLinks kpis={kpis} /></div>
@@ -102,7 +106,7 @@ function Hero({ b, costsOn }: { b: ProjectBoard; costsOn: boolean }) {
         </div>
       ) : <Missing s={s} file={`${REPO_FILE} and ${USAGE_FILE}`} floor={b.floor} />}
       <p className="text-sm">
-        Lead time, change failure rate and rework come from a delivery file, which a later version adds.{!costsOn && " Credits of people working here show when Costs per team is on in Settings."}
+        Time to first review and PR size also come from {DELIVERY_FILE}, which covers Azure Repos too.{!costsOn && " Credits of people working here show when Costs per team is on in Settings."}
       </p>
       <HowCalculated>
         <li>All merged pull requests in the project's repositories count, not only those written with AI.</li>
@@ -147,6 +151,16 @@ function ReviewTile({ b }: { b: ProjectBoard }) {
         <li>The median of GitHub's daily medians (and of its daily 90th percentiles), for pull requests opened and reviewed by people.</li>
         <li>Needs {MIN_MERGED_PRS} reviewed pull requests in the 28 days.</li>
       </HowCalculated>
+    </Tile>
+  );
+}
+
+/** OUT-03 with OUT-04 from the delivery file's rows for the project's repositories, worded as on the team board. */
+function DeliveryTile({ r, wide }: { r: ReviewAndSize | null; wide?: boolean }) {
+  return (
+    <Tile id="delivery" wide={wide} title={DELIVERY_TITLE} kpis={["OUT-03", "OUT-04"]} label={r?.review ? "Measured" : "Solid"}
+      intro={`Whether review is becoming the bottleneck, next to how big pull requests are. From ${DELIVERY_FILE}: merged pull requests, lines changed and the hours until someone other than the author first reviews, for this project's repositories.`}>
+      <DeliveryReview r={r} who="project" byRepo load={'Load it under "Files for this project" below.'} />
     </Tile>
   );
 }
@@ -226,8 +240,8 @@ function ProjectForm({ draft, onSave, onCancel, onRemove, floor }: { draft: Draf
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="project-repos">Repositories</Label>
-        <Textarea id="project-repos" rows={3} value={d.repos} placeholder={"owner/repository\nowner/another-repository"} aria-describedby="project-repos-help" onChange={(e) => setD({ ...d, repos: e.target.value })} />
-        <p id="project-repos-help" className="text-sm text-muted-foreground">One per line, as owner/name or the GitHub address. Pull request numbers come from these.{repos.rejected.length ? ` Not a repository: ${repos.rejected.join(", ")}.` : ""}</p>
+        <Textarea id="project-repos" rows={3} value={d.repos} placeholder={"owner/repository\norganisation/project/repository"} aria-describedby="project-repos-help" onChange={(e) => setD({ ...d, repos: e.target.value })} />
+        <p id="project-repos-help" className="text-sm text-muted-foreground">One per line: owner/name or the GitHub address, or organisation/project/repository or the Azure DevOps address. Pull request numbers come from these.{repos.rejected.length ? ` Not a repository: ${repos.rejected.join(", ")}.` : ""}</p>
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="project-roster">People on the project</Label>
@@ -253,7 +267,7 @@ export function ProjectBoardPage() {
   useEffect(() => { countPage("project"); }, []);
   const list = projects(state.scopes);
   const demo = hasDemo(state);
-  const blank = nothingLoaded(state) && state.activity.length === 0 && state.repoActivity.length === 0 && list.length === 0;
+  const blank = nothingLoaded(state) && state.activity.length === 0 && state.repoActivity.length === 0 && state.delivery.length === 0 && list.length === 0;
   const floor = groupFloor(state.settings, state.records);
   const [picked, setPicked] = useState<string | undefined>();
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -263,6 +277,9 @@ export function ProjectBoardPage() {
   // One time for this visit, so a new starting point is the same on every render until it is kept.
   const [opened] = useState(() => new Date());
   const board = scope ? projectBoard({ scope, scopes, activity, repoActivity, records, handleSuffix: suffix, handleLinks, floor, now: opened }) : null;
+  // The delivery file's rows for this project's repositories (decision 194); they show under the same rule as the rest.
+  const review = scope ? projectReviewAndSize(state.delivery, scope.repos) : null;
+  const inDelivery = scope ? new Set(state.delivery.flatMap((r) => (r.repo_key && scope.repos.includes(r.repo_key.toLowerCase()) ? [r.repo_key.toLowerCase()] : []))).size : 0;
 
   // The project's starting point is kept in its scope the first time there is enough data, and travels in the team pack.
   const newBaseline = board?.newBaseline;
@@ -285,6 +302,16 @@ export function ProjectBoardPage() {
     for (const file of files) {
       if (tooBig(file, MAX_USAGE_MB)) { toast.error(`${file.name} is larger than ${MAX_USAGE_MB} MB.`); continue; }
       try {
+        if (file.name.toLowerCase().endsWith(".csv")) {
+          const rows = parseCsv(await file.text());
+          const got = isDeliveryCsv(rows) ? deliveryAdapter.read(rows).delivery ?? [] : [];
+          if (!got.length) { toast.error(`${file.name} is not a delivery file with rows. Pick ${DELIVERY_FILE}.`); continue; }
+          commit((cur) => ({ ...cur, delivery: mergeDelivery(cur.delivery, got), files: addFileEntries(cur.files, [fileEntry(file, "loaded", describeAdded({ delivery: describeDelivery(got) }))]) }));
+          track("delivery-file-loaded");
+          toast.success(`Loaded ${describeDelivery(got)} from ${file.name}.`);
+          if (!got.some((r) => r.repo_key)) toast.warning(`${file.name} has one row per team, not per repository, so it can't show for a project. Make it with one row per repository.`);
+          continue;
+        }
         const res = await readUsageFile(file);
         if (!res.rows && !res.repos.length) { toast.error(`${file.name} has no user or repository rows. Pick ${USAGE_FILE} or ${REPO_FILE}.`); continue; }
         const metrics = res.metrics.map((m) => ({ ...m, file: file.name }));
@@ -361,19 +388,20 @@ export function ProjectBoardPage() {
                 <Button variant="outline" asChild><Link to="/explore" state={{ tab: "settings" }}>Settings</Link></Button>
               </div>
             </section>
-          ) : !board!.now ? (
+          ) : !board!.now && !review ? (
             <section aria-labelledby="project-nodata-h" className="space-y-2 rounded-lg border bg-muted/40 p-5">
               <h2 id="project-nodata-h" className="text-lg font-semibold tracking-tight">Load this project's files</h2>
-              <p className="text-sm">Pull requests come from {REPO_FILE}; phases and credits from {USAGE_FILE}. Load them under "Files for this project" below.</p>
+              <p className="text-sm">Pull requests come from {REPO_FILE}, or from {DELIVERY_FILE} if your code is in Azure Repos; phases and credits from {USAGE_FILE}. Load them under "Files for this project" below.</p>
             </section>
           ) : (
             <>
-              <Hero b={board!} costsOn={state.settings.costs} />
+              {board!.now && <Hero b={board!} costsOn={state.settings.costs} />}
               <div className="grid gap-4 md:grid-cols-2">
-                <AgentShareTile b={board!} />
-                <ReviewTile b={board!} />
-                <PhasesTile b={board!} />
-                {state.settings.costs && <CreditsTile b={board!} />}
+                {board!.now && <AgentShareTile b={board!} />}
+                {/* One review tile: the delivery file's when it covers the project's repositories (it adds PR size), else GitHub's report. */}
+                {review || !board!.now ? <DeliveryTile r={review} wide={!board!.now} /> : <ReviewTile b={board!} />}
+                {board!.now && <PhasesTile b={board!} />}
+                {board!.now && state.settings.costs && <CreditsTile b={board!} />}
               </div>
             </>
           )}
@@ -386,15 +414,18 @@ export function ProjectBoardPage() {
           <ul className="list-disc space-y-1 pl-5 text-sm">
             <li>{`${REPO_FILE[0].toUpperCase()}${REPO_FILE.slice(1)}`}: merged pull requests, the share an agent wrote, and time to first review. Your GitHub admin downloads it for the organisation. It has no names in it.</li>
             <li>{`${USAGE_FILE[0].toUpperCase()}${USAGE_FILE.slice(1)}`}: phases and credits of the people on the roster.</li>
+            <li>{`${DELIVERY_FILE[0].toUpperCase()}${DELIVERY_FILE.slice(1)}`}: time to first review and pull request size, from GitHub or Azure Repos. Your AI agent makes it with the delivery kit; it has no names in it.</li>
           </ul>
           {scope && (
             <p className="text-sm" data-testid="repos-loaded">
-              {`${board!.reposLoaded.length ? `Loaded for ${board!.reposLoaded.length} of ${scope.repos.length} repositories` : "No repository of this project in the loaded reports yet"} (${board!.matched === null ? `fewer than ${board!.floor}` : board!.matched} of ${people(scope.members.length)} on the roster found in the usage export).`}
-              {notLoaded.length > 0 && board!.reposLoaded.length > 0 && ` Not in the reports: ${notLoaded.join(", ")}.`}
-              {" "}If your code is in Azure Repos, the GitHub report has no pull requests for it: a delivery file, coming in a later version, covers that.
+              {`Repository report: ${board!.reposLoaded.length ? `${board!.reposLoaded.length} of ${scope.repos.length} repositories` : "none of the project's repositories yet"}.`}
+              {notLoaded.length > 0 && board!.reposLoaded.length > 0 && ` Not in it: ${notLoaded.join(", ")}.`}
+              {` Delivery file: ${inDelivery ? `${inDelivery} of ${scope.repos.length} repositories` : "none of the project's repositories yet"}.`}
+              {` Usage export: ${board!.matched === null ? `fewer than ${board!.floor}` : board!.matched} of ${people(scope.members.length)} on the roster found.`}
+              {" "}If your code is in Azure Repos, the GitHub report has no pull requests for it: the delivery file covers that.
             </p>
           )}
-          <FileButton label="Load files" multiple accept=".ndjson,.jsonl" icon={FileUp} variant="outline" onFiles={(f) => void loadFiles(f)} />
+          <FileButton label="Load files" multiple accept=".ndjson,.jsonl,.csv" icon={FileUp} variant="outline" onFiles={(f) => void loadFiles(f)} />
         </section>
       )}
 

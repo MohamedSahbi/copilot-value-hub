@@ -35,7 +35,16 @@ const input = (over: Partial<ProjectInput> = {}): ProjectInput => {
 describe("repositories and roster as the lead types them", () => {
   it("reads owner/name and GitHub addresses, and names what it can't read", () => {
     expect(cleanRepo("https://github.com/Acme-Sample/App.git")).toBe("acme-sample/app");
-    expect(parseRepos("acme-sample/app, acme-sample/app\nnot a repo/x/y\nacme/api")).toEqual({ repos: ["acme-sample/app", "acme/api"], rejected: ["not", "a", "repo/x/y"] });
+    expect(parseRepos("acme-sample/app, acme-sample/app\nnot a repo/x/y/z\nacme/api")).toEqual({ repos: ["acme-sample/app", "acme/api"], rejected: ["not a repo/x/y/z"] });
+  });
+
+  it("reads Azure DevOps repositories as the delivery file names them: organisation/project/repository", () => {
+    expect(cleanRepo("example-org/Birds/osprey-api")).toBe("example-org/birds/osprey-api");
+    expect(cleanRepo("https://dev.azure.com/example-org/Big%20Birds/_git/osprey-api")).toBe("example-org/big birds/osprey-api");
+    expect(cleanRepo("https://example-org.visualstudio.com/Birds/_git/osprey-web?path=/x")).toBe("example-org/birds/osprey-web");
+    expect(cleanRepo("https://user@dev.azure.com/example-org/Birds/_git/osprey-api")).toBe("example-org/birds/osprey-api");
+    // A project name with a space stays one repository: only lines and commas separate them.
+    expect(parseRepos("example-org/Big Birds/osprey-api\nacme/app, acme/api")).toEqual({ repos: ["example-org/big birds/osprey-api", "acme/app", "acme/api"], rejected: [] });
   });
   it("keeps one entry per person, with a handle, an email or both", () => {
     expect(rosterEntries("a\nB bee@example.com\ncee@example.com\nnot an email@")).toEqual(["a", "b bee@example.com", "cee@example.com", "not", "an"]);

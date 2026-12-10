@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseCsv } from "@/lib/csv";
-import { DELIVERY_COLUMNS, deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery, mondayOf, reviewAndSize } from "@/data/delivery";
+import { DELIVERY_COLUMNS, deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery, mondayOf, projectReviewAndSize, reviewAndSize } from "@/data/delivery";
 import type { DeliveryRecord } from "@/data/canonical";
 
 const csv = (text: string) => parseCsv(text);
@@ -109,5 +109,24 @@ describe("time to first review, with PR size (OUT-03, OUT-04)", () => {
   it("counts a team whose rows are all older than the 4 weeks as missing too", () => {
     const old = [row("Kite", "2026-09-07", { prs_merged: 9, review_hours_median: 1, pr_size_median: 5 })];
     expect(reviewAndSize([...heron, ...old], ["Heron", "Kite"])).toMatchObject({ review: null, size: null, missing: ["Kite"] });
+  });
+});
+
+describe("projectReviewAndSize", () => {
+  const file = deliveryAdapter.read(parseCsv(readFileSync("test-data/delivery-data/delivery-osprey-by-repo.csv", "utf8"))).delivery!;
+
+  it("reads the rows of the project's repositories, whatever the case, as in test-data/project-board/README.md", () => {
+    const r = projectReviewAndSize(file, ["example-org/birds/osprey-api", "example-org/birds/osprey-web"])!;
+    expect(r).toMatchObject({ from: "2026-11-02", to: "2026-11-23", prs: 30, fewPrs: false, review: { median: 9, p90: 40 }, size: { median: 125, p90: 550 }, missing: [] });
+  });
+
+  it("hides review times under 20 merged PRs and counts only the project's repositories", () => {
+    const r = projectReviewAndSize(file, ["example-org/birds/osprey-api"])!;
+    expect(r).toMatchObject({ prs: 12, fewPrs: true, review: null, size: { median: 100, p90: 500 } });
+  });
+
+  it("can't use team totals without a repository, and is null with none of the project's repositories", () => {
+    expect(projectReviewAndSize([row("Heron", "2026-11-02", { prs_merged: 30, review_hours_median: 5 })], ["org/web"])).toBeNull();
+    expect(projectReviewAndSize(file, ["other/repo"])).toBeNull();
   });
 });

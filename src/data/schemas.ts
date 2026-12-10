@@ -246,7 +246,7 @@ export const ScopeSchema = z.object({
   name: z.string().trim().min(1).max(80),
   // A project's roster entry can hold a handle and a work email, separated by a space (B4).
   members: z.array(z.string().trim().min(1).max(180)).max(500).catch([]),
-  repos: z.array(z.string().trim().min(1).max(140)).max(500).catch([]),
+  repos: z.array(z.string().trim().min(1).max(310)).max(500).catch([]),
   parent: z.string().max(120).optional().catch(undefined),
   baseline: BaselineSchema.optional().catch(undefined),
 });

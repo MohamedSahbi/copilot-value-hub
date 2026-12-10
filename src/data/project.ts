@@ -17,19 +17,33 @@ export const MAX_ROSTER = 200;
 /** OUT-02 and OUT-03 need this many merged pull requests in the 28 days (spec section 8, rule 1). */
 export const MIN_MERGED_PRS = 20;
 
-const REPO = /^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/;
+const SEG = "[a-z0-9._-]{1,100}";
+const REPO = new RegExp(`^${SEG}/${SEG}$`);
+// Azure DevOps: organisation/project/repository, as the delivery kit writes it. A project name may hold spaces.
+const AZURE_REPO = new RegExp(`^${SEG}/[a-z0-9._-][a-z0-9._ -]{0,99}/${SEG}$`);
 
-/** `owner/name` from what a lead types or pastes: a name, or a GitHub address. "" when it isn't one. */
+/**
+ * A repository key from what a lead types or pastes, lowercased: `owner/name` or a GitHub address, or
+ * `organisation/project/repository` or an Azure DevOps address (the delivery file's repo_key, decision 194). "" when it isn't one.
+ */
 export function cleanRepo(x: string): string {
-  const t = x.trim().toLowerCase().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, "");
-  return REPO.test(t) ? t : "";
+  let t = x.trim().toLowerCase().replace(/\.git$/, "").replace(/\/+$/, "");
+  try { t = decodeURIComponent(t); } catch { /* keep as typed */ }
+  t = t.replace(/^https?:\/\/github\.com\//, "")
+    .replace(/^https?:\/\/(?:[^@/]+@)?dev\.azure\.com\/([^/]+)\/([^/]+)\/_git\/([^/?#]+).*$/, "$1/$2/$3")
+    .replace(/^https?:\/\/([^./]+)\.visualstudio\.com\/([^/]+)\/_git\/([^/?#]+).*$/, "$1/$2/$3")
+    .trim();
+  return REPO.test(t) || AZURE_REPO.test(t) ? t : "";
 }
 
-/** The repositories in a text, one per line or separated by commas or spaces, each once. Also what couldn't be read. */
+/**
+ * The repositories in a text, one per line or separated by commas, each once. Also what couldn't be read. Not by
+ * spaces: an Azure DevOps project name may hold one.
+ */
 export function parseRepos(text: string): { repos: string[]; rejected: string[] } {
   const repos: string[] = [];
   const rejected: string[] = [];
-  for (const part of text.split(/[\s,;]+/).filter(Boolean)) {
+  for (const part of text.split(/[\n,;]+/).map((l) => l.trim()).filter(Boolean)) {
     const r = cleanRepo(part);
     if (!r) rejected.push(part.slice(0, 60));
     else if (!repos.includes(r)) repos.push(r);
