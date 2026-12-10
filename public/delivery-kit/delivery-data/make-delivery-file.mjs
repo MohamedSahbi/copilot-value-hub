@@ -1,0 +1,350 @@
+#!/usr/bin/env node
+// Copilot Value Hub: makes the delivery file (team-week rows, no names) from Azure DevOps (Azure Repos) or GitHub.
+// Runs on your computer with your own sign-in (`az login`, `gh auth login`). It reads merged pull requests, counts
+// them per team and week, and writes only those counts. Names, titles and code never leave this script.
+// Needs Node 18 or later, and git for Azure DevOps PR sizes. No packages to install.
+//
+//   node make-delivery-file.mjs                      last 8 full weeks, settings in ./delivery-settings.json
+//   node make-delivery-file.mjs --from 2026-11-01 --to 2026-11-30
+//   node make-delivery-file.mjs --weeks 4 --settings ~/delivery/delivery-settings.json
+//   node make-delivery-file.mjs --check              lists the field names of one PR per repo (no values), to check the source
+//
+// Settings (delivery-settings.json, next to the CSV):
+// { "schema": "cvh.delivery-settings/1", "output": "delivery.csv", "repos": [
+//   { "source": "azure-devops", "organization": "contoso", "project": "Web", "repo": "portal", "team": "Customer Portal", "clone": "~/src/portal" },
+//   { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" } ] }
+// "clone" is optional: a local clone of an Azure Repos repo, used only to count lines changed per PR.
+
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const SETTINGS_SCHEMA = "cvh.delivery-settings/1";
+export const COLUMNS = [
+  "team_key", "week_start", "prs_merged", "pr_size_median", "pr_size_p90", "review_hours_median", "review_hours_p90",
+  "lead_time_hours_median", "deploys", "change_failure_rate", "rework_rate", "incidents", "vuln_fix_days_median",
+  "share_new_work", "reviews_per_reviewer",
+];
+const DAY = 86_400_000;
+// The Azure DevOps resource for `az account get-access-token` (Microsoft Entra ID).
+const AZURE_DEVOPS_RESOURCE = "499b84ac-1321-427f-aa17-267ca6975798";
+
+// ---------- Counting (no network): tested in the hub's repo ----------
+
+/** The Monday (UTC) of the week a time falls in, YYYY-MM-DD. */
+export function mondayOf(time) {
+  const t = Date.parse(time);
+  const d = new Date(t - (((new Date(t).getUTCDay() + 6) % 7) * DAY));
+  return d.toISOString().slice(0, 10);
+}
+
+export function median(xs) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/** p90 by nearest rank: the value 9 in 10 PRs stay at or under. */
+export function p90(xs) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.ceil(0.9 * s.length) - 1)];
+}
+
+const round1 = (x) => (x === null ? null : Math.round(x * 10) / 10);
+
+/** Every Monday from the week of `from` to the week of `to`. */
+export function weeksBetween(from, to) {
+  const out = [];
+  for (let t = Date.parse(`${mondayOf(`${from}T00:00:00Z`)}T00:00:00Z`); t <= Date.parse(`${to}T00:00:00Z`); t += 7 * DAY) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
+
+/**
+ * Team-week rows from merged PRs. A PR is { team, mergedAt, readyAt, firstReviewAt, size, reviewers }: `size` is lines
+ * added plus deleted (null when unknown), `reviewers` the ids of people other than the author who reviewed it (kept in
+ * memory only, counted, never written). Every week in the range gets a row per team, with 0 merged PRs when none.
+ */
+export function teamWeekRows(prs, teams, from, to) {
+  const rows = [];
+  for (const team of [...new Set(teams)].sort((a, b) => a.localeCompare(b))) {
+    for (const week of weeksBetween(from, to)) {
+      const mine = prs.filter((p) => p.team === team && mondayOf(p.mergedAt) === week);
+      const sizes = mine.flatMap((p) => (typeof p.size === "number" ? [p.size] : []));
+      const waits = mine.flatMap((p) => (p.firstReviewAt ? [Math.max(0, (Date.parse(p.firstReviewAt) - Date.parse(p.readyAt)) / 3_600_000)] : []));
+      const reviews = mine.reduce((n, p) => n + new Set(p.reviewers).size, 0);
+      const reviewers = new Set(mine.flatMap((p) => p.reviewers)).size;
+      const row = Object.fromEntries(COLUMNS.map((c) => [c, null]));
+      Object.assign(row, {
+        team_key: team, week_start: week, prs_merged: mine.length,
+        pr_size_median: median(sizes), pr_size_p90: p90(sizes),
+        review_hours_median: round1(median(waits)), review_hours_p90: round1(p90(waits)),
+        reviews_per_reviewer: reviewers ? round1(reviews / reviewers) : null,
+      });
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+
+/** One CSV cell. A cell a spreadsheet would run as a formula gets a leading quote, as the hub writes them. */
+export function csvCell(v) {
+  let s = v === null || v === undefined ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function toCsv(rows) {
+  return [COLUMNS.join(","), ...rows.map((r) => COLUMNS.map((c) => csvCell(r[c])).join(","))].join("\r\n") + "\r\n";
+}
+
+/** Reads a CSV this script wrote (simple: no line breaks inside cells), so a rerun keeps the weeks it doesn't count again. */
+export function readCsv(text) {
+  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const cells = (l) => {
+    const out = []; let cur = ""; let q = false;
+    for (let i = 0; i < l.length; i++) {
+      const ch = l[i];
+      if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === ",") { out.push(cur); cur = ""; } else cur += ch;
+    }
+    out.push(cur);
+    return out.map((c) => (/^'[=+\-@\t\r]/.test(c) ? c.slice(1) : c));
+  };
+  const head = cells(lines[0]);
+  return lines.slice(1).map((l) => { const c = cells(l); return Object.fromEntries(head.map((h, i) => [h, c[i] === "" || c[i] === undefined ? null : c[i]])); });
+}
+
+/** Newer rows replace the same team and week; other weeks already in the file stay. Sorted by team, then week. */
+export function mergeRows(old, add) {
+  const key = (r) => `${String(r.team_key).trim().toLowerCase()}|${r.week_start}`;
+  const map = new Map(old.map((r) => [key(r), r]));
+  for (const r of add) map.set(key(r), r);
+  return [...map.values()].sort((a, b) => String(a.team_key).localeCompare(String(b.team_key)) || String(a.week_start).localeCompare(String(b.week_start)));
+}
+
+/** The default period: the last `weeks` full weeks, Monday to Sunday, before today. */
+export function lastFullWeeks(weeks, today = new Date()) {
+  const thisMonday = mondayOf(today.toISOString());
+  const to = new Date(Date.parse(`${thisMonday}T00:00:00Z`) - DAY).toISOString().slice(0, 10);
+  const from = new Date(Date.parse(`${thisMonday}T00:00:00Z`) - weeks * 7 * DAY).toISOString().slice(0, 10);
+  return { from, to };
+}
+
+/** Checks the settings file and says plainly what is wrong. */
+export function checkSettings(s) {
+  const problems = [];
+  if (!s || typeof s !== "object") return ["the settings file is not a JSON object"];
+  if (s.schema !== SETTINGS_SCHEMA) problems.push(`"schema" should be "${SETTINGS_SCHEMA}"`);
+  if (!Array.isArray(s.repos) || !s.repos.length) problems.push('"repos" needs at least one repo');
+  for (const [i, r] of (Array.isArray(s.repos) ? s.repos : []).entries()) {
+    const at = `repo ${i + 1}`;
+    if (!r || typeof r !== "object") { problems.push(`${at} is not an object`); continue; }
+    if (!r.team || typeof r.team !== "string") problems.push(`${at} needs "team": the team's name as in people's profiles`);
+    if (r.source === "azure-devops") {
+      for (const k of ["organization", "project", "repo"]) if (!r[k]) problems.push(`${at} needs "${k}"`);
+    } else if (r.source === "github") {
+      if (!/^[^/\s]+\/[^/\s]+$/.test(r.repo ?? "")) problems.push(`${at} needs "repo" as owner/name`);
+    } else problems.push(`${at} needs "source": "azure-devops" or "github"`);
+  }
+  return problems;
+}
+
+// ---------- Reading the sources (network, your own sign-in) ----------
+
+function run(cmd, args, opts = {}) {
+  return execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], shell: process.platform === "win32" && cmd !== "git", ...opts }).trim();
+}
+
+const expand = (p) => (p && p.startsWith("~") ? resolve(homedir(), p.slice(2)) : p);
+
+async function getJson(url, token, what) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "User-Agent": "copilot-value-hub-delivery-kit" } });
+    if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
+    if (res.status === 401 || res.status === 403) throw new Error(`${what}: no access (${res.status}). Sign in again, or ask for read access to this repo.`);
+    if (res.status === 404) throw new Error(`${what}: not found (404). Check the organisation, project and repo names.`);
+    if (!res.ok) throw new Error(`${what}: the server answered ${res.status}.`);
+    return res.json();
+  }
+  throw new Error(`${what}: the server is busy; try again later.`);
+}
+
+// Azure DevOps (Azure Repos), REST API 7.1.
+function azureToken() {
+  try {
+    return run("az", ["account", "get-access-token", "--resource", AZURE_DEVOPS_RESOURCE, "--query", "accessToken", "-o", "tsv"]);
+  } catch {
+    throw new Error("Azure CLI sign-in needed: run `az login` (install the Azure CLI first if `az` is not found), then run this again.");
+  }
+}
+
+/** Lines added plus deleted between the PR's target and its merge, counted by git in your local clone. Null without one. */
+function gitSize(clone, base, merge) {
+  if (!clone || !base || !merge) return null;
+  const has = (sha) => { try { run("git", ["-C", clone, "cat-file", "-e", `${sha}^{commit}`]); return true; } catch { return false; } };
+  try {
+    for (const sha of [base, merge]) if (!has(sha)) run("git", ["-C", clone, "fetch", "--quiet", "origin", sha]);
+    const stat = run("git", ["-C", clone, "diff", "--shortstat", base, merge]);
+    const n = (re) => Number(stat.match(re)?.[1] ?? 0);
+    return n(/(\d+) insertions?\(\+\)/) + n(/(\d+) deletions?\(-\)/);
+  } catch {
+    return null;
+  }
+}
+
+/** Is this thread comment a review by someone other than the author: a written comment, or a vote? */
+function adoReview(thread, comment, authorId) {
+  if (comment.isDeleted || !comment.author || comment.author.id === authorId) return false;
+  if (comment.commentType === "text") return true;
+  // Votes appear as system comments in a thread whose properties say "VoteUpdate". `--check` lists these keys.
+  const type = thread.properties?.CodeReviewThreadType;
+  return comment.commentType === "system" && (type?.$value ?? type) === "VoteUpdate";
+}
+
+async function azurePrs(r, from, to, token, check) {
+  const base = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_apis/git/repositories/${encodeURIComponent(r.repo)}`;
+  const what = `Azure DevOps ${r.organization}/${r.project}/${r.repo}`;
+  const list = [];
+  for (let skip = 0; ; skip += 100) {
+    const q = new URLSearchParams({
+      "searchCriteria.status": "completed", "searchCriteria.queryTimeRangeType": "closed",
+      "searchCriteria.minTime": `${from}T00:00:00Z`, "searchCriteria.maxTime": `${to}T23:59:59Z`,
+      $top: "100", $skip: String(skip), "api-version": "7.1",
+    });
+    const page = await getJson(`${base}/pullrequests?${q}`, token, what);
+    list.push(...(page.value ?? []));
+    if ((page.value ?? []).length < 100) break;
+  }
+  const out = [];
+  const clone = expand(r.clone);
+  for (const pr of list) {
+    if (!pr.closedDate || pr.closedDate.slice(0, 10) < from || pr.closedDate.slice(0, 10) > to) continue;
+    const threads = (await getJson(`${base}/pullRequests/${pr.pullRequestId}/threads?api-version=7.1`, token, what)).value ?? [];
+    if (check) return [{ fields: fieldNames({ pullRequest: pr, thread: threads[0] }) }];
+    const authorId = pr.createdBy?.id;
+    let first = null;
+    const reviewers = new Set();
+    for (const t of threads) for (const c of t.comments ?? []) {
+      if (!adoReview(t, c, authorId)) continue;
+      reviewers.add(c.author.id);
+      if (c.publishedDate && (!first || c.publishedDate < first)) first = c.publishedDate;
+    }
+    out.push({ team: r.team, mergedAt: pr.closedDate, readyAt: pr.creationDate, firstReviewAt: first, reviewers: [...reviewers],
+      size: gitSize(clone, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId) });
+  }
+  return out;
+}
+
+// GitHub, REST API.
+function githubToken() {
+  try {
+    return run("gh", ["auth", "token"]);
+  } catch {
+    throw new Error("GitHub CLI sign-in needed: run `gh auth login` (install the GitHub CLI first if `gh` is not found), then run this again.");
+  }
+}
+
+async function githubPrs(r, from, to, token, check) {
+  const api = `https://api.github.com/repos/${r.repo}`;
+  const what = `GitHub ${r.repo}`;
+  const out = [];
+  // Closed PRs, most recently updated first: a PR merged in the period was updated in it or later.
+  for (let page = 1; ; page++) {
+    const list = await getJson(`${api}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`, token, what);
+    for (const pr of list) {
+      const merged = pr.merged_at?.slice(0, 10);
+      if (!merged || merged < from || merged > to) continue;
+      const full = await getJson(`${api}/pulls/${pr.number}`, token, what);
+      const reviews = await getJson(`${api}/pulls/${pr.number}/reviews?per_page=100`, token, what);
+      const events = await getJson(`${api}/issues/${pr.number}/timeline?per_page=100`, token, what);
+      if (check) return [{ fields: fieldNames({ pullRequest: full, review: reviews[0], event: events[0] }) }];
+      const author = pr.user?.login;
+      const human = reviews.filter((v) => v.submitted_at && v.user && v.user.type !== "Bot" && v.user.login !== author);
+      const ready = events.filter((e) => e.event === "ready_for_review" && e.created_at).map((e) => e.created_at).sort().at(-1);
+      out.push({ team: r.team, mergedAt: pr.merged_at, readyAt: ready ?? pr.created_at,
+        firstReviewAt: human.map((v) => v.submitted_at).sort()[0] ?? null, reviewers: [...new Set(human.map((v) => v.user.login))],
+        size: typeof full.additions === "number" && typeof full.deletions === "number" ? full.additions + full.deletions : null });
+    }
+    if (list.length < 100 || (list.at(-1)?.updated_at ?? "").slice(0, 10) < from) break;
+  }
+  return out;
+}
+
+/** The field names of an object, nested with dots, without any value: safe to share when checking a source. */
+export function fieldNames(obj, prefix = "") {
+  if (!obj || typeof obj !== "object") return [];
+  return Object.entries(obj).flatMap(([k, v]) => {
+    const name = prefix ? `${prefix}.${k}` : k;
+    if (Array.isArray(v)) return [name, ...fieldNames(v[0], `${name}[]`)];
+    return v && typeof v === "object" ? [name, ...fieldNames(v, name)] : [name];
+  });
+}
+
+// ---------- The command ----------
+
+function args(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--check") out.check = true;
+    else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
+  }
+  return out;
+}
+
+async function main() {
+  const a = args(process.argv.slice(2));
+  const settingsPath = resolve(expand(a.settings ?? "delivery-settings.json"));
+  if (!existsSync(settingsPath)) throw new Error(`No settings file at ${settingsPath}. Ask your agent to "make my delivery file", or write one as shown at the top of this script.`);
+  const settings = JSON.parse(readFileSync(settingsPath, "utf8"));
+  const problems = checkSettings(settings);
+  if (problems.length) throw new Error(`The settings file needs a fix: ${problems.join("; ")}.`);
+  const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d ?? "") && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+  const period = a.from || a.to ? { from: a.from, to: a.to } : lastFullWeeks(Number(a.weeks ?? 8));
+  if (!isDay(period.from) || !isDay(period.to) || period.from > period.to) throw new Error("Give --from and --to as YYYY-MM-DD, with --from first.");
+  // Whole weeks only, so a week is never half counted: from its Monday to its Sunday.
+  period.from = mondayOf(`${period.from}T00:00:00Z`);
+  period.to = new Date(Date.parse(`${mondayOf(`${period.to}T00:00:00Z`)}T00:00:00Z`) + 6 * DAY).toISOString().slice(0, 10);
+
+  const tokens = {};
+  const prs = [];
+  for (const r of settings.repos) {
+    const name = r.source === "github" ? r.repo : `${r.project}/${r.repo}`;
+    process.stderr.write(`Reading ${name} (${r.team}), ${period.from} to ${period.to}...\n`);
+    if (r.source === "azure-devops") {
+      tokens.azure ??= azureToken();
+      if (!a.check && !r.clone) process.stderr.write(`  No local clone for ${name}: PR sizes stay empty. Add "clone" to count lines changed.\n`);
+      prs.push(...(await azurePrs(r, period.from, period.to, tokens.azure, a.check)));
+    } else {
+      tokens.github ??= githubToken();
+      prs.push(...(await githubPrs(r, period.from, period.to, tokens.github, a.check)));
+    }
+  }
+  if (a.check) {
+    // Field names only, never values: share these to check the source.
+    for (const p of prs) process.stdout.write(`${p.fields.join("\n")}\n---\n`);
+    return;
+  }
+  const rows = teamWeekRows(prs, settings.repos.map((r) => r.team), period.from, period.to);
+  const out = resolve(dirname(settingsPath), expand(settings.output ?? "delivery.csv"));
+  const old = existsSync(out) ? readCsv(readFileSync(out, "utf8")) : [];
+  writeFileSync(out, toCsv(mergeRows(old, rows)));
+  const noSize = prs.filter((p) => p.size === null).length;
+  const noReview = prs.filter((p) => !p.firstReviewAt).length;
+  process.stdout.write([
+    `Wrote ${out}`,
+    `${rows.length} rows: ${new Set(rows.map((r) => r.team_key)).size} teams, ${new Set(rows.map((r) => r.week_start)).size} weeks, ${prs.length} merged PRs.`,
+    noSize ? `${noSize} PRs have no size (no local clone, or git could not find their commits).` : "",
+    noReview ? `${noReview} PRs had no review by someone other than their author: they count as merged, not in review times.` : "",
+    "Load it on the hub's team board, in Files and data. It holds counts only, no names.",
+  ].filter(Boolean).join("\n") + "\n");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((e) => { process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`); process.exit(1); });
+}

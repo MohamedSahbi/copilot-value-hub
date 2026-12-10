@@ -46,6 +46,7 @@ export const EVENTS = [
   "quick-pass-answered",
   "result-sharpened",
   "phase-goal-set",
+  "delivery-file-loaded",
 ] as const;
 export type EventName = (typeof EVENTS)[number];
 

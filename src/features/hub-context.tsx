@@ -89,7 +89,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     const base = saved ?? DEFAULT_SETTINGS;
     const settings: HubSettings = invite && !otherCircle ? withInvite(base, invite) : base;
     // Empty until the person loads files, fills in the assessment or asks for the demo.
-    return { records: [], metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS, files: [], activity: [], scopes: [] };
+    return { records: [], metrics: [], settings, handleLinks: [], costs: EMPTY_COSTS, files: [], activity: [], scopes: [], delivery: [] };
   });
   // Saved after every change, so a refresh keeps them. "Forget me" removes them.
   // Not on the first render, unless an invite was opened: opening the page alone writes nothing
