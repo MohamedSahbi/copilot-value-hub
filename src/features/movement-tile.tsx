@@ -31,7 +31,7 @@ export function MovementTile({ m, floor, every, title = "Movement between phases
   const b = m.baseline;
   return (
     <Tile id="movement" title={title} kpis={["DEP-01"]} label="Solid"
-      intro={`How much work people hand to AI, from 0 Not engaged to 4 Orchestrate, now (${day(m.windowStart)} to ${day(m.windowEnd)}) against ${every ? "the teams' baselines added up" : "the team's baseline"}. People with Copilot use in those 28 days${every ? "" : "; the funnel below counts the others"}. ${DIAGNOSTIC}`}>
+      intro={`How much work people hand to AI, from 0 Not engaged to 4 Orchestrate, now (${day(m.windowStart)} to ${day(m.windowEnd)}) against ${every ? "the starting point for every team together" : "the team's baseline"}. People with Copilot use in those 28 days${every ? "" : "; the funnel below counts the others"}. ${DIAGNOSTIC}`}>
       {!m.people.ok ? <NotEnough floor={floor} what={`people in ${who} used Copilot in the 28 days`} /> : (
         <>
           <div className="space-y-1">
