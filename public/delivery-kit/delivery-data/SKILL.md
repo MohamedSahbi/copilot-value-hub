@@ -1,6 +1,6 @@
 ---
 name: delivery-data
-description: 'Two jobs for Copilot Value Hub. (1) Make or update the delivery file: merged PRs, PR size and time to first review per team and week, from Azure DevOps (Azure Repos) or GitHub, with no names. Use when the user says "make my delivery file" or "update my delivery file", or asks for their team''s PR stats, review times or PR sizes for Copilot Value Hub. (2) Gather my files for "Where am I with AI?" (/me): run the AI Fluency command and collect my profile files and usage export into one folder. Use when the user says "gather my files", "get my files for /me", "get my AI Fluency file" or "update my AI Fluency file" for Copilot Value Hub.'
+description: 'Makes the delivery file and gathers your own files for Copilot Value Hub, with scripts that run on this computer. The delivery file counts merged PRs, PR size and time to first review per team and week, from Azure DevOps (Azure Repos) or GitHub, with no names. Gathering runs the AI Fluency command and collects your profile files and usage export into one folder for "Where am I with AI?" (/me). Use when the user says "make my delivery file", "update my delivery file", "gather my files", "get my files for /me" or "update my AI Fluency file", or asks for their team''s PR stats, review times or PR sizes for Copilot Value Hub.'
 ---
 
 # Copilot Value Hub kit
