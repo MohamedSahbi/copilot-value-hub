@@ -44,7 +44,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0038](0038-progress-against-own-baseline.md) | Headlines show progress against the team's or project's own baseline | Accepted | metrics, ux |
 | [ADR-0039](0039-one-scope-entity.md) | One Scope entity; a project is repos plus a roster | Accepted | data model, projects |
 | [ADR-0040](0040-cost-view-hidden-by-default.md) | Cost view is hidden by default | Accepted | privacy, metrics |
-| [ADR-0041](0041-merged-prs-replace-lines-added.md) | Merged PRs replace lines added in "Credits vs output" | Accepted, waits on V-15 | metrics |
+| [ADR-0041](0041-merged-prs-replace-lines-added.md) | Merged PRs replace lines added in "Credits vs output" | Accepted, amended 10 Dec (decision 203) | metrics |
 | [ADR-0042](0042-one-adapter-interface.md) | Every source goes through one adapter interface | Accepted | architecture |
 | [ADR-0043](0043-one-universal-phase-scale.md) | One universal phase scale for every AI tool | Accepted | metrics, multi-tool |
 | [ADR-0044](0044-hide-teams-under-5-by-default.md) | Hide teams with fewer than 5 people by default, and combine them | Accepted, supersedes ADR-0032's defaults and how small teams are shown | privacy, analytics, ux |

@@ -13,7 +13,7 @@ Each board opens on its reader's question and shows five or six headline tiles, 
 
 | Board and route | Opens on | Headline tiles (KPI IDs) | Cost |
 |---|---|---|---|
-| VP, `/value` | Is AI adding value for what we invest, and what should we improve? | OUT-01 merged PRs per active developer, by phase cohort · OC-01 lead time paired with OC-02 change failure rate, against baseline · OC-06 value stories · EXP-01 time saved (Estimated) · DEP-01 phase movement | With the cost view on: one line at the bottom with INV-01 and INV-03, next to break-even hours |
+| VP, `/value` | Is AI adding value for what we invest, and what should we improve? | A "Since the start" strip of changes in plain words, then: OUT-01 merged PRs per person a week from the delivery file, with OUT-04 (decision 203; GitHub's split by its own phases later, as an extra line) · OC-01 lead time paired with OC-02 change failure rate, against baseline · DEP-01 phase movement for every team · EXP-01 time saved (Estimated) · OC-06 value stories _(10 Dec, B3a: layout D, decision 204)_ | With the cost view on: INV-01 and INV-03 next to break-even hours and the return, which needs the share of saved time (decision 201) |
 | Team lead, `/team` | How is our adoption journey going, and what is the next step? | DEP-01 phase movement · ADO-01 funnel · ADO-03 stale use, worded as "ready for a next step" · OUT-03 time to first review with OUT-04 PR size · EXP-05 reuse and community · a playbook card on every red signal | None |
 | Developer, `/me` | Where am I, and what do I try next? | Two-axis quadrant from the quick pass · own phase · change since last time · one or two tips. Private by default | Own credits, privately, if they load their own file |
 | Project, `/project` | How is AI helping this project deliver on time and on quality? | OUT-01 and OC-01 against the project's own baseline · OUT-02 agent-authored PR share · OC-02 change failure rate and OC-03 rework rate · DEP-01 for the roster | None; budgets stay in GitHub billing |
@@ -57,7 +57,7 @@ credits_expected = Σ (member's credits ÷ number of projects the member is on)
 
 ## Cost view: hidden by default
 
-The six INV KPIs stay hidden until a Circle turns the cost view on (ADR-0040): the existing "Costs per team" switch, with its default changed to off.
+The six INV KPIs stay hidden until a Circle turns the cost view on (ADR-0040): the existing "Costs per team" switch, with its default changed to off (done in B3a, 10 Dec).
 
 | Rule when the cost view is on | Why | Reuses |
 |---|---|---|
@@ -358,11 +358,11 @@ V items are facts an agent can check against a real export or official docs; D i
 | ID | Type | Question | Gates | Who |
 |---|---|---|---|---|
 | — | Decided 8 Dec | Matching people: several IDs per person inside a Circle, one code outside it (ADR-0045) | A0 | — |
-| — | Decision | ROI realisation share r with no default; typed costs stay Solid (proposed, decision 119) | B3 | Mohamed |
+| — | Decided 10 Dec | ROI realisation share r with no default; typed costs stay Solid. The board's reader types it on `/value`, in words, never "r" (decisions 119, 201) | B3 | — |
 | D-01 | Decided 10 Dec | Privacy stance: ship project numbers with the current rules (codes outside the Circle, N people minimum, opt-in sharing) without a data protection officer; the board names what a works council may still ask (decision 185, ADR-0054) | B4 | — |
 | D-02 | Decided 8 Dec | Copilot CLI counts as Delegate, GitHub's rule (ADR-0043, decision 133) | A0 | — |
 | D-03 | Decided 10 Dec | Azure DevOps first, then GitHub; Jira later. A script counts on the user's machine and one agent skill runs it (decision 182) | O1 | — |
-| D-04 | Decision | Who supplies the loaded hourly cost and the realisation share r | B3 | Finance or controlling |
+| D-04 | Decided 10 Dec | Who supplies the loaded hourly cost and the realisation share r: the board's reader types both, the hourly cost per team on Investment and the share once on `/value`, and asks finance or controlling for a figure if they have one (decision 201) | B3 | — |
 | D-05 | Decided 9 Dec | Quick-pass and full self-assessment wording and thresholds, tested with 5–10 developers including juniors | B1 | Pilot developers |
 | D-06 | Decision | Who writes and maintains the playbook cards | B2 | Champions, engineering managers |
 | D-08 | Decided 8 Dec | The five phase names as drafted; chat-only users are Assist (ADR-0043, decision 134) | A0 | — |
@@ -376,7 +376,7 @@ V items are facts an agent can check against a real export or official docs; D i
 | V-13 | Check | Cursor: does the Admin or Analytics API split agent use from chat and Tab per person per day; is there a background-agent signal? | Second tool | Agent |
 | V-14 | Check | Do Gemini Code Assist, Microsoft 365 Copilot or others publish per-person phases or comparable signals? | Second tool | Agent |
 | V-15 | Check | Do per-user report rows carry `pull_requests` (created, reviewed, merged)? | ADR-0041, B3 | Agent |
-| V-16 | Check | Organisation report: `totals_by_ai_adoption_phase` with `total_pull_requests_merged` and `users_in_phase_28d` in the NDJSON export | B3 | Agent |
+| V-16 | Check | Organisation report: `totals_by_ai_adoption_phase` with `total_pull_requests_merged` and `users_in_phase_28d` in the NDJSON export. _(10 Dec, B3a: yes, in the organisation and enterprise 1-day and 28-day reports, per GitHub phase, with `total_engaged_users` and `avg_pull_requests_merged`; per-user reports have none. GitHub repos only, so OUT-01 on `/value` comes from the delivery file, decision 203)_ | B3 | Agent |
 | V-17 | Check | Is `agent_edit` (in `totals_by_feature`) in GitHub's field reference, and does GitHub's Phase 1 use it? Seen in a real export on 9 Dec (ADR-0047). _(9 Dec, A0b: yes. The reference lists it as a value of the `feature` dimension and counts "agent edits written directly to files" for Phase 1; agent mode questions record `chat_panel_agent_mode`, not `agent_edit`. Decision 154)_ | A0b | Agent |
 
 The V checks need a real export. Cloud sessions cannot download GitHub files, and real exports never go into the repo (ADR-0025): Mohamed checks a real export on his machine, or shares only the field names.
@@ -387,7 +387,7 @@ The V checks need a real export. Cloud sessions cannot download GitHub files, an
 |---|---|---|
 | Matching people (decided, ADR-0045) | Inside a Circle, several IDs per person (GitHub handle, work email); outside it, one code per person, the same in every tool | Other tools name people by email; leads keep pairing by hand, and only codes travel |
 | Copilot CLI (D-02, decided) | Delegate, following GitHub's rule, shown through the translation layer | Keeps Copilot results comparable with GitHub's phases; a change later is one mapping version |
-| ROI share r | No default; no ROI range until the person sets it | "Time saved isn't value realised" (Gartner) and the METR perception gap |
+| ROI share r | No default; no ROI range until the person sets it. _(Decided 10 Dec, decision 201: typed on `/value` as "Share of saved time that becomes delivered work", quick picks 25, 50, 75%, none picked)_ | "Time saved isn't value realised" (Gartner) and the METR perception gap |
 | Phase names (D-08, decided) | As drafted: 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate; chat-only users are Assist | Plain words that describe the work handed over, not skill |
 
 ## Background from the Evidence base

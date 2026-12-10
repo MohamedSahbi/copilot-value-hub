@@ -288,7 +288,7 @@ Output counts what got merged; every number here sits next to its quality pair, 
 
 | ID | KPI and question | Formula | Window · min people | Label | Paired with | Evidence (grade) |
 |---|---|---|---|---|---|---|
-| OUT-01 | Merged PRs per active developer: is throughput rising? | Σ prs_merged ÷ active people ÷ weeks, for the scope's repos. By phase cohort (org level): total_pull_requests_merged[p] ÷ users_in_phase_28d[p] from `totals_by_ai_adoption_phase`; a correlation, since deeper users choose themselves | 4-week rolling · 5 people | Measured | OUT-04, OC-03 | Cui et al.: +26% completed tasks (A); Okta: +37% PRs per engineer after the agent rollout (B); DX: 2.3 vs 1.4 PRs a week (B/C) |
+| OUT-01 | Merged PRs per active developer: is throughput rising? | Σ prs_merged ÷ active people ÷ weeks, for the scope's repos; on `/value` from the delivery file, whatever hosts the code (decision 203). By phase cohort (org level): total_pull_requests_merged[p] ÷ users_in_phase_28d[p] from `totals_by_ai_adoption_phase`; a correlation, since deeper users choose themselves | 4-week rolling · 5 people | Measured | OUT-04, OC-03 | Cui et al.: +26% completed tasks (A); Okta: +37% PRs per engineer after the agent rollout (B); DX: 2.3 vs 1.4 PRs a week (B/C) |
 | OUT-02 | Agent-authored PR share: is the agent producing work we keep? | prs_merged_ai_authored ÷ prs_merged | 28 days · 20 merged PRs | Solid | OC-03 | METR maintainer review: about half of test-passing AI PRs would not be merged (B); Gartner (Dec 2026): agent PRs merged as a quality metric (C) |
 | OUT-03 | Time to first review: is review becoming the bottleneck? | Median and p90 of min_ready_to_first_review, in hours. Caption: "median of daily medians" (GitHub's repository report) or "median of weekly medians" (the delivery file) | 28 days · 20 merged PRs | Measured | OUT-01 | Faros AI: +91% review time on high-AI teams (B); Atlassian AI SDLC Index: 31 min to first review at 20–40% AI-written code vs 98 min at 80%+ (B/C) |
 | OUT-04 | PR size: are PRs getting too big to review? | pr_size_median and pr_size_p90 (lines changed) | 4 weeks · team | Solid | OUT-01 | Faros AI: +154% PR size (B); S1: chasing merged PRs produced huge PRs (D) |
@@ -339,9 +339,11 @@ ROI = (h × c × n × w × r − C) ÷ C
 
 h = hours saved per person per week, w = weeks in the period, r = share of saved time that becomes delivered work. Value stories (OC-06) sit beside the range, never added to it.
 
+In plain words: no return shows until the reader types the share of saved time that becomes delivered work. It has no default, because saved time isn't delivered work on its own (decisions 119 and 201). Until then the board shows break-even hours only.
+
 | Detail | Built today (Part 2) | KPI review | Proposed (ADR-0036, decision 119) |
 |---|---|---|---|
-| Realisation share r | Not in the formula (r = 1 in effect) | Required, no default; the user sets and owns it | Add r with no default; no ROI until it is set. Gartner's "time saved isn't value realised" and METR's perception gap support it |
+| Realisation share r | Not in the formula (r = 1 in effect) | Required, no default; the user sets and owns it | Add r with no default; no ROI until it is set. Gartner's "time saved isn't value realised" and METR's perception gap support it. _(Decided 10 Dec, decision 201: typed on `/value`, B3a)_ |
 | Break-even label | Solid (typed inputs count as Solid, ADR-0004) | Estimated (hourly cost typed by hand) | Keep the repo's rule: typed costs are Solid by ADR-0004 |
 
 ### References
