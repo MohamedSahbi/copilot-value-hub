@@ -32,4 +32,4 @@ Without a delivery file the tile says "No delivery data for this team yet." and 
 
 ## 5. The kit's script (optional, needs your own sign-in)
 
-Copy `delivery-settings.example.json` to a folder as `delivery-settings.json`, put your own organisation, repos and teams in it, then run `node public/delivery-kit/delivery-data/make-delivery-file.mjs --settings <that folder>/delivery-settings.json`. It writes `delivery.csv` next to the settings, with counts only. `--check` prints the field names one PR has (no values), to check a source.
+Copy `delivery-settings.example.json` to `~/copilot-value-hub-data/delivery-settings.json`, put your own organisation, repos and teams in it, then run `node public/delivery-kit/delivery-data/make-delivery-file.mjs`. It writes `~/copilot-value-hub-data/delivery.csv`, with counts only; everything the kit keeps is in that one folder. `--check` prints the field names one PR has (no values), to check a source.

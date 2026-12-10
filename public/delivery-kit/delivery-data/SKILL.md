@@ -12,18 +12,18 @@ The delivery file is a CSV with one row per team and week: merged PRs, lines cha
 - Run `make-delivery-file.mjs` (in this skill's folder) for the counting. Never count PRs yourself or through MCP servers: the script gives the same numbers every time and keeps names out of the conversation.
 - Never ask for, paste or store a token. Sign-in is `az login` (Azure DevOps) or `gh auth login` (GitHub), done by the user.
 - Don't print PR titles, people's names or emails in the chat. Talk about teams, weeks and counts only.
-- Keep the answers in `delivery-settings.json` next to the CSV, so the next run needs one sentence.
+- Everything lives in one folder, `~/copilot-value-hub-data/`: the settings (`delivery-settings.json`), the delivery file (`delivery.csv`) and the script's git history copies (`.git-history/`). Keep the answers in the settings file, so the next run needs one sentence. Don't put files anywhere else.
 
 ## Steps
 
-1. **Find the settings.** Ask where the delivery file lives if you don't know; suggest `~/delivery-data/`. If `delivery-settings.json` is there, read it, say which repos and teams it covers in one line, and go to step 3.
+1. **Find the settings** in `~/copilot-value-hub-data/delivery-settings.json` (create the folder if it's missing). If the file is there, read it, say which repos and teams it covers in one line, and go to step 3.
 2. **First run: ask the setup questions,** one message, and write the settings file from the answers:
    - Where the code is: Azure DevOps (Azure Repos) or GitHub. Both can be mixed, repo by repo.
    - Azure DevOps: the organisation (the part after `dev.azure.com/`), the project and the repos. To list repos, offer `az repos list --organization https://dev.azure.com/<org> --project <project> --query "[].name" -o tsv` (needs `az extension add --name azure-devops`).
    - GitHub: the repos as `owner/name`. To list them, offer `gh repo list <owner> --limit 200 --json name -q ".[].name"`. If the company's GitHub has its own domain (`<name>.ghe.com`), add `"host": "<name>.ghe.com"` to each of its repos. If `gh auth status` lists more than one account, ask which one can open these repos and put it in `"account": "<login>"` on each GitHub repo. The script then reads with that account and leaves the active one as it is; don't run `gh auth switch`.
    - Several repos can belong to one team: list each. When one team owns a whole Azure DevOps project or GitHub organisation, use `"repo": "*"` (Azure DevOps) or `"repo": "<owner>/*"` (GitHub) instead, with `"exclude": ["repo-a"]` for repos to skip, and optionally `"clones"` (below). Disabled and archived repos are left out.
    - Which team owns each repo. Use the team's name exactly as people wrote it in their hub profiles, for example `Customer Portal`; that is how the board matches the rows.
-   - Nothing to clone: Azure DevOps doesn't report lines changed, so the script keeps a small history-only copy of each repo in `~/.cache/copilot-value-hub/` and counts with git (the first run per repo takes a little longer). If the user already has a clone, `"clone"` (one repo) or `"clones"` (a folder of clones) can point at it instead.
+   - Nothing to clone: Azure DevOps doesn't report lines changed, so the script keeps a small history-only copy of each repo in `~/copilot-value-hub-data/.git-history/` and counts with git (the first run per repo takes a little longer). If the user already has a clone, `"clone"` (one repo) or `"clones"` (a folder of clones) can point at it instead.
 
    ```json
    {
@@ -37,7 +37,7 @@ The delivery file is a CSV with one row per team and week: merged PRs, lines cha
    ```
 3. **Check the sign-in** with `az account show` or `gh auth status`. If it fails, ask the user to run `az login` or `gh auth login`, and wait.
 4. **Run the script.** The user approves the command; you don't need to explain it line by line.
-   - Default, the last 8 full weeks: `node <this-skill-folder>/make-delivery-file.mjs --settings ~/delivery-data/delivery-settings.json`
+   - Default, the last 8 full weeks: `node <this-skill-folder>/make-delivery-file.mjs` (it reads `~/copilot-value-hub-data/delivery-settings.json` and writes `~/copilot-value-hub-data/delivery.csv`)
    - A period the user names ("last month", "since 1 October"): add `--from YYYY-MM-DD --to YYYY-MM-DD`. Weeks always run Monday to Sunday.
    - The script keeps the weeks already in the file and replaces the ones it counts again.
 5. **Check the CSV** before you hand it over: the header starts with `team_key,week_start,prs_merged`; there is one row per team and week; no cell holds a person's name or email; `prs_merged` is 0 or more. Report in two or three lines: teams, weeks, merged PRs, and anything the script said was missing (PRs with no size, PRs with no review).

@@ -4,9 +4,11 @@
 // them per team and week, and writes only those counts. Names, titles and code never leave this script.
 // Needs Node 18 or later, and git for Azure DevOps PR sizes (it fetches what it needs itself). No packages to install.
 //
-//   node make-delivery-file.mjs                      last 8 full weeks, settings in ./delivery-settings.json
+// Everything lives in one folder, ~/copilot-value-hub-data/: the settings, the delivery file and the git history copies.
+//
+//   node make-delivery-file.mjs                      last 8 full weeks, settings in ~/copilot-value-hub-data/
 //   node make-delivery-file.mjs --from 2026-11-01 --to 2026-11-30
-//   node make-delivery-file.mjs --weeks 4 --settings ~/delivery/delivery-settings.json
+//   node make-delivery-file.mjs --weeks 4 --settings ~/elsewhere/delivery-settings.json   another folder
 //   node make-delivery-file.mjs --check              lists the field names of one PR per repo (no values), to check the source
 //
 // Settings (delivery-settings.json, next to the CSV):
@@ -14,7 +16,7 @@
 //   { "source": "azure-devops", "organization": "contoso", "project": "Web", "repo": "portal", "team": "Customer Portal", "clone": "~/src/portal" },
 //   { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" } ] }
 // "clone" is optional: a local clone of an Azure Repos repo, used to count lines changed per PR. Without one, the
-// script keeps a small history-only copy in ~/.cache/copilot-value-hub/ and fetches just what it needs.
+// script keeps a small history-only copy in the folder's .git-history/ and fetches just what it needs.
 // "host" is optional, for GitHub Enterprise with its own domain, for example "acme.ghe.com".
 // "account" is optional: the GitHub login to read with, when `gh` is signed in to several accounts. The active one is left as it is.
 // All repos at once: "repo": "*" (an Azure DevOps project) or "repo": "contoso/*" (a GitHub organisation), with one team.
@@ -27,6 +29,9 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const SETTINGS_SCHEMA = "cvh.delivery-settings/1";
+/** The one folder the kit uses: settings, the delivery file and the git history copies. */
+export const DATA_FOLDER = resolve(homedir(), "copilot-value-hub-data");
+const DEFAULT_SETTINGS = resolve(DATA_FOLDER, "delivery-settings.json");
 export const COLUMNS = [
   "team_key", "week_start", "prs_merged", "pr_size_median", "pr_size_p90", "review_hours_median", "review_hours_p90",
   "lead_time_hours_median", "deploys", "change_failure_rate", "rework_rate", "incidents", "vuln_fix_days_median",
@@ -207,13 +212,13 @@ function gitSize(repo, base, merge) {
 
 /**
  * Where git counts lines for an Azure DevOps repo: the user's own clone when the settings name one, else a small copy
- * the script keeps in ~/.cache/copilot-value-hub/ (history only; file contents are fetched just for the PRs it counts).
+ * the script keeps in the data folder's .git-history/ (history only; file contents are fetched just for the PRs it counts).
  * It signs in with the same Azure CLI token, passed to git in its environment, never on the command line or on disk.
  */
-function gitFor(r, token) {
+function gitFor(r, token, home) {
   if (r.clone) return { dir: expand(r.clone) };
   const env = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraHeader", GIT_CONFIG_VALUE_0: `Authorization: Bearer ${token}`, GIT_TERMINAL_PROMPT: "0" };
-  const dir = resolve(homedir(), ".cache", "copilot-value-hub", r.organization, r.project, `${r.repo}.git`);
+  const dir = resolve(home, ".git-history", r.organization, r.project, `${r.repo}.git`);
   const url = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_git/${encodeURIComponent(r.repo)}`;
   try {
     if (!existsSync(dir)) {
@@ -240,7 +245,7 @@ function adoReview(thread, comment, authorId) {
   return comment.commentType === "system" && (type?.$value ?? type) === "VoteUpdate";
 }
 
-async function azurePrs(r, from, to, token, check) {
+async function azurePrs(r, from, to, token, check, home) {
   const base = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_apis/git/repositories/${encodeURIComponent(r.repo)}`;
   const what = `Azure DevOps ${r.organization}/${r.project}/${r.repo}`;
   const list = [];
@@ -257,7 +262,7 @@ async function azurePrs(r, from, to, token, check) {
   const out = [];
   // Only when there are PRs to size: no history download for a repo with nothing merged.
   let repoGit;
-  const sizeOf = (pr) => gitSize((repoGit ??= gitFor(r, token) ?? false) || null, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId);
+  const sizeOf = (pr) => gitSize((repoGit ??= gitFor(r, token, home) ?? false) || null, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId);
   // --check: the field names of the first PR, and which thread types and comment types up to 20 PRs use.
   // Those are fixed labels such as "VoteUpdate" or "text", never names or text.
   const seen = { fields: null, threadTypes: new Set(), commentTypes: new Set(), sized: 0, checked: 0 };
@@ -379,8 +384,9 @@ function args(argv) {
 
 async function main() {
   const a = args(process.argv.slice(2));
-  const settingsPath = resolve(expand(a.settings ?? "delivery-settings.json"));
+  const settingsPath = resolve(expand(a.settings ?? DEFAULT_SETTINGS));
   if (!existsSync(settingsPath)) throw new Error(`No settings file at ${settingsPath}. Ask your agent to "make my delivery file", or write one as shown at the top of this script.`);
+  const home = dirname(settingsPath);
   const settings = JSON.parse(readFileSync(settingsPath, "utf8"));
   const problems = checkSettings(settings);
   if (problems.length) throw new Error(`The settings file needs a fix: ${problems.join("; ")}.`);
@@ -414,7 +420,7 @@ async function main() {
     process.stderr.write(`Reading ${name} (${r.team}), ${period.from} to ${period.to}...\n`);
     const before = prs.length;
     if (r.source === "azure-devops") {
-      prs.push(...(await azurePrs(r, period.from, period.to, tokenFor(r), a.check)));
+      prs.push(...(await azurePrs(r, period.from, period.to, tokenFor(r), a.check, home)));
     } else {
       prs.push(...(await githubPrs(r, period.from, period.to, tokenFor(r), a.check)));
     }
