@@ -207,7 +207,7 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await expect(tools).toContainText("Claude Code");
   await expect(tools).toContainText("Not counted yet");
   await expect(phase).toContainText("Phase 1 · Code-first (GitHub's own scale, Phase 1 to 3, for your latest day, 30 Nov 2026; GitHub phases, May 2026)");
-  await expect(phase).not.toContainText("differ.");
+  await expect(phase).not.toContainText(/differ/);
   await expect(phase).toContainText("45 in these 28 days");
   await noSeriousIssues(page);
 

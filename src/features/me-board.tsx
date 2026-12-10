@@ -324,7 +324,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
           <p>{state === "no-rows" ? "The usage loaded on this page has no rows with your handle or work email." : "Load a GitHub Copilot usage export (NDJSON file). Your lead can give you a file with only your own rows, from Split metrics."}</p>
         </div>
       )}
-      {phases?.reach && <OverallPhase phases={phases} />}
+      {phases?.reach && <OverallPhase phases={phases} reach={phases.reach} />}
       {phases && (
         <div className="space-y-2 border-t pt-3">
           <h3 className="text-sm font-semibold">By tool</h3>
@@ -359,7 +359,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
             <dt className="text-muted-foreground">AI credits used</dt>
             <dd>{t.credits === null ? "Not in your export" : <><span className="tabular-nums">{t.credits.toLocaleString("en-GB")}</span> in these 28 days: GitHub's unit for premium use, not money. Only you see this here.</>}</dd>
           </dl>
-          <p className="text-xs text-muted-foreground">GitHub labels one day at a time and counts only GitHub Copilot, so its label can differ from your phase. Neither is wrong: they measure different things.</p>
+          <p className="text-xs text-muted-foreground">GitHub's label is for one day and counts only GitHub Copilot; your phase covers 28 days and every tool in your files.</p>
         </div>
       ))}
       {phases && (
@@ -550,8 +550,9 @@ export function PhaseBar({ phase, small = false }: { phase?: Phase; small?: bool
 }
 
 /** Your phase first, on its own: the highest in any tool (ADR-0043), on the 0 to 4 scale, with the next phase named. */
-function OverallPhase({ phases }: { phases: MyPhases }) {
-  const { phase } = phases.reach!;
+function OverallPhase({ phases, reach }: { phases: MyPhases; reach: NonNullable<MyPhases["reach"]> }) {
+  const { phase } = reach;
+  // The 28 days before use the same rule as now: the highest phase in any tool (ADR-0043).
   const befores = phases.tools.map((t) => t.before).filter((b): b is Phase => b !== null);
   const before = befores.length ? (Math.max(...befores) as Phase) : null;
   const next = phase < 4 ? ((phase + 1) as Phase) : null;
