@@ -1,18 +1,31 @@
-# Delivery data kit for Copilot Value Hub
+# Copilot Value Hub kit
 
-This kit makes the **delivery file** for Copilot Value Hub's team board: per team and week, how many pull requests were merged, how big they were, and how long they waited for a first review. It holds counts only, no names. Your AI agent (GitHub Copilot in VS Code or the CLI, or Claude Code) asks a few questions, then a small script does the counting on your computer with your own sign-in.
+This kit has two jobs for your AI agent (GitHub Copilot in VS Code or the CLI, or Claude Code). Each runs a small script on your computer; nothing is sent anywhere.
+
+- **Your own files for "Where am I with AI?"**: it runs the AI Fluency command and gathers your profile files (and a usage export, if you have one) into one folder, so the page loads them with one button. See "Your files for Where am I with AI?" below.
+- **The delivery file** for the team board: per team and week, how many pull requests were merged, how big they were, and how long they waited for a first review. It holds counts only, no names. The agent asks a few questions, then the script counts with your own sign-in.
 
 ## Install
 
-Unzip the kit into your skills folder, so you get a `delivery-data` folder there:
+Unzip the kit into your skills folder, so you get a `copilot-value-hub` folder there:
 
-- GitHub Copilot: `unzip ~/Downloads/delivery-data.zip -d ~/.copilot/skills/`
-- Claude Code: `unzip ~/Downloads/delivery-data.zip -d ~/.claude/skills/`
-- Windows (PowerShell): `Expand-Archive ~\Downloads\delivery-data.zip -DestinationPath ~\.copilot\skills\`
+- GitHub Copilot: `unzip ~/Downloads/copilot-value-hub.zip -d ~/.copilot/skills/`
+- Claude Code: `unzip ~/Downloads/copilot-value-hub.zip -d ~/.claude/skills/`
+- Windows (PowerShell): `Expand-Archive ~\Downloads\copilot-value-hub.zip -DestinationPath ~\.copilot\skills\`
 
-To update, download the kit again and unzip it over the old one. Your settings are kept: they live in another folder (below).
+To update, download the kit again and unzip it over the old one. Had the kit when it was called `delivery-data`? Delete that folder from your skills folder. Your settings are kept: they live in another folder (below).
 
-## What to ask your agent
+## Your files for "Where am I with AI?"
+
+Ask your agent: **"Gather my files for Copilot Value Hub"** (or "update my AI Fluency file").
+
+1. It asks before it looks in your Downloads folder for your profile file (`profile-<you>-<date>.json`, the one you downloaded on the page), and asks your GitHub handle, so a colleague's profile file stays where it is. It reads only the top of that folder.
+2. It runs the AI Fluency command (`npx -y @rajbos/ai-engineering-fluency fluency --json`, needs Node.js 22.14 or later), which reads the Copilot session logs on your computer.
+3. Everything lands in `~/copilot-value-hub-data/me/`. On "Where am I with AI?", choose **Load my files** and pick that folder. The page sorts the files by what is inside them.
+
+The **usage export** (GitHub's Copilot usage file) needs an org admin: ask yours, or your lead, for a file with only your rows, and save it in the same folder. Using more than one computer? Run it on each and copy each `fluency-<computer>.json` into the folder.
+
+## What to ask your agent for the delivery file
 
 Any of these works; the agent finds the skill by what you mean, not by the exact words:
 
@@ -34,7 +47,7 @@ The first time, it asks where your code is (Azure DevOps, GitHub or both, one or
 
 ## Good to know
 
-- **Everything stays in one folder:** `~/copilot-value-hub-data/` holds the settings (`delivery-settings.json`), the file (`delivery.csv`) and small history-only copies of Azure DevOps repos (`.git-history/`), which are used to count lines changed. Nothing is cloned anywhere else.
+- **Everything stays in one folder:** `~/copilot-value-hub-data/` holds the settings (`delivery-settings.json`), the file (`delivery.csv`), small history-only copies of Azure DevOps repos (`.git-history/`), which are used to count lines changed, and your own files for "Where am I with AI?" (`me/`). Nothing is cloned anywhere else.
 - **No tokens to paste.** It uses your `az login` or `gh auth login` sign-in.
 - **No names leave your computer.** The file has teams, weeks and counts. PR titles, people and code are never written, and the agent is told not to show them in the chat.
 - **Weeks run Monday to Sunday.** Running again replaces the weeks it counts and keeps older ones.
@@ -55,4 +68,4 @@ The first time, it asks where your code is (Azure DevOps, GitHub or both, one or
 
 **Where do I load the file?** Open Copilot Value Hub (https://mohamedsahbi.com/copilot-value-hub/), go to Files and data, choose "Load files" and pick `~/copilot-value-hub-data/delivery.csv`. The file stays in that browser tab only.
 
-**How do I remove everything?** Delete the `delivery-data` skill folder and `~/copilot-value-hub-data/`.
+**How do I remove everything?** Delete the `copilot-value-hub` skill folder and `~/copilot-value-hub-data/`.

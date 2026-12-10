@@ -11,10 +11,10 @@ import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetwee
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { ownChecks, ownFluency, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
-import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
+import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, LoadMyFiles, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
-import { OpenOwnProfile } from "@/features/profile-view";
+import { OpenOwnProfile, useOwnProfileCheck } from "@/features/profile-view";
 import { readSavedHandle, saveHandle } from "@/lib/device";
 import { countPage, track } from "@/lib/stats";
 import { cn } from "@/lib/utils";
@@ -24,9 +24,15 @@ import { liveUsage, withUsageFile, withoutUsageFile } from "@/data/with-usage";
 import { describeAdded, fileEntry } from "@/data/file-history";
 import { readTextFile, sameExport } from "@/data/fluency";
 import { MAX_MACHINES, describeSkipped, skippedCount } from "@/data/schemas";
-import { extractFluency } from "@/data/files";
+import { extractFluency, parseHubJson } from "@/data/files";
+import { handleKey } from "@/data/matching";
+import { countOf, sortMyFiles } from "@/data/my-files";
+import type { FluencySummary } from "@/data/assessment";
 
 type Mode = "idle" | "quick" | "sharpen";
+
+/** "a, b and c". */
+const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** Today on the person's own calendar, YYYY-MM-DD (not UTC, so a result after midnight east of UTC gets the right day). */
 const today = () => {
@@ -45,6 +51,8 @@ export function MePage() {
   const [savedHandle, setSavedHandle] = useState(readSavedHandle);
   const [mode, setMode] = useState<Mode>("idle");
   const resultHeading = useRef(false);
+  const sharedId = (id: string) => !ownIds.has(id) && state.records.some((x) => x.id === id);
+  const isOwnProfile = useOwnProfileCheck(sharedId, state.settings.handleSuffix);
   useEffect(() => { countPage("me"); }, []);
 
   const sample = ownIds.has(DEMO_PROFILE_ID) ? state.records.find((r) => r.id === DEMO_PROFILE_ID) : undefined;
@@ -121,39 +129,105 @@ export function MePage() {
   };
   // Your usage export, read here: the same reader and baselines as Files and data (ADR-0042). With a team's file,
   // only the IDs in your own profile count (decision 175).
-  const loadUsage = async (file: File) => {
-    if (tooBig(file, MAX_USAGE_MB)) { toast.error(`${file.name} is larger than ${MAX_USAGE_MB} MB. Ask your lead for a file with only your rows (Split metrics).`); return; }
+  // `quiet`: "Load my files" says what it loaded in one message instead of one per file. Returns true when loaded.
+  const loadUsage = async (file: File, quiet = false): Promise<boolean> => {
+    if (tooBig(file, MAX_USAGE_MB)) { toast.error(`${file.name} is larger than ${MAX_USAGE_MB} MB. Ask your lead for a file with only your rows (Split metrics).`); return false; }
     try {
       const res = await readUsageFile(file);
-      if (!res.rows) { toast.error(`${file.name} has no user rows. Pick a GitHub Copilot usage export (NDJSON).`); return; }
+      if (!res.rows) { toast.error(`${file.name} has no user rows. Pick a GitHub Copilot usage export (NDJSON).`); return false; }
       const metrics = res.metrics.map((m) => ({ ...m, file: file.name }));
       commit((cur) => withUsageFile(cur, metrics, res.activity, fileEntry(file, "loaded", describeAdded({ users: res.metrics.length }))).next);
       // Kept so this file alone can be removed later; the same name again replaces it.
       setMyUsage((cur) => [...cur.filter((f) => f.name !== file.name), { name: file.name, metrics, activity: res.activity }]);
       track("usage-export-loaded");
-      toast.success(`Loaded usage from ${file.name}.`);
+      if (!quiet) toast.success(`Loaded usage from ${file.name}.`);
       // Lines left out are named, as in Files and data (PR #55 review).
       if (skippedCount(res.skipped)) toast.warning(`${file.name}: ${describeSkipped(res.skipped, "line")}`);
+      return true;
     } catch {
       toast.error(`${file.name} could not be read. Pick a GitHub Copilot usage export (NDJSON).`);
+      return false;
     }
   };
   // Your AI Fluency file, one per machine: kept in this tab, and in your profile file when you make or download it.
-  const loadFluency = async (file: File) => {
-    if (tooBig(file)) { toast.error(`${file.name} is larger than ${MAX_FILE_MB} MB. An AI Fluency file is much smaller: check that you picked the right file.`); return; }
+  // `have`: the files already loaded, passed in by "Load my files" so a second file from the same folder counts the first.
+  const loadFluency = async (file: File, quiet = false, have = ownFluency(state.records, ownIds, myFluency)): Promise<FluencySummary | null> => {
+    if (tooBig(file)) { toast.error(`${file.name} is larger than ${MAX_FILE_MB} MB. An AI Fluency file is much smaller: check that you picked the right file.`); return null; }
     try {
       const f = extractFluency(JSON.parse(await readTextFile(file)), file.name);
-      if (!f.categories?.length && !f.values?.length) { toast.error(`No AI Fluency stages in ${file.name}. Open a profile file with "Open your profile file"; make a Fluency file with the command shown.`); return; }
-      const have = ownFluency(state.records, ownIds, myFluency);
-      if (have.some((x) => sameExport(x, f))) { toast.error(`${file.name} is already loaded. Load the file from another machine instead.`); return; }
-      if (have.length >= MAX_MACHINES) { toast.error(`Up to ${MAX_MACHINES} files, one per machine.`); return; }
+      if (!f.categories?.length && !f.values?.length) { toast.error(`No AI Fluency stages in ${file.name}. Open a profile file with "Open your profile file"; make a Fluency file with the command shown.`); return null; }
+      if (have.some((x) => sameExport(x, f))) { if (!quiet) toast.error(`${file.name} is already loaded. Load the file from another machine instead.`); return null; }
+      if (have.length >= MAX_MACHINES) { toast.error(`Up to ${MAX_MACHINES} files, one per machine.`); return null; }
       // The newest list, so two files picked quickly both stay (PR #55 review).
       setMyFluency((cur) => (cur.some((x) => sameExport(x, f)) ? cur : [...cur, f]));
       track("fluency-attached");
-      toast.success(`Read ${f.categories?.length ?? 0} categories from ${file.name}.`);
+      if (!quiet) toast.success(`Read ${f.categories?.length ?? 0} categories from ${file.name}.`);
+      return f;
     } catch {
       toast.error(`${file.name} could not be read as JSON.`);
+      return null;
     }
+  };
+  // "Load my files" (decision 183): the folder the kit fills, every file sorted by what is inside it. Your newest
+  // profile file opens (the same checks as "Open your profile file"); older ones of the same profile add their results.
+  const loadMyFiles = async (files: File[]) => {
+    const sorted = await sortMyFiles(files);
+    const done: string[] = [];
+    const notHere: string[] = [];
+    // The profile opened here, so its own AI Fluency files count before the folder's (PR #61 review).
+    let opened: Response | undefined;
+    if (sorted.profiles.length) {
+      const read: { r: Response; time: number }[] = [];
+      for (const file of sorted.profiles) {
+        try {
+          const json: unknown = JSON.parse(await file.text());
+          const res = parseHubJson(json, `own-${Date.now().toString(36)}`);
+          if (res.error || res.settings || res.profiles.length !== 1) { notHere.push(file.name); continue; }
+          const stamp = json && typeof json === "object" ? (json as Record<string, unknown>).exportedAt : undefined;
+          const at = typeof stamp === "string" ? Date.parse(stamp) : NaN;
+          read.push({ r: res.profiles[0], time: Number.isNaN(at) ? file.lastModified : at });
+        } catch { notHere.push(file.name); }
+      }
+      read.sort((a, b) => b.time - a.time);
+      // Your handle, saved on this device or in a profile already open, picks your files first; otherwise the newest is asked about.
+      const mine = readSavedHandle() || own?.handle || "";
+      const first = (mine && read.find((x) => x.r.handle && handleKey(x.r.handle, suffix) === handleKey(mine, suffix))) || read[0];
+      if (first && (await isOwnProfile(first.r))) {
+        const same = (r: Response) => r.id === first.r.id || (!!r.handle && !!first.r.handle && handleKey(r.handle, suffix) === handleKey(first.r.handle, suffix));
+        const older = read.filter((x) => x !== first && same(x.r));
+        const added = mergeChecks(...older.map((x) => x.r.checks)).filter((c) => !(first.r.checks ?? []).some((k) => k.date === c.date));
+        openOwn(first.r);
+        opened = first.r;
+        if (added.length) setMyChecks(mergeChecks(myChecks, added));
+        track("profile-file-opened");
+        done.push(`your profile file${added.length ? ` (with ${countOf(added.length, "older result", "older results")})` : ""}`);
+        const others = read.length - 1 - older.length;
+        if (others) notHere.push(countOf(others, "profile file of someone else", "profile files of someone else"));
+      } else if (read.length) {
+        notHere.push(countOf(read.length, "profile file", "profile files"));
+      }
+    }
+    if (sorted.fluency.length) {
+      if (!fluencyOn) notHere.push(`${countOf(sorted.fluency.length, "AI Fluency file", "AI Fluency files")} (AI Fluency is off for your Circle)`);
+      else {
+        let have = [...ownFluency(state.records, ownIds, myFluency), ...(opened?.fluency ?? [])];
+        let n = 0;
+        for (const file of sorted.fluency) {
+          const f = await loadFluency(file, true, have);
+          if (f) { have = [...have, f]; n++; }
+        }
+        if (n) done.push(countOf(n, "AI Fluency file", "AI Fluency files"));
+      }
+    }
+    let usage = 0;
+    for (const file of sorted.usage) if (await loadUsage(file, true)) usage++;
+    if (usage) done.push(countOf(usage, "usage export", "usage exports"));
+    if (sorted.teampacks.length) notHere.push(`${countOf(sorted.teampacks.length, "team pack", "team packs")} (load ${sorted.teampacks.length === 1 ? "it" : "them"} in Files and data)`);
+    notHere.push(...sorted.other);
+    track("my-files-loaded");
+    if (done.length) toast.success(`Loaded ${listOf(done)}.`);
+    else toast.error(`No file for this page in that folder. Make them with the kit: ask your agent to "gather my files for Copilot Value Hub".`);
+    if (notHere.length) toast.info(`Not used on this page: ${listOf(notHere)}.`);
   };
   // Files loaded here that are still on the page (Files and data can remove all usage).
   const shownUsage = liveUsage(myUsage, state.activity);
@@ -174,11 +248,13 @@ export function MePage() {
   };
   const fluencyFiles = demo ? [] : myFluency;
   const fluencyLoaded = fluencyFromProfile.length + fluencyFiles.length > 0;
+  // Cards that still wait for a file show together under "Add your data"; "Load my files" sits there, or else with your profile file.
+  const waiting = mode === "idle" && (!phases || (fluencyOn && !fluencyLoaded));
+  const loadMine = (quiet: boolean) => <LoadMyFiles quiet={quiet} onFiles={(files) => void loadMyFiles(files)} />;
   const fluencyProps = {
     fromProfile: fluencyFromProfile, files: fluencyFiles, demo,
     onLoad: (f: File) => void loadFluency(f), onRemove: (i: number) => setMyFluency((cur) => cur.filter((_, k) => k !== i)),
   };
-  const sharedId = (id: string) => !ownIds.has(id) && state.records.some((x) => x.id === id);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
@@ -236,12 +312,13 @@ export function MePage() {
       )}
       {mode === "idle" && fluencyOn && fluencyLoaded && <FluencyCard {...fluencyProps} />}
       {/* Cards that still wait for a file sit together, two across, after the answer. */}
-      {mode === "idle" && (!phases || (fluencyOn && !fluencyLoaded)) && (
+      {waiting && (
         <section aria-labelledby="me-data-h" className="space-y-3">
           <div className="space-y-1">
             <h2 id="me-data-h" className="text-base font-semibold">Add your data</h2>
             <p className="text-sm text-muted-foreground">Measured data from your own files, shown beside your answers and never merged with them.</p>
           </div>
+          {!demo && loadMine(false)}
           <div className={cn("grid items-start gap-6", !phases && fluencyOn && !fluencyLoaded && "md:grid-cols-2")}>
             {!phases && <PhaseCard {...phaseProps} />}
             {fluencyOn && !fluencyLoaded && <FluencyCard {...fluencyProps} />}
@@ -267,6 +344,7 @@ export function MePage() {
             )}
             <OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} />
           </div>
+          {!waiting && loadMine(true)}
           {/* Links until B5 joins today's views into this page (Mohamed, 9 Dec). */}
           <div className="space-y-2 border-t pt-3">
             <p className="text-sm text-muted-foreground">

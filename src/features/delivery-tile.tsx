@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { MIN_MERGED_PRS, type ReviewAndSize } from "@/data/delivery";
 import { HowCalculated } from "@/features/shared";
+import { KIT, KitDownload } from "@/features/kit";
 
 // "Time to first review, with PR size" (OUT-03, OUT-04) from the delivery file (O1, ADR-0050, ADR-0051), shared by
 // the team board and the project board so both read and word it the same way.
@@ -17,7 +17,6 @@ function day(iso: string): string {
 const hours = (h: number) => (h < 10 ? `${Math.round(h * 10) / 10}` : `${Math.round(h)}`) + (h === 1 ? " hour" : " hours");
 const lines = (n: number) => `${Math.round(n)} ${Math.round(n) === 1 ? "line" : "lines"}`;
 const sunday = (monday: string) => new Date(Date.parse(`${monday}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
-const KIT = `${import.meta.env.BASE_URL}delivery-kit/`;
 
 /**
  * Where the delivery file comes from: the kit's files, offered on the tile it fills (consistency rule, 9 Dec).
@@ -32,10 +31,7 @@ export function GetDeliveryFile({ load, byRepo = false }: { load: ReactNode; byR
       <p className="font-medium">Make the delivery file with your AI agent (GitHub Copilot or Claude Code)</p>
       <ol className="list-decimal space-y-2 pl-5">
         <li>
-          <Button asChild variant="outline" size="sm"><a href={`${KIT}delivery-data.zip`} download><Download aria-hidden="true" />Download the kit</a></Button>
-          <span className="mt-1 block">Unzip it into your skills folder:</span>
-          <code className="mt-1 block w-fit rounded bg-muted px-2 py-1 font-mono text-xs">unzip ~/Downloads/delivery-data.zip -d ~/.copilot/skills/</code>
-          <span className="mt-1 block text-xs text-muted-foreground">For Claude Code: <code>~/.claude/skills/</code></span>
+          <KitDownload />
         </li>
         <li>
           {byRepo ? `Ask your agent: "make my delivery file, one row per repository". ` : `Ask your agent: "make my delivery file". `}

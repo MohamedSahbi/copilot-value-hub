@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   checkSettings, COLUMNS, draftSettings, fieldNames, findClones, parseRemote, projectDraft, lastFullWeeks, median, mergeRows, mondayOf, p90, readCsv, teamWeekRows, toCsv, weeksBetween,
-} from "../../public/delivery-kit/delivery-data/make-delivery-file.mjs";
+} from "../../public/delivery-kit/copilot-value-hub/scripts/make-delivery-file.mjs";
 import { DELIVERY_COLUMNS, deliveryAdapter } from "@/data/delivery";
 import { parseCsv } from "@/lib/csv";
 

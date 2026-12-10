@@ -31,7 +31,7 @@
 
 ## 4. No delivery file
 
-Without a delivery file the tile says "No delivery data for this team yet." and offers the kit on the spot: one "Download the kit" button (a zip (the skill folder `delivery-data/` with `SKILL.md`, `make-delivery-file.mjs` and a `README.md` of tips and FAQ)), one line to unzip it into the skills folder, the CSV template, and where to load the result.
+Without a delivery file the tile says "No delivery data for this team yet." and offers the kit on the spot: one "Download the kit" button (a zip (the skill folder `copilot-value-hub/` with `SKILL.md`, its steps in `references/`, its scripts in `scripts/` and a `README.md` of tips and FAQ)), one line to unzip it into the skills folder, the CSV template, and where to load the result.
 
 ## 5. The demo
 
@@ -39,4 +39,4 @@ Without a delivery file the tile says "No delivery data for this team yet." and 
 
 ## 6. The kit's script (optional, needs your own sign-in)
 
-Copy `delivery-settings.example.json` to `~/copilot-value-hub-data/delivery-settings.json`, put your own organisation, repos and teams in it, then run `node public/delivery-kit/delivery-data/make-delivery-file.mjs`. It writes `~/copilot-value-hub-data/delivery.csv`, with counts only; everything the kit keeps is in that one folder. To start from your clones instead, `--find-repos ~/Repositories` prints a draft settings file (remote URLs only) with "team" left to fill; `--find-projects <org>` does the same from one Azure DevOps organisation. Add `"byRepo": true` to the settings (or `--by-repo`) for one row per repo and week. `--check` prints the field names one PR has (no values), to check a source.
+Copy `delivery-settings.example.json` to `~/copilot-value-hub-data/delivery-settings.json`, put your own organisation, repos and teams in it, then run `node public/delivery-kit/copilot-value-hub/scripts/make-delivery-file.mjs`. It writes `~/copilot-value-hub-data/delivery.csv`, with counts only; everything the kit keeps is in that one folder. To start from your clones instead, `--find-repos ~/Repositories` prints a draft settings file (remote URLs only) with "team" left to fill; `--find-projects <org>` does the same from one Azure DevOps organisation. Add `"byRepo": true` to the settings (or `--by-repo`) for one row per repo and week. `--check` prints the field names one PR has (no values), to check a source.

@@ -1,4 +1,4 @@
-// Packs the delivery kit's skill folder into one zip the team board offers (public/delivery-kit/delivery-data.zip).
+// Packs the kit's skill folder into one zip the team board and "Where am I with AI?" offer (public/delivery-kit/copilot-value-hub.zip).
 // Runs before `dev` and `build`; the zip is not kept in git, so it always matches the skill's files.
 // Plain Node, no packages: deflate from zlib, a fixed date so the same files give the same zip.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
 const KIT = resolve(import.meta.dirname, "../public/delivery-kit");
-const FILES = ["delivery-data/SKILL.md", "delivery-data/make-delivery-file.mjs", "delivery-data/README.md"];
+const FILES = ["SKILL.md", "README.md", "references/delivery-file.md", "references/my-files.md", "scripts/make-delivery-file.mjs", "scripts/gather-my-files.mjs"].map((f) => `copilot-value-hub/${f}`);
 const DOS_DATE = (0 << 9) | (1 << 5) | 1; // 1980-01-01
 
 export function zip(entries) {
@@ -37,5 +37,5 @@ export function zip(entries) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  writeFileSync(resolve(KIT, "delivery-data.zip"), zip(FILES.map((name) => ({ name, data: readFileSync(resolve(KIT, name)) }))));
+  writeFileSync(resolve(KIT, "copilot-value-hub.zip"), zip(FILES.map((name) => ({ name, data: readFileSync(resolve(KIT, name)) }))));
 }

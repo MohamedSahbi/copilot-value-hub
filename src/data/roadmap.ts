@@ -28,7 +28,7 @@ export const ROADMAP: RoadmapItem[] = [
   { stage: "next", title: "Five phases of AI use, for every tool", detail: "Your use of each AI tool gets a phase from Not engaged to Orchestrate, shown next to GitHub's own label so you can see where they differ." },
   { stage: "later", title: "Cost only when a Circle turns it on", detail: "Costs stay hidden until the Circle switches them on, and members are told when it is." },
   { stage: "now", title: "Delivery data from your own systems", detail: "Ask Copilot or Claude to make your delivery file: a script reads Azure DevOps or GitHub with your own sign-in and writes review time and PR size per team and week, no names." },
-  { stage: "later", title: "Gather your files for Where am I with AI?", detail: "The same helper makes your AI Fluency file and collects your profile file and older results in one folder, which you load with one button." },
+  { stage: "now", title: "Gather your files for Where am I with AI?", detail: "Ask Copilot or Claude to gather your files: it makes your AI Fluency file and collects your profile files in one folder, which you load with \"Load my files\"." },
   { stage: "later", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
   { stage: "later", title: "More AI tools than Copilot", detail: "One phase scale for every tool, starting with a simple file any tool can fill." },
   { stage: "later", title: "Self-hosted Circles with shared storage", detail: "A company can keep its Circles in its own Azure storage with share links, and later with Entra ID sign-in." },
