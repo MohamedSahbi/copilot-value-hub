@@ -81,5 +81,6 @@ describe("the kit's gather-my-files script", () => {
     const zip = readFileSync(resolve(import.meta.dirname, "../../scripts/make-kit-zip.mjs"), "utf8");
     expect(zip).toContain("delivery-data/gather-my-files.mjs");
     expect(zip).toContain("delivery-data/my-files.md");
+    expect(zip).toContain("delivery-data/delivery-file.md");
   });
 });
