@@ -18,7 +18,7 @@ describe("invite link", () => {
   it("round-trips the name, the view and the smallest group through the hash query", () => {
     const link = inviteLink("https://example.org/hub/index.html#/old?circle=x", { name: "Platform & Data", team: "", visibility: "person", minTeam: 3, off: [] });
     expect(link).toBe("https://example.org/hub/index.html#/?circle=Platform+%26+Data&view=person&min=3");
-    expect(readInvite(link.split("#/")[1])).toEqual({ name: "Platform & Data", team: "", visibility: "person", minTeam: 3, off: [] });
+    expect(readInvite(link.split("#/")[1])).toEqual({ name: "Platform & Data", team: "", visibility: "person", minTeam: 3, off: [], costs: false });
   });
 
   it("carries the sections the lead switched off, and only safe keys (ADR-0015)", () => {
@@ -27,6 +27,15 @@ describe("invite link", () => {
     expect(readInvite(link.split("#/")[1])?.off).toEqual(["models", "metrics"]);
     expect(readInvite(link.split("#/")[1])?.team).toBe("Pay ments");
     expect(readInvite("?circle=P&view=team&off=models,<x>,models,")?.off).toEqual(["models"]);
+  });
+  it("tells members when their lead can see cost (ADR-0040)", () => {
+    const link = inviteLink("https://example.org/", { name: "P", team: "", visibility: "team", minTeam: 5, off: [], costs: true });
+    expect(link).toContain("cost=1");
+    expect(readInvite(link.split("#/")[1])?.costs).toBe(true);
+    expect(readInvite("?circle=P&view=team")?.costs).toBe(false);
+    expect(audienceText("P", "team", 5, true)).toContain("Your lead can see cost for this team");
+    expect(audienceText("P", "person", 5, true)).toContain("never per person");
+    expect(audienceText("P", "team", 5)).not.toContain("cost");
   });
 
   it("reads a link without min, or with an unknown one, as 5 (ADR-0044)", () => {
@@ -44,7 +53,7 @@ describe("invite link", () => {
     expect(readInvite("?circle=Platform")).toBeNull();
     expect(readInvite("?circle=Platform&view=all")).toBeNull();
     expect(readInvite("?circle=%20%20&view=team")).toBeNull();
-    expect(readInvite("circle=Platform&view=team")).toEqual({ name: "Platform", team: "", visibility: "team", minTeam: 5, off: [] });
+    expect(readInvite("circle=Platform&view=team")).toEqual({ name: "Platform", team: "", visibility: "team", minTeam: 5, off: [], costs: false });
   });
 });
 

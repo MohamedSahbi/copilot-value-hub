@@ -309,6 +309,8 @@ export const TeamPackSchema = z.looseObject({
   secret: z.unknown().optional(),
   // B3a: value stories (OC-06), read by `parseStories`.
   stories: z.unknown().optional(),
+  // B3b: delivery rows, read like the delivery file.
+  delivery: z.array(z.unknown()).catch([]),
 });
 
 /** The major version in a `cvh.<kind>/<major>[.<minor>]` tag. */

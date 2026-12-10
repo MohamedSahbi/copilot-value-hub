@@ -213,7 +213,7 @@ export function Assessment({ records, settings, onSubmit, start }: {
           <Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <div className="max-w-prose space-y-1">
             <h2 id="who-sees-h" className="font-semibold">Who sees your answers</h2>
-            <p>{audienceText(settings.circleName, settings.visibility, settings.minTeam)}</p>
+            <p>{audienceText(settings.circleName, settings.visibility, settings.minTeam, settings.costs)}</p>
           </div>
         </section>
         <fieldset id="sec-about" tabIndex={-1} className="scroll-mt-20 outline-none grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2">

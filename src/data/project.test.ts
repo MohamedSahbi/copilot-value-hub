@@ -187,3 +187,37 @@ describe("the starting point waits for both files", () => {
     expect(b.now!.agentShare.ok).toBe(true);
   });
 });
+
+describe("the credit price for a project's money line (B3b)", () => {
+  it("uses the one price typed for teams, and none when teams typed different prices", async () => {
+    const { projectCreditPrice } = await import("@/data/project");
+    expect(projectCreditPrice({ currency: "EUR", teams: {} })).toBeNull();
+    expect(projectCreditPrice({ currency: "EUR", teams: { A: { creditPrice: 0.04 }, B: { paidSeats: 3 }, C: { creditPrice: 0.04 } } })).toBe(0.04);
+    expect(projectCreditPrice({ currency: "EUR", teams: { A: { creditPrice: 0.04 }, B: { creditPrice: 0.05 } } })).toBeNull();
+    expect(projectCreditPrice({ currency: "EUR", teams: { A: { creditPrice: 0 } } })).toBeNull();
+  });
+});
+
+describe("OUT-01 from the delivery file when no repository report covers the project (B3b, decision 203)", () => {
+  const week = (repo: string | null, week_start: string, prs: number) => ({
+    team_key: "Platform", repo_key: repo, week_start, prs_merged: prs, pr_size_median: null, pr_size_p90: null, review_hours_median: null, review_hours_p90: null,
+    lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null, vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: null,
+  });
+  // Eight Mondays: 2026-10-05 to 2026-11-23. The last 4 weeks end on Sunday 2026-11-29.
+  const mondays = Array.from({ length: 8 }, (_, i) => new Date(Date.parse("2026-10-05T00:00:00Z") + i * 7 * 86_400_000).toISOString().slice(0, 10));
+  const delivery = [...mondays.map((m, i) => week("Acme-Sample/App", m, i < 4 ? 5 : 10)), ...mondays.map((m) => week(null, m, 99)), week("other/repo", mondays[7], 50)];
+  const activity = five.flatMap((h) => [...days(h, ["completion"], 3, "2026-11-27"), ...days(h, ["completion"], 3, "2026-10-30")]);
+
+  it("counts merged PRs in the project's repositories per person on the roster a week, now and at the start", async () => {
+    const b = projectBoard(input({ repoActivity: [], activity, delivery }));
+    expect(b.fromDelivery).toMatchObject({ from: "2026-11-02", to: "2026-11-29", prs: 40, active: 5, perPerson: { ok: true, value: 2 } });
+    expect(b.fromDelivery?.start).toEqual({ from: "2026-10-05", to: "2026-11-01", perPerson: 1 });
+  });
+  it("needs 20 merged PRs and N people, and steps aside when GitHub's repository report is loaded", async () => {
+    const few = delivery.map((r) => ({ ...r, prs_merged: r.repo_key ? 1 : 99 }));
+    expect(projectBoard(input({ repoActivity: [], activity, delivery: few })).fromDelivery?.perPerson).toEqual({ ok: false, reason: "too-few-prs" });
+    const four = activity.filter((d) => d.person_key !== "e");
+    expect(projectBoard(input({ repoActivity: [], activity: four, delivery })).fromDelivery?.perPerson).toEqual({ ok: false, reason: "too-few-people" });
+    expect(projectBoard(input({ activity, delivery })).fromDelivery).toBeNull();
+  });
+});

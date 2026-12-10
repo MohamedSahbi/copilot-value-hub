@@ -14,7 +14,7 @@ import { addFileEntries, describeAdded, fileEntry } from "@/data/file-history";
 import { groupFloor } from "@/data/floors";
 import { PHASE_MEANING, PHASE_NAMES, PHASES } from "@/data/phases";
 import {
-  MAX_ROSTER, MIN_MERGED_PRS, parseRepos, projectBoard, projectScopeId, projects, removeProject, rosterEntries, rosterText, saveProject, type ProjectBoard, type Shown,
+  MAX_ROSTER, MIN_MERGED_PRS, parseRepos, projectBoard, projectCreditPrice, projectScopeId, projects, removeProject, rosterEntries, rosterText, saveProject, type ProjectBoard, type Shown,
 } from "@/data/project";
 import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery, projectReviewAndSize, type ReviewAndSize } from "@/data/delivery";
 import { readUsageFile } from "@/data/read-usage";
@@ -61,7 +61,39 @@ function change(now: number, base: number | null | undefined, fmt: (x: number) =
   return d === 0 ? ` Same as at the start (${fmt(base)}).` : ` ${d > 0 ? "Up" : "Down"} from ${fmt(base)} at the start.`;
 }
 
+/** OUT-01 from the delivery file, for a project whose code GitHub's repository report doesn't cover (Azure Repos). */
+function DeliveryHero({ b, costsOn }: { b: ProjectBoard; costsOn: boolean }) {
+  const o = b.fromDelivery!;
+  const s = o.perPerson;
+  return (
+    <Tile id="throughput" hero title="Merged pull requests per person a week" kpis={["OUT-01"]} label="Measured"
+      intro={`Pull requests merged in the project's repositories, per person on the roster who used Copilot, per week, ${day(o.from)} to ${day(o.to)}. From ${DELIVERY_FILE} and ${USAGE_FILE}.`}>
+      {s.ok ? (
+        <div className="space-y-1">
+          <p className="text-2xl font-semibold tracking-tight" data-testid="throughput">{num(s.value)} <span className="text-base font-normal">merged pull requests per person a week</span></p>
+          <p className="text-sm">
+            {`${o.prs ?? 0} merged in the 4 weeks, ${people(o.active)} on the roster used Copilot.`}
+            {o.start && o.start.perPerson !== null && change(s.value, o.start.perPerson, (x) => `${num(x)} a week`)}
+            <ConfidenceBadge n={o.active} />
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {o.start ? `Starting point: ${day(o.start.from)} to ${day(o.start.to)}, the first 4 weeks in ${DELIVERY_FILE}.${o.start.perPerson === null ? " Not enough pull requests or people then to compare." : ""}`
+              : "No starting point yet: load 8 weeks or more and the first 4 weeks become the starting point."}
+          </p>
+        </div>
+      ) : <Missing s={s} file={`${DELIVERY_FILE} and ${USAGE_FILE}`} floor={b.floor} />}
+      {!costsOn && <p className="text-sm">Credits of people working here show when Costs per team is on in Settings.</p>}
+      <HowCalculated>
+        <li>{`Merged pull requests in the rows of ${DELIVERY_FILE} that name one of the project's repositories. Team totals without a repository can't be split, so they don't count.`}</li>
+        <li>Divided by the people on the roster who used Copilot on at least one day in the same 4 weeks, then by 4.</li>
+        <li>More pull requests is not better on its own: read it next to the time to first review and PR size.</li>
+      </HowCalculated>
+    </Tile>
+  );
+}
+
 function Hero({ b, costsOn }: { b: ProjectBoard; costsOn: boolean }) {
+  if (b.fromDelivery) return <DeliveryHero b={b} costsOn={costsOn} />;
   const now = b.now!;
   const base = b.baseline;
   const same = !!base && base.end === now.end;
@@ -170,8 +202,10 @@ function PhasesTile({ b }: { b: ProjectBoard }) {
   );
 }
 
-function CreditsTile({ b }: { b: ProjectBoard }) {
+function CreditsTile({ b, price, currency }: { b: ProjectBoard; price: number | null; currency: string }) {
   const s = b.credits;
+  const cost = (n: number) => `${n >= 100 ? Math.round(n).toLocaleString("en-GB") : n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ""}`;
+  const unit = `${price === null ? "" : price.toLocaleString("en-GB", { maximumFractionDigits: 4 })}${currency ? ` ${currency}` : ""}`;
   return (
     <Tile id="credits" title="Credits of people working here" kpis={["INV-05"]} label="Estimated"
       intro={`AI credits the people on the roster used in the 28 days, in any repository: GitHub counts credits per person, not per repository. Context for the numbers above, not what this project spent. From ${USAGE_FILE}.`}>
@@ -184,13 +218,20 @@ function CreditsTile({ b }: { b: ProjectBoard }) {
             </>
           ) : (
             <>
-              <p className="text-2xl font-semibold tracking-tight" data-testid="credits">{num(s.value.low)} to {num(s.value.high)} <span className="text-base font-normal">AI credits, about {num(s.value.expected)}</span></p>
+              <p className="text-2xl font-semibold tracking-tight" data-testid="credits">{s.value.low === s.value.high ? <>{num(s.value.low)} <span className="text-base font-normal">AI credits</span></> : <>{num(s.value.low)} to {num(s.value.high)} <span className="text-base font-normal">AI credits, about {num(s.value.expected)}</span></>}</p>
               <p className="text-sm">{s.value.shared ? `${people(s.value.shared)} on this roster ${s.value.shared === 1 ? "is" : "are"} also on another project.` : "No one on this roster is on another project here, so the range is one number."}</p>
             </>
           )}
         </>
       ) : <Missing s={s} file={USAGE_FILE} floor={b.floor} />}
+      {s.ok && (price === null
+        ? <p className="text-sm text-muted-foreground" data-testid="credits-money">To see this in money, type one price per AI credit for the teams on Investment, under "Costs per team, this month".</p>
+        : <p className="text-sm" data-testid="credits-money">{s.value.low === null || s.value.high === null || s.value.shared === null
+          ? `About ${cost(s.value.expected * price)} in money, at ${unit} a credit.`
+          : s.value.low === s.value.high ? `${cost(s.value.low * price)} in money, at ${unit} a credit.`
+            : `${cost(s.value.low * price)} to ${cost(s.value.high * price)} in money, about ${cost(s.value.expected * price)}, at ${unit} a credit.`}</p>)}
       <HowCalculated>
+        <li>Money: AI credits × the price per AI credit typed on Investment. It shows when every team with a price typed the same one, since a project's people can come from several teams.</li>
         <li>Low: credits of people on no other project. High: credits of everyone on the roster. About: each person's credits divided by the number of projects they are on.</li>
         <li>Splitting a person's credits equally between their projects is our choice, not a measured fact.</li>
         <li>AI credits are GitHub's usage units, not an invoice amount.</li>
@@ -254,7 +295,7 @@ export function ProjectBoardPage() {
   const suffix = state.settings.handleSuffix;
   // One time for this visit, so a new starting point is the same on every render until it is kept.
   const [opened] = useState(() => new Date());
-  const board = scope ? projectBoard({ scope, scopes, activity, repoActivity, records, handleSuffix: suffix, handleLinks, floor, now: opened }) : null;
+  const board = scope ? projectBoard({ scope, scopes, activity, repoActivity, records, handleSuffix: suffix, handleLinks, floor, now: opened, delivery: state.delivery }) : null;
   // The delivery file's rows for this project's repositories (decision 194); they show under the same rule as the rest.
   const review = scope ? projectReviewAndSize(state.delivery, scope.repos) : null;
   const inDelivery = scope ? new Set(state.delivery.flatMap((r) => (r.repo_key && scope.repos.includes(r.repo_key.toLowerCase()) ? [r.repo_key.toLowerCase()] : []))).size : 0;
@@ -375,11 +416,12 @@ export function ProjectBoardPage() {
             <>
               {board!.now && <Hero b={board!} costsOn={state.settings.costs} />}
               <div className="grid gap-4 md:grid-cols-2">
-                {board!.now && <AgentShareTile b={board!} />}
+                {/* An agent's share comes only from GitHub's report: with code in Azure Repos it can't fill, so it isn't drawn. */}
+                {board!.now && !board!.fromDelivery && <AgentShareTile b={board!} />}
                 {/* One review tile: the delivery file's when it covers the project's repositories (it adds PR size), else GitHub's report. */}
                 {review || !board!.now ? <DeliveryTile r={review} wide={!board!.now} /> : <ReviewTile b={board!} />}
                 {board!.now && <PhasesTile b={board!} />}
-                {board!.now && state.settings.costs && <CreditsTile b={board!} />}
+                {board!.now && state.settings.costs && <CreditsTile b={board!} price={projectCreditPrice(state.costs)} currency={state.costs.currency} />}
               </div>
             </>
           )}

@@ -63,7 +63,7 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   await expect(page.getByTestId("agent-share")).toHaveText("37% of merged pull requests");
   await expect(page.getByTestId("first-review")).toHaveText("3.5 hours typical wait");
   await expect(page.getByTestId("project-median")).toHaveText("Median phase: Pair");
-  await expect(page.getByTestId("credits")).toHaveText("100 to 100 AI credits, about 100");
+  await expect(page.getByTestId("credits")).toHaveText("100 AI credits");
   await expect(page.getByTestId("repos-loaded")).toContainText("Repository report: 2 of 2 repositories. Delivery file: none of the project's repositories yet. Usage export: 5 of 5 people on the roster found.");
   await noSeriousIssues(page);
   await page.screenshot({ path: "test-results/project-2-board.png", fullPage: true });

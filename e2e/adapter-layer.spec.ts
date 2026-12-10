@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { saveKeptPack } from "./demo";
 
 // A0a: the usage export goes through the adapter. The file list says where GitHub's phase differs, the first load
 // sets a team's baseline, the team pack keeps it with the Circle's secret, and the long-export note names the oldest file.
@@ -26,7 +27,7 @@ test("a usage export: phase differences, fields not read, a baseline, and both k
   const { violations } = await new AxeBuilder({ page }).include('[data-testid="file-history"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(violations.filter((v) => v.impact !== "minor").map((v) => v.id)).toEqual([]);
 
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const pack = JSON.parse(await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"))) as {
     scopes: { name: string; baseline?: { values: Record<string, number | null> } }[]; secret: string; activity: unknown[]; metrics: Record<string, unknown>[];
   };
@@ -64,7 +65,7 @@ test("a slice from Split metrics goes through the adapter too: the team gets its
   await page.getByRole("button", { name: "Load slice into this board" }).click();
   await expect(page.getByRole("status").filter({ hasText: "a baseline for Osprey" }).first()).toBeAttached();
   await page.getByRole("tab", { name: "Files & data" }).click();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const pack = JSON.parse(await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"))) as {
     scopes: { name: string; baseline?: { values: Record<string, number | null> } }[]; activity: unknown[];
   };

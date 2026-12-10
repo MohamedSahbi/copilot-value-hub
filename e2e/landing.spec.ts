@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { showEveryTeam, costsOn } from "./demo";
+import { showEveryTeam, costsOn, saveKeptPack } from "./demo";
+
 
 // Cost on, as before B3a made it off by default (ADR-0040).
 test.beforeEach(({ page }) => costsOn(page));
@@ -138,7 +139,7 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   await heron.getByLabel("Paid seats", { exact: true }).blur();
 
   await page.getByRole("tab", { name: "Files & data" }).click();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const pack = JSON.parse(await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"))) as {
     profiles: { handle?: string }[]; metrics: unknown[]; costs?: { currency: string; teams: Record<string, unknown> };
   };
@@ -152,6 +153,9 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   expect(lines).toHaveLength(4);
   expect(csv).toContain("Team Heron");
   expect(csv).not.toMatch(/Customer Portal|tbroz|Lucie/);
+  // A code for each person, never a handle or name (ADR-0045).
+  expect(lines[0]).toMatch(/^code,/);
+  expect(csv).not.toMatch(/kite-dev-sample|wren-dev-sample|lark-lead-sample/);
 
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
   await page.getByRole("tab", { name: "Investment" }).click();

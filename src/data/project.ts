@@ -3,9 +3,12 @@
 // the usage export doesn't say who worked in which repository. Delivery numbers come from the repositories; phases
 // and credits come from the people on the roster. Every number is a total for the project, never one person, and
 // nothing shows while the roster has fewer people than the Circle's "Hide teams with fewer than N people".
+import type { Costs } from "@/data/costs";
 import type { Response } from "@/data/assessment";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
-import type { RepoActivityDay, ToolActivityDay } from "@/data/canonical";
+import type { DeliveryRecord, RepoActivityDay, ToolActivityDay } from "@/data/canonical";
+import { DELIVERY_WEEKS } from "@/data/delivery";
+import { deliveryWeeks } from "@/data/value-board";
 import { emailKey, handleKey, type HandleLink } from "@/data/matching";
 import { inWindow, medianPhase, minusDays, phaseCounts, phasesFor, reach, WINDOW_DAYS, type Phase } from "@/data/phases";
 import { cleanMembers } from "@/data/roster";
@@ -159,6 +162,18 @@ export interface ProjectBoard {
   phases: Shown<{ counts: Record<Phase, number>; median: Phase | null; people: number }>;
   /** Credits of the people on the roster in the 28 days, as a range (ADR-0039). Null when the export has none. */
   credits: Shown<CreditsRange>;
+  /** OUT-01 from the delivery file when no repository report covers the project (Azure Repos, decision 203). */
+  fromDelivery: DeliveryOutput | null;
+}
+
+/** OUT-01 from the delivery file's merged pull requests: the latest 4 weeks, and the first 4 loaded as the starting point. */
+export interface DeliveryOutput {
+  from: string; to: string;
+  /** Merged pull requests in the 4 weeks, and the people on the roster who used Copilot then. */
+  prs: number | null; active: number;
+  perPerson: Shown<number>;
+  /** The first 4 weeks loaded, when they don't overlap the latest; null value when it didn't pass the same rules. */
+  start: { from: string; to: string; perPerson: number | null } | null;
 }
 
 export interface ProjectInput {
@@ -172,6 +187,8 @@ export interface ProjectInput {
   floor: number;
   /** When a new starting point is set; pass a fixed time so the board gives the same result on every render. */
   now?: Date;
+  /** Delivery file rows (O1), for OUT-01 when no repository report is loaded. */
+  delivery?: readonly DeliveryRecord[];
 }
 
 const median = (xs: readonly number[]): number | null => {
@@ -242,7 +259,7 @@ export function projectBoard(input: ProjectInput): ProjectBoard {
   const mine = copilot.filter((d) => who.has(d.person_key));
   const found = new Set(who.values()).size;
   const matched = found >= n ? found : null;
-  const empty: ProjectBoard = { roster, floor: n, ok: false, reposLoaded, matched: null, now: null, baseline: scope.baseline ?? null, newBaseline: null, phases: { ok: false, reason: "too-few-people" }, credits: { ok: false, reason: "too-few-people" } };
+  const empty: ProjectBoard = { roster, floor: n, ok: false, reposLoaded, matched: null, now: null, baseline: scope.baseline ?? null, newBaseline: null, phases: { ok: false, reason: "too-few-people" }, credits: { ok: false, reason: "too-few-people" }, fromDelivery: null };
   // ADR-0044 for projects: under N people on the roster, nothing shows but how many it needs.
   if (roster < n) return empty;
 
@@ -302,5 +319,40 @@ export function projectBoard(input: ProjectInput): ProjectBoard {
       };
     }
   }
-  return { roster, floor: n, ok: true, reposLoaded, matched, now, baseline: scope.baseline ?? newBaseline, newBaseline, phases, credits };
+  const fromDelivery = repoDays.length ? null : deliveryOutput(input.delivery ?? [], scope.repos, (e) => activeEntries(mine, who, e).size, n);
+  return { roster, floor: n, ok: true, reposLoaded, matched, now, baseline: scope.baseline ?? newBaseline, newBaseline, phases, credits, fromDelivery };
 }
+
+/**
+ * OUT-01 for a project from the delivery file: merged pull requests in its repositories' rows, per person on the roster
+ * who used Copilot in the same 4 weeks, per week. The same rules as the repository report: 20 merged PRs and N people.
+ */
+export function deliveryOutput(rows: readonly DeliveryRecord[], repos: readonly string[], activeBy: (end: string) => number, floor: number): DeliveryOutput | null {
+  const want = new Set(repos.map((r) => r.toLowerCase()));
+  const mine = rows.filter((r) => !!r.repo_key && want.has(r.repo_key.toLowerCase()));
+  const w = deliveryWeeks(mine);
+  if (!w) return null;
+  const one = (from: string, to: string) => {
+    const counts = mine.flatMap((r) => (r.week_start >= from && r.week_start <= to && r.prs_merged !== null ? [r.prs_merged] : []));
+    const prs = counts.length ? counts.reduce((a, b) => a + b, 0) : null;
+    const active = activeBy(to);
+    const perPerson: Shown<number> = prs === null ? { ok: false, reason: "no-data" }
+      : prs < MIN_MERGED_PRS ? { ok: false, reason: "too-few-prs" }
+        : active < floor ? { ok: false, reason: "too-few-people" }
+          : { ok: true, value: round(prs / active / DELIVERY_WEEKS) };
+    return { prs, active, perPerson };
+  };
+  const now = one(w.now.from, w.now.to);
+  const start = w.start ? one(w.start.from, w.start.to) : null;
+  return { ...w.now, ...now, start: w.start && start ? { ...w.start, perPerson: start.perPerson.ok ? start.perPerson.value : null } : null };
+}
+
+/**
+ * The credit price for a project's money line: the price per AI credit typed on Investment, when every team that has
+ * one typed the same price. A project's people can come from several teams, so two prices give no money line.
+ */
+export function projectCreditPrice(costs: Costs): number | null {
+  const prices = new Set(Object.values(costs.teams).flatMap((t) => (t.creditPrice !== undefined && t.creditPrice > 0 ? [t.creditPrice] : [])));
+  return prices.size === 1 ? [...prices][0] : null;
+}
+
