@@ -207,7 +207,8 @@ function gitSize(clone, base, merge) {
 function adoReview(thread, comment, authorId) {
   if (comment.isDeleted || !comment.author || comment.author.id === authorId) return false;
   if (comment.commentType === "text") return true;
-  // Votes appear as system comments in a thread whose properties say "VoteUpdate". `--check` lists these keys.
+  // Votes appear as system comments in a thread whose properties say "VoteUpdate" (not in Microsoft's reference;
+  // seen on a real project on 10 Dec). `--check` lists the thread types a project uses.
   const type = thread.properties?.CodeReviewThreadType;
   return comment.commentType === "system" && (type?.$value ?? type) === "VoteUpdate";
 }
@@ -409,8 +410,6 @@ async function main() {
     `${rows.length} rows: ${new Set(rows.map((r) => r.team_key)).size} teams, ${new Set(rows.map((r) => r.week_start)).size} weeks, ${prs.length} merged PRs.`,
     noSize ? `${noSize} PRs have no size (no local clone, or git could not find their commits).` : "",
     noReview ? `${noReview} PRs had no review by someone other than their author: they count as merged, not in review times.` : "",
-    settings.repos.some((r) => r.source === "azure-devops")
-      ? "Azure DevOps: a review is a comment or a vote by someone else. Votes are found by a thread property that Microsoft's reference doesn't list yet; run with --check once and compare a few PRs by hand before relying on review times." : "",
     "Load it on the hub's team board, in Files and data. It holds counts only, no names.",
   ].filter(Boolean).join("\n") + "\n");
 }

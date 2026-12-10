@@ -33,7 +33,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 |---|---|---|
 | Delivery rows in the team pack, so a lead who sends the pack on sends the review and PR size numbers with it (they are team-week counts with no names) | O1 | B3 |
 | Delivery kit: `rework_rate` and `share_new_work` (ADR-0052, proposed), with Azure Boards and Jira for work items | O1, V-06 | after O1 |
-| Delivery kit, Azure DevOps: confirm the vote property and `lastMergeCommit` with `--check` on a real repo (ADR-0050); count from leaving draft once a documented field gives that time | O1 | before relying on Azure DevOps review times |
+| Delivery kit, Azure DevOps: confirm PR sizes from `lastMergeCommit` with `--check` and a local clone on a real repo (the vote property was confirmed 10 Dec, ADR-0050); count from leaving draft once a documented field gives that time | O1 | before relying on Azure DevOps review times |
 | `/team` "Time to first review, with PR size": show the change against the team's own baseline first (ADR-0038), and adoption beside it so review time is never read as a team score (ADR-0019) | PR #59 review round 1 | B3 |
 | Decisions 190–193 and ADR-0050 to ADR-0052 (O1) and the B4 thread's numbers: whoever merges second checks for clashes and renumbers | PR #59 review round 1 | at merge |
 | Delivery kit: a way to leave out review bots that comment like people in Azure DevOps (for example a list of accounts in the settings file) | O1 | if users ask |
