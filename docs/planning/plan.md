@@ -18,7 +18,7 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | B4 | `/project`: project scope (repos + roster), repo-level report adapter, delivery tiles against the project's baseline, credits range as context | B0, A0; D-01 | 0039 | |
 | O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs), Azure DevOps first, then GitHub; one agent skill that asks the setup questions, runs the script and checks the CSV (decision 182) | A0; V-06, V-07; D-03 answered (decision 182) | 0042 | |
 | O2 | Your files for `/me`: the O1 skill gets a second job (runs the AI Fluency command, gathers your profile file and older results into one folder, says to ask your admin for the usage export) and `/me` gets one "Load my files" button that sorts files by what is inside (decision 183) | O1 | 0042 | |
-| B3 | `/value`: OUT-01 by phase cohort, OC-01 with OC-02 against baseline, OC-06 value stories, EXP-01; the cost view (the "Costs per team" switch, default off, packs carry no costs while it is off) with break-even and ROI with r; one-page export | B2, O1; V-15, V-16; D-04; r (decision 119) | 0040, 0041 | |
+| B3 | `/value`: OUT-01 by phase cohort, OC-01 with OC-02 against baseline, OC-06 value stories, EXP-01; the cost view (the "Costs per team" switch, default off, packs carry no costs while it is off) with break-even and ROI with r; one-page export | B2, O1; V-04, V-05, V-15, V-16; D-04; r (decision 119) | 0040, 0041 | |
 | B5 | Retire `/explore`: the old tabs go, except Files and data and Settings | B1, B3, B4 | 0037 | |
 
 ## Source material
