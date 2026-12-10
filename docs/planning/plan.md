@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-10 (B3a). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
+Last updated: 2026-12-10 (B3b). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -13,8 +13,7 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | A0a | Adapter layer, part 1 (decision 143): one adapter interface and canonical rows for the GitHub usage export; universal phase per tool with the GitHub mapping as versioned data and a count of people where GitHub's phase differs; `Scope` with the baseline in the team pack; the Circle's secret and `personCode` (used in B3, decision 146); V-01 to V-03 answered (decision 144) with a coverage note; the oldest-export note and the panel notes in `definitions.ts` (from the Backlog) | D0 | 0038, 0039, 0042, 0043, 0045 | Done (PR #47) |
 | A0b-1 | Adapter layer, part 2, PR 1 (decision 155): one person, many IDs inside a Circle: an optional work email on the Self-assessment and in the profile file, the reports list takes a handle, an email or both per person, matching on either (decision 157); V-17 answered (decision 154) | A0a | 0045 | Done (PR #49) |
 | A0c | Claude Code reader (decision 156): an adapter for Claude Code usage, matched by work email. Needs a sample export first (Admin API or OpenTelemetry) | A0b-1; a sample from Mohamed | 0042, 0043, 0045 | |
-| B3a | `/value` board (decisions 201–204, layout D): a strip of changes since the start in plain words; OUT-01 with OUT-04, OC-01 with OC-02 from the delivery file (any repo host, decision 203); DEP-01 for every team; EXP-01; OC-06 value stories (in memory and the team pack); the cost view (the "Costs per team" switch, now off by default) with break-even, INV-01, INV-03 and ROI with the share of saved time (no default, typed on the board, decision 201); one-page export (print); one shared card for `/team`, `/project` and `/value` | B2, O1; D-04 and r (decision 201) | 0038, 0040, 0041 | In review (`feat/value-board`) |
-| B3b | Sharing rules for what leaves the Circle (decision 202): codes in CSV exports and team packs sent on (ADR-0045, AT-11), packs without costs while "Costs per team" is off and without project rosters, free text left out of rows sent on, members told "Your lead can see cost for this team"; `/project` credits in money and lead time from the delivery file; the other Backlog rows tagged B3b | B3a | 0040, 0045 | |
+| B3b | Sharing rules for what leaves the Circle (decision 202): codes in CSV exports and team packs sent on (ADR-0045, AT-11), packs without costs while "Costs per team" is off and without project rosters, free text left out of rows sent on, members told "Your lead can see cost for this team"; `/project` credits in money and lead time from the delivery file; the other Backlog rows tagged B3b | B3a | 0040, 0045 | In progress (`feat/value-sharing-rules`) |
 | B5 | Retire `/explore`: the old tabs go, except Files and data and Settings | B1, B3, B4 | 0037 | |
 
 ## Source material
