@@ -8,15 +8,15 @@ export const DELIVERY = "delivery";
 
 /** The columns, in the order the template and the script write them. */
 export const DELIVERY_COLUMNS = [
-  "team_key", "week_start", "prs_merged", "pr_size_median", "pr_size_p90", "review_hours_median", "review_hours_p90",
+  "team_key", "repo_key", "week_start", "prs_merged", "pr_size_median", "pr_size_p90", "review_hours_median", "review_hours_p90",
   "lead_time_hours_median", "deploys", "change_failure_rate", "rework_rate", "incidents", "vuln_fix_days_median",
   "share_new_work", "reviews_per_reviewer",
 ] as const;
 
-type NumberColumn = Exclude<(typeof DELIVERY_COLUMNS)[number], "team_key" | "week_start">;
+type NumberColumn = Exclude<(typeof DELIVERY_COLUMNS)[number], "team_key" | "repo_key" | "week_start">;
 const COUNTS: ReadonlySet<NumberColumn> = new Set(["prs_merged", "deploys", "incidents"]);
 const RATES: ReadonlySet<NumberColumn> = new Set(["change_failure_rate", "rework_rate", "share_new_work"]);
-const NUMBER_COLUMNS = DELIVERY_COLUMNS.filter((c): c is NumberColumn => c !== "team_key" && c !== "week_start");
+const NUMBER_COLUMNS = DELIVERY_COLUMNS.filter((c): c is NumberColumn => c !== "team_key" && c !== "repo_key" && c !== "week_start");
 const KNOWN: ReadonlySet<string> = new Set(DELIVERY_COLUMNS);
 
 /** True for a CSV whose header names a team and a week: the delivery file, not a list of profiles. */
@@ -59,10 +59,10 @@ export const deliveryAdapter: Adapter<Record<string, string>> = {
       if (!team) { warn("skipped: a row without a team"); continue; }
       if (!isDay(week)) { warn("skipped: a row without a real week_start (YYYY-MM-DD)"); continue; }
       if (mondayOf(week) !== week) { warn("week_start not a Monday: counted in the week it falls in"); week = mondayOf(week); }
-      const row = { team_key: team, week_start: week } as DeliveryRecord;
+      const row = { team_key: team, repo_key: (r.repo_key ?? "").trim() || null, week_start: week } as DeliveryRecord;
       for (const c of NUMBER_COLUMNS) row[c] = cell(r[c], c, warn);
       const key = deliveryKey(row);
-      if (rows.has(key)) warn("the same team and week twice: the later row is kept");
+      if (rows.has(key)) warn("the same team, repo and week twice: the later row is kept");
       rows.set(key, row);
     }
     for (const k of unknown) addWarning(warnings, `unknown column: ${k}`);
@@ -70,20 +70,21 @@ export const deliveryAdapter: Adapter<Record<string, string>> = {
   },
 };
 
-export const deliveryKey = (d: Pick<DeliveryRecord, "team_key" | "week_start">) => `${teamScopeId(d.team_key)}|${d.week_start}`;
+export const deliveryKey = (d: Pick<DeliveryRecord, "team_key" | "repo_key" | "week_start">) => `${teamScopeId(d.team_key)}|${(d.repo_key ?? "").toLowerCase()}|${d.week_start}`;
 
-/** Adds rows from a newer file: a team's week in the newer file replaces the same week from an older one. */
+/** Adds rows from a newer file: a team's repo-week in the newer file replaces the same one from an older file. */
 export function mergeDelivery(cur: readonly DeliveryRecord[], add: readonly DeliveryRecord[]): DeliveryRecord[] {
   const map = new Map(cur.map((d) => [deliveryKey(d), d]));
   for (const d of add) map.set(deliveryKey(d), d);
   return [...map.values()];
 }
 
-/** What a loaded delivery file added, for the file list: "delivery data for 2 teams, 8 weeks". */
+/** What a loaded delivery file added, for the file list: "delivery data for 2 teams, 3 repos, 8 weeks". */
 export function describeDelivery(rows: readonly DeliveryRecord[]): string {
   const teams = new Set(rows.map((r) => teamScopeId(r.team_key))).size;
+  const repos = new Set(rows.flatMap((r) => (r.repo_key ? [r.repo_key.toLowerCase()] : []))).size;
   const weeks = new Set(rows.map((r) => r.week_start)).size;
-  return `delivery data for ${teams} ${teams === 1 ? "team" : "teams"}, ${weeks} ${weeks === 1 ? "week" : "weeks"}`;
+  return `delivery data for ${teams} ${teams === 1 ? "team" : "teams"}${repos ? `, ${repos} ${repos === 1 ? "repo" : "repos"}` : ""}, ${weeks} ${weeks === 1 ? "week" : "weeks"}`;
 }
 
 /** OUT-03 needs this many merged PRs in the 4 weeks (spec section 8, rule 1). */
@@ -99,7 +100,7 @@ export interface ReviewAndSize {
   to: string;
   /** Merged PRs in the 4 weeks; null when no row gives the count. */
   prs: number | null;
-  /** OUT-03 in hours: median of weekly medians, and of weekly p90s (ADR-0051). Null with no value, or under 20 merged PRs. */
+  /** OUT-03 in hours: median of the weekly medians (one per repo and week), and of the weekly p90s (ADR-0051). Null with no value, or under 20 merged PRs. */
   review: MedianP90 | null;
   /** True when review times are hidden because fewer than 20 PRs were merged (or the count is missing). */
   fewPrs: boolean;
@@ -131,7 +132,10 @@ function pair(rows: readonly DeliveryRecord[], med: NumberColumn, p90: NumberCol
  */
 export function reviewAndSize(rows: readonly DeliveryRecord[], teams: readonly string[]): ReviewAndSize | null {
   const ids = new Set(teams.map(teamScopeId));
-  const mine = rows.filter((r) => ids.has(teamScopeId(r.team_key)));
+  const picked = rows.filter((r) => ids.has(teamScopeId(r.team_key)));
+  // A week with a team total (no repo) uses that row only, so repo rows for the same week can't count twice.
+  const totals = new Set(picked.filter((r) => !r.repo_key).map((r) => `${teamScopeId(r.team_key)}|${r.week_start}`));
+  const mine = picked.filter((r) => !r.repo_key || !totals.has(`${teamScopeId(r.team_key)}|${r.week_start}`));
   if (!mine.length) return null;
   const to = mine.map((r) => r.week_start).sort().at(-1)!;
   const from = new Date(Date.parse(`${to}T00:00:00Z`) - (DELIVERY_WEEKS - 1) * 7 * 86_400_000).toISOString().slice(0, 10);

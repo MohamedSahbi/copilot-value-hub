@@ -7,7 +7,7 @@
 - **Relates to:** ADR-0029, ADR-0050; spec V-07
 
 ## Context
-The delivery file has one row per team and week, each with that week's median and p90. OUT-03 and OUT-04 cover 4 weeks. V-07 asked whether a median of the weekly (or daily) medians is good enough, or whether weeks should be weighted by their merged PRs.
+The delivery file has one row per team and week, each with that week's median and p90. With per-repo rows (decision 194) the same rule takes the median over every repo's weekly values. OUT-03 and OUT-04 cover 4 weeks. V-07 asked whether a median of the weekly (or daily) medians is good enough, or whether weeks should be weighted by their merged PRs.
 
 ## Decision
 - The 4-week value is the plain median of the weekly medians, and the p90 the median of the weekly p90s: "the typical week".

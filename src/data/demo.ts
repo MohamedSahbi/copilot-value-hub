@@ -159,7 +159,7 @@ export const DEMO_DELIVERY: readonly DeliveryRecord[] = Object.entries(DEMO_PACE
     const wobble = [0, 1, -1, 2, 0, -1][i % 6];
     const round1 = (x: number) => Math.round(x * 10) / 10;
     return {
-      team_key: team, week_start, prs_merged: Math.max(0, Math.round(p.prs * f) + wobble),
+      team_key: team, repo_key: null, week_start, prs_merged: Math.max(0, Math.round(p.prs * f) + wobble),
       pr_size_median: Math.round(p.size * f), pr_size_p90: Math.round(p.size * f * 4),
       review_hours_median: round1(p.review * f * f), review_hours_p90: round1(p.review * f * f * 5),
       lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null,

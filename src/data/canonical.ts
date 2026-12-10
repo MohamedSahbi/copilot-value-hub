@@ -103,13 +103,16 @@ export function latestDay(rows: readonly Pick<ToolActivityDay, "date">[]): strin
 }
 
 /**
- * One team, one week of delivery: team-week grain only, never a person (spec section 2). From the delivery file the
+ * One team's repo, one week of delivery: team-repo-week grain, never a person (spec section 2, decision 194). From the delivery file the
  * delivery kit's script writes, or a CSV filled by hand. `review_hours_p90` is added to the spec's list for OUT-03's p90
  * (ADR-0050). Null means the source doesn't give it, never 0. Rates are 0–1.
  */
 export interface DeliveryRecord {
   /** The team's name as in people's profiles, for example `Customer Portal`. Matched like a team (`teamScopeId`). */
   team_key: string;
+  /** The repo, for example `contoso/Web/portal` (Azure DevOps) or `contoso/api` (GitHub). Null for a row that covers
+   * all of a team's repos, such as one filled by hand. Repo names are about code, never about people. */
+  repo_key: string | null;
   /** The Monday the week starts on, YYYY-MM-DD (UTC). */
   week_start: string;
   prs_merged: number | null;

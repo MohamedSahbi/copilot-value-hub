@@ -8,6 +8,7 @@
 | `../team-board/usage-osprey-september.ndjson` | GitHub's usage report for the 5 people (reused), so the board has a team to show |
 | `delivery-osprey.csv` | Osprey, 6 weeks from 19 October 2026; the latest 4 weeks have 26 merged PRs |
 | `delivery-osprey-few-prs.csv` | Osprey, 4 weeks with 16 merged PRs: under 20 |
+| `delivery-osprey-by-repo.csv` | Osprey, 4 weeks split over 2 repos (`byRepo`), 30 merged PRs |
 | `delivery-settings.example.json` | A settings file for the kit's script, with an invented organisation |
 
 ## 1. The tile with enough PRs
@@ -22,14 +23,20 @@
 1. In **Files & data** › **Delivery data**, choose **Remove delivery data**, then load `delivery-osprey-few-prs.csv`.
 2. On the team board the tile says "16 merged PRs" and, for time to first review, "Not enough data. Fewer than 20 merged PRs in the 4 weeks". PR size still shows: **105 lines**.
 
-## 3. No delivery file
+## 3. One row per repo
+
+1. **Remove delivery data**, then load `delivery-osprey-by-repo.csv`.
+2. **Delivery data** says "Loaded: delivery data for 1 team, 2 repos, 4 weeks."
+3. On the team board the tile adds the two repos up: "4 weeks, 2 Nov 2026 to 29 Nov 2026: 30 merged PRs.", **9 hours** to first review (p90 40), PR size **125 lines** (p90 550).
+
+## 4. No delivery file
 
 Without a delivery file the tile says "No delivery data for this team yet." and offers the kit on the spot: the skill's two files (`SKILL.md`, `make-delivery-file.mjs`) and the CSV template, each a download, and where to load the result.
 
-## 4. The demo
+## 5. The demo
 
 **Try the demo** on the team board: every demo team has 13 weeks of invented delivery rows. Cloud Automation shows 1.9 hours to first review and 56 lines per PR; Customer Portal, whose PRs grew over the weeks, shows 14 hours and 221 lines. **Leave the demo** takes the rows out again.
 
-## 5. The kit's script (optional, needs your own sign-in)
+## 6. The kit's script (optional, needs your own sign-in)
 
-Copy `delivery-settings.example.json` to `~/copilot-value-hub-data/delivery-settings.json`, put your own organisation, repos and teams in it, then run `node public/delivery-kit/delivery-data/make-delivery-file.mjs`. It writes `~/copilot-value-hub-data/delivery.csv`, with counts only; everything the kit keeps is in that one folder. `--check` prints the field names one PR has (no values), to check a source.
+Copy `delivery-settings.example.json` to `~/copilot-value-hub-data/delivery-settings.json`, put your own organisation, repos and teams in it, then run `node public/delivery-kit/delivery-data/make-delivery-file.mjs`. It writes `~/copilot-value-hub-data/delivery.csv`, with counts only; everything the kit keeps is in that one folder. Add `"byRepo": true` to the settings (or `--by-repo`) for one row per repo and week. `--check` prints the field names one PR has (no values), to check a source.

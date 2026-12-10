@@ -58,6 +58,21 @@ describe("delivery kit script", () => {
     expect(merged.map((r) => [r.week_start, r.prs_merged])).toEqual([["2026-10-26", "0"], ["2026-11-02", 1]]);
   });
 
+  it("writes team totals by default and repo rows on request, and a new run replaces the other kind for its weeks", () => {
+    const prs = [
+      { ...pr("Heron", "2026-11-03T10:00:00Z", { size: 10 }), repo: "org/p/web" },
+      { ...pr("Heron", "2026-11-04T10:00:00Z", { size: 30 }), repo: "org/p/api" },
+    ];
+    const total = teamWeekRows(prs, ["Heron"], "2026-11-02", "2026-11-08");
+    expect(total.map((r) => [r.repo_key, r.prs_merged, r.pr_size_median])).toEqual([[null, 2, 20]]);
+    const byRepo = teamWeekRows(prs, [{ team: "Heron", repo: "org/p/web" }, { team: "Heron", repo: "org/p/api" }], "2026-11-02", "2026-11-08");
+    expect(byRepo.map((r) => [r.repo_key, r.prs_merged])).toEqual([["org/p/api", 1], ["org/p/web", 1]]);
+    const older = teamWeekRows([], ["Heron"], "2026-10-26", "2026-11-01");
+    expect(mergeRows([...older, ...total], byRepo).map((r) => [r.repo_key, r.week_start])).toEqual([[null, "2026-10-26"], ["org/p/api", "2026-11-02"], ["org/p/web", "2026-11-02"]]);
+    expect(mergeRows(byRepo, total).map((r) => r.repo_key)).toEqual([null]);
+    expect(checkSettings({ schema: "cvh.delivery-settings/1", byRepo: "yes", repos: [{ source: "github", repo: "o/r", team: "Wren" }] })).toEqual(['"byRepo" should be true or false']);
+  });
+
   it("says plainly what a settings file is missing", () => {
     expect(checkSettings({ schema: "cvh.delivery-settings/1", repos: [{ source: "azure-devops", organization: "o", project: "p", repo: "r", team: "Heron" }, { source: "github", repo: "o/r", team: "Wren" }] })).toEqual([]);
     // All repos of an Azure DevOps project or a GitHub organisation, for one team.

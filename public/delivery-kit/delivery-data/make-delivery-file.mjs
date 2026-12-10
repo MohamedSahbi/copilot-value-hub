@@ -9,6 +9,7 @@
 //   node make-delivery-file.mjs                      last 8 full weeks, settings in ~/copilot-value-hub-data/
 //   node make-delivery-file.mjs --from 2026-11-01 --to 2026-11-30
 //   node make-delivery-file.mjs --weeks 4 --settings ~/elsewhere/delivery-settings.json   another folder
+//   node make-delivery-file.mjs --by-repo            one row per repo and week, not per team
 //   node make-delivery-file.mjs --check              lists the field names of one PR per repo (no values), to check the source
 //
 // Settings (delivery-settings.json, next to the CSV):
@@ -21,6 +22,8 @@
 // "account" is optional: the GitHub login to read with, when `gh` is signed in to several accounts. The active one is left as it is.
 // All repos at once: "repo": "*" (an Azure DevOps project) or "repo": "contoso/*" (a GitHub organisation), with one team.
 // Then "exclude" lists repo names to skip, and "clones" a folder holding local clones named like the repos.
+// One row per team and week by default. "byRepo": true (or --by-repo) writes one row per repo and week instead;
+// the hub still shows team totals from them.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -33,7 +36,7 @@ export const SETTINGS_SCHEMA = "cvh.delivery-settings/1";
 export const DATA_FOLDER = resolve(homedir(), "copilot-value-hub-data");
 const DEFAULT_SETTINGS = resolve(DATA_FOLDER, "delivery-settings.json");
 export const COLUMNS = [
-  "team_key", "week_start", "prs_merged", "pr_size_median", "pr_size_p90", "review_hours_median", "review_hours_p90",
+  "team_key", "repo_key", "week_start", "prs_merged", "pr_size_median", "pr_size_p90", "review_hours_median", "review_hours_p90",
   "lead_time_hours_median", "deploys", "change_failure_rate", "rework_rate", "incidents", "vuln_fix_days_median",
   "share_new_work", "reviews_per_reviewer",
 ];
@@ -73,23 +76,31 @@ export function weeksBetween(from, to) {
   return out;
 }
 
+/** How a repo is named in the file: organisation/project/repo for Azure DevOps, owner/repo for GitHub. */
+export const repoKey = (r) => (r.source === "azure-devops" ? `${r.organization}/${r.project}/${r.repo}` : r.repo);
+
 /**
- * Team-week rows from merged PRs. A PR is { team, mergedAt, readyAt, firstReviewAt, size, reviewers }: `size` is lines
+ * Team-repo-week rows from merged PRs (decision 194). `units` are { team, repo } (a plain team name means all its repos
+ * in one row). A PR is { team, repo, mergedAt, readyAt, firstReviewAt, size, reviewers }: `size` is lines
  * added plus deleted (null when unknown), `reviewers` the ids of people other than the author who reviewed it (kept in
  * memory only, counted, never written). Every week in the range gets a row per team, with 0 merged PRs when none.
  */
-export function teamWeekRows(prs, teams, from, to) {
+export function teamWeekRows(prs, units, from, to) {
   const rows = [];
-  for (const team of [...new Set(teams)].sort((a, b) => a.localeCompare(b))) {
+  const all = units.map((u) => (typeof u === "string" ? { team: u, repo: null } : u));
+  const seen = new Set();
+  const list = all.filter((u) => { const k = `${u.team}|${u.repo}`; if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => a.team.localeCompare(b.team) || String(a.repo ?? "").localeCompare(String(b.repo ?? "")));
+  for (const { team, repo } of list) {
     for (const week of weeksBetween(from, to)) {
-      const mine = prs.filter((p) => p.team === team && mondayOf(p.mergedAt) === week);
+      const mine = prs.filter((p) => p.team === team && (repo === null || p.repo === repo) && mondayOf(p.mergedAt) === week);
       const sizes = mine.flatMap((p) => (typeof p.size === "number" ? [p.size] : []));
       const waits = mine.flatMap((p) => (p.firstReviewAt ? [Math.max(0, (Date.parse(p.firstReviewAt) - Date.parse(p.readyAt)) / 3_600_000)] : []));
       const reviews = mine.reduce((n, p) => n + new Set(p.reviewers).size, 0);
       const reviewers = new Set(mine.flatMap((p) => p.reviewers)).size;
       const row = Object.fromEntries(COLUMNS.map((c) => [c, null]));
       Object.assign(row, {
-        team_key: team, week_start: week, prs_merged: mine.length,
+        team_key: team, repo_key: repo, week_start: week, prs_merged: mine.length,
         pr_size_median: median(sizes), pr_size_p90: p90(sizes),
         review_hours_median: round1(median(waits)), review_hours_p90: round1(p90(waits)),
         reviews_per_reviewer: reviewers ? round1(reviews / reviewers) : null,
@@ -131,10 +142,11 @@ export function readCsv(text) {
 
 /** Newer rows replace the same team and week; other weeks already in the file stay. Sorted by team, then week. */
 export function mergeRows(old, add) {
-  const key = (r) => `${String(r.team_key).trim().toLowerCase()}|${r.week_start}`;
-  const map = new Map(old.map((r) => [key(r), r]));
-  for (const r of add) map.set(key(r), r);
-  return [...map.values()].sort((a, b) => String(a.team_key).localeCompare(String(b.team_key)) || String(a.week_start).localeCompare(String(b.week_start)));
+  // A new run replaces every old row of the same team and week, so a file never holds team totals and repo rows
+  // for the same week (switching "byRepo" on or off can't count a PR twice).
+  const teamWeek = (r) => `${String(r.team_key).trim().toLowerCase()}|${r.week_start}`;
+  const fresh = new Set(add.map(teamWeek));
+  return [...old.filter((r) => !fresh.has(teamWeek(r))), ...add].sort((a, b) => String(a.team_key).localeCompare(String(b.team_key)) || String(a.repo_key ?? "").localeCompare(String(b.repo_key ?? "")) || String(a.week_start).localeCompare(String(b.week_start)));
 }
 
 /** The default period: the last `weeks` full weeks, Monday to Sunday, before today. */
@@ -151,6 +163,7 @@ export function checkSettings(s) {
   if (!s || typeof s !== "object") return ["the settings file is not a JSON object"];
   if (s.schema !== SETTINGS_SCHEMA) problems.push(`"schema" should be "${SETTINGS_SCHEMA}"`);
   if (!Array.isArray(s.repos) || !s.repos.length) problems.push('"repos" needs at least one repo');
+  if (s.byRepo !== undefined && typeof s.byRepo !== "boolean") problems.push('"byRepo" should be true or false');
   for (const [i, r] of (Array.isArray(s.repos) ? s.repos : []).entries()) {
     const at = `repo ${i + 1}`;
     if (!r || typeof r !== "object") { problems.push(`${at} is not an object`); continue; }
@@ -288,7 +301,7 @@ async function azurePrs(r, from, to, token, check, home) {
       reviewers.add(c.author.id);
       if (c.publishedDate && (!first || c.publishedDate < first)) first = c.publishedDate;
     }
-    out.push({ team: r.team, mergedAt: pr.closedDate, readyAt: pr.creationDate, firstReviewAt: first, reviewers: [...reviewers],
+    out.push({ team: r.team, repo: repoKey(r), mergedAt: pr.closedDate, readyAt: pr.creationDate, firstReviewAt: first, reviewers: [...reviewers],
       size: sizeOf(pr) });
   }
   if (check && seen.fields) return [{ fields: [...seen.fields,
@@ -338,7 +351,7 @@ async function githubPrs(r, from, to, token, check) {
       const author = pr.user?.login;
       const human = reviews.filter((v) => v.submitted_at && v.user && v.user.type !== "Bot" && v.user.login !== author);
       const ready = events.filter((e) => e.event === "ready_for_review" && e.created_at).map((e) => e.created_at).sort().at(-1);
-      out.push({ team: r.team, mergedAt: pr.merged_at, readyAt: ready ?? pr.created_at,
+      out.push({ team: r.team, repo: repoKey(r), mergedAt: pr.merged_at, readyAt: ready ?? pr.created_at,
         firstReviewAt: human.map((v) => v.submitted_at).sort()[0] ?? null, reviewers: [...new Set(human.map((v) => v.user.login))],
         size: typeof full.additions === "number" && typeof full.deletions === "number" ? full.additions + full.deletions : null });
     }
@@ -376,7 +389,7 @@ function args(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--check") out.check = true;
+    if (a === "--check" || a === "--by-repo") out[a.slice(2)] = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
   }
   return out;
@@ -434,7 +447,8 @@ async function main() {
     prs.forEach((p, i) => process.stdout.write(`${(i === 0 ? p.fields : p.fields.filter((f) => f.startsWith("("))).join("\n")}\n---\n`));
     return;
   }
-  const rows = teamWeekRows(prs, settings.repos.map((r) => r.team), period.from, period.to);
+  const byRepo = Boolean(a["by-repo"] || settings.byRepo);
+  const rows = teamWeekRows(prs, repos.map((r) => (byRepo ? { team: r.team, repo: repoKey(r) } : r.team)), period.from, period.to);
   const out = resolve(dirname(settingsPath), expand(settings.output ?? "delivery.csv"));
   const old = existsSync(out) ? readCsv(readFileSync(out, "utf8")) : [];
   writeFileSync(out, toCsv(mergeRows(old, rows)));
@@ -442,7 +456,7 @@ async function main() {
   const noReview = prs.filter((p) => !p.firstReviewAt).length;
   process.stdout.write([
     `Wrote ${out}`,
-    `${rows.length} rows: ${new Set(rows.map((r) => r.team_key)).size} teams, ${new Set(rows.map((r) => r.week_start)).size} weeks, ${prs.length} merged PRs.`,
+    `${rows.length} rows: ${new Set(rows.map((r) => r.team_key)).size} teams, ${byRepo ? `${new Set(rows.map((r) => r.repo_key)).size} repos, ` : ""}${new Set(rows.map((r) => r.week_start)).size} weeks, ${prs.length} merged PRs.`,
     noSize ? `${noSize} PRs have no size (no local clone, or git could not find their commits).` : "",
     noReview ? `${noReview} PRs had no review by someone other than their author: they count as merged, not in review times.` : "",
     "Load it on the hub's team board, in Files and data. It holds counts only, no names.",

@@ -25,6 +25,8 @@ The delivery file is a CSV with one row per team and week: merged PRs, lines cha
    - Which team owns each repo. Use the team's name exactly as people wrote it in their hub profiles, for example `Customer Portal`; that is how the board matches the rows.
    - Nothing to clone: Azure DevOps doesn't report lines changed, so the script keeps a small history-only copy of each repo in `~/copilot-value-hub-data/.git-history/` and counts with git (the first run per repo takes a little longer). If the user already has a clone, `"clone"` (one repo) or `"clones"` (a folder of clones) can point at it instead.
 
+   - One row per team and week is the default. If the team wants to see each repo too, add `"byRepo": true`: the file then has one row per repo and week, and the hub still shows team totals.
+
    ```json
    {
      "schema": "cvh.delivery-settings/1",
