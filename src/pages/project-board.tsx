@@ -61,7 +61,39 @@ function change(now: number, base: number | null | undefined, fmt: (x: number) =
   return d === 0 ? ` Same as at the start (${fmt(base)}).` : ` ${d > 0 ? "Up" : "Down"} from ${fmt(base)} at the start.`;
 }
 
+/** OUT-01 from the delivery file, for a project whose code GitHub's repository report doesn't cover (Azure Repos). */
+function DeliveryHero({ b, costsOn }: { b: ProjectBoard; costsOn: boolean }) {
+  const o = b.fromDelivery!;
+  const s = o.perPerson;
+  return (
+    <Tile id="throughput" hero title="Merged pull requests per person a week" kpis={["OUT-01"]} label="Measured"
+      intro={`Pull requests merged in the project's repositories, per person on the roster who used Copilot, per week, ${day(o.from)} to ${day(o.to)}. From ${DELIVERY_FILE} and ${USAGE_FILE}.`}>
+      {s.ok ? (
+        <div className="space-y-1">
+          <p className="text-2xl font-semibold tracking-tight" data-testid="throughput">{num(s.value)} <span className="text-base font-normal">merged pull requests per person a week</span></p>
+          <p className="text-sm">
+            {`${o.prs ?? 0} merged in the 4 weeks, ${people(o.active)} on the roster used Copilot.`}
+            {o.start && o.start.perPerson !== null && change(s.value, o.start.perPerson, (x) => `${num(x)} a week`)}
+            <ConfidenceBadge n={o.active} />
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {o.start ? `Starting point: ${day(o.start.from)} to ${day(o.start.to)}, the first 4 weeks in ${DELIVERY_FILE}.${o.start.perPerson === null ? " Not enough pull requests or people then to compare." : ""}`
+              : "No starting point yet: load 8 weeks or more and the first 4 weeks become the starting point."}
+          </p>
+        </div>
+      ) : <Missing s={s} file={`${DELIVERY_FILE} and ${USAGE_FILE}`} floor={b.floor} />}
+      {!costsOn && <p className="text-sm">Credits of people working here show when Costs per team is on in Settings.</p>}
+      <HowCalculated>
+        <li>{`Merged pull requests in the rows of ${DELIVERY_FILE} that name one of the project's repositories. Team totals without a repository can't be split, so they don't count.`}</li>
+        <li>Divided by the people on the roster who used Copilot on at least one day in the same 4 weeks, then by 4.</li>
+        <li>More pull requests is not better on its own: read it next to the time to first review and PR size.</li>
+      </HowCalculated>
+    </Tile>
+  );
+}
+
 function Hero({ b, costsOn }: { b: ProjectBoard; costsOn: boolean }) {
+  if (b.fromDelivery) return <DeliveryHero b={b} costsOn={costsOn} />;
   const now = b.now!;
   const base = b.baseline;
   const same = !!base && base.end === now.end;
@@ -262,7 +294,7 @@ export function ProjectBoardPage() {
   const suffix = state.settings.handleSuffix;
   // One time for this visit, so a new starting point is the same on every render until it is kept.
   const [opened] = useState(() => new Date());
-  const board = scope ? projectBoard({ scope, scopes, activity, repoActivity, records, handleSuffix: suffix, handleLinks, floor, now: opened }) : null;
+  const board = scope ? projectBoard({ scope, scopes, activity, repoActivity, records, handleSuffix: suffix, handleLinks, floor, now: opened, delivery: state.delivery }) : null;
   // The delivery file's rows for this project's repositories (decision 194); they show under the same rule as the rest.
   const review = scope ? projectReviewAndSize(state.delivery, scope.repos) : null;
   const inDelivery = scope ? new Set(state.delivery.flatMap((r) => (r.repo_key && scope.repos.includes(r.repo_key.toLowerCase()) ? [r.repo_key.toLowerCase()] : []))).size : 0;
