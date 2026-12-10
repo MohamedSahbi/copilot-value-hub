@@ -60,8 +60,10 @@ describe("delivery kit script", () => {
 
   it("says plainly what a settings file is missing", () => {
     expect(checkSettings({ schema: "cvh.delivery-settings/1", repos: [{ source: "azure-devops", organization: "o", project: "p", repo: "r", team: "Heron" }, { source: "github", repo: "o/r", team: "Wren" }] })).toEqual([]);
+    // All repos of an Azure DevOps project or a GitHub organisation, for one team.
+    expect(checkSettings({ schema: "cvh.delivery-settings/1", repos: [{ source: "azure-devops", organization: "o", project: "p", repo: "*", team: "Heron" }, { source: "github", repo: "o/*", team: "Wren" }] })).toEqual([]);
     expect(checkSettings({ schema: "x", repos: [{ source: "github", repo: "nope" }, { source: "gitlab", team: "T" }] })).toEqual([
-      '"schema" should be "cvh.delivery-settings/1"', 'repo 1 needs "team": the team\'s name as in people\'s profiles', 'repo 1 needs "repo" as owner/name',
+      '"schema" should be "cvh.delivery-settings/1"', 'repo 1 needs "team": the team\'s name as in people\'s profiles', 'repo 1 needs "repo" as owner/name, or owner/* for all of them',
       'repo 2 needs "source": "azure-devops" or "github"',
     ]);
   });

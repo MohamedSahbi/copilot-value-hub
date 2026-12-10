@@ -15,6 +15,8 @@
 //   { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" } ] }
 // "clone" is optional: a local clone of an Azure Repos repo, used only to count lines changed per PR.
 // "host" is optional, for GitHub Enterprise with its own domain, for example "acme.ghe.com".
+// All repos at once: "repo": "*" (an Azure DevOps project) or "repo": "contoso/*" (a GitHub organisation), with one team.
+// Then "exclude" lists repo names to skip, and "clones" a folder holding local clones named like the repos.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -149,7 +151,7 @@ export function checkSettings(s) {
     if (r.source === "azure-devops") {
       for (const k of ["organization", "project", "repo"]) if (!r[k]) problems.push(`${at} needs "${k}"`);
     } else if (r.source === "github") {
-      if (!/^[^/\s]+\/[^/\s]+$/.test(r.repo ?? "")) problems.push(`${at} needs "repo" as owner/name`);
+      if (!/^[^/\s]+\/[^/\s]+$/.test(r.repo ?? "")) problems.push(`${at} needs "repo" as owner/name, or owner/* for all of them`);
     } else problems.push(`${at} needs "source": "azure-devops" or "github"`);
   }
   return problems;
@@ -289,6 +291,19 @@ async function githubPrs(r, from, to, token, check) {
   return out;
 }
 
+/** Every repo name in an Azure DevOps project (disabled ones left out) or a GitHub organisation (archived ones left out). */
+async function listRepos(r, token) {
+  if (r.source === "azure-devops") {
+    const url = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_apis/git/repositories?api-version=7.1`;
+    const list = (await getJson(url, token, `Azure DevOps ${r.organization}/${r.project}`)).value ?? [];
+    return list.filter((x) => !x.isDisabled).map((x) => x.name).sort();
+  }
+  const owner = r.repo.slice(0, -2);
+  const base = r.host ? `https://api.${r.host}` : "https://api.github.com";
+  const list = await allPages(`${base}/orgs/${encodeURIComponent(owner)}/repos`, token, `GitHub ${owner}`);
+  return list.filter((x) => !x.archived).map((x) => x.name).sort();
+}
+
 /** The field names of an object, nested with dots, without any value: safe to share when checking a source. */
 export function fieldNames(obj, prefix = "") {
   if (!obj || typeof obj !== "object") return [];
@@ -326,20 +341,34 @@ async function main() {
   period.to = new Date(Date.parse(`${mondayOf(`${period.to}T00:00:00Z`)}T00:00:00Z`) + 6 * DAY).toISOString().slice(0, 10);
 
   const tokens = {};
-  const prs = [];
+  const tokenFor = (r) => {
+    if (r.source === "azure-devops") return (tokens.azure ??= azureToken());
+    const key = `github:${r.host ?? ""}`;
+    return (tokens[key] ??= githubToken(r.host));
+  };
+  const repos = [];
   for (const r of settings.repos) {
+    const all = r.source === "github" ? r.repo.endsWith("/*") : r.repo === "*";
+    if (!all) { repos.push(r); continue; }
+    const names = (await listRepos(r, tokenFor(r))).filter((n) => !(r.exclude ?? []).includes(n));
+    process.stderr.write(`${r.source === "github" ? r.repo : `${r.project}/*`}: ${names.length} repos for ${r.team}.\n`);
+    for (const n of names) {
+      const clone = r.clones ? resolve(expand(r.clones), n) : undefined;
+      repos.push({ ...r, repo: r.source === "github" ? `${r.repo.slice(0, -2)}/${n}` : n, clone: clone && existsSync(clone) ? clone : undefined });
+    }
+  }
+  const prs = [];
+  for (const r of repos) {
     const name = r.source === "github" ? r.repo : `${r.project}/${r.repo}`;
     process.stderr.write(`Reading ${name} (${r.team}), ${period.from} to ${period.to}...\n`);
     const before = prs.length;
     if (r.source === "azure-devops") {
-      tokens.azure ??= azureToken();
       if (!a.check && !r.clone) process.stderr.write(`  No local clone for ${name}: PR sizes stay empty. Add "clone" to count lines changed.\n`);
-      prs.push(...(await azurePrs(r, period.from, period.to, tokens.azure, a.check)));
+      prs.push(...(await azurePrs(r, period.from, period.to, tokenFor(r), a.check)));
     } else {
-      const key = `github:${r.host ?? ""}`;
-      tokens[key] ??= githubToken(r.host);
-      prs.push(...(await githubPrs(r, period.from, period.to, tokens[key], a.check)));
+      prs.push(...(await githubPrs(r, period.from, period.to, tokenFor(r), a.check)));
     }
+    if (a.check && prs.length > before) break;
     if (prs.length === before) process.stderr.write(`  No merged PRs in ${name} from ${period.from} to ${period.to}.${a.check ? " Try a longer period, for example --weeks 26." : ""}\n`);
   }
   if (a.check) {
