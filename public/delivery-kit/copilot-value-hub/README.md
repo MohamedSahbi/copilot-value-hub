@@ -7,13 +7,13 @@ This kit has two jobs for your AI agent (GitHub Copilot in VS Code or the CLI, o
 
 ## Install
 
-Unzip the kit into your skills folder, so you get a `delivery-data` folder there:
+Unzip the kit into your skills folder, so you get a `copilot-value-hub` folder there:
 
-- GitHub Copilot: `unzip ~/Downloads/delivery-data.zip -d ~/.copilot/skills/`
-- Claude Code: `unzip ~/Downloads/delivery-data.zip -d ~/.claude/skills/`
-- Windows (PowerShell): `Expand-Archive ~\Downloads\delivery-data.zip -DestinationPath ~\.copilot\skills\`
+- GitHub Copilot: `unzip ~/Downloads/copilot-value-hub.zip -d ~/.copilot/skills/`
+- Claude Code: `unzip ~/Downloads/copilot-value-hub.zip -d ~/.claude/skills/`
+- Windows (PowerShell): `Expand-Archive ~\Downloads\copilot-value-hub.zip -DestinationPath ~\.copilot\skills\`
 
-To update, download the kit again and unzip it over the old one. Your settings are kept: they live in another folder (below).
+To update, download the kit again and unzip it over the old one. Had the kit when it was called `delivery-data`? Delete that folder from your skills folder. Your settings are kept: they live in another folder (below).
 
 ## Your files for "Where am I with AI?"
 
@@ -68,4 +68,4 @@ The first time, it asks where your code is (Azure DevOps, GitHub or both, one or
 
 **Where do I load the file?** Open Copilot Value Hub (https://mohamedsahbi.com/copilot-value-hub/), go to Files and data, choose "Load files" and pick `~/copilot-value-hub-data/delivery.csv`. The file stays in that browser tab only.
 
-**How do I remove everything?** Delete the `delivery-data` skill folder and `~/copilot-value-hub-data/`.
+**How do I remove everything?** Delete the `copilot-value-hub` skill folder and `~/copilot-value-hub-data/`.

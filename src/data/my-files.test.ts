@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { copyInto, findMyFiles, fluencyFileName, kindOf } from "../../public/delivery-kit/delivery-data/gather-my-files.mjs";
+import { copyInto, findMyFiles, fluencyFileName, kindOf } from "../../public/delivery-kit/copilot-value-hub/scripts/gather-my-files.mjs";
 import { kindOfText, sortMyFiles } from "@/data/my-files";
 
 // "Load my files" (decision 183) and the kit's gather-my-files.mjs sort files the same way, by what is inside them.
@@ -79,8 +79,8 @@ describe("the kit's gather-my-files script", () => {
 
   it("is packed in the kit's zip with its steps", () => {
     const zip = readFileSync(resolve(import.meta.dirname, "../../scripts/make-kit-zip.mjs"), "utf8");
-    expect(zip).toContain("delivery-data/gather-my-files.mjs");
-    expect(zip).toContain("delivery-data/my-files.md");
-    expect(zip).toContain("delivery-data/delivery-file.md");
+    expect(zip).toContain("scripts/gather-my-files.mjs");
+    expect(zip).toContain("references/my-files.md");
+    expect(zip).toContain("references/delivery-file.md");
   });
 });

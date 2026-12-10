@@ -14,7 +14,7 @@ test("a developer loads their whole folder on /me in one pick, and keeps it when
   const load = data.getByTestId("load-my-files");
   await expect(load.getByRole("button", { name: "Load my files" })).toBeVisible();
   await load.getByRole("button", { name: "No folder yet? Fill it with your AI agent" }).click();
-  await expect(load.getByRole("link", { name: "Download the kit" })).toHaveAttribute("href", /delivery-kit\/delivery-data\.zip$/);
+  await expect(load.getByRole("link", { name: "Download the kit" })).toHaveAttribute("href", /delivery-kit\/copilot-value-hub\.zip$/);
   await expect(load).toContainText("gather my files for Copilot Value Hub");
   await expect(load).toContainText("org admin");
 

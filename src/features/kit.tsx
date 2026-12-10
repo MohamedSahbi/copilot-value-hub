@@ -8,9 +8,9 @@ export const KIT = `${import.meta.env.BASE_URL}delivery-kit/`;
 export function KitDownload() {
   return (
     <>
-      <Button asChild variant="outline" size="sm"><a href={`${KIT}delivery-data.zip`} download><Download aria-hidden="true" />Download the kit</a></Button>
+      <Button asChild variant="outline" size="sm"><a href={`${KIT}copilot-value-hub.zip`} download><Download aria-hidden="true" />Download the kit</a></Button>
       <span className="mt-1 block">Unzip it into your skills folder:</span>
-      <code className="mt-1 block w-fit rounded bg-muted px-2 py-1 font-mono text-xs">unzip ~/Downloads/delivery-data.zip -d ~/.copilot/skills/</code>
+      <code className="mt-1 block w-fit rounded bg-muted px-2 py-1 font-mono text-xs">unzip ~/Downloads/copilot-value-hub.zip -d ~/.copilot/skills/</code>
       <span className="mt-1 block text-xs text-muted-foreground">For Claude Code: <code>~/.claude/skills/</code></span>
     </>
   );
