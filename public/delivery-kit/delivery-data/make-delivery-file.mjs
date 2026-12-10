@@ -11,6 +11,7 @@
 //   node make-delivery-file.mjs --weeks 4 --settings ~/elsewhere/delivery-settings.json   another folder
 //   node make-delivery-file.mjs --by-repo            one row per repo and week, not per team
 //   node make-delivery-file.mjs --find-repos ~/Repositories   first setup: prints a draft settings file from the clones there
+//   node make-delivery-file.mjs --find-projects contoso   first setup: prints a draft with every project of an Azure DevOps organisation
 //   node make-delivery-file.mjs --check              lists the field names of one PR per repo (no values), to check the source
 //
 // Settings (delivery-settings.json, next to the CSV):
@@ -207,6 +208,12 @@ export function draftSettings(clones) {
   }
   const sorted = [...repos.values()].sort((a, b) => [a.source, a.host ?? "", a.organization ?? "", a.project ?? "", a.repo].join("/").localeCompare([b.source, b.host ?? "", b.organization ?? "", b.project ?? "", b.repo].join("/")));
   return { settings: { schema: SETTINGS_SCHEMA, output: "delivery.csv", repos: sorted }, skipped };
+}
+
+/** A draft settings file from an Azure DevOps organisation's projects: all repos of each project, "team" left to fill. */
+export function projectDraft(organization, projects) {
+  const names = [...new Set(projects.filter((p) => !p.state || p.state === "wellFormed").map((p) => p.name))].sort((a, b) => a.localeCompare(b));
+  return { schema: SETTINGS_SCHEMA, output: "delivery.csv", repos: names.map((project) => ({ source: "azure-devops", organization, project, repo: "*", team: "" })) };
 }
 
 /** Checks the settings file and says plainly what is wrong. */
@@ -413,6 +420,16 @@ async function githubPrs(r, from, to, token, check) {
 }
 
 /** Every repo name in an Azure DevOps project (disabled ones left out) or a GitHub organisation (archived ones left out). */
+async function listProjects(organization, token) {
+  const all = [];
+  for (let skip = 0; ; skip += 500) {
+    const url = `https://dev.azure.com/${encodeURIComponent(organization)}/_apis/projects?api-version=7.1&$top=500&$skip=${skip}`;
+    const page = (await getJson(url, token, `Azure DevOps ${organization}`)).value ?? [];
+    all.push(...page);
+    if (page.length < 500) return all;
+  }
+}
+
 async function listRepos(r, token) {
   if (r.source === "azure-devops") {
     const url = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_apis/git/repositories?api-version=7.1`;
@@ -449,6 +466,14 @@ function args(argv) {
 
 async function main() {
   const a = args(process.argv.slice(2));
+  if (a["find-projects"]) {
+    // First setup: every project of one Azure DevOps organisation, as a draft to fill in. Names only, nothing written.
+    const org = String(a["find-projects"]).replace(/^https?:\/\/dev\.azure\.com\//i, "").replace(/\/.*$/, "");
+    const settings = projectDraft(org, await listProjects(org, azureToken()));
+    process.stdout.write(`${JSON.stringify(settings, null, 2)}\n`);
+    process.stderr.write(`${settings.repos.length} projects found in ${org}. Fill in "team" for each, drop the ones to leave out (or list single repos instead of "*"), and save it as ${DEFAULT_SETTINGS}.\n`);
+    return;
+  }
   if (a["find-repos"]) {
     // First setup: a draft to fill in ("team"), printed only. Nothing is written and nothing is read from the network.
     const folder = resolve(expand(a["find-repos"]));

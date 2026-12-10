@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  checkSettings, COLUMNS, draftSettings, fieldNames, findClones, parseRemote, lastFullWeeks, median, mergeRows, mondayOf, p90, readCsv, teamWeekRows, toCsv, weeksBetween,
+  checkSettings, COLUMNS, draftSettings, fieldNames, findClones, parseRemote, projectDraft, lastFullWeeks, median, mergeRows, mondayOf, p90, readCsv, teamWeekRows, toCsv, weeksBetween,
 } from "../../public/delivery-kit/delivery-data/make-delivery-file.mjs";
 import { DELIVERY_COLUMNS, deliveryAdapter } from "@/data/delivery";
 import { parseCsv } from "@/lib/csv";
@@ -118,6 +118,13 @@ describe("first setup: finding clones", () => {
     expect(skipped).toEqual(["/r/x"]);
     // Not usable until every repo has a team.
     expect(checkSettings(settings)).toContain('repo 1 needs "team": the team\'s name as in people\'s profiles');
+  });
+
+  it("drafts one entry per Azure DevOps project, all its repos, team left to fill", () => {
+    expect(projectDraft("contoso", [{ name: "Web", state: "wellFormed" }, { name: "Old", state: "deleting" }, { name: "Apps" }]).repos).toEqual([
+      { source: "azure-devops", organization: "contoso", project: "Apps", repo: "*", team: "" },
+      { source: "azure-devops", organization: "contoso", project: "Web", repo: "*", team: "" },
+    ]);
   });
 
   it("finds clones a few folders down and stops at each clone", () => {
