@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-10 (B3a). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
+Last updated: 2026-12-10 (QA). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -16,6 +16,15 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | B3a | `/value` board (decisions 201–204, layout D): a strip of changes since the start in plain words; OUT-01 with OUT-04, OC-01 with OC-02 from the delivery file (any repo host, decision 203); DEP-01 for every team; EXP-01; OC-06 value stories (in memory and the team pack); the cost view (the "Costs per team" switch, now off by default) with break-even, INV-01, INV-03 and ROI with the share of saved time (no default, typed on the board, decision 201); one-page export (print); one shared card for `/team`, `/project` and `/value` | B2, O1; D-04 and r (decision 201) | 0038, 0040, 0041 | In review (`feat/value-board`) |
 | B3b | Sharing rules for what leaves the Circle (decision 202): codes in CSV exports and team packs sent on (ADR-0045, AT-11), packs without costs while "Costs per team" is off and without project rosters, free text left out of rows sent on, members told "Your lead can see cost for this team"; `/project` credits in money and lead time from the delivery file; the other Backlog rows tagged B3b | B3a | 0040, 0045 | |
 | B5 | Retire `/explore`: the old tabs go, except Files and data and Settings | B1, B3, B4 | 0037 | |
+
+## Quality (agreed 10 Dec 2026)
+
+Mohamed chose the lean QA pack and a UX review, before B3c. No Selenium: Playwright already runs Chromium, Firefox and WebKit. Screenshot comparison waits until the boards settle after B5.
+
+| Step | What | Depends on | ADRs | Status |
+|---|---|---|---|---|
+| Q1 | QA checks: the journeys and smoke tests also run on WebKit (Safari's engine), Firefox and a phone size; one shared accessibility check (axe) on every board, light and dark; CI fails on flaky tests and uploads the Playwright report and traces when it fails; a coverage report for unit tests | | 0026 | In review (`ci/qa-checks`) |
+| Q2 | UX review: walk each board (`/`, `/me`, `/team`, `/value`, `/project`, Reference, What's new) as a first-time user against `DESIGN.md` and `PRODUCT.md`, with screenshots; findings go to the Backlog with a suggested step | Q1 | | |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
