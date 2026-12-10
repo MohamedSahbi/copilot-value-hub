@@ -15,6 +15,7 @@ import {
 } from "@/data/self-check";
 import { cn } from "@/lib/utils";
 import { GOAL_TIPS, goalUntil, toolName, type MyPhases, type PhaseGoal } from "@/data/my-phase";
+import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
 import { mergeFluency, type FluencySummary } from "@/data/fluency";
 import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
@@ -303,7 +304,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
     <section aria-labelledby="me-phase-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
       <div className="space-y-1">
         <h2 id="me-phase-h" className="text-base font-semibold">Your phase</h2>
-        <p className="text-sm text-muted-foreground">How much work you hand to AI per tool, from 0 Not engaged to 4 Orchestrate, read from your usage export.</p>
+        <p className="text-sm text-muted-foreground">How much work you hand to AI, from 0 Not engaged to 4 Orchestrate, across the tools in your usage files.</p>
       </div>
       {askHandle && (
         <form className="flex flex-wrap items-end gap-3" aria-label="Your GitHub handle" onSubmit={(e) => { e.preventDefault(); const h = handle.trim().replace(/^@/, ""); if (h) onHandle(h); }}>
@@ -323,30 +324,44 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
           <p>{state === "no-rows" ? "The usage loaded on this page has no rows with your handle or work email." : "Load a GitHub Copilot usage export (NDJSON file). Your lead can give you a file with only your own rows, from Split metrics."}</p>
         </div>
       )}
-      {phases && phases.tools.map((t) => (
-        <div key={t.tool} className="space-y-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">{toolName(t.tool)}</h3>
-            <Badge variant="outline">Measured: from your usage export</Badge>
-          </div>
-          <p className="text-xl font-semibold tracking-tight">{t.phase} {PHASE_NAMES[t.phase]}</p>
-          <p className="text-sm">{PHASE_MEANING[t.phase]}</p>
+      {phases?.reach && <OverallPhase phases={phases} />}
+      {phases && (
+        <div className="space-y-2 border-t pt-3">
+          <h3 className="text-sm font-semibold">By tool</h3>
+          <ul className="space-y-2 text-sm" aria-label="Your phase by tool">
+            {phases.tools.map((t) => (
+              <li key={t.tool} className="grid items-center gap-x-3 gap-y-1 sm:grid-cols-[10rem_auto_1fr]">
+                <span>{toolName(t.tool)}</span>
+                <PhaseBar phase={t.phase} small />
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{t.phase} {PHASE_NAMES[t.phase]} · active on {t.activeDays} {t.activeDays === 1 ? "day" : "days"}</span>
+                  <Badge variant="outline">Measured</Badge>
+                </span>
+              </li>
+            ))}
+            {/* Tools the hub can't read yet are named, so a phase from GitHub Copilot alone is not read as the whole picture. */}
+            {UPCOMING_TOOLS.filter((name) => !phases.tools.some((t) => toolName(t.tool) === name)).map((name) => (
+              <li key={name} className="grid items-center gap-x-3 gap-y-1 text-muted-foreground sm:grid-cols-[10rem_auto_1fr]">
+                <span>{name}</span>
+                <PhaseBar small />
+                <span>Not counted yet: the hub can't read {name} usage yet.</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {phases && phases.tools.filter((t) => t.tool === GITHUB_COPILOT).map((t) => (
+        <div key={t.tool} className="space-y-2 border-t pt-3">
+          <h3 className="text-sm font-semibold">GitHub's own label</h3>
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-            <dt className="text-muted-foreground">Window</dt>
-            <dd>28 days to {readableDay(phases.windowEnd)}, active on {t.activeDays} {t.activeDays === 1 ? "day" : "days"}</dd>
-            <dt className="text-muted-foreground">Change</dt>
-            <dd>{t.before === null ? "No earlier 28 days in the loaded files. Load an older export to see the change." : t.before === t.phase ? `The same as the 28 days before (${t.before} ${PHASE_NAMES[t.before]})` : `${t.phase > t.before ? "Up" : "Down"} from ${t.before} ${PHASE_NAMES[t.before]} in the 28 days before`}</dd>
             <dt className="text-muted-foreground">How GitHub classifies you</dt>
-            <dd>{t.vendorLabel ? <>{t.vendorLabel}{t.mapping && <span className="text-muted-foreground"> ({t.mapping})</span>}</> : "No GitHub label in these days"}</dd>
+            <dd>{t.vendorLabel ? <>{t.vendorLabel} <span className="text-muted-foreground">(GitHub's own scale, Phase 1 to 3, for your latest day, {readableDay(phases.windowEnd)}{t.mapping ? `; ${t.mapping}` : ""})</span></> : "No GitHub label in these days"}</dd>
             <dt className="text-muted-foreground">AI credits used</dt>
-            <dd>{t.credits === null ? "Not in your export" : <><span className="tabular-nums">{t.credits.toLocaleString("en-GB")}</span> in these 28 days: the tool's own unit for premium use, not money. Only you see this here.</>}</dd>
+            <dd>{t.credits === null ? "Not in your export" : <><span className="tabular-nums">{t.credits.toLocaleString("en-GB")}</span> in these 28 days: GitHub's unit for premium use, not money. Only you see this here.</>}</dd>
           </dl>
-          {t.mismatch && <p className="rounded-md border border-amber-700 p-2 text-sm text-amber-900 dark:text-amber-200">GitHub's label and our phase differ. The two scales count some uses differently: we count chat on its own as Assist, and agent edits in the editor as Pair.</p>}
+          <p className="text-xs text-muted-foreground">GitHub labels one day at a time and counts only GitHub Copilot, so its label can differ from your phase. Neither is wrong: they measure different things.</p>
         </div>
       ))}
-      {phases && phases.tools.length > 1 && phases.reach && (
-        <p className="text-sm"><span className="font-medium">Your overall phase:</span> {phases.reach.phase} {PHASE_NAMES[phases.reach.phase]}, the highest in any tool ({toolName(phases.reach.tool)}).</p>
-      )}
       {phases && (
         <p className="text-xs text-muted-foreground">
           {demo ? "The demo's invented developer. " : ""}A diagnostic signal, not a performance measure. It sits beside your self-assessment result and is never merged with it.{" "}
@@ -498,5 +513,55 @@ export function LearningCard() {
       <p className="text-sm">When AI writes code you don't understand, ask it to explain before you keep it.</p>
       <p className="text-xs text-muted-foreground">In Anthropic's trial, people who used AI this way kept their learning. Not part of your score.</p>
     </section>
+  );
+}
+
+/** Tools people use that the hub can't read yet (Claude Code waits for its reader, step A0c). Named, never guessed. */
+const UPCOMING_TOOLS = ["Claude Code"];
+
+/**
+ * The 0 to 4 phase scale as a bar, in the style of the AI Fluency stages. Each step names its phase on hover; the
+ * phase is also in the text next to it, so nothing depends on hovering. `small` is the per-tool version, without labels.
+ */
+export function PhaseBar({ phase, small = false }: { phase?: Phase; small?: boolean }) {
+  const steps = [0, 1, 2, 3, 4] as Phase[];
+  if (small) {
+    return (
+      <span className="flex items-center gap-0.5">
+        <span className="sr-only">{phase === undefined ? "No phase" : `${phase} ${PHASE_NAMES[phase]}, of 0 to 4`}</span>
+        {steps.map((i) => (
+          <span key={i} title={`${i} ${PHASE_NAMES[i]}`} aria-hidden="true"
+            className={cn("h-2 w-5 rounded-sm", phase !== undefined && i > 0 && i <= phase ? "bg-primary" : "bg-muted")} />
+        ))}
+      </span>
+    );
+  }
+  return (
+    <ol className="grid grid-cols-5 gap-1" aria-label="Phases, 0 to 4">
+      {steps.map((i) => (
+        <li key={i} aria-current={i === phase ? "step" : undefined} title={PHASE_MEANING[i]}
+          className={cn("space-y-1 text-center text-xs", i === phase ? "font-semibold text-foreground" : "text-muted-foreground")}>
+          <span className={cn("block h-2 rounded-sm", phase !== undefined && i > 0 && i <= phase ? "bg-primary" : "bg-muted")} aria-hidden="true" />
+          {i} {PHASE_NAMES[i]}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Your phase first, on its own: the highest in any tool (ADR-0043), on the 0 to 4 scale, with the next phase named. */
+function OverallPhase({ phases }: { phases: MyPhases }) {
+  const { phase } = phases.reach!;
+  const befores = phases.tools.map((t) => t.before).filter((b): b is Phase => b !== null);
+  const before = befores.length ? (Math.max(...befores) as Phase) : null;
+  const next = phase < 4 ? ((phase + 1) as Phase) : null;
+  const change = before === null ? "no earlier 28 days in your files" : before === phase ? "the same as the 28 days before" : `${phase > before ? "up" : "down"} from ${before} ${PHASE_NAMES[before]} the 28 days before`;
+  return (
+    <div className="space-y-3">
+      <p className="text-xl font-semibold tracking-tight">{phase} {PHASE_NAMES[phase]} <span className="text-sm font-normal text-muted-foreground">(phase {phase} of 4)</span></p>
+      <PhaseBar phase={phase} />
+      <p className="text-sm">{PHASE_MEANING[phase]}{next !== null && <span className="text-muted-foreground"> Next: {next} {PHASE_NAMES[next]}.</span>}</p>
+      <p className="text-xs text-muted-foreground">28 days to {readableDay(phases.windowEnd)} · {change} · your highest phase in any tool</p>
+    </div>
   );
 }

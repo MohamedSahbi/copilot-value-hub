@@ -195,11 +195,19 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
   await expect(page.getByText("Loaded usage from usage-kite-october-november.ndjson.")).toBeVisible();
 
-  await expect(phase).toContainText("3 Delegate");
-  await expect(phase).toContainText("28 days to 30 Nov 2026, active on 10 days");
-  await expect(phase).toContainText("Up from 1 Assist in the 28 days before");
-  await expect(phase).toContainText("Phase 1 · Code-first (GitHub phases, May 2026)");
-  await expect(phase).toContainText("GitHub's label and our phase differ");
+  // Your phase first, on the 0 to 4 scale; then by tool; then GitHub's own label, on its own (Mohamed, 10 Dec).
+  await expect(phase).toContainText("3 Delegate (phase 3 of 4)");
+  await expect(phase.getByRole("list", { name: "Phases, 0 to 4" }).locator('[aria-current="step"]')).toHaveText("3 Delegate");
+  await expect(phase).toContainText("Next: 4 Orchestrate.");
+  await expect(phase).toContainText("28 days to 30 Nov 2026 · up from 1 Assist the 28 days before · your highest phase in any tool");
+  const tools = phase.getByRole("list", { name: "Your phase by tool" });
+  await expect(tools.getByRole("listitem").first()).toContainText("GitHub Copilot");
+  await expect(tools.getByRole("listitem").first()).toContainText("3 Delegate · active on 10 days");
+  await expect(tools.getByRole("listitem").first().locator('[title="4 Orchestrate"]')).toHaveCount(1);
+  await expect(tools).toContainText("Claude Code");
+  await expect(tools).toContainText("Not counted yet");
+  await expect(phase).toContainText("Phase 1 · Code-first (GitHub's own scale, Phase 1 to 3, for your latest day, 30 Nov 2026; GitHub phases, May 2026)");
+  await expect(phase).not.toContainText("differ.");
   await expect(phase).toContainText("45 in these 28 days");
   await noSeriousIssues(page);
 
@@ -283,6 +291,10 @@ test("a usage export loaded on /me can be removed on its own, and another loaded
   await phase.getByRole("button", { name: "Remove usage-kite-october-november.ndjson" }).click();
   await expect(phase).not.toContainText("several people");
   await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
+  // Check contrast once the older toasts have faded out (only three show), not halfway through.
+  const hidden = page.locator('[data-sonner-toast][data-visible="false"]');
+  await expect(hidden).toHaveCount(1);
+  await expect(hidden).toHaveCSS("opacity", "0");
   await noSeriousIssues(page);
 });
 
