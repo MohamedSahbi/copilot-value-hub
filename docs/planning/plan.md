@@ -34,6 +34,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Delivery kit, Azure DevOps: count from leaving draft once a documented field gives that time (votes and PR sizes were checked on a real project on 10 Dec, ADR-0050) | O1 | before relying on Azure DevOps review times |
 | `/team` "Time to first review, with PR size": show the change against the team's own baseline first (ADR-0038), and adoption beside it so review time is never read as a team score (ADR-0019) | PR #59 review round 1 | B3 |
 | Delivery kit: a way to leave out review bots that comment like people in Azure DevOps (for example a list of accounts in the settings file) | O1 | if users ask |
+| Your phase is the highest in any tool (ADR-0043): one cloud agent run can make you Delegate. With the per-tool list on `/me` this shows more; look at a minimum number of days per phase if people find it flatters (Mohamed agreed, 10 Dec) | decision 200 | after A0c |
 | When B5 retires the old tabs, keep "Load my files" sorting by content, and join it with Files and data, which takes usage and profile files too (PR #61 review) | PR #61 review | B5 |
 | Pin the AI Fluency command's package version in the kit's script, when the kit moves to `gh skill install` (PR #61 review) | PR #61 review | with the skills repo |
 | Load a whole folder sorted by content in Files and data too, only if users ask (PR #61 review) | PR #61 review | if users ask |

@@ -26,3 +26,10 @@ Run `npm run dev` and open the app in a private window.
 
 1. In a private window open `#/me` and choose **Try the demo**.
 2. **Your phase**: 2 Pair, up from 1 Assist, Phase 1 · Code-first, 66 credits. **Your phase goal**: 3 Delegate, with a tip. **A habit that keeps you learning** shows below.
+
+## Your phase on its own, then by tool, then GitHub's label (Mohamed, 10 Dec, decision 200)
+
+1. Open `#/me`, open `../me-quick-pass/profile-dev-kite-two-results.json` with **Open your profile file** (**Yes, it's mine**), then **Load your usage export** in **Your phase** and pick `usage-kite-october-november.ndjson`.
+2. **Your phase** opens with **3 Delegate (phase 3 of 4)** and a 0 to 4 bar with **3 Delegate** in bold, "Next: 4 Orchestrate.", and "28 days to 30 Nov 2026 · up from 1 Assist the 28 days before · your highest phase in any tool".
+3. **By tool**: GitHub Copilot with a small bar (hover a step to see its name) and "3 Delegate · active on 10 days"; Claude Code says "Not counted yet".
+4. **GitHub's own label**: "Phase 1 · Code-first", GitHub's own scale for your latest day, and the 45 AI credits. No amber "differ" note: the two measure different things.
