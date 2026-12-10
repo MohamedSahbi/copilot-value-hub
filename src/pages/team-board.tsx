@@ -1,3 +1,4 @@
+import { KIT, KitDownload } from "@/features/kit";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Download, ExternalLink, FolderOpen, PlayCircle, Settings } from "lucide-react";
@@ -211,7 +212,6 @@ function Playbook({ cards }: { cards: PlaybookCard[] }) {
 const hours = (h: number) => (h < 10 ? `${Math.round(h * 10) / 10}` : `${Math.round(h)}`) + (h === 1 ? " hour" : " hours");
 const lines = (n: number) => `${Math.round(n)} ${Math.round(n) === 1 ? "line" : "lines"}`;
 const sunday = (monday: string) => new Date(Date.parse(`${monday}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
-const KIT = `${import.meta.env.BASE_URL}delivery-kit/`;
 
 /** Where the delivery file comes from: the kit's files, offered on the tile it fills (consistency rule, 9 Dec). */
 function GetDeliveryFile() {
@@ -223,10 +223,7 @@ function GetDeliveryFile() {
       <p className="font-medium">Make the delivery file with your AI agent (GitHub Copilot or Claude Code)</p>
       <ol className="list-decimal space-y-2 pl-5">
         <li>
-          <Button asChild variant="outline" size="sm"><a href={`${KIT}delivery-data.zip`} download><Download aria-hidden="true" />Download the kit</a></Button>
-          <span className="mt-1 block">Unzip it into your skills folder:</span>
-          <code className="mt-1 block w-fit rounded bg-muted px-2 py-1 font-mono text-xs">unzip ~/Downloads/delivery-data.zip -d ~/.copilot/skills/</code>
-          <span className="mt-1 block text-xs text-muted-foreground">For Claude Code: <code>~/.claude/skills/</code></span>
+          <KitDownload />
         </li>
         <li>Ask your agent: "make my delivery file". It asks where your code is and which team owns what, then counts on your computer with your own sign-in. Other ways to ask, tips and answers to common questions are in the kit's README.</li>
         <li>Load the file in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files and data</Link>. It holds counts per team and week, no names.</li>

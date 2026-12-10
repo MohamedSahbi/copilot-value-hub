@@ -1,4 +1,4 @@
-// Packs the delivery kit's skill folder into one zip the team board offers (public/delivery-kit/delivery-data.zip).
+// Packs the kit's skill folder into one zip the team board and "Where am I with AI?" offer (public/delivery-kit/delivery-data.zip).
 // Runs before `dev` and `build`; the zip is not kept in git, so it always matches the skill's files.
 // Plain Node, no packages: deflate from zlib, a fixed date so the same files give the same zip.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
 const KIT = resolve(import.meta.dirname, "../public/delivery-kit");
-const FILES = ["delivery-data/SKILL.md", "delivery-data/make-delivery-file.mjs", "delivery-data/README.md"];
+const FILES = ["delivery-data/SKILL.md", "delivery-data/make-delivery-file.mjs", "delivery-data/my-files.md", "delivery-data/gather-my-files.mjs", "delivery-data/README.md"];
 const DOS_DATE = (0 << 9) | (1 << 5) | 1; // 1980-01-01
 
 export function zip(entries) {

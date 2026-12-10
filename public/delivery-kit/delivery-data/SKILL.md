@@ -1,13 +1,17 @@
 ---
 name: delivery-data
-description: 'Make or update the delivery file for Copilot Value Hub: merged PRs, PR size and time to first review per team and week, from Azure DevOps (Azure Repos) or GitHub, with no names. Use when the user says "make my delivery file" or "update my delivery file", asks for their team's PR stats, pull request numbers, review times or PR sizes for Copilot Value Hub, or asks for delivery data for the team board.'
+description: 'Two jobs for Copilot Value Hub. (1) Make or update the delivery file: merged PRs, PR size and time to first review per team and week, from Azure DevOps (Azure Repos) or GitHub, with no names. Use when the user says "make my delivery file" or "update my delivery file", or asks for their team''s PR stats, review times or PR sizes for Copilot Value Hub. (2) Gather my files for "Where am I with AI?" (/me): run the AI Fluency command and collect my profile files and usage export into one folder. Use when the user says "gather my files", "get my files for /me", "get my AI Fluency file" or "update my AI Fluency file" for Copilot Value Hub.'
 ---
 
-# Make the delivery file
+# Copilot Value Hub kit
+
+This skill has two jobs. **For "gather my files" (the files for "Where am I with AI?"), read `my-files.md` in this skill's folder and follow it instead of the steps below.** Everything else on this page is about the delivery file.
+
+## Make the delivery file
 
 The delivery file is a CSV with one row per team and week (or per repo and week, if the user asks): merged PRs, lines changed per PR, hours to first review and reviews per reviewer. It fills "Time to first review, with PR size" on the Copilot Value Hub team board. The script beside this file does all the counting on this computer, with the user's own sign-in. Only counts go into the file: no names, titles or code.
 
-## Rules
+### Rules
 
 - Run `make-delivery-file.mjs` (in this skill's folder) for the counting. Never count PRs yourself or through MCP servers: the script gives the same numbers every time and keeps names out of the conversation.
 - Never look through the user's folders without asking first, and only the folder they name.
@@ -15,7 +19,7 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
 - Don't print PR titles, people's names or emails in the chat. Talk about teams, weeks and counts only.
 - Everything lives in one folder, `~/copilot-value-hub-data/`: the settings (`delivery-settings.json`), the delivery file (`delivery.csv`) and the script's git history copies (`.git-history/`). Keep the answers in the settings file, so the next run needs one sentence. Don't put files anywhere else.
 
-## Steps
+### Steps
 
 1. **Find the settings** in `~/copilot-value-hub-data/delivery-settings.json` (create the folder if it's missing). If the file is there, read it, say which repos and teams it covers in one line, and go to step 3.
 2. **First run: ask the setup questions,** one message, and write the settings file from the answers.
@@ -51,7 +55,7 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
 5. **Check the CSV** before you hand it over: the header starts with `team_key,repo_key,week_start,prs_merged`; there is one row per team and week (or per repo and week with `byRepo`); no cell holds a person's name or email; `prs_merged` is 0 or more. Report in two or three lines: teams, weeks, merged PRs, and anything the script said was missing (PRs with no size, PRs with no review).
 6. **Say where to load it:** open Copilot Value Hub (https://mohamedsahbi.com/copilot-value-hub/), go to Files and data, choose "Load files" and pick the CSV. The team board's "Time to first review, with PR size" fills from it. The file stays in that browser tab.
 
-## When something fails
+### When something fails
 
 - `az` or `gh` not found: ask the user to install the Azure CLI or the GitHub CLI.
 - "no access" (401 or 403): the signed-in account can't read that repo; ask the user to sign in with an account that can.

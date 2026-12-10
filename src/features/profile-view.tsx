@@ -209,8 +209,32 @@ export function Profile({ records, metrics, settings, ownIds, selectedId, onSele
 
 /** Opens the developer's own saved profile file, to get back to their tips (ADR-0022). */
 /** `sharedId`: true for a profile someone else shared with this page, which only its owner may open here (ADR-0010). */
-export function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string }) {
+/**
+ * Checks that a profile file is the person's own before it opens on their page (ADR-0010). With a saved handle the
+ * handles must match (your own profile in a loaded team pack still opens). Without one, a profile someone shared
+ * with this page is refused, and any other asks "Is this you?". Returns true when it may open; says why when not.
+ */
+export function useOwnProfileCheck(sharedId: (id: string) => boolean, suffix: string) {
   const confirm = useConfirm();
+  return async (p: Response): Promise<boolean> => {
+    const mine = savedHandle();
+    if (mine && p.handle) {
+      if (handleKey(p.handle, suffix) !== handleKey(mine, suffix)) { toast.error(`This profile belongs to ${p.handle}, not to you (${mine}). Open your own profile file here.`); return false; }
+      return true;
+    }
+    if (sharedId(p.id)) { toast.error("This profile was shared with you by someone else. Only its owner can open it here."); return false; }
+    // No handle to compare (none saved here, or none in the file): ask before opening someone's answers (PR #19 re-review).
+    const who = [p.name?.trim() || "No name", p.handle?.trim() && `@${p.handle.trim()}`, [p.role, p.team && `in ${p.team}`].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    return confirm({
+      title: "Is this you?",
+      description: `This profile file belongs to: ${who}. Open it only if it is your own. Someone else's profile file stays theirs: send it back or load it in Files & data if they shared it with your Circle.`,
+      confirmLabel: "Yes, it's mine", cancelLabel: "No, don't open it",
+    });
+  };
+}
+
+export function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string }) {
+  const isOwn = useOwnProfileCheck(sharedId, suffix);
   const open = async (file: File) => {
     if (tooBig(file)) { toast.error(`This file is larger than ${MAX_FILE_MB} MB. A profile file is much smaller: check that you picked the right one.`); return; }
     try {
@@ -218,22 +242,7 @@ export function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Respo
       if (res.error) { toast.error(res.error); return; }
       if (res.settings || res.profiles.length !== 1) { toast.error("Open your own profile file here. Team packs and other files go in Files & data."); return; }
       const p = res.profiles[0];
-      // Only your own file (ADR-0010). With a saved handle the handles must match (your own profile in a
-      // loaded team pack still opens). Without one, a profile someone shared with this page is refused.
-      const mine = savedHandle();
-      if (mine && p.handle) {
-        if (handleKey(p.handle, suffix) !== handleKey(mine, suffix)) { toast.error(`This profile belongs to ${p.handle}, not to you (${mine}). Open your own profile file here.`); return; }
-      } else if (sharedId(p.id)) { toast.error("This profile was shared with you by someone else. Only its owner can open it here."); return; }
-      else {
-        // No handle to compare (none saved here, or none in the file): ask before opening someone's answers (PR #19 re-review).
-        const who = [p.name?.trim() || "No name", p.handle?.trim() && `@${p.handle.trim()}`, [p.role, p.team && `in ${p.team}`].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-        const yes = await confirm({
-          title: "Is this you?",
-          description: `This profile file belongs to: ${who}. Open it only if it is your own. Someone else's profile file stays theirs: send it back or load it in Files & data if they shared it with your Circle.`,
-          confirmLabel: "Yes, it's mine", cancelLabel: "No, don't open it",
-        });
-        if (!yes) return;
-      }
+      if (!(await isOwn(p))) return;
       onOpen(p);
       toast.success("Your profile is open. Download it again after you tick tips, to keep them.");
       track("profile-file-opened");
