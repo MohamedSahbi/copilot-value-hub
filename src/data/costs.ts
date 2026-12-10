@@ -94,6 +94,23 @@ export function shareFromPercent(x: number): number | undefined {
   return Number.isFinite(x) && x >= 1 && x <= 100 ? Math.round(x) / 100 : undefined;
 }
 
+/** The share as the box shows it: 0.5 is "50", none is empty. */
+export function shareText(share: number | undefined): string {
+  return share !== undefined ? String(Math.round(share * 100)) : "";
+}
+
+/**
+ * What the share box shows after the stored share changed. A share from outside (a team pack loaded) replaces the
+ * box, but what the person is typing stays: a valid number that is already the share, or a number not yet valid
+ * (the stored share is then empty, and the box keeps it so they can correct it).
+ */
+export function shareBoxAfter(text: string, share: number | undefined): string {
+  const typed = text.trim() === "" ? undefined : shareFromPercent(Number(text));
+  if (typed === share) return text;
+  if (share === undefined && text.trim() !== "" && typed === undefined) return text;
+  return shareText(share);
+}
+
 /** True when at least one team has a typed cost. */
 export function hasCosts(c: Costs): boolean {
   return Object.values(c.teams).some((t) => Object.keys(t).length > 0);

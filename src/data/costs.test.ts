@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_COSTS, hasCostsOrClears, mergeCosts, type Costs } from "@/data/costs";
+import { EMPTY_COSTS, hasCostsOrClears, mergeCosts, shareBoxAfter, shareText, type Costs } from "@/data/costs";
 
 const OCT = "2026-10-31T00:00:00Z", NOV = "2026-11-30T00:00:00Z", DEC = "2026-12-05T00:00:00Z";
 
@@ -57,5 +57,16 @@ describe("the share of saved time (decision 201)", () => {
   it("a share on this page stays; a pack's share fills only a page without one", () => {
     expect(mergeCosts({ ...EMPTY_COSTS, share: 0.3 }, { ...EMPTY_COSTS, share: 0.6 }).costs.share).toBe(0.3);
     expect(mergeCosts(EMPTY_COSTS, { ...EMPTY_COSTS, share: 0.6 }).costs.share).toBe(0.6);
+  });
+});
+
+describe("the share box (PR #64 review)", () => {
+  it("follows a share from a pack, and keeps what the person is typing", () => {
+    expect(shareText(0.5)).toBe("50");
+    expect(shareBoxAfter("", 0.6)).toBe("60");
+    expect(shareBoxAfter("50", 0.6)).toBe("60");
+    expect(shareBoxAfter("50", 0.5)).toBe("50");
+    expect(shareBoxAfter("120", undefined)).toBe("120");
+    expect(shareBoxAfter("50", undefined)).toBe("");
   });
 });

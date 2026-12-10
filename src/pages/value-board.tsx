@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { boardById } from "@/data/boards";
-import { shareFromPercent } from "@/data/costs";
+import { shareBoxAfter, shareFromPercent, shareText } from "@/data/costs";
 import { addDemo, hasDemo, nothingLoaded, removeDemo, shownCosts } from "@/data/demo";
 import { MIN_MERGED_PRS } from "@/data/delivery";
 import { MAX_STORIES, MONEY_MAX, VALUE_TYPES, cleanStory, mergeStories, storiesSummary, type ValueStory, type ValueType } from "@/data/stories";
@@ -193,6 +193,7 @@ const EMPTY_DRAFT: StoryDraft = { title: "", team: "", type: "", problem: "", lo
 
 function StoryForm({ teams, currency, onSave, onCancel }: { teams: string[]; currency: string; onSave: (s: ValueStory) => void; onCancel: () => void }) {
   const [d, setD] = useState<StoryDraft>({ ...EMPTY_DRAFT, team: teams.length === 1 ? teams[0] : "" });
+  const [failed, setFailed] = useState(false);
   const low = Number(d.low), high = Number(d.high);
   const rangeOk = d.low.trim() !== "" && d.high.trim() !== "" && Number.isFinite(low) && Number.isFinite(high) && low >= 0 && low <= high && high <= MONEY_MAX;
   const ok = d.title.trim() && d.team.trim() && d.type && rangeOk;
@@ -201,7 +202,7 @@ function StoryForm({ teams, currency, onSave, onCancel }: { teams: string[]; cur
     const added = new Date().toISOString().slice(0, 10);
     // The same check a team pack gets on loading, so a story saved here always loads again (PR #64 review).
     const story = cleanStory({ id: `story-${Date.now().toString(36)}`, title: d.title, team: d.team, type: d.type, problem: d.problem, low, high, evidence: d.evidence, added });
-    if (story) onSave(story);
+    if (story) onSave(story); else setFailed(true);
   };
   const unit = currency ? ` (${currency})` : "";
   return (
@@ -237,6 +238,7 @@ function StoryForm({ teams, currency, onSave, onCancel }: { teams: string[]; cur
         <Input id="story-evidence" maxLength={120} aria-describedby="story-evidence-help" value={d.evidence} onChange={(e) => setD({ ...d, evidence: e.target.value })} />
         <p id="story-evidence-help" className="text-sm text-muted-foreground">The number it moves or where to check it, for example "lead time" or "support tickets".</p>
       </div>
+      {failed && <p className="text-sm text-red-800 dark:text-red-300" role="alert">The story could not be saved: check the title, the team, the kind of value and the range.</p>}
       <div className="flex flex-wrap gap-3"><Button disabled={!ok} onClick={save}>Save the story</Button><Button variant="outline" onClick={onCancel}>Cancel</Button></div>
     </div>
   );
@@ -276,13 +278,12 @@ function StoriesTile({ stories, teams, currency, onAdd, onRemove }: { stories: V
 const SHARE_PICKS = [25, 50, 75] as const;
 
 function ShareInput({ share, onChange }: { share?: number; onChange: (v: number | undefined) => void }) {
-  const shown = (x?: number) => (x !== undefined ? String(Math.round(x * 100)) : "");
-  const [text, setText] = useState(shown(share));
+  const [text, setText] = useState(shareText(share));
   // A share that changes from outside (a team pack loaded) replaces what the box shows (PR #64 review).
   const [seen, setSeen] = useState(share);
   if (seen !== share) {
     setSeen(share);
-    if (shareFromPercent(Number(text)) !== share && (share !== undefined || text.trim() === "" || shareFromPercent(Number(text)) !== undefined)) setText(shown(share));
+    setText(shareBoxAfter(text, share));
   }
   const set = (v: string) => { setText(v); onChange(v.trim() === "" ? undefined : shareFromPercent(Number(v))); };
   const bad = text.trim() !== "" && shareFromPercent(Number(text)) === undefined;
