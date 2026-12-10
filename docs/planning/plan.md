@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-09. Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
+Last updated: 2026-12-10. Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -16,7 +16,8 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | B1b | `/me`, PR 2: phase per tool with "How GitHub classifies you" (own page only, teams see counts, D-09, ADR-0049), beside the result, never merged; phase change; own credits privately; private phase goal; the learning habit (decisions 174–176) | B1a | 0043, 0049 | In review (`feat/me-phase-and-goal`) |
 | B2 | `/team`: DEP-01 movement, ADO-01 funnel, ADO-03, OUT-03 with OUT-04 where data exists, EXP-05, playbook cards; optional "show in GitHub's terms". OUT-03, OUT-04 and EXP-05 say which file fills them until O1 and the community file exist; D-06 decided (decision 170) | B0, A0a; D-06 | 0038, 0043, 0044 | In review (PR #51, `feat/team-board`) |
 | B4 | `/project`: project scope (repos + roster), repo-level report adapter, delivery tiles against the project's baseline, credits range as context | B0, A0; D-01 | 0039 | |
-| O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs) | A0; V-04 to V-07; D-03 | 0042 | |
+| O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs), Azure DevOps first, then GitHub; one agent skill that asks the setup questions, runs the script and checks the CSV (decision 182) | A0; V-06, V-07; D-03 answered (decision 182) | 0042 | |
+| O2 | Your files for `/me`: the O1 skill gets a second job (runs the AI Fluency command, gathers your profile file and older results into one folder, says to ask your admin for the usage export) and `/me` gets one "Load my files" button that sorts files by what is inside (decision 183) | O1 | 0042 | |
 | B3 | `/value`: OUT-01 by phase cohort, OC-01 with OC-02 against baseline, OC-06 value stories, EXP-01; the cost view (the "Costs per team" switch, default off, packs carry no costs while it is off) with break-even and ROI with r; one-page export | B2, O1; V-15, V-16; D-04; r (decision 119) | 0040, 0041 | |
 | B5 | Retire `/explore`: the old tabs go, except Files and data and Settings | B1, B3, B4 | 0037 | |
 
@@ -45,6 +46,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | "Files loaded in this tab" says "costs" even when every team kept newer costs already on the page; say "costs (newer ones kept)" to match the load message | PR #39 review | after v1 |
 | Plan and backlog data for projects from Azure DevOps and Jira (milestones, due dates, items) to track schedule; delivered in small steps after the boards | Decision 114 | after B4, O1 |
 | Self-hosted edition: company storage, scheduled connector jobs, sign-in; its egress ADR ("no egress outside the deployment", server-side salt). Parked; ADR-0042 keeps it cheap | Decision 113 | after A0 |
+| Install-once apps for the self-hosted edition: a GitHub App, an Azure DevOps extension and an Atlassian app that fill the same delivery rows as the O1 script (decision 184) | Decision 184 | with the self-hosted edition |
+| O1 skill: use MCP servers (Azure DevOps, GitHub, Atlassian) for setup if users ask for it; the script keeps doing the counting (decision 182) | Decision 182 | after O1, if asked |
 | Opt-in local telemetry for exact per-repo credits (Measured, with coverage %) | ADR-0039 | after B4, D-01 |
 | Value-stream bottleneck view and review load (OUT-05) | KPI review | after O1 |
 | Experiment log with stop or scale rules | KPI review | after B2 |
