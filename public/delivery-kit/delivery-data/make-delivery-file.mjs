@@ -15,6 +15,7 @@
 //   { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" } ] }
 // "clone" is optional: a local clone of an Azure Repos repo, used only to count lines changed per PR.
 // "host" is optional, for GitHub Enterprise with its own domain, for example "acme.ghe.com".
+// "account" is optional: the GitHub login to read with, when `gh` is signed in to several accounts. The active one is left as it is.
 // All repos at once: "repo": "*" (an Azure DevOps project) or "repo": "contoso/*" (a GitHub organisation), with one team.
 // Then "exclude" lists repo names to skip, and "clones" a folder holding local clones named like the repos.
 
@@ -171,7 +172,7 @@ async function getJson(url, token, what) {
     if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
     if (res.status === 401 || res.status === 403) throw new Error(`${what}: no access (${res.status}). Sign in again, or ask for read access to this repo.`);
     if (res.status === 404) throw new Error(what.startsWith("GitHub")
-      ? `${what}: not found (404). GitHub answers 404 when the signed-in account can't see a private repo. Run \`gh auth status\`: the active account must be one that opens this repo in the browser (\`gh auth switch\` changes it). For GitHub Enterprise with its own domain (…ghe.com), add "host" to the repo in the settings.`
+      ? `${what}: not found (404). GitHub answers 404 when the signed-in account can't see a private repo. Run \`gh auth status\` and put the account that opens this repo in the browser in "account" for this repo in the settings (no need to switch). For GitHub Enterprise with its own domain (…ghe.com), add "host" to the repo in the settings.`
       : `${what}: not found (404). Check the organisation, project and repo names.`);
     if (!res.ok) throw new Error(`${what}: the server answered ${res.status}.`);
     return res.json();
@@ -256,11 +257,14 @@ async function allPages(url, token, what) {
   }
 }
 
-function githubToken(host) {
+/** The token of the GitHub account to use: the one named in "account", else the active one. Never switches accounts. */
+function githubToken(host, account) {
   try {
-    return run("gh", ["auth", "token", ...(host ? ["--hostname", host] : [])]);
+    return run("gh", ["auth", "token", ...(host ? ["--hostname", host] : []), ...(account ? ["--user", account] : [])]);
   } catch {
-    throw new Error("GitHub CLI sign-in needed: run `gh auth login` (install the GitHub CLI first if `gh` is not found), then run this again.");
+    throw new Error(account
+      ? `GitHub CLI has no sign-in for the account "${account}"${host ? ` on ${host}` : ""}: run \`gh auth login\` with that account (it keeps your other accounts), then run this again.`
+      : "GitHub CLI sign-in needed: run `gh auth login` (install the GitHub CLI first if `gh` is not found), then run this again.");
   }
 }
 
@@ -343,8 +347,8 @@ async function main() {
   const tokens = {};
   const tokenFor = (r) => {
     if (r.source === "azure-devops") return (tokens.azure ??= azureToken());
-    const key = `github:${r.host ?? ""}`;
-    return (tokens[key] ??= githubToken(r.host));
+    const key = `github:${r.host ?? ""}:${r.account ?? ""}`;
+    return (tokens[key] ??= githubToken(r.host, r.account));
   };
   const repos = [];
   for (const r of settings.repos) {
