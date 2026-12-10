@@ -24,7 +24,7 @@ OUT-03 (time to first review) and OUT-04 (PR size) need delivery data that the C
 ## Consequences
 - Everyone gets the same numbers from the same repos, and nothing but counts reaches the chat or the file.
 - Azure DevOps users need a local clone for PR size; the script says when sizes are missing.
-- PR sizes from `lastMergeTargetCommit` and `lastMergeCommit` need one real run with a local clone before they are trusted for Azure DevOps.
+- PR sizes from `lastMergeTargetCommit` and `lastMergeCommit` worked on a real Azure DevOps repo with a local clone on 10 Dec (every merged PR got a size).
 - `DeliveryRecord` gains `review_hours_p90` (spec section 2).
 
 ## Alternatives considered
