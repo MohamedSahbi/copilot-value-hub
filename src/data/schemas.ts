@@ -307,6 +307,8 @@ export const TeamPackSchema = z.looseObject({
   repoActivity: z.array(z.unknown()).catch([]),
   scopes: z.array(z.unknown()).catch([]),
   secret: z.unknown().optional(),
+  // B3a: value stories (OC-06), read by `parseStories`.
+  stories: z.unknown().optional(),
 });
 
 /** The major version in a `cvh.<kind>/<major>[.<minor>]` tag. */
@@ -338,5 +340,7 @@ export function parseCosts(x: unknown): Costs {
       if (typeof at === "string" && at.length <= 40 && stampTime(at) !== undefined && entries.some(([t]) => t === team)) updated.push([team, at]);
     }
   }
-  return { currency, teams: Object.fromEntries(entries), ...(updated.length ? { updated: Object.fromEntries(updated) } : {}) };
+  // The share of saved time that becomes delivered work (decision 201): a number above 0, up to 1.
+  const share = typeof o.share === "number" && Number.isFinite(o.share) && o.share > 0 && o.share <= 1 ? o.share : undefined;
+  return { currency, teams: Object.fromEntries(entries), ...(updated.length ? { updated: Object.fromEntries(updated) } : {}), ...(share !== undefined ? { share } : {}) };
 }

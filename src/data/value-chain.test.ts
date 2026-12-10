@@ -7,7 +7,8 @@ const p = (id: string, team: string, handle: string | undefined, answers: Respon
   ({ ...SAMPLE_RESPONSES[0], id, team, handle, answers, submittedAt: `${at}T09:00:00Z`, fluency: undefined });
 const m = (login: string, over: Partial<UserMetric> = {}): UserMetric => ({ login, days: 5, activeDays: 3, interactions: 1, generations: 0, acceptances: 0, usedAgent: false, usedChat: false, lastDay: "", ...over });
 // The floors from before ADR-0044 (1 for one team, 3 for several), which these cases were written for.
-const settings = { ...DEFAULT_SETTINGS, minTeam: 1 as const, minDepartment: 3 as const };
+// "Costs per team" is off by default since B3a (ADR-0040): these tests are about the cost rows, so it is on.
+const settings = { ...DEFAULT_SETTINGS, minTeam: 1 as const, minDepartment: 3 as const, costs: true };
 
 describe("people and lens counts", () => {
   it("keeps the latest profile per handle", () => {

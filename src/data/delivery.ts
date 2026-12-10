@@ -113,7 +113,7 @@ export interface ReviewAndSize {
   missing: string[];
 }
 
-function median(xs: readonly number[]): number | null {
+export function median(xs: readonly number[]): number | null {
   if (!xs.length) return null;
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
@@ -131,12 +131,18 @@ function pair(rows: readonly DeliveryRecord[], med: NumberColumn, p90: NumberCol
  * combined" every team's weeks count together, so no small team shows alone (ADR-0044). Null with no rows at all.
  */
 export function reviewAndSize(rows: readonly DeliveryRecord[], teams: readonly string[]): ReviewAndSize | null {
-  const ids = new Set(teams.map(teamScopeId));
-  const picked = rows.filter((r) => ids.has(teamScopeId(r.team_key)));
-  // A week with a team total (no repo) uses that row only, so repo rows for the same week can't count twice.
+  return latestWeeks(teamRows(rows, teams), teams);
+}
+
+/**
+ * The rows of these teams (every team when `teams` is left out), each team-week counted once: a week with a team total
+ * (no repo) uses that row only, so repo rows for the same week can't count twice.
+ */
+export function teamRows(rows: readonly DeliveryRecord[], teams?: readonly string[]): DeliveryRecord[] {
+  const ids = teams && new Set(teams.map(teamScopeId));
+  const picked = ids ? rows.filter((r) => ids.has(teamScopeId(r.team_key))) : [...rows];
   const totals = new Set(picked.filter((r) => !r.repo_key).map((r) => `${teamScopeId(r.team_key)}|${r.week_start}`));
-  const mine = picked.filter((r) => !r.repo_key || !totals.has(`${teamScopeId(r.team_key)}|${r.week_start}`));
-  return latestWeeks(mine, teams);
+  return picked.filter((r) => !r.repo_key || !totals.has(`${teamScopeId(r.team_key)}|${r.week_start}`));
 }
 
 /** The latest 4 weeks of `mine`: OUT-03 with OUT-04. `teams` must all have rows in those weeks, or nothing shows. */
