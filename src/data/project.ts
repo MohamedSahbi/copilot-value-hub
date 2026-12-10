@@ -333,7 +333,7 @@ export function deliveryOutput(rows: readonly DeliveryRecord[], repos: readonly 
   const w = deliveryWeeks(mine);
   if (!w) return null;
   const one = (from: string, to: string) => {
-    const counts = mine.filter((r) => r.week_start >= from && r.week_start <= to && r.prs_merged !== null).map((r) => r.prs_merged!);
+    const counts = mine.flatMap((r) => (r.week_start >= from && r.week_start <= to && r.prs_merged !== null ? [r.prs_merged] : []));
     const prs = counts.length ? counts.reduce((a, b) => a + b, 0) : null;
     const active = activeBy(to);
     const perPerson: Shown<number> = prs === null ? { ok: false, reason: "no-data" }

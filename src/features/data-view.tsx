@@ -58,6 +58,9 @@ export interface HubState {
 }
 export type Commit = (change: (s: HubState) => HubState) => boolean;
 
+/** Profiles with no GitHub handle and no work email have nothing to make a code from, so they stay out of what is sent on. */
+const leftOutText = (n: number) => `${n} ${n === 1 ? "profile has" : "profiles have"} no GitHub handle or work email, so ${n === 1 ? "it was" : "they were"} left out: there is nothing to make a code from.`;
+
 function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
   const keys = new Set(add.map((m) => m.login.toLowerCase()));
   return [...cur.filter((m) => !keys.has(m.login.toLowerCase())), ...add];
@@ -340,14 +343,19 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         }} onSendOn={() => void (async () => {
           const secret = secretForFiles();
           const pack = await packToSendOn({ records: own.records, metrics: own.metrics, settings, handleLinks: state.handleLinks, costs: own.costs, extra: packExtra(secret) }, secret);
-          download(`team-pack-to-send-on-${name}-${today()}.json`, JSON.stringify(pack, null, 2), "application/json");
-          announce("Team pack to send on downloaded: a code for each person, no names.");
+          const { leftOut, ...file } = pack;
+          download(`team-pack-to-send-on-${name}-${today()}.json`, JSON.stringify(file, null, 2), "application/json");
+          announce(`Team pack to send on downloaded: a code for each person, no names.${leftOut ? ` ${leftOutText(leftOut)}` : ""}`);
+          if (leftOut) toast.warning(leftOutText(leftOut));
           track("team-pack-sent-on-downloaded");
         })()} />
         <Button variant="outline" disabled={!own.records.length} onClick={() => void (async () => {
           const secret = secretForFiles();
-          download(`self-assessments-${name}-${today()}.csv`, toCsv(await csvRowsToSendOn(own.records, secret)), "text/csv");
-          announce("CSV downloaded: a code for each person, no names or typed answers.");
+          const rows = await csvRowsToSendOn(own.records, secret);
+          download(`self-assessments-${name}-${today()}.csv`, toCsv(rows), "text/csv");
+          const leftOut = own.records.length - rows.length;
+          announce(`CSV downloaded: a code for each person, no names or typed answers.${leftOut ? ` ${leftOutText(leftOut)}` : ""}`);
+          if (leftOut) toast.warning(leftOutText(leftOut));
           track("csv-exported");
         })()}><Download aria-hidden="true" />Export CSV</Button>
         <div className="ml-auto"><StorageNote /></div>

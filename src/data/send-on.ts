@@ -76,14 +76,17 @@ export async function packToSendOn(input: SendOnInput, secret: string) {
   const scopes = await Promise.all((extra.scopes ?? []).map(async (s) => ({
     ...s, members: s.kind === "project" ? [] : await Promise.all(s.members.map((m) => code(memberId.get(m) || m))),
   })));
-  // Members see the lead's view, never more (ADR-0010): the copy is team level, with no lead or list of reports.
-  const sentSettings: HubSettings = { ...settings, visibility: "team", lead: "", members: [], handleSuffix: "" };
-  const pack = teamPack(coded, codedMetrics, sentSettings, [], costs, { activity, repoActivity: extra.repoActivity, scopes, delivery: extra.delivery });
-  return { ...pack, sentOn: true as const };
+  // Members see the lead's view, never more (ADR-0010): the copy is team level. The lead, the list of reports, the
+  // handle ending and the cost switch are left out as keys, so loading the copy keeps the receiver's own (PR #65 review).
+  const pack = teamPack(coded, codedMetrics, { ...settings, visibility: "team" }, [], costs, { activity, repoActivity: extra.repoActivity, scopes, delivery: extra.delivery });
+  const { lead: _lead, members: _members, handleSuffix: _suffix, costs: _switch, ...sentSettings } = pack.settings;
+  void _lead; void _members; void _suffix; void _switch;
+  return { ...pack, settings: sentSettings, sentOn: true as const, leftOut: records.length - coded.length };
 }
 
 /** The CSV export: one row per profile, with a code instead of the name and handle, and no typed answers. */
 export async function csvRowsToSendOn(records: readonly Response[], secret: string): Promise<Record<string, string>[]> {
+  // Read back by `fromRow`, which takes `code` as the handle and the id.
   const code = coder(secret);
   const out: Record<string, string>[] = [];
   for (const r of records) {

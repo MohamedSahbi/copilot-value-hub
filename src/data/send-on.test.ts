@@ -35,7 +35,9 @@ describe("a team pack sent on (ADR-0045, AT-11)", () => {
     expect(pack).not.toHaveProperty("costs");
     expect(pack).not.toHaveProperty("secret");
     expect(pack).not.toHaveProperty("stories");
-    expect(pack.settings).toMatchObject({ visibility: "team", lead: "", members: [], handleSuffix: "" });
+    expect(pack.settings.visibility).toBe("team");
+    for (const k of ["lead", "members", "handleSuffix", "costs"]) expect(pack.settings).not.toHaveProperty(k);
+    expect(pack.leftOut).toBe(1);
     expect(pack.sentOn).toBe(true);
   });
   it("gives a person the same code in profiles, usage, activity and teams, and keeps their picked answers", async () => {
@@ -62,6 +64,18 @@ describe("a team pack sent on (ADR-0045, AT-11)", () => {
   });
 });
 
+describe("loading a copy sent on (PR #65 review)", () => {
+  it("keeps the receiver's own lead, list of reports, handle ending and cost switch", async () => {
+    const { packSettings } = await import("@/data/files");
+    const { leftOut: _n, ...file } = await packToSendOn(input as never, secret);
+    void _n;
+    const res = parseHubJson(JSON.parse(JSON.stringify(file)), "t");
+    const mine = { ...DEFAULT_SETTINGS, lead: "dept-lead", members: [{ handle: "dept-lead" }], handleSuffix: "_corp", costs: true };
+    const next = packSettings(res.settings!, mine, res.missingSettings);
+    expect(next).toMatchObject({ lead: "dept-lead", members: [{ handle: "dept-lead" }], handleSuffix: "_corp", costs: true, visibility: "team" });
+  });
+});
+
 describe("CSV export with codes", () => {
   it("has a code column and no id, name, handle or typed answers", async () => {
     const rows = await csvRowsToSendOn(people, secret);
@@ -69,6 +83,12 @@ describe("CSV export with codes", () => {
     expect(rows[0].code).toBe(await personCode(secret, "kite_acme"));
     for (const k of ["id", "name", "handle", "win", "pain"]) expect(rows[0]).not.toHaveProperty(k);
     expect(rows[0]).toHaveProperty("team", SAMPLE_RESPONSES[0].team);
+  });
+  it("reads back with the code as the handle and id, so loading it twice adds no one", async () => {
+    const { toCsv, parseCsv } = await import("@/lib/csv");
+    const rows = await csvRowsToSendOn(people, secret);
+    const res = parseHubJson(parseCsv(toCsv(rows)), "csv");
+    expect(res.profiles.map((p) => [p.id, p.handle])).toEqual(rows.map((r) => [r.code, r.code]));
   });
 });
 

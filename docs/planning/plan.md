@@ -27,6 +27,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| An invite always sets "Costs per team" from its `cost=1` flag: a lead who opens their own older link (made before B3b, without the flag) switches cost off without being told. Keep the current value when the invite names the Circle already saved, or say so | PR #65 review round 1 | B3c |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
 | Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |
 | Demo delivery data: add a week where failed releases rise, so the "more" arrow on `/value` has a picture too | PR #64 review round 1 | if the demo is touched |

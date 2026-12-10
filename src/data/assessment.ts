@@ -678,9 +678,10 @@ export function fromRow(row: Record<string, unknown>, fallbackId: string): Respo
     answers[q.id] = q.kind === "multi" ? raw.split(";").map((x) => x.trim()).filter(Boolean) : raw;
   }
   return {
-    id: str("id") || fallbackId,
+    // A CSV export holds a `code` for each person instead of id and handle (ADR-0045, B3b): it stands in for both.
+    id: str("id") || str("code") || fallbackId,
     submittedAt: str("submittedAt") || new Date().toISOString(),
-    name: str("name"), handle: str("handle") || undefined, role, department: str("department") || "Unassigned", team: str("team"),
+    name: str("name"), handle: str("handle") || str("code") || undefined, role, department: str("department") || "Unassigned", team: str("team"),
     seniority: str("seniority"), environment: str("environment"), answers,
     // Question bank version (ADR-0016); the schema drops anything that isn't a whole number.
     ...(/^\d{1,2}$/.test(str("bank")) ? { bank: Number(str("bank")) } : {}),

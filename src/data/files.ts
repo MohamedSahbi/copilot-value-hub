@@ -239,8 +239,8 @@ function versionError(schema: string, kind: string): string | null {
     : `This ${kind} has a version this hub doesn't know (${schema}).`;
 }
 
-/** Circle settings that an older team pack may lack; loading it keeps the current values (ADR-0033). */
-const KEEP_IF_MISSING = ["lead", "countLead", "costs"] as const satisfies readonly (keyof HubSettings)[];
+/** Circle settings that an older team pack, or a copy sent on (B3b), may lack; loading it keeps the current values (ADR-0033). */
+const KEEP_IF_MISSING = ["lead", "countLead", "costs", "members", "handleSuffix"] as const satisfies readonly (keyof HubSettings)[];
 
 /** Copies one setting with its own type, so no cast is needed. */
 function keepCurrent<K extends keyof HubSettings>(out: HubSettings, current: HubSettings, k: K): void {
