@@ -34,7 +34,9 @@ export interface LoadedUsage { name: string; metrics: readonly UserMetric[]; act
 
 /**
  * Takes one loaded usage file off the page: its days and its people's summaries go, and where another file still
- * loaded has the same day or person, that file's copy comes back. Scopes and baselines stay as they are.
+ * loaded has the same day or person, that file's copy comes back. Scopes and baselines stay as they are. Only files
+ * loaded on "Where am I with AI?" come back: a day from a file loaded in Files and data that the removed file had
+ * replaced is not restored (load that file again there).
  */
 export function withoutUsageFile<T extends { metrics: UserMetric[]; activity: ToolActivityDay[] }>(cur: T, removed: LoadedUsage, remaining: readonly LoadedUsage[]): T {
   const days = new Set(removed.activity.map(activityKey));
@@ -49,4 +51,14 @@ export function withoutUsageFile<T extends { metrics: UserMetric[]; activity: To
     // The newest remaining file wins for a person, as when it was loaded.
     metrics: [...kept, ...[...new Map(backMetrics.filter((m) => !keptLogins.has(m.login.toLowerCase())).map((m) => [m.login.toLowerCase(), m])).values()]],
   };
+}
+
+/**
+ * The files loaded on "Where am I with AI?" that are still on the page: at least one of their own days is still loaded
+ * (the same row, not only the same day). A later file of the same person keeps the earlier one listed as long as some
+ * of its days remain; "Remove usage metrics" in Files and data takes them all off (PR #57 review).
+ */
+export function liveUsage(files: readonly LoadedUsage[], activity: readonly ToolActivityDay[]): LoadedUsage[] {
+  const onPage = new Set(activity);
+  return files.filter((f) => f.activity.some((d) => onPage.has(d)));
 }

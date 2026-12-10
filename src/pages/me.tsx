@@ -20,7 +20,7 @@ import { countPage, track } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import { MAX_FILE_MB, MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { readUsageFile } from "@/data/read-usage";
-import { withUsageFile, withoutUsageFile } from "@/data/with-usage";
+import { liveUsage, withUsageFile, withoutUsageFile } from "@/data/with-usage";
 import { describeAdded, fileEntry } from "@/data/file-history";
 import { readTextFile, sameExport } from "@/data/fluency";
 import { MAX_MACHINES, describeSkipped, skippedCount } from "@/data/schemas";
@@ -155,16 +155,17 @@ export function MePage() {
       toast.error(`${file.name} could not be read as JSON.`);
     }
   };
-  const shownUsage = myUsage.filter((f) => state.metrics.some((m) => m.file === f.name));
+  // Files loaded here that are still on the page (Files and data can remove all usage).
+  const shownUsage = liveUsage(myUsage, state.activity);
   const phaseProps = {
     phases, state: phaseState, demo, canType: !teamFile && !sample,
     onHandle: (h: string) => { saveHandle(h); setSavedHandle(h); }, onLoad: (f: File) => void loadUsage(f),
-    // Files loaded here that are still on the page (Files and data can remove all usage).
     usageFiles: shownUsage.map((f) => f.name),
     onRemove: (name: string) => {
-      const removed = myUsage.find((f) => f.name === name);
+      const removed = shownUsage.find((f) => f.name === name);
       if (!removed) return;
-      const remaining = myUsage.filter((f) => f !== removed);
+      // Only files still on the page can bring a day back (PR #57 review).
+      const remaining = shownUsage.filter((f) => f !== removed);
       commit((cur) => withoutUsageFile(cur, removed, remaining));
       setMyUsage(() => remaining);
       toast.success(`${name} removed.`);

@@ -100,3 +100,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | A Playwright journey test per audience, like `e2e/developer-journey.spec.ts`: lead (`/team`), value (`/value`), project (`/project`); fix each dead end or second wording found | Mohamed (9 Dec) | with B3, B4 |
 | Apply "One hero per board" (DESIGN.md, Layout) to `/team`, `/value` and `/project` as each is built or touched | PR #57 review round 1 | B3, B4 |
 | `/me`: consider folding "Keep your result" (profile file) in with the other setup cards, so all setup sits together after the answers | PR #57 review round 1 | B5 |
+| One owner for loaded usage files: `/me` keeps its own per-file list (`myUsage`) next to `state.files` and `state.metrics`. Let Files and data and `/me` share one per-file list, so both can remove a single file | PR #57 review round 2 | B5 |
