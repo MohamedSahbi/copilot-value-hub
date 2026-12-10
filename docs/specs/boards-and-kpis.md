@@ -358,7 +358,7 @@ V items are facts an agent can check against a real export or official docs; D i
 | — | Decision | ROI realisation share r with no default; typed costs stay Solid (proposed, decision 119) | B3 | Mohamed |
 | D-01 | Decision | Privacy stance (pseudonymisation, minimum team size, opt-in sharing): enough for EU works councils? | B4 | Data protection officer, works council |
 | D-02 | Decided 8 Dec | Copilot CLI counts as Delegate, GitHub's rule (ADR-0043, decision 133) | A0 | — |
-| D-03 | Decision | Which delivery systems the outcome script supports first (GitHub, Azure DevOps, Jira) | O1 | Pilot teams |
+| D-03 | Decided 10 Dec | Azure DevOps first, then GitHub; Jira later. A script counts on the user's machine and one agent skill runs it (decision 182) | O1 | — |
 | D-04 | Decision | Who supplies the loaded hourly cost and the realisation share r | B3 | Finance or controlling |
 | D-05 | Decided 9 Dec | Quick-pass and full self-assessment wording and thresholds, tested with 5–10 developers including juniors | B1 | Pilot developers |
 | D-06 | Decision | Who writes and maintains the playbook cards | B2 | Champions, engineering managers |
