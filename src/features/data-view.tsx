@@ -29,6 +29,7 @@ import { circleQuestion, offerCircle, offerDetails, withCircle } from "@/data/ci
 import { useHub } from "@/features/hub-context";
 import { mergeActivity, mergeRepoActivity, type DeliveryRecord, type RepoActivityDay, type ToolActivityDay } from "@/data/canonical";
 import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery } from "@/data/delivery";
+import { mergeStories, type ValueStory } from "@/data/stories";
 import { newSecret, pickSecret } from "@/data/circle-code";
 import { activityForPack, teamScopes, type Scope } from "@/data/scope";
 import { withRepoDays, withUsage } from "@/data/with-usage";
@@ -46,6 +47,8 @@ export interface HubState {
   repoActivity: RepoActivityDay[];
   /** Team-week delivery rows from the delivery file (O1). Memory only; not in the team pack yet. */
   delivery: DeliveryRecord[];
+  /** Value stories (OC-06, B3a): typed on `/value`, in memory and the team pack the lead keeps. */
+  stories: ValueStory[];
   /** True while the secret was made on this page and never loaded: a secret from a pack then replaces it (ADR-0045). */
   secretMadeHere?: boolean;
 }
@@ -107,6 +110,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     let newRepos: RepoActivityDay[] = [];
     let newScopes: Scope[] = [];
     let newDelivery: DeliveryRecord[] = [];
+    let newStories: ValueStory[] = [];
     // Every secret the packs carry, in load order.
     const packSecrets: string[] = [];
     // Currency labels of the packs loaded now, as written: costs are never converted (decision 57).
@@ -152,6 +156,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (res.repoActivity) newRepos = mergeRepoActivity(newRepos, res.repoActivity);
           if (res.scopes) newScopes = [...newScopes.filter((s) => !res.scopes!.some((n) => n.id === s.id)), ...res.scopes];
           if (res.secret) packSecrets.push(res.secret);
+          if (res.stories) newStories = mergeStories(newStories, res.stories);
           // Several packs at once merge in turn: the newest costs per team win, whatever the order.
           if (packCosts) {
             newCosts = mergeCosts(newCosts ?? EMPTY_COSTS, packCosts, res.createdAt).costs;
@@ -182,7 +187,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       }
     }
     // Nothing to load means a pack's Circle settings are not applied either: list them only when the load goes ahead.
-    const goesAhead = profiles.length > 0 || newMetrics.length > 0 || newRepos.length > 0 || !!newCosts || newDelivery.length > 0;
+    const goesAhead = profiles.length > 0 || newMetrics.length > 0 || newRepos.length > 0 || !!newCosts || newDelivery.length > 0 || newStories.length > 0;
     const entries = read.map(({ file, added, reasons }) => {
       const { outcome, detail } = outcomeFor(goesAhead ? added : { ...added, settings: false }, reasons);
       return fileEntry(file, outcome, detail);
@@ -256,6 +261,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         costs: merged ? (currency === undefined ? merged.costs : { ...merged.costs, currency, demoCurrency: undefined }) : cur.costs,
         handleLinks,
         delivery: mergeDelivery(cur.delivery, newDelivery),
+        stories: mergeStories(cur.stories, newStories),
         secret: picked.secret,
         secretMadeHere: picked.madeHere,
       };
@@ -310,7 +316,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (!state.secret) commit((cur) => (cur.secret ? cur : { ...cur, secret, secretMadeHere: true }));
           const teams = new Set(own.records.map((r) => r.team.trim().toLowerCase()));
           const scopes = teamScopes(own.records, state.scopes, settings.handleSuffix).filter((s) => s.kind !== "team" || s.baseline || teams.has(s.name.toLowerCase()));
-          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), repoActivity: own.repoActivity, scopes, secret }), null, 2), "application/json");
+          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), repoActivity: own.repoActivity, scopes, secret, stories: own.stories }), null, 2), "application/json");
           announce("Team pack downloaded.");
           track("team-pack-downloaded");
         }}><Package aria-hidden="true" />Save team pack</Button>
