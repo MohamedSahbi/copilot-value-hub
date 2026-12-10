@@ -47,6 +47,15 @@ describe("mergeCosts: a cleared team", () => {
   it("a pack with only a stamped clear still counts as costs to load", () => {
     expect(hasCostsOrClears(cleared)).toBe(true);
     expect(hasCostsOrClears({ currency: "EUR", teams: { A: {} } })).toBe(false);
+    // A pack holding only the share of saved time still loads it (decision 201, PR #64 review).
+    expect(hasCostsOrClears({ currency: "", teams: {}, share: 0.5 })).toBe(true);
     expect(hasCostsOrClears(older)).toBe(true);
+  });
+});
+
+describe("the share of saved time (decision 201)", () => {
+  it("a share on this page stays; a pack's share fills only a page without one", () => {
+    expect(mergeCosts({ ...EMPTY_COSTS, share: 0.3 }, { ...EMPTY_COSTS, share: 0.6 }).costs.share).toBe(0.3);
+    expect(mergeCosts(EMPTY_COSTS, { ...EMPTY_COSTS, share: 0.6 }).costs.share).toBe(0.6);
   });
 });

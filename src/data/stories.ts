@@ -24,7 +24,7 @@ export interface ValueStory {
 
 export const MAX_STORIES = 50;
 const TEXT_MAX = { title: 80, team: 80, problem: 400, evidence: 120 } as const;
-const MONEY_MAX = 1e9;
+export const MONEY_MAX = 1e9;
 
 const text = (x: unknown, max: number) => (typeof x === "string" ? x.trim().slice(0, max) : "");
 const money = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= MONEY_MAX ? x : undefined);

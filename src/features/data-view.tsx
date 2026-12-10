@@ -29,7 +29,7 @@ import { circleQuestion, offerCircle, offerDetails, withCircle } from "@/data/ci
 import { useHub } from "@/features/hub-context";
 import { mergeActivity, mergeRepoActivity, type DeliveryRecord, type RepoActivityDay, type ToolActivityDay } from "@/data/canonical";
 import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery } from "@/data/delivery";
-import { mergeStories, type ValueStory } from "@/data/stories";
+import { MAX_STORIES, mergeStories, type ValueStory } from "@/data/stories";
 import { newSecret, pickSecret } from "@/data/circle-code";
 import { activityForPack, teamScopes, type Scope } from "@/data/scope";
 import { withRepoDays, withUsage } from "@/data/with-usage";
@@ -193,6 +193,9 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       return fileEntry(file, outcome, detail);
     });
     if (entries.length) commit((cur) => ({ ...cur, files: addFileEntries(cur.files, entries) }));
+    // At most 50 value stories are kept: say so rather than drop the rest silently (PR #64 review).
+    const storyIds = new Set([...state.stories, ...newStories].map((x) => x.id));
+    if (storyIds.size > MAX_STORIES) notes.push(`only the newest ${MAX_STORIES} of ${storyIds.size} value stories are kept`);
     if (problems.length) toast.error(problems.join(" · "));
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
     // A pack with costs only (no profiles or usage) still loads its costs.

@@ -84,9 +84,9 @@ export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""):
   return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps), ...(share !== undefined ? { share } : {}) }, updated, kept, cleared };
 }
 
-/** True when a pack's costs hold a typed cost or a stamped clear: either can change the page. */
+/** True when a pack's costs hold a typed cost, a stamped clear or the share of saved time: each can change the page. */
 export function hasCostsOrClears(c: Costs): boolean {
-  return hasCosts(c) || Object.keys(c.teams).some((t) => stampTime(own(c.updated, t)) !== undefined);
+  return hasCosts(c) || c.share !== undefined || Object.keys(c.teams).some((t) => stampTime(own(c.updated, t)) !== undefined);
 }
 
 /** A share of saved time from a number typed as a percentage: 1 to 100 becomes 0.01 to 1; anything else is no share. */

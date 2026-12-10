@@ -14,6 +14,7 @@ describe("value stories (OC-06)", () => {
     expect(cleanStory(story({ low: 5, high: 2 }))).toBeNull();
     expect(cleanStory({ ...story(), type: "Vibes" })).toBeNull();
     expect(cleanStory(story({ low: -1 }))).toBeNull();
+    expect(cleanStory(story({ high: 2e9 }))).toBeNull();
   });
   it("cuts long text, keeps it as text, and replaces a story with the same id", () => {
     expect(cleanStory(story({ title: "x".repeat(200) }))!.title).toHaveLength(80);
