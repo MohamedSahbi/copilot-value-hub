@@ -1,0 +1,34 @@
+{
+  "overallStage": 2,
+  "overallLabel": "Stage 2: Explorer",
+  "categories": [
+    {
+      "category": "Prompt Engineering",
+      "stage": 2,
+      "evidence": [
+        "Uses multi-turn chats on most tasks"
+      ],
+      "tips": [
+        "Try plan mode for larger changes"
+      ]
+    },
+    {
+      "category": "Context Engineering",
+      "stage": 3,
+      "evidence": [
+        "Adds instruction files to repos"
+      ],
+      "tips": []
+    },
+    {
+      "category": "Agentic",
+      "stage": 2,
+      "evidence": [],
+      "tips": []
+    }
+  ],
+  "period": {
+    "toolCalls": 120,
+    "editTurns": 30
+  }
+}

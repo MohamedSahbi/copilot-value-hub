@@ -283,6 +283,10 @@ test("a usage export loaded on /me can be removed on its own, and another loaded
   await phase.getByRole("button", { name: "Remove usage-kite-october-november.ndjson" }).click();
   await expect(phase).not.toContainText("several people");
   await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
+  // Check contrast once the older toasts have faded out (only three show), not halfway through.
+  const hidden = page.locator('[data-sonner-toast][data-visible="false"]');
+  await expect(hidden).toHaveCount(1);
+  await expect(hidden).toHaveCSS("opacity", "0");
   await noSeriousIssues(page);
 });
 

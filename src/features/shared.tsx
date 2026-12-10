@@ -84,13 +84,16 @@ export function PillarRadar({ series, title, pillars }: { series: { key: RadarKe
   );
 }
 
-export function FileButton({ label, accept, multiple, icon: Icon, variant = "default", onFiles }: {
-  label: string; accept: string; multiple?: boolean; icon: LucideIcon; variant?: "default" | "outline"; onFiles: (files: File[]) => void;
+/** `folder`: pick a whole folder; every file in it (and its subfolders) comes in, with its path in `webkitRelativePath`. */
+export function FileButton({ label, accept, multiple, folder, icon: Icon, variant = "default", onFiles }: {
+  label: string; accept: string; multiple?: boolean; folder?: boolean; icon: LucideIcon; variant?: "default" | "outline"; onFiles: (files: File[]) => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  // Not in React's types, but every desktop browser supports it.
+  const folderProps = folder ? { webkitdirectory: "", directory: "" } : {};
   return (
     <>
-      <input ref={ref} type="file" accept={accept} multiple={multiple} className="sr-only" tabIndex={-1} aria-hidden="true"
+      <input ref={ref} type="file" accept={accept} multiple={multiple || folder} {...folderProps} className="sr-only" tabIndex={-1} aria-hidden="true"
         onChange={(e) => { const list = e.target.files ? [...e.target.files] : []; if (list.length) onFiles(list); e.target.value = ""; }} />
       <Button type="button" variant={variant} onClick={() => ref.current?.click()}><Icon aria-hidden="true" />{label}</Button>
     </>

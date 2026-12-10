@@ -2,7 +2,7 @@
 // the result before, one or two tips, and keeping the result in your own profile file. Private to the person.
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp, ExternalLink, FileUp, Minus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, FileUp, FolderOpen, Minus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -19,6 +19,7 @@ import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
 import { mergeFluency, type FluencySummary } from "@/data/fluency";
 import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
 import { FileButton } from "@/features/shared";
+import { KitDownload } from "@/features/kit";
 
 /** A day as people read it, for example "28 Nov 2026". */
 export function readableDay(day: string): string {
@@ -498,5 +499,35 @@ export function LearningCard() {
       <p className="text-sm">When AI writes code you don't understand, ask it to explain before you keep it.</p>
       <p className="text-xs text-muted-foreground">In Anthropic's trial, people who used AI this way kept their learning. Not part of your score.</p>
     </section>
+  );
+}
+
+/**
+ * "Load my files" (decision 183): the folder the kit fills, `copilot-value-hub-data/me`, in one pick. The page sorts the
+ * files by what is inside them; the cards keep their own buttons for one file at a time.
+ */
+export function LoadMyFiles({ onFiles, quiet = false }: { onFiles: (files: File[]) => void; quiet?: boolean }) {
+  return (
+    <div className="space-y-2 text-sm" data-testid="load-my-files">
+      <div className="flex flex-wrap items-center gap-3">
+        <FileButton label="Load my files" accept=".json,.ndjson,.jsonl,application/json" folder icon={FolderOpen} variant={quiet ? "outline" : "default"} onFiles={onFiles} />
+        <span className="text-muted-foreground">Pick the folder <code className="rounded bg-muted px-1 font-mono text-xs">copilot-value-hub-data/me</code> in your home folder.</span>
+      </div>
+      <p className="text-muted-foreground">
+        Your profile file, AI Fluency files and usage export load at once, each in its own card. Your browser may say it will "upload" them: they stay in this tab.
+      </p>
+      <Collapsible>
+        <CollapsibleTrigger asChild>
+          <Button variant="link" size="sm" className="h-auto p-0">No folder yet? Fill it with your AI agent</Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-2">
+          <ol className="list-decimal space-y-2 pl-5">
+            <li><KitDownload /></li>
+            <li>Ask your agent (GitHub Copilot or Claude Code): "gather my files for Copilot Value Hub". It asks before it looks in your Downloads folder, runs the AI Fluency command and puts everything in that folder.</li>
+            <li>The usage export needs an org admin: ask yours, or your lead, for a file with only your rows, and save it in the same folder.</li>
+          </ol>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   );
 }
