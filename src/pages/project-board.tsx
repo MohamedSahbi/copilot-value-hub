@@ -193,7 +193,7 @@ function CreditsTile({ b }: { b: ProjectBoard }) {
           ) : (
             <>
               <p className="text-2xl font-semibold tracking-tight" data-testid="credits">{num(s.value.low)} to {num(s.value.high)} <span className="text-base font-normal">AI credits, about {num(s.value.expected)}</span></p>
-              <p className="text-sm">{s.value.shared ? `${people(s.value.shared)} on this roster are also on another project.` : "No one on this roster is on another project here, so the range is one number."}</p>
+              <p className="text-sm">{s.value.shared ? `${people(s.value.shared)} on this roster ${s.value.shared === 1 ? "is" : "are"} also on another project.` : "No one on this roster is on another project here, so the range is one number."}</p>
             </>
           )}
         </>
