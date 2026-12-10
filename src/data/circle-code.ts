@@ -1,5 +1,5 @@
 // One code per person for what leaves the Circle (ADR-0045). Inside the Circle people keep their handles and
-// emails; a team pack or export sent on to someone else will carry only codes (built in B3).
+// emails; a team pack sent on and a CSV export carry only codes (`send-on.ts`, B3b).
 // The secret is made once per Circle, kept in the team pack the lead keeps, and never in the invite link,
 // a pack sent on, or browser storage (ADR-0022).
 
@@ -18,13 +18,16 @@ export function cleanSecret(x: unknown): string | undefined {
   return typeof x === "string" && SECRET.test(x) ? x : undefined;
 }
 
+/** Hex characters kept from the hash: 64 bits, short enough to fit where a handle goes, far too many to collide in a Circle. */
+export const CODE_LENGTH = 16;
+
 /**
  * The person's code: SHA-256 of the Circle's secret and the ID the person was first added with (trimmed, lowercase),
- * as hex. The same ID and secret always give the same code, so history and tools line up.
+ * as hex, cut to `CODE_LENGTH`. The same ID and secret always give the same code, so history and tools line up.
  */
 export async function personCode(secret: string, firstId: string): Promise<string> {
   const data = new TextEncoder().encode(`${secret}:${firstId.trim().toLowerCase()}`);
-  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", data)));
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", data))).slice(0, CODE_LENGTH);
 }
 
 /**
