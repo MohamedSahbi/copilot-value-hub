@@ -18,7 +18,7 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
 
 1. **Find the settings** in `~/copilot-value-hub-data/delivery-settings.json` (create the folder if it's missing). If the file is there, read it, say which repos and teams it covers in one line, and go to step 3.
 2. **First run: ask the setup questions,** one message, and write the settings file from the answers:
-   - Where the code is: Azure DevOps (Azure Repos) or GitHub. Both can be mixed, repo by repo.
+   - Where the code is, and how many places: one or more Azure DevOps organisations (each with one or more projects), one or more GitHub organisations or accounts, or a mix of both. Ask this first, then go through each place in turn. Every repo entry names its own source, organisation and project, so any mix fits in one settings file and one delivery file.
    - Azure DevOps: the organisation (the part after `dev.azure.com/`), the project and the repos. To list repos, offer `az repos list --organization https://dev.azure.com/<org> --project <project> --query "[].name" -o tsv` (needs `az extension add --name azure-devops`).
    - GitHub: the repos as `owner/name`. To list them, offer `gh repo list <owner> --limit 200 --json name -q ".[].name"`. If the company's GitHub has its own domain (`<name>.ghe.com`), add `"host": "<name>.ghe.com"` to each of its repos. If `gh auth status` lists more than one account, ask which one can open these repos and put it in `"account": "<login>"` on each GitHub repo. The script then reads with that account and leaves the active one as it is; don't run `gh auth switch`.
    - Several repos can belong to one team: list each. When one team owns a whole Azure DevOps project or GitHub organisation, use `"repo": "*"` (Azure DevOps) or `"repo": "<owner>/*"` (GitHub) instead, with `"exclude": ["repo-a"]` for repos to skip, and optionally `"clones"` (below). Disabled and archived repos are left out.
@@ -33,7 +33,10 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
      "output": "delivery.csv",
      "repos": [
        { "source": "azure-devops", "organization": "contoso", "project": "Web", "repo": "portal", "team": "Customer Portal" },
-       { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" }
+       { "source": "azure-devops", "organization": "contoso", "project": "Mobile", "repo": "*", "team": "Customer Portal" },
+       { "source": "azure-devops", "organization": "contoso-labs", "project": "Tools", "repo": "*", "exclude": ["sandbox"], "team": "Fleet Insights" },
+       { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" },
+       { "source": "github", "repo": "contoso-oss/*", "account": "work-login", "team": "Fleet Insights" }
      ]
    }
    ```
