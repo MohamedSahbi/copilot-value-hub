@@ -257,9 +257,9 @@ async function azurePrs(r, from, to, token, check) {
       size: gitSize(clone, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId) });
   }
   if (check && seen.fields) return [{ fields: [...seen.fields,
-    `(${seen.checked} PRs) thread types: ${[...seen.threadTypes].sort().join(", ") || "none"}`,
-    `(${seen.checked} PRs) comment types: ${[...seen.commentTypes].sort().join(", ") || "none"}`,
-    `(${seen.checked} PRs) with a size from git: ${seen.sized}${clone ? "" : " (no local clone given)"}`] }];
+    `(${r.repo}, ${seen.checked} PRs) thread types: ${[...seen.threadTypes].sort().join(", ") || "none"}`,
+    `(${r.repo}, ${seen.checked} PRs) comment types: ${[...seen.commentTypes].sort().join(", ") || "none"}`,
+    `(${r.repo}, ${seen.checked} PRs) with a size from git: ${seen.sized}${clone ? "" : " (no local clone given)"}`] }];
   return out;
 }
 
@@ -389,13 +389,13 @@ async function main() {
     } else {
       prs.push(...(await githubPrs(r, period.from, period.to, tokenFor(r), a.check)));
     }
-    if (a.check && prs.length > before) break;
     if (prs.length === before) process.stderr.write(`  No merged PRs in ${name} from ${period.from} to ${period.to}.${a.check ? " Try a longer period, for example --weeks 26." : ""}\n`);
   }
   if (a.check) {
     // Field names and fixed labels only, never names or text: safe to share when checking a source.
     process.stdout.write("Check only: no file is written. Run again without --check to write the delivery file.\n");
-    for (const p of prs) process.stdout.write(`${p.fields.join("\n")}\n---\n`);
+    // The full field list once; then, per repo, only the summary lines (thread types, comment types, sizes).
+    prs.forEach((p, i) => process.stdout.write(`${(i === 0 ? p.fields : p.fields.filter((f) => f.startsWith("("))).join("\n")}\n---\n`));
     return;
   }
   const rows = teamWeekRows(prs, settings.repos.map((r) => r.team), period.from, period.to);
