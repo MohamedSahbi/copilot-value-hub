@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { MIN_MERGED_PRS, type ReviewAndSize } from "@/data/delivery";
 import { HowCalculated } from "@/features/shared";
 import { KIT, KitDownload } from "@/features/kit";
