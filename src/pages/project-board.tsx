@@ -14,7 +14,7 @@ import { addFileEntries, describeAdded, fileEntry } from "@/data/file-history";
 import { groupFloor } from "@/data/floors";
 import { PHASE_MEANING, PHASE_NAMES, PHASES } from "@/data/phases";
 import {
-  MAX_ROSTER, MIN_MERGED_PRS, parseRepos, projectBoard, projectScopeId, projects, removeProject, rosterEntries, rosterText, saveProject, type ProjectBoard, type Shown,
+  MAX_ROSTER, MIN_MERGED_PRS, parseRepos, projectBoard, projectCreditPrice, projectScopeId, projects, removeProject, rosterEntries, rosterText, saveProject, type ProjectBoard, type Shown,
 } from "@/data/project";
 import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery, projectReviewAndSize, type ReviewAndSize } from "@/data/delivery";
 import { readUsageFile } from "@/data/read-usage";
@@ -170,8 +170,10 @@ function PhasesTile({ b }: { b: ProjectBoard }) {
   );
 }
 
-function CreditsTile({ b }: { b: ProjectBoard }) {
+function CreditsTile({ b, price, currency }: { b: ProjectBoard; price: number | null; currency: string }) {
   const s = b.credits;
+  const cost = (n: number) => `${n >= 100 ? Math.round(n).toLocaleString("en-GB") : n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ""}`;
+  const unit = `${price === null ? "" : price.toLocaleString("en-GB", { maximumFractionDigits: 4 })}${currency ? ` ${currency}` : ""}`;
   return (
     <Tile id="credits" title="Credits of people working here" kpis={["INV-05"]} label="Estimated"
       intro={`AI credits the people on the roster used in the 28 days, in any repository: GitHub counts credits per person, not per repository. Context for the numbers above, not what this project spent. From ${USAGE_FILE}.`}>
@@ -190,7 +192,13 @@ function CreditsTile({ b }: { b: ProjectBoard }) {
           )}
         </>
       ) : <Missing s={s} file={USAGE_FILE} floor={b.floor} />}
+      {s.ok && (price === null
+        ? <p className="text-sm text-muted-foreground" data-testid="credits-money">To see this in money, type one price per AI credit for the teams on Investment, under "Costs per team, this month".</p>
+        : <p className="text-sm" data-testid="credits-money">{s.value.low === null || s.value.high === null || s.value.shared === null
+          ? `About ${cost(s.value.expected * price)} in money, at ${unit} a credit.`
+          : `${cost(s.value.low * price)} to ${cost(s.value.high * price)} in money, about ${cost(s.value.expected * price)}, at ${unit} a credit.`}</p>)}
       <HowCalculated>
+        <li>Money: AI credits × the price per AI credit typed on Investment. It shows when every team with a price typed the same one, since a project's people can come from several teams.</li>
         <li>Low: credits of people on no other project. High: credits of everyone on the roster. About: each person's credits divided by the number of projects they are on.</li>
         <li>Splitting a person's credits equally between their projects is our choice, not a measured fact.</li>
         <li>AI credits are GitHub's usage units, not an invoice amount.</li>
@@ -379,7 +387,7 @@ export function ProjectBoardPage() {
                 {/* One review tile: the delivery file's when it covers the project's repositories (it adds PR size), else GitHub's report. */}
                 {review || !board!.now ? <DeliveryTile r={review} wide={!board!.now} /> : <ReviewTile b={board!} />}
                 {board!.now && <PhasesTile b={board!} />}
-                {board!.now && state.settings.costs && <CreditsTile b={board!} />}
+                {board!.now && state.settings.costs && <CreditsTile b={board!} price={projectCreditPrice(state.costs)} currency={state.costs.currency} />}
               </div>
             </>
           )}

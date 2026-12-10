@@ -187,3 +187,13 @@ describe("the starting point waits for both files", () => {
     expect(b.now!.agentShare.ok).toBe(true);
   });
 });
+
+describe("the credit price for a project's money line (B3b)", () => {
+  it("uses the one price typed for teams, and none when teams typed different prices", async () => {
+    const { projectCreditPrice } = await import("@/data/project");
+    expect(projectCreditPrice({ currency: "EUR", teams: {} })).toBeNull();
+    expect(projectCreditPrice({ currency: "EUR", teams: { A: { creditPrice: 0.04 }, B: { paidSeats: 3 }, C: { creditPrice: 0.04 } } })).toBe(0.04);
+    expect(projectCreditPrice({ currency: "EUR", teams: { A: { creditPrice: 0.04 }, B: { creditPrice: 0.05 } } })).toBeNull();
+    expect(projectCreditPrice({ currency: "EUR", teams: { A: { creditPrice: 0 } } })).toBeNull();
+  });
+});

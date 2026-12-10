@@ -3,6 +3,7 @@
 // the usage export doesn't say who worked in which repository. Delivery numbers come from the repositories; phases
 // and credits come from the people on the roster. Every number is a total for the project, never one person, and
 // nothing shows while the roster has fewer people than the Circle's "Hide teams with fewer than N people".
+import type { Costs } from "@/data/costs";
 import type { Response } from "@/data/assessment";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import type { RepoActivityDay, ToolActivityDay } from "@/data/canonical";
@@ -304,3 +305,13 @@ export function projectBoard(input: ProjectInput): ProjectBoard {
   }
   return { roster, floor: n, ok: true, reposLoaded, matched, now, baseline: scope.baseline ?? newBaseline, newBaseline, phases, credits };
 }
+
+/**
+ * The credit price for a project's money line: the price per AI credit typed on Investment, when every team that has
+ * one typed the same price. A project's people can come from several teams, so two prices give no money line.
+ */
+export function projectCreditPrice(costs: Costs): number | null {
+  const prices = new Set(Object.values(costs.teams).flatMap((t) => (t.creditPrice !== undefined && t.creditPrice > 0 ? [t.creditPrice] : [])));
+  return prices.size === 1 ? [...prices][0] : null;
+}
+
