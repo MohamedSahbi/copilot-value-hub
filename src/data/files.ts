@@ -6,13 +6,14 @@ export { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric };
 import { fromRow, normalizeSettings, type CircleSnapshot, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
 import { forSaving, type HandleLink } from "@/data/matching";
 import { usedFeature } from "@/data/adapters/github-copilot";
+import { isRepoRecord } from "@/data/adapters/github-repos";
 import { membersForPack } from "@/data/roster";
 import { stampTime, type Costs } from "@/data/costs";
-import type { ToolActivityDay } from "@/data/canonical";
+import type { RepoActivityDay, ToolActivityDay } from "@/data/canonical";
 import { cleanSecret } from "@/data/circle-code";
 import type { Scope } from "@/data/scope";
 import {
-  HandleLinkSchema, NdjsonLineSchema, ScopeSchema, ToolActivityDaySchema, ProfileFileSchema, CURRENT_MAJOR, OLDEST_MAJOR, TeamPackSchema, UserMetricSchema,
+  HandleLinkSchema, NdjsonLineSchema, RepoActivityDaySchema, ScopeSchema, ToolActivityDaySchema, ProfileFileSchema, CURRENT_MAJOR, OLDEST_MAJOR, TeamPackSchema, UserMetricSchema,
   addSkip, majorOf, ndjsonLogin, parseCosts, parseResponse, type Skipped,
 } from "@/data/schemas";
 
@@ -32,37 +33,44 @@ export function loginOf(obj: Record<string, unknown>): string {
 }
 
 /** Reads one NDJSON line. Returns the line, or the reason it was skipped. Blank lines return null. */
-export function readNdjsonLine(raw: string): NdjsonLine | { skip: string } | null {
+export function readNdjsonLine(raw: string): NdjsonLine | { repo: Record<string, unknown> } | { skip: string } | null {
   const t = raw.trim();
   if (!t) return null;
   let obj: unknown;
   try { obj = JSON.parse(t); } catch { return { skip: "not JSON" }; }
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { skip: "not a JSON object" };
+  // A line of the repository-level report names a repository, not a person (B4).
+  if (isRepoRecord(obj as Record<string, unknown>)) return { repo: obj as Record<string, unknown> };
   const r = NdjsonLineSchema.safeParse(obj);
   const login = r.success ? ndjsonLogin(r.data) : "";
   if (!login) return { skip: "without a login" };
   return { login, raw: t, obj: obj as Record<string, unknown> };
 }
 
-export function parseNdjson(text: string): { lines: NdjsonLine[]; skipped: Skipped } {
+/** The lines of a usage export: one per user and day, and the repository-level report's lines apart (`repos`). */
+export interface NdjsonParsed { lines: NdjsonLine[]; repos: Record<string, unknown>[]; skipped: Skipped }
+
+export function parseNdjson(text: string): NdjsonParsed {
   const lines: NdjsonLine[] = [];
+  const repos: Record<string, unknown>[] = [];
   const skipped: Skipped = {};
   for (const raw of text.split(/\r?\n/)) {
     const res = readNdjsonLine(raw);
     if (!res) continue;
-    if ("skip" in res) addSkip(skipped, res.skip); else lines.push(res);
+    if ("skip" in res) addSkip(skipped, res.skip); else if ("repo" in res) repos.push(res.repo); else lines.push(res);
   }
-  return { lines, skipped };
+  return { lines, repos, skipped };
 }
 
 /** Streams a large NDJSON file line by line, so the whole text is never held as one string (ADR-0027). */
-export async function parseNdjsonStream(stream: ReadableStream<Uint8Array>): Promise<{ lines: NdjsonLine[]; skipped: Skipped }> {
+export async function parseNdjsonStream(stream: ReadableStream<Uint8Array>): Promise<NdjsonParsed> {
   const lines: NdjsonLine[] = [];
+  const repos: Record<string, unknown>[] = [];
   const skipped: Skipped = {};
   const take = (raw: string) => {
     const res = readNdjsonLine(raw);
     if (!res) return;
-    if ("skip" in res) addSkip(skipped, res.skip); else lines.push(res);
+    if ("skip" in res) addSkip(skipped, res.skip); else if ("repo" in res) repos.push(res.repo); else lines.push(res);
   };
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";
@@ -74,7 +82,7 @@ export async function parseNdjsonStream(stream: ReadableStream<Uint8Array>): Pro
     parts.forEach(take);
   }
   take(rest);
-  return { lines, skipped };
+  return { lines, repos, skipped };
 }
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -175,7 +183,7 @@ export function forTeamPack(r: Response): Response {
 }
 
 /** What A0 adds to the team pack the lead keeps: canonical usage days, scopes with baselines, the Circle's secret. */
-export interface PackExtra { activity?: readonly ToolActivityDay[]; scopes?: readonly Scope[]; secret?: string }
+export interface PackExtra { activity?: readonly ToolActivityDay[]; repoActivity?: readonly RepoActivityDay[]; scopes?: readonly Scope[]; secret?: string }
 
 export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = [], costs?: Costs, extra: PackExtra = {}) {
   return {
@@ -184,6 +192,7 @@ export function teamPack(records: Response[], metrics: UserMetric[], settings: H
     // Typed costs live here and in memory only, never in browser storage (ADR-0022).
     ...(costs && (costs.currency || Object.keys(costs.teams).length) ? { costs } : {}),
     ...(extra.activity?.length ? { activity: extra.activity } : {}),
+    ...(extra.repoActivity?.length ? { repoActivity: extra.repoActivity } : {}),
     ...(extra.scopes?.length ? { scopes: extra.scopes } : {}),
     // The Circle's secret stays in the pack the lead keeps; a pack sent on will hold codes only (ADR-0045, B3).
     ...(extra.secret ? { secret: extra.secret } : {}),
@@ -202,6 +211,8 @@ export interface ParsedImport {
   missingSettings?: (keyof HubSettings)[];
   /** Canonical usage days, scopes and the Circle's secret from a team pack (A0). */
   activity?: ToolActivityDay[];
+  /** Repository days for projects (B4). */
+  repoActivity?: RepoActivityDay[];
   scopes?: Scope[];
   secret?: string;
   /** Items left out, by reason. */
@@ -266,6 +277,11 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
       const r = ToolActivityDaySchema.safeParse(d);
       if (r.success) activity.push(r.data); else addSkip(skipped, "usage day that can't be read");
     }
+    const repoActivity: RepoActivityDay[] = [];
+    for (const d of pack.data.repoActivity) {
+      const r = RepoActivityDaySchema.safeParse(d);
+      if (r.success) repoActivity.push(r.data); else addSkip(skipped, "repository day that can't be read");
+    }
     const scopes: Scope[] = [];
     for (const x of pack.data.scopes) {
       const r = ScopeSchema.safeParse(x);
@@ -278,7 +294,7 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
     // A pack with no settings (or an empty object, as in a hand-made costs-only pack) leaves the page's Circle settings alone.
     const settings = Object.keys(raw).length ? normalizeSettings(pack.data.settings) : undefined;
     return { profiles, metrics, ...(settings ? { settings, missingSettings } : {}), handleLinks, ...(costs ? { costs } : {}),
-      ...(activity.length ? { activity } : {}), ...(scopes.length ? { scopes } : {}), ...(secret ? { secret } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
+      ...(activity.length ? { activity } : {}), ...(repoActivity.length ? { repoActivity } : {}), ...(scopes.length ? { scopes } : {}), ...(secret ? { secret } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];

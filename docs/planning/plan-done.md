@@ -57,10 +57,14 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | A0b-2 | Adapter layer, part 2, PR 2: canonical rows for the Fluency export and profiles (`SurveyResponse`); the old tabs' agent days follow ADR-0047; code review from `totals_by_feature` (decision 154); `Map` counters; GitHub's newest cohort names on screen and the "Chat-first users" check (from PR #48); views that still read the per-person usage summary move to canonical rows where a board needs them (none yet: B1 and B2 read the canonical rows; `/explore` stays until B5) | A0b-1 | 0042, 0047 | Done (PR #50) |
 | B1a | `/me`, PR 1 (decision 168): quick pass of 6 questions with a first result on two axes, "Sharpen this result", change since last time, 1–2 tips, results kept in your own profile file and never in a team pack. D-05 decided (166) | B0, A0b | 0037 | Done (PR #52) |
 
+| B1b | `/me`, PR 2: phase per tool with "How GitHub classifies you" (own page only, teams see counts, D-09, ADR-0049), beside the result, never merged; phase change; own credits privately; private phase goal; the learning habit (decisions 174–176) | B1a | 0043, 0049 | Done (PR #54) |
+| O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs), Azure DevOps first, then GitHub; one agent skill that asks the setup questions, runs the script and checks the CSV (decision 182) | A0; V-06, V-07; D-03 answered (decision 182) | 0042 | Done (PR #59): ADR-0050 to ADR-0052, decisions 190–196 |
+
 ## Closed Backlog items
 
 | Item | From | Suggested step |
 |---|---|---|
+| ~~`/project` (B4): fill its delivery tile from the delivery rows (`state.delivery`, `src/data/delivery.ts`) once both are on main; rows with a `repo_key` (decision 194) can match the project's repos directly~~ Done in PR #60 (decision 197) | O1, B4 thread | whichever merges second |
 | ~~A lead who types a handle and its email on two lines gets two reports, and one profile then counts for both: merge list entries one profile matches, or hint at it~~ Done in B2: a profile that carries both joins the two entries | PR #49 review round 1 | B2 |
 | ~~A baseline from one load holding two exports (October and November together) uses the latest 28 days: decide whether it should use the earliest (ADR-0038 "first import")~~ Done in B2: the team's first 28 days, or its latest when too few people are in them (decision 171) | PR #47 review round 1 | B2 |
 | ~~The older tabs still count `used_agent` as agent work ("Agent days share", "Features used", agent-days lines in metric-definitions, `src/data/files.ts`); phases now call it chat (ADR-0047). Align them when those views move to canonical rows, and say on the Reference page which each number uses~~ Done in A0b-2 | PR #47 review round 4 | A0b-2 |
@@ -155,3 +159,5 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | ~~Check GitHub's "Chat-first users" (active, no phase-qualifying feature on 2 days; still `No Cohort` in the API) against the GitHub mapping from A0a "No cohort -> 0 (chat-only users -> 1)"~~ Done in A0b-2 | PR #48 review round 1 | A0b-2 |
 | ~~`/me` learning card: L1 "When AI writes code I don't understand, I ask it to explain before I keep it", shown, never scored (spec section 7)~~ Done in B1b | B1a | B1b |
 | ~~Record D-09 (decision 167) in an ADR: ADR-0043 still lists it as open; a new ADR, or Mohamed approves the line as a wording-only edit (ADR-0034)~~ Done in B1b | PR #52 review round 1 | B1b |
+| ~~`/project` "Try the demo" opens the Team board, which shows teams, not a project: picture a project in the demo~~ Done in B4: the demo has two projects | PR #46 review round 6 | B4 |
+| ~~Write the `/me` identity rule (with a team's file, `/me` reads usage only for the IDs in your own profile) into an ADR (Mohamed chose it, decision 175), so B2 and B4 follow the same rule; also say that a profile made in the tab while a team's file is loaded has no handle (PR #54 round 2)~~ Done in B4: ADR-0054 | PR #54 review round 1 | B2 / B4 |

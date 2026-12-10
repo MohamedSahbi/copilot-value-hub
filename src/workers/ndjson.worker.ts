@@ -4,8 +4,8 @@ import { readUsageLines } from "@/data/read-usage";
 
 self.onmessage = async (e: MessageEvent<File>) => {
   try {
-    const { lines, skipped } = await parseNdjsonStream(e.data.stream());
-    self.postMessage({ ok: true, ...readUsageLines(lines, skipped) });
+    const { lines, repos, skipped } = await parseNdjsonStream(e.data.stream());
+    self.postMessage({ ok: true, ...readUsageLines(lines, skipped, repos) });
   } catch {
     self.postMessage({ ok: false });
   }

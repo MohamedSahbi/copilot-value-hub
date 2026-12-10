@@ -136,6 +136,11 @@ export function reviewAndSize(rows: readonly DeliveryRecord[], teams: readonly s
   // A week with a team total (no repo) uses that row only, so repo rows for the same week can't count twice.
   const totals = new Set(picked.filter((r) => !r.repo_key).map((r) => `${teamScopeId(r.team_key)}|${r.week_start}`));
   const mine = picked.filter((r) => !r.repo_key || !totals.has(`${teamScopeId(r.team_key)}|${r.week_start}`));
+  return latestWeeks(mine, teams);
+}
+
+/** The latest 4 weeks of `mine`: OUT-03 with OUT-04. `teams` must all have rows in those weeks, or nothing shows. */
+function latestWeeks(mine: readonly DeliveryRecord[], teams: readonly string[]): ReviewAndSize | null {
   if (!mine.length) return null;
   const to = mine.map((r) => r.week_start).sort().at(-1)!;
   const from = new Date(Date.parse(`${to}T00:00:00Z`) - (DELIVERY_WEEKS - 1) * 7 * 86_400_000).toISOString().slice(0, 10);
@@ -153,4 +158,14 @@ export function reviewAndSize(rows: readonly DeliveryRecord[], teams: readonly s
     size: pair(win, "pr_size_median", "pr_size_p90"),
     missing,
   };
+}
+
+/**
+ * OUT-03 with OUT-04 for a project: the delivery rows of its repositories (rows with a `repo_key`, from the kit's
+ * `byRepo`, decision 194), whichever team they are under. Team totals without a repository can't be split, so they
+ * don't count. Null when no row names one of the repositories.
+ */
+export function projectReviewAndSize(rows: readonly DeliveryRecord[], repos: readonly string[]): ReviewAndSize | null {
+  const want = new Set(repos.map((r) => r.toLowerCase()));
+  return latestWeeks(rows.filter((r) => !!r.repo_key && want.has(r.repo_key.toLowerCase())), []);
 }

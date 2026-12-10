@@ -42,6 +42,7 @@ export const EVENTS = [
   "invite-opened",
   "metrics-slice-downloaded",
   "demo-opened",
+  "project-saved",
   "feedback-opened",
   "quick-pass-answered",
   "result-sharpened",

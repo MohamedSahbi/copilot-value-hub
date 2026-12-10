@@ -15,8 +15,8 @@ async function noSeriousIssues(page: Page) {
 const QUESTIONS = [
   { answer: "How is my team doing?", path: "#/team", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Team board" },
   { answer: "Is AI paying off?", path: "#/value", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Investment" },
-  { answer: "How is AI helping my project?", path: "#/project", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Team board" },
 ];
+// `/project` is built (step B4): e2e/project-lead-journey.spec.ts checks it.
 
 test("the first visit asks one question with four answers, and no tabs, with no accessibility issues", async ({ page }) => {
   const errors: string[] = [];

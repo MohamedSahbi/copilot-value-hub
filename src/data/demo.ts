@@ -2,7 +2,7 @@ import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import { hasCosts, mergeCosts, sameCurrency, type Costs, type TeamCosts } from "@/data/costs";
 import type { UserMetric } from "@/data/usage";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
-import type { DeliveryRecord, Surface, ToolActivityDay } from "@/data/canonical";
+import { mergeRepoActivity, type DeliveryRecord, type RepoActivityDay, type Surface, type ToolActivityDay } from "@/data/canonical";
 import { deliveryKey } from "@/data/delivery";
 import type { HubSettings } from "@/data/assessment";
 import type { HandleLink } from "@/data/matching";
@@ -116,10 +116,43 @@ export const DEMO_ACTIVITY: readonly ToolActivityDay[] = SAMPLE_RESPONSES.filter
     // Completions and chat on every active day; agents and review on every other one.
     const surfaces = use.filter((x) => x === "completion" || x === "chat" || k % 2 === 0);
     k += 1;
-    if (surfaces.length) out.push({ person_key: r.handle!, tool: GITHUB_COPILOT, date, surfaces, credits_used: null, vendor_phase: demoLabel(use) });
+    // Credits: a little for completions and chat, more on days with agents or review (like DEMO_METRICS).
+    const credits = surfaces.some((x) => x !== "completion" && x !== "chat") ? 16.5 : 2.5;
+    if (surfaces.length) out.push({ person_key: r.handle!, tool: GITHUB_COPILOT, date, surfaces, credits_used: credits, vendor_phase: demoLabel(use) });
   }
   return out;
 });
+
+// ---------- Projects for `/project` (B4) ----------
+// Two invented projects: their repositories and the roster a project lead would type. One person is on both, so the
+// credits range shows how a shared person is split. The repository days are invented like the usage days: agent-written
+// pull requests rise after October, and time to first review grows a little with them. No real repository or person.
+
+export const DEMO_PROJECTS: readonly Scope[] = [
+  { id: "project:checkout-revamp", kind: "project", name: "Checkout revamp", repos: ["demo-org/checkout-web", "demo-org/checkout-api"], members: ["tbroz", "lvesela", "mholub", "rnovak", "bverbeke", "jsvoboda"] },
+  { id: "project:fleet-map", kind: "project", name: "Fleet map", repos: ["demo-org/fleet-map"], members: ["jpeeters", "sclaes", "tduskova", "lmaes", "akrejci", "jsvoboda"] },
+];
+const DEMO_PROJECT_IDS = new Set(DEMO_PROJECTS.map((p) => p.id));
+
+export const DEMO_REPO_ACTIVITY: readonly RepoActivityDay[] = DEMO_PROJECTS.flatMap((p) => p.repos).flatMap((repo, ri) => {
+  const out: RepoActivityDay[] = [];
+  for (let i = 0; i < DEMO_DAYS; i++) {
+    const date = new Date(Date.parse(`${DEMO_FIRST}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
+    const wd = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if (wd === 0 || wd === 6) continue;
+    const later = date >= DEMO_SWITCH;
+    const merged = 2 + ((i + ri) % 3) + (later ? 1 : 0);
+    const agent = later ? (i % 2) + (ri === 0 ? 1 : 0) : i % 4 === 0 ? 1 : 0;
+    out.push({
+      repo_key: repo, tool: GITHUB_COPILOT, date, prs_merged: merged, prs_merged_ai_authored: Math.min(agent, merged),
+      prs_merged_ai_reviewed: Math.min(merged, later ? 2 : 1), prs_created_by_agent: agent + (later ? 1 : 0),
+      min_to_merge_median: (later ? 520 : 460) + ((i * 37) % 180), min_ready_to_first_review_median: (later ? 210 : 170) + ((i * 53) % 90),
+      min_ready_to_first_review_p90: (later ? 900 : 720) + ((i * 71) % 240), review_prs: merged,
+    });
+  }
+  return out;
+});
+const DEMO_REPO_SET: ReadonlySet<RepoActivityDay> = new Set(DEMO_REPO_ACTIVITY);
 
 const DEMO_TEAM_IDS = new Set(SAMPLE_RESPONSES.map((r) => teamScopeId(r.team)));
 const DEMO_DAY_SET: ReadonlySet<ToolActivityDay> = new Set(DEMO_ACTIVITY);
@@ -174,6 +207,8 @@ interface DemoParts {
   delivery?: DeliveryRecord[];
   /** The hub's canonical rows. When present, the demo adds its usage days and sets its teams' baselines. */
   activity?: ToolActivityDay[]; scopes?: Scope[]; settings?: HubSettings; handleLinks?: HandleLink[];
+  /** Repository days for `/project`. When present, the demo adds its projects and their days. */
+  repoActivity?: RepoActivityDay[];
 }
 
 const isDemoMetric = (m: UserMetric) => (DEMO_METRICS as UserMetric[]).includes(m);
@@ -210,7 +245,11 @@ export function addDemo<T extends DemoParts>(cur: T): T {
   if (!next.activity || !next.scopes || !next.settings || !next.handleLinks) return next;
   const parts = { records: next.records, settings: next.settings, handleLinks: next.handleLinks, activity: next.activity, scopes: next.scopes };
   const { next: used } = withUsage(parts, DEMO_ACTIVITY);
-  return { ...next, activity: used.activity, scopes: used.scopes };
+  if (!next.repoActivity) return { ...next, activity: used.activity, scopes: used.scopes };
+  // A project the person set up with the same name stays theirs.
+  const have = new Set(used.scopes.map((s) => s.id));
+  const scopes = [...used.scopes, ...DEMO_PROJECTS.filter((p) => !have.has(p.id))].sort((a, b) => a.name.localeCompare(b.name));
+  return { ...next, activity: used.activity, scopes, repoActivity: mergeRepoActivity(DEMO_REPO_ACTIVITY, next.repoActivity) };
 }
 
 /**
@@ -266,16 +305,18 @@ export function removeDemo<T extends DemoParts>(cur: T): T {
   const records = withoutDemo(cur.records);
   const out = { ...cur, records, metrics: cur.metrics.filter((m) => !isDemoMetric(m)), costs: ownCosts(cur.costs) };
   if (cur.activity) out.activity = cur.activity.filter((d) => !isDemoDay(d));
+  if (cur.repoActivity) out.repoActivity = cur.repoActivity.filter((d) => !DEMO_REPO_SET.has(d));
   if (cur.delivery) out.delivery = cur.delivery.filter((d) => !DEMO_DELIVERY_SET.has(d));
   // A demo team's scope goes with it, unless someone loaded keeps the team.
   if (cur.scopes) {
     const real = new Set(records.map((r) => teamScopeId(r.team)));
-    out.scopes = cur.scopes.filter((s) => !DEMO_TEAM_IDS.has(s.id) || real.has(s.id));
+    // The demo's projects go too, unless the person changed one (it is then a new object, theirs).
+    out.scopes = cur.scopes.filter((s) => (!DEMO_TEAM_IDS.has(s.id) || real.has(s.id)) && !(DEMO_PROJECT_IDS.has(s.id) && DEMO_PROJECTS.some((p) => p.id === s.id && p.repos === s.repos)));
   }
   return out;
 }
 
 /** True when any part of the demo is on the page: exports then leave it out and say so. */
 export function hasDemo(cur: DemoParts): boolean {
-  return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || !!cur.delivery?.some((d) => DEMO_DELIVERY_SET.has(d)) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
+  return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || !!cur.repoActivity?.some((d) => DEMO_REPO_SET.has(d)) || !!cur.delivery?.some((d) => DEMO_DELIVERY_SET.has(d)) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
 }
