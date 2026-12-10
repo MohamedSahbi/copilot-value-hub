@@ -21,16 +21,16 @@ The delivery file is a CSV with one row per team and week: merged PRs, lines cha
    - Where the code is: Azure DevOps (Azure Repos) or GitHub. Both can be mixed, repo by repo.
    - Azure DevOps: the organisation (the part after `dev.azure.com/`), the project and the repos. To list repos, offer `az repos list --organization https://dev.azure.com/<org> --project <project> --query "[].name" -o tsv` (needs `az extension add --name azure-devops`).
    - GitHub: the repos as `owner/name`. To list them, offer `gh repo list <owner> --limit 200 --json name -q ".[].name"`. If the company's GitHub has its own domain (`<name>.ghe.com`), add `"host": "<name>.ghe.com"` to each of its repos. If `gh auth status` lists more than one account, ask which one can open these repos and put it in `"account": "<login>"` on each GitHub repo. The script then reads with that account and leaves the active one as it is; don't run `gh auth switch`.
-   - Several repos can belong to one team: list each. When one team owns a whole Azure DevOps project or GitHub organisation, use `"repo": "*"` (Azure DevOps) or `"repo": "<owner>/*"` (GitHub) instead, with `"exclude": ["repo-a"]` for repos to skip and, for Azure DevOps PR sizes, `"clones": "~/src"`, a folder holding local clones named like the repos. Disabled and archived repos are left out.
+   - Several repos can belong to one team: list each. When one team owns a whole Azure DevOps project or GitHub organisation, use `"repo": "*"` (Azure DevOps) or `"repo": "<owner>/*"` (GitHub) instead, with `"exclude": ["repo-a"]` for repos to skip, and optionally `"clones"` (below). Disabled and archived repos are left out.
    - Which team owns each repo. Use the team's name exactly as people wrote it in their hub profiles, for example `Customer Portal`; that is how the board matches the rows.
-   - Azure DevOps only, optional: the path of a local clone of each repo. Without it PR sizes stay empty, because Azure DevOps does not report lines changed. The script runs `git fetch` in that clone and changes nothing else.
+   - Nothing to clone: Azure DevOps doesn't report lines changed, so the script keeps a small history-only copy of each repo in `~/.cache/copilot-value-hub/` and counts with git (the first run per repo takes a little longer). If the user already has a clone, `"clone"` (one repo) or `"clones"` (a folder of clones) can point at it instead.
 
    ```json
    {
      "schema": "cvh.delivery-settings/1",
      "output": "delivery.csv",
      "repos": [
-       { "source": "azure-devops", "organization": "contoso", "project": "Web", "repo": "portal", "team": "Customer Portal", "clone": "~/src/portal" },
+       { "source": "azure-devops", "organization": "contoso", "project": "Web", "repo": "portal", "team": "Customer Portal" },
        { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" }
      ]
    }

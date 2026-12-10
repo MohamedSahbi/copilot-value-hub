@@ -2,7 +2,7 @@
 // Copilot Value Hub: makes the delivery file (team-week rows, no names) from Azure DevOps (Azure Repos) or GitHub.
 // Runs on your computer with your own sign-in (`az login`, `gh auth login`). It reads merged pull requests, counts
 // them per team and week, and writes only those counts. Names, titles and code never leave this script.
-// Needs Node 18 or later, and git for Azure DevOps PR sizes. No packages to install.
+// Needs Node 18 or later, and git for Azure DevOps PR sizes (it fetches what it needs itself). No packages to install.
 //
 //   node make-delivery-file.mjs                      last 8 full weeks, settings in ./delivery-settings.json
 //   node make-delivery-file.mjs --from 2026-11-01 --to 2026-11-30
@@ -13,14 +13,15 @@
 // { "schema": "cvh.delivery-settings/1", "output": "delivery.csv", "repos": [
 //   { "source": "azure-devops", "organization": "contoso", "project": "Web", "repo": "portal", "team": "Customer Portal", "clone": "~/src/portal" },
 //   { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" } ] }
-// "clone" is optional: a local clone of an Azure Repos repo, used only to count lines changed per PR.
+// "clone" is optional: a local clone of an Azure Repos repo, used to count lines changed per PR. Without one, the
+// script keeps a small history-only copy in ~/.cache/copilot-value-hub/ and fetches just what it needs.
 // "host" is optional, for GitHub Enterprise with its own domain, for example "acme.ghe.com".
 // "account" is optional: the GitHub login to read with, when `gh` is signed in to several accounts. The active one is left as it is.
 // All repos at once: "repo": "*" (an Azure DevOps project) or "repo": "contoso/*" (a GitHub organisation), with one team.
 // Then "exclude" lists repo names to skip, and "clones" a folder holding local clones named like the repos.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -190,15 +191,41 @@ function azureToken() {
 }
 
 /** Lines added plus deleted between the PR's target and its merge, counted by git in your local clone. Null without one. */
-function gitSize(clone, base, merge) {
-  if (!clone || !base || !merge) return null;
-  const has = (sha) => { try { run("git", ["-C", clone, "cat-file", "-e", `${sha}^{commit}`]); return true; } catch { return false; } };
+function gitSize(repo, base, merge) {
+  if (!repo || !base || !merge) return null;
+  const git = (args) => run("git", ["-C", repo.dir, ...args], repo.env ? { env: { ...process.env, ...repo.env } } : {});
+  const has = (sha) => { try { git(["cat-file", "-e", `${sha}^{commit}`]); return true; } catch { return false; } };
   try {
-    for (const sha of [base, merge]) if (!has(sha)) run("git", ["-C", clone, "fetch", "--quiet", "origin", sha]);
-    const stat = run("git", ["-C", clone, "diff", "--shortstat", base, merge]);
+    for (const sha of [base, merge]) if (!has(sha)) git(["fetch", "--quiet", "origin", sha]);
+    const stat = git(["diff", "--shortstat", base, merge]);
     const n = (re) => Number(stat.match(re)?.[1] ?? 0);
     return n(/(\d+) insertions?\(\+\)/) + n(/(\d+) deletions?\(-\)/);
   } catch {
+    return null;
+  }
+}
+
+/**
+ * Where git counts lines for an Azure DevOps repo: the user's own clone when the settings name one, else a small copy
+ * the script keeps in ~/.cache/copilot-value-hub/ (history only; file contents are fetched just for the PRs it counts).
+ * It signs in with the same Azure CLI token, passed to git in its environment, never on the command line or on disk.
+ */
+function gitFor(r, token) {
+  if (r.clone) return { dir: expand(r.clone) };
+  const env = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraHeader", GIT_CONFIG_VALUE_0: `Authorization: Bearer ${token}`, GIT_TERMINAL_PROMPT: "0" };
+  const dir = resolve(homedir(), ".cache", "copilot-value-hub", r.organization, r.project, `${r.repo}.git`);
+  const url = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_git/${encodeURIComponent(r.repo)}`;
+  try {
+    if (!existsSync(dir)) {
+      process.stderr.write(`  Getting ${r.repo}'s history to count lines changed (once; later runs only fetch what's new)...\n`);
+      mkdirSync(dirname(dir), { recursive: true });
+      run("git", ["clone", "--quiet", "--bare", "--filter=blob:none", url, dir], { env: { ...process.env, ...env } });
+    } else {
+      run("git", ["-C", dir, "fetch", "--quiet", "origin", "+refs/heads/*:refs/heads/*"], { env: { ...process.env, ...env } });
+    }
+    return { dir, env };
+  } catch {
+    process.stderr.write(`  Could not get ${r.repo}'s history with git: PR sizes stay empty. Is git installed? You can also name a local clone with "clone".\n`);
     return null;
   }
 }
@@ -228,7 +255,9 @@ async function azurePrs(r, from, to, token, check) {
     if ((page.value ?? []).length < 100) break;
   }
   const out = [];
-  const clone = expand(r.clone);
+  // Only when there are PRs to size: no history download for a repo with nothing merged.
+  let repoGit;
+  const sizeOf = (pr) => gitSize((repoGit ??= gitFor(r, token) ?? false) || null, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId);
   // --check: the field names of the first PR, and which thread types and comment types up to 20 PRs use.
   // Those are fixed labels such as "VoteUpdate" or "text", never names or text.
   const seen = { fields: null, threadTypes: new Set(), commentTypes: new Set(), sized: 0, checked: 0 };
@@ -242,7 +271,7 @@ async function azurePrs(r, from, to, token, check) {
         if (type) seen.threadTypes.add(String(type.$value ?? type));
         for (const c of t.comments ?? []) if (c.commentType) seen.commentTypes.add(String(c.commentType));
       }
-      if (gitSize(clone, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId) !== null) seen.sized += 1;
+      if (sizeOf(pr) !== null) seen.sized += 1;
       if (++seen.checked >= 20) break;
       continue;
     }
@@ -255,12 +284,12 @@ async function azurePrs(r, from, to, token, check) {
       if (c.publishedDate && (!first || c.publishedDate < first)) first = c.publishedDate;
     }
     out.push({ team: r.team, mergedAt: pr.closedDate, readyAt: pr.creationDate, firstReviewAt: first, reviewers: [...reviewers],
-      size: gitSize(clone, pr.lastMergeTargetCommit?.commitId, pr.lastMergeCommit?.commitId) });
+      size: sizeOf(pr) });
   }
   if (check && seen.fields) return [{ fields: [...seen.fields,
     `(${r.repo}, ${seen.checked} PRs) thread types: ${[...seen.threadTypes].sort().join(", ") || "none"}`,
     `(${r.repo}, ${seen.checked} PRs) comment types: ${[...seen.commentTypes].sort().join(", ") || "none"}`,
-    `(${r.repo}, ${seen.checked} PRs) with a size from git: ${seen.sized}${clone ? "" : " (no local clone given)"}`] }];
+    `(${r.repo}, ${seen.checked} PRs) with a size from git: ${seen.sized}`] }];
   return out;
 }
 
@@ -385,7 +414,6 @@ async function main() {
     process.stderr.write(`Reading ${name} (${r.team}), ${period.from} to ${period.to}...\n`);
     const before = prs.length;
     if (r.source === "azure-devops") {
-      if (!a.check && !r.clone) process.stderr.write(`  No local clone for ${name}: PR sizes stay empty. Add "clone" to count lines changed.\n`);
       prs.push(...(await azurePrs(r, period.from, period.to, tokenFor(r), a.check)));
     } else {
       prs.push(...(await githubPrs(r, period.from, period.to, tokenFor(r), a.check)));
