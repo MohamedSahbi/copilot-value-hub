@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo, showEveryTeam } from "./demo";
+import { openDemo, showEveryTeam, costsOn } from "./demo";
+
+// Cost on, as before B3a made it off by default (ADR-0040).
+test.beforeEach(({ page }) => costsOn(page));
 
 // Step A5: the value chain charts have a keyboard-reachable hover layer, and dark mode is checked on screen.
 async function noIssues(page: Page) {

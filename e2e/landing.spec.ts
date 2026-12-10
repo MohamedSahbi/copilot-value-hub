@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { showEveryTeam } from "./demo";
+import { showEveryTeam, costsOn } from "./demo";
+
+// Cost on, as before B3a made it off by default (ADR-0040).
+test.beforeEach(({ page }) => costsOn(page));
 
 // The app opens empty, on a landing page; the demo is a choice, not the starting point.
 const DIR = "test-data/landing-and-demo/";

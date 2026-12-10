@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo, showEveryTeam } from "./demo";
+import { openDemo, showEveryTeam, costsOn } from "./demo";
+
+// Cost on, as before B3a made it off by default (ADR-0040).
+test.beforeEach(({ page }) => costsOn(page));
 
 // Step A4: the export period flag, a cleared team that stays cleared, and honest currency labels.
 // Uses the hand-check files in test-data/export-period-and-costs/ (see its README).
