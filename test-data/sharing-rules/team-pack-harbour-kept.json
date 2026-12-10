@@ -1,0 +1,414 @@
+{
+  "schema": "cvh.teampack/2",
+  "createdAt": "2026-12-01T10:00:00.000Z",
+  "settings": {
+    "circleName": "Harbour",
+    "circleTeam": "Osprey",
+    "visibility": "team",
+    "minTeam": 5,
+    "minDepartment": 5,
+    "handleSuffix": "",
+    "lead": "sage-lead-sample",
+    "members": [
+      {
+        "handle": "pine-dev-sample",
+        "email": "pine@example.com"
+      },
+      {
+        "handle": "moss-dev-sample",
+        "email": "moss@example.com"
+      },
+      {
+        "handle": "fern-dev-sample",
+        "email": "fern@example.com"
+      },
+      {
+        "handle": "reed-dev-sample",
+        "email": "reed@example.com"
+      }
+    ],
+    "countLead": true,
+    "costs": true
+  },
+  "profiles": [
+    {
+      "id": "osprey-1",
+      "handle": "pine-dev-sample",
+      "name": "Pine Avery",
+      "role": "Developer",
+      "department": "Harbour",
+      "team": "Osprey",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-01T09:00:00.000Z",
+      "bank": 2,
+      "answers": {
+        "c1": "most",
+        "c2": "typical",
+        "x1": "5",
+        "x2": "4",
+        "x3": "2",
+        "goals": [
+          "automate",
+          "customise"
+        ],
+        "ptime": "60",
+        "u1": "daily",
+        "u2": "4",
+        "u3": "cheaper",
+        "m1": "pertask",
+        "m2": "4",
+        "a1": [
+          "completion",
+          "chat",
+          "agent",
+          "review",
+          "cli",
+          "cloud"
+        ],
+        "a2": "yes",
+        "f1": "collaborator",
+        "f2": "strategist",
+        "f3": "collaborator",
+        "f4": "collaborator",
+        "f5": "collaborator",
+        "f6": "strategist",
+        "f7": "regular",
+        "d1": "4-8",
+        "d2": [
+          "backlog",
+          "tests"
+        ],
+        "d3": "4",
+        "d4": "2",
+        "r1": "recent",
+        "r2": "some",
+        "r3": "4",
+        "e1": "5",
+        "e2": "4",
+        "n1": "3",
+        "n2": "4",
+        "needs": [
+          "instructions"
+        ],
+        "win": "Agent mode wrote the Osprey release notes in ten minutes.",
+        "pain": "Reviews of agent pull requests pile up on Fridays."
+      },
+      "email": "pine@example.com",
+      "notes": [
+        {
+          "about": "usage",
+          "text": "I was on leave for two weeks in October."
+        }
+      ]
+    },
+    {
+      "id": "osprey-2",
+      "handle": "moss-dev-sample",
+      "name": "Moss Lind",
+      "role": "Developer",
+      "department": "Harbour",
+      "team": "Osprey",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-01T09:00:00.000Z",
+      "bank": 2,
+      "answers": {
+        "c1": "most",
+        "c2": "typical",
+        "x1": "5",
+        "x2": "4",
+        "x3": "2",
+        "goals": [
+          "automate",
+          "customise"
+        ],
+        "ptime": "60",
+        "u1": "daily",
+        "u2": "4",
+        "u3": "cheaper",
+        "m1": "pertask",
+        "m2": "4",
+        "a1": [
+          "completion",
+          "chat",
+          "agent",
+          "review",
+          "cli",
+          "cloud"
+        ],
+        "a2": "yes",
+        "f1": "collaborator",
+        "f2": "strategist",
+        "f3": "collaborator",
+        "f4": "collaborator",
+        "f5": "collaborator",
+        "f6": "strategist",
+        "f7": "regular",
+        "d1": "4-8",
+        "d2": [
+          "backlog",
+          "tests"
+        ],
+        "d3": "4",
+        "d4": "2",
+        "r1": "recent",
+        "r2": "some",
+        "r3": "4",
+        "e1": "5",
+        "e2": "4",
+        "n1": "3",
+        "n2": "4",
+        "needs": [
+          "instructions"
+        ],
+        "win": "",
+        "pain": ""
+      },
+      "email": "moss@example.com"
+    },
+    {
+      "id": "osprey-3",
+      "handle": "fern-dev-sample",
+      "name": "Fern Okoro",
+      "role": "Developer",
+      "department": "Harbour",
+      "team": "Osprey",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-01T09:00:00.000Z",
+      "bank": 2,
+      "answers": {
+        "c1": "most",
+        "c2": "typical",
+        "x1": "5",
+        "x2": "4",
+        "x3": "2",
+        "goals": [
+          "automate",
+          "customise"
+        ],
+        "ptime": "60",
+        "u1": "daily",
+        "u2": "4",
+        "u3": "cheaper",
+        "m1": "pertask",
+        "m2": "4",
+        "a1": [
+          "completion",
+          "chat",
+          "agent",
+          "review",
+          "cli",
+          "cloud"
+        ],
+        "a2": "yes",
+        "f1": "collaborator",
+        "f2": "strategist",
+        "f3": "collaborator",
+        "f4": "collaborator",
+        "f5": "collaborator",
+        "f6": "strategist",
+        "f7": "regular",
+        "d1": "4-8",
+        "d2": [
+          "backlog",
+          "tests"
+        ],
+        "d3": "4",
+        "d4": "2",
+        "r1": "recent",
+        "r2": "some",
+        "r3": "4",
+        "e1": "5",
+        "e2": "4",
+        "n1": "3",
+        "n2": "4",
+        "needs": [
+          "instructions"
+        ],
+        "win": "",
+        "pain": ""
+      },
+      "email": "fern@example.com"
+    },
+    {
+      "id": "osprey-4",
+      "handle": "reed-dev-sample",
+      "name": "Reed Halvo",
+      "role": "Developer",
+      "department": "Harbour",
+      "team": "Osprey",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-01T09:00:00.000Z",
+      "bank": 2,
+      "answers": {
+        "c1": "most",
+        "c2": "typical",
+        "x1": "5",
+        "x2": "4",
+        "x3": "2",
+        "goals": [
+          "automate",
+          "customise"
+        ],
+        "ptime": "60",
+        "u1": "daily",
+        "u2": "4",
+        "u3": "cheaper",
+        "m1": "pertask",
+        "m2": "4",
+        "a1": [
+          "completion",
+          "chat",
+          "agent",
+          "review",
+          "cli",
+          "cloud"
+        ],
+        "a2": "yes",
+        "f1": "collaborator",
+        "f2": "strategist",
+        "f3": "collaborator",
+        "f4": "collaborator",
+        "f5": "collaborator",
+        "f6": "strategist",
+        "f7": "regular",
+        "d1": "4-8",
+        "d2": [
+          "backlog",
+          "tests"
+        ],
+        "d3": "4",
+        "d4": "2",
+        "r1": "recent",
+        "r2": "some",
+        "r3": "4",
+        "e1": "5",
+        "e2": "4",
+        "n1": "3",
+        "n2": "4",
+        "needs": [
+          "instructions"
+        ],
+        "win": "",
+        "pain": ""
+      },
+      "email": "reed@example.com"
+    },
+    {
+      "id": "osprey-5",
+      "handle": "sage-lead-sample",
+      "name": "Sage Morrow",
+      "role": "Developer",
+      "department": "Harbour",
+      "team": "Osprey",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-01T09:00:00.000Z",
+      "bank": 2,
+      "answers": {
+        "c1": "most",
+        "c2": "typical",
+        "x1": "5",
+        "x2": "4",
+        "x3": "2",
+        "goals": [
+          "automate",
+          "customise"
+        ],
+        "ptime": "60",
+        "u1": "daily",
+        "u2": "4",
+        "u3": "cheaper",
+        "m1": "pertask",
+        "m2": "4",
+        "a1": [
+          "completion",
+          "chat",
+          "agent",
+          "review",
+          "cli",
+          "cloud"
+        ],
+        "a2": "yes",
+        "f1": "collaborator",
+        "f2": "strategist",
+        "f3": "collaborator",
+        "f4": "collaborator",
+        "f5": "collaborator",
+        "f6": "strategist",
+        "f7": "regular",
+        "d1": "4-8",
+        "d2": [
+          "backlog",
+          "tests"
+        ],
+        "d3": "4",
+        "d4": "2",
+        "r1": "recent",
+        "r2": "some",
+        "r3": "4",
+        "e1": "5",
+        "e2": "4",
+        "n1": "3",
+        "n2": "4",
+        "needs": [
+          "instructions"
+        ],
+        "win": "",
+        "pain": ""
+      },
+      "email": "sage@example.com"
+    }
+  ],
+  "metrics": [],
+  "handleLinks": [],
+  "costs": {
+    "currency": "EUR",
+    "teams": {
+      "Osprey": {
+        "paidSeats": 5,
+        "licencePrice": 19,
+        "creditPrice": 0.04,
+        "hourlyCost": 70
+      }
+    },
+    "updated": {
+      "Osprey": "2026-12-01T10:00:00.000Z"
+    }
+  },
+  "scopes": [
+    {
+      "id": "project:osprey launch",
+      "kind": "project",
+      "name": "Osprey launch",
+      "members": [
+        "pine@example.com",
+        "moss@example.com",
+        "fern@example.com",
+        "reed@example.com",
+        "sage@example.com"
+      ],
+      "repos": [
+        "example-org/birds/osprey-api",
+        "example-org/birds/osprey-web"
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "story-osprey-1",
+      "title": "Release notes written by an agent",
+      "team": "Osprey",
+      "type": "Time back",
+      "problem": "Release notes took half a day each sprint.",
+      "low": 1000,
+      "high": 3000,
+      "evidence": "Sprint review notes",
+      "added": "2026-11-20"
+    }
+  ],
+  "secret": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+}

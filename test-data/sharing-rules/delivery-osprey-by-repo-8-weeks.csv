@@ -1,0 +1,17 @@
+team_key,repo_key,week_start,prs_merged,pr_size_median,pr_size_p90,review_hours_median,review_hours_p90,lead_time_hours_median,deploys,change_failure_rate,rework_rate,incidents,vuln_fix_days_median,share_new_work,reviews_per_reviewer
+Osprey,example-org/Birds/osprey-api,2026-10-05,3,110,450,9,36,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-api,2026-10-12,3,110,450,9,36,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-api,2026-10-19,3,110,450,9,36,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-api,2026-10-26,3,110,450,9,36,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-api,2026-11-02,5,95,450,6,24,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-api,2026-11-09,5,95,450,6,24,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-api,2026-11-16,5,95,450,6,24,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-api,2026-11-23,5,95,450,6,24,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-web,2026-10-05,3,110,450,9,36,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-web,2026-10-12,3,110,450,9,36,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-web,2026-10-19,3,110,450,9,36,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-web,2026-10-26,3,110,450,9,36,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-web,2026-11-02,5,95,450,6,24,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-web,2026-11-09,5,95,450,6,24,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-web,2026-11-16,5,95,450,6,24,,,,,,,,1.5
+Osprey,example-org/Birds/osprey-web,2026-11-23,5,95,450,6,24,,,,,,,,1.5

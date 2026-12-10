@@ -218,7 +218,7 @@ function CreditsTile({ b, price, currency }: { b: ProjectBoard; price: number | 
             </>
           ) : (
             <>
-              <p className="text-2xl font-semibold tracking-tight" data-testid="credits">{num(s.value.low)} to {num(s.value.high)} <span className="text-base font-normal">AI credits, about {num(s.value.expected)}</span></p>
+              <p className="text-2xl font-semibold tracking-tight" data-testid="credits">{s.value.low === s.value.high ? <>{num(s.value.low)} <span className="text-base font-normal">AI credits</span></> : <>{num(s.value.low)} to {num(s.value.high)} <span className="text-base font-normal">AI credits, about {num(s.value.expected)}</span></>}</p>
               <p className="text-sm">{s.value.shared ? `${people(s.value.shared)} on this roster ${s.value.shared === 1 ? "is" : "are"} also on another project.` : "No one on this roster is on another project here, so the range is one number."}</p>
             </>
           )}
@@ -228,7 +228,8 @@ function CreditsTile({ b, price, currency }: { b: ProjectBoard; price: number | 
         ? <p className="text-sm text-muted-foreground" data-testid="credits-money">To see this in money, type one price per AI credit for the teams on Investment, under "Costs per team, this month".</p>
         : <p className="text-sm" data-testid="credits-money">{s.value.low === null || s.value.high === null || s.value.shared === null
           ? `About ${cost(s.value.expected * price)} in money, at ${unit} a credit.`
-          : `${cost(s.value.low * price)} to ${cost(s.value.high * price)} in money, about ${cost(s.value.expected * price)}, at ${unit} a credit.`}</p>)}
+          : s.value.low === s.value.high ? `${cost(s.value.low * price)} in money, at ${unit} a credit.`
+            : `${cost(s.value.low * price)} to ${cost(s.value.high * price)} in money, about ${cost(s.value.expected * price)}, at ${unit} a credit.`}</p>)}
       <HowCalculated>
         <li>Money: AI credits × the price per AI credit typed on Investment. It shows when every team with a price typed the same one, since a project's people can come from several teams.</li>
         <li>Low: credits of people on no other project. High: credits of everyone on the roster. About: each person's credits divided by the number of projects they are on.</li>
@@ -415,7 +416,8 @@ export function ProjectBoardPage() {
             <>
               {board!.now && <Hero b={board!} costsOn={state.settings.costs} />}
               <div className="grid gap-4 md:grid-cols-2">
-                {board!.now && <AgentShareTile b={board!} />}
+                {/* An agent's share comes only from GitHub's report: with code in Azure Repos it can't fill, so it isn't drawn. */}
+                {board!.now && !board!.fromDelivery && <AgentShareTile b={board!} />}
                 {/* One review tile: the delivery file's when it covers the project's repositories (it adds PR size), else GitHub's report. */}
                 {review || !board!.now ? <DeliveryTile r={review} wide={!board!.now} /> : <ReviewTile b={board!} />}
                 {board!.now && <PhasesTile b={board!} />}

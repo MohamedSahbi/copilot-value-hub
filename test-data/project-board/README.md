@@ -19,7 +19,7 @@
    - **Pull requests an agent wrote**: "37% of merged pull requests", "Up from 14% at the start."
    - **Time to first review**: "3.5 hours typical wait", "On slow days, 1 in 10 waited 13 hours or more. Up from 3 hours at the start."
    - **Phases of the people on the project**: "Median phase: Pair"; Assist 2, Pair 1, Delegate 1, Orchestrate 1. Counts only, no names.
-   - **Credits of people working here**: "100 to 100 AI credits, about 100" and "No one on this roster is on another project here".
+   - **Credits of people working here**: "100 AI credits" and "No one on this roster is on another project here".
    - **Files for this project**: "Repository report: 2 of 2 repositories. Delivery file: none of the project's repositories yet. Usage export: 5 of 5 people on the roster found."
 5. Click **Files and data** at the bottom: the three files are listed there. Click **Project** in the menu: the board is as you left it.
 
