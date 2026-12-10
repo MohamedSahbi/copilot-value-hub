@@ -166,6 +166,7 @@ Headings are short sentences in sentence case. Small eyebrow labels (label size,
 - Content sits in a centred column, `max-w-7xl`, with 16 px side padding (24 px from `sm`).
 - A sticky 56 px header holds the name on the left and page controls ("On this page", theme switch) on the right: the top right is where the eye goes after the name (Z pattern).
 - Tabs under the header switch views; each view is a stack of cards with 16-24 px gaps.
+- **One hero per board** (Mohamed, 9 Dec, decision 181): a board opens with one full-width hero card, the only card with a Quiet Wash fill, giving the answer in Headline size with its number, its words and its source. Supporting cards sit two across from `md`. Cards that still wait for a file or a setting come after the answer, grouped together; once filled they join the answers. A card with nothing to show yet is not drawn: the hero says in one line what will fill it. Never more than three plain full-width cards in a row.
 - Tables fit the screen without sideways scrolling down to 1024 px: fixed columns, wrapping headers. Only phones scroll a table.
 - Side panels ("Where to invest", the open "On this page" box) sit beside the main column only on very wide screens (1536 px and 1700 px); below that they stack or fold into a button.
 

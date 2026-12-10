@@ -11,15 +11,16 @@ import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetwee
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { ownChecks, ownFluency, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
-import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, readableDay } from "@/features/me-board";
+import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
 import { OpenOwnProfile } from "@/features/profile-view";
 import { readSavedHandle, saveHandle } from "@/lib/device";
 import { countPage, track } from "@/lib/stats";
+import { cn } from "@/lib/utils";
 import { MAX_FILE_MB, MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { readUsageFile } from "@/data/read-usage";
-import { withUsageFile } from "@/data/with-usage";
+import { liveUsage, withUsageFile, withoutUsageFile } from "@/data/with-usage";
 import { describeAdded, fileEntry } from "@/data/file-history";
 import { readTextFile, sameExport } from "@/data/fluency";
 import { MAX_MACHINES, describeSkipped, skippedCount } from "@/data/schemas";
@@ -40,7 +41,7 @@ const today = () => {
  */
 export function MePage() {
   const b = boardById("me");
-  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency } = useHub();
+  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency, myUsage, setMyUsage } = useHub();
   const [savedHandle, setSavedHandle] = useState(readSavedHandle);
   const [mode, setMode] = useState<Mode>("idle");
   const resultHeading = useRef(false);
@@ -64,7 +65,7 @@ export function MePage() {
   const teamFile = !sample && new Set(activity.map((d) => d.person_key)).size > 1;
   const keys = sample ? new Set(["lvesela"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
   const phases = myPhases(myDays(activity, keys, suffix));
-  const phaseState = phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows";
+  const phaseState: PhaseState = phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   // AI Fluency (ADR-0005), when the Circle has it on: your own profiles' files and those loaded here. The demo shows only its own.
   const fluencyOn = state.settings.enabled.fluency;
@@ -125,7 +126,10 @@ export function MePage() {
     try {
       const res = await readUsageFile(file);
       if (!res.rows) { toast.error(`${file.name} has no user rows. Pick a GitHub Copilot usage export (NDJSON).`); return; }
-      commit((cur) => withUsageFile(cur, res.metrics.map((m) => ({ ...m, file: file.name })), res.activity, fileEntry(file, "loaded", describeAdded({ users: res.metrics.length }))).next);
+      const metrics = res.metrics.map((m) => ({ ...m, file: file.name }));
+      commit((cur) => withUsageFile(cur, metrics, res.activity, fileEntry(file, "loaded", describeAdded({ users: res.metrics.length }))).next);
+      // Kept so this file alone can be removed later; the same name again replaces it.
+      setMyUsage((cur) => [...cur.filter((f) => f.name !== file.name), { name: file.name, metrics, activity: res.activity }]);
       track("usage-export-loaded");
       toast.success(`Loaded usage from ${file.name}.`);
       // Lines left out are named, as in Files and data (PR #55 review).
@@ -151,10 +155,33 @@ export function MePage() {
       toast.error(`${file.name} could not be read as JSON.`);
     }
   };
+  // Files loaded here that are still on the page (Files and data can remove all usage).
+  const shownUsage = liveUsage(myUsage, state.activity);
+  const phaseProps = {
+    phases, state: phaseState, demo, canType: !teamFile && !sample,
+    onHandle: (h: string) => { saveHandle(h); setSavedHandle(h); }, onLoad: (f: File) => void loadUsage(f),
+    usageFiles: shownUsage.map((f) => f.name),
+    onRemove: (name: string) => {
+      const removed = shownUsage.find((f) => f.name === name);
+      if (!removed) return;
+      // Only files still on the page can bring a day back (PR #57 review).
+      const remaining = shownUsage.filter((f) => f !== removed);
+      commit((cur) => withoutUsageFile(cur, removed, remaining));
+      setMyUsage(() => remaining);
+      toast.success(`${name} removed.`);
+    },
+    otherUsage: state.activity.length > 0 && !shownUsage.length,
+  };
+  const fluencyFiles = demo ? [] : myFluency;
+  const fluencyLoaded = fluencyFromProfile.length + fluencyFiles.length > 0;
+  const fluencyProps = {
+    fromProfile: fluencyFromProfile, files: fluencyFiles, demo,
+    onLoad: (f: File) => void loadFluency(f), onRemove: (i: number) => setMyFluency((cur) => cur.filter((_, k) => k !== i)),
+  };
   const sharedId = (id: string) => !ownIds.has(id) && state.records.some((x) => x.id === id);
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <BoardHeader b={b} />
       {demo && <DemoBanner onLeave={leaveDemo} />}
 
@@ -187,28 +214,39 @@ export function MePage() {
 
       {latest && mode === "idle" && (
         <>
-          <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined} />
-          {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec). */}
-          <TipsCard r={latest} />
-          <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />
+          <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined}
+            firstNote={change || demo ? undefined : `This is your first result. Keep it in your profile file below; next time, open the file here to see what changed. ${nextResultLine(latest.date, today())}`} />
+          {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec), with the learning habit beside them. */}
+          <div className="grid gap-6 md:grid-cols-3">
+            <div className="md:col-span-2"><TipsCard r={latest} /></div>
+            <LearningCard />
+          </div>
         </>
       )}
-      {/* Your own files load here, before or after the questions. */}
-      {mode === "idle" && (
-        <>
-          <PhaseCard phases={phases} state={phaseState} demo={demo} canType={!teamFile && !sample} onHandle={(h) => { saveHandle(h); setSavedHandle(h); }} onLoad={(f) => void loadUsage(f)} />
-          {fluencyOn && (
-            <FluencyCard fromProfile={fluencyFromProfile} files={demo ? [] : myFluency} demo={demo}
-              onLoad={(f) => void loadFluency(f)} onRemove={(i) => setMyFluency((cur) => cur.filter((_, k) => k !== i))} />
-          )}
-        </>
-      )}
+      {/* The answer first, then what sets it up (DESIGN.md, Layout): measured cards once they have data. */}
+      {mode === "idle" && phases && <PhaseCard {...phaseProps} />}
+      {/* Your goal and, with two results, the change: two across, so no long run of full-width cards (DESIGN.md). */}
       {mode === "idle" && (latest || phases || demo) && (
-        <>
+        <div className={cn("grid items-start gap-6", ((latest && change) || !latest) && "md:grid-cols-2")}>
           <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
             onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
-          <LearningCard />
-        </>
+          {latest && change && <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />}
+          {!latest && <LearningCard />}
+        </div>
+      )}
+      {mode === "idle" && fluencyOn && fluencyLoaded && <FluencyCard {...fluencyProps} />}
+      {/* Cards that still wait for a file sit together, two across, after the answer. */}
+      {mode === "idle" && (!phases || (fluencyOn && !fluencyLoaded)) && (
+        <section aria-labelledby="me-data-h" className="space-y-3">
+          <div className="space-y-1">
+            <h2 id="me-data-h" className="text-base font-semibold">Add your data</h2>
+            <p className="text-sm text-muted-foreground">Measured data from your own files, shown beside your answers and never merged with them.</p>
+          </div>
+          <div className={cn("grid items-start gap-6", !phases && fluencyOn && !fluencyLoaded && "md:grid-cols-2")}>
+            {!phases && <PhaseCard {...phaseProps} />}
+            {fluencyOn && !fluencyLoaded && <FluencyCard {...fluencyProps} />}
+          </div>
+        </section>
       )}
 
       {!demo && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CHECK_ITEMS, QUICK_ITEMS, SHARPEN_ITEMS, axisScore, changeSince, mergeChecks, quadrantOf, resultOf, stageOf, withAnswers,
+  CHECK_ITEMS, QUADRANTS, QUICK_ITEMS, SHARPEN_ITEMS, axisScore, changeSince, mergeChecks, quadrantOf, resultOf, stageOf, tipParts, withAnswers,
 } from "@/data/self-check";
 import { checksFromRows, selfCheckRows, surveyRows } from "@/data/adapters/profiles";
 import { forTeamPack } from "@/data/files";
@@ -151,5 +151,16 @@ describe("PR #52 review round 1", () => {
     const ids = new Set([DEMO_PROFILE_ID, "r-mine"]);
     expect(ownProfiles([sample, mine], ids).map((r) => r.id)).toEqual(["r-mine"]);
     expect(ownChecks([sample, mine], ids, []).map((c) => c.date)).toEqual(["2026-12-01"]);
+  });
+});
+
+describe("tipParts", () => {
+  it("gives every tip a title, and the rest as its body", () => {
+    for (const q of Object.values(QUADRANTS)) for (const t of q.tips) {
+      const { title, body } = tipParts(t);
+      expect(title.length).toBeGreaterThan(10);
+      expect(`${title} ${body}`.trim()).toBe(t.trim());
+    }
+    expect(tipParts("Review one PR together. Slow down first.")).toEqual({ title: "Review one PR together.", body: "Slow down first." });
   });
 });

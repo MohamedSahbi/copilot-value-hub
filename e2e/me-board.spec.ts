@@ -46,12 +46,18 @@ test("the six quick questions give a first result with tips, with no accessibili
   const result = page.getByRole("region", { name: "Your result", exact: true });
   await expect(page.getByRole("heading", { name: "Your result", exact: true })).toBeFocused();
   await expect(result).toContainText("Lead and orchestrate");
-  await expect(result).toContainText("Agentic fluency: 100 of 100 · Strategist stage · high (50 or more)");
-  await expect(result).toContainText("Engineering fundamentals: 100 of 100 · strong (60 or more)");
+  const fluencyTile = result.getByRole("group", { name: "Agentic fluency" });
+  const basicsTile = result.getByRole("group", { name: "Engineering fundamentals" });
+  await expect(fluencyTile).toContainText("100 of 100");
+  await expect(fluencyTile).toContainText("Strategist stage · high (50 or more)");
+  await expect(basicsTile).toContainText("100 of 100");
+  await expect(basicsTile).toContainText("strong (60 or more)");
   await expect(result).toContainText("First result: 6 of 14 questions");
   await expect(result.locator('[aria-current="true"]')).toContainText("You are here");
   await expect(page.getByRole("region", { name: "What to try next" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByRole("region", { name: "Change since last time" })).toContainText("This is your first result");
+  // No empty "Change since last time" card: the result says how to see a change (decision 181).
+  await expect(result).toContainText("This is your first result");
+  await expect(page.getByRole("region", { name: "Change since last time" })).toHaveCount(0);
   await noSeriousIssues(page);
 
   // Sharpen: the other eight, added to the same result.
@@ -60,8 +66,8 @@ test("the six quick questions give a first result with tips, with no accessibili
   await answerAll(page, 0);
   await page.getByRole("button", { name: "Update my result" }).click();
   await expect(result).toContainText("Grow step by step");
-  await expect(result).toContainText("Agentic fluency: 38 of 100");
-  await expect(result).toContainText("Engineering fundamentals: 50 of 100");
+  await expect(fluencyTile).toContainText("38 of 100");
+  await expect(basicsTile).toContainText("50 of 100");
   await expect(result).not.toContainText("First result");
   await expect(page.getByRole("button", { name: "Answer the other 8 questions" })).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -257,6 +263,27 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
   await keep.getByRole("button", { name: "Make my profile file" }).click();
   await expect(phase).toContainText("The usage loaded here has several people");
   await expect(phase).not.toContainText("Delegate");
+  // Loaded in Files and data, it is removed there: /me says so instead of a dead end.
+  await expect(phase).toContainText("The usage on this page was loaded in Files and data: remove it there.");
+});
+
+test("a usage export loaded on /me can be removed on its own, and another loaded, like the AI Fluency file (Mohamed, 9-10 Dec)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/#/me");
+  const phase = page.getByRole("region", { name: "Your phase", exact: true });
+  await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
+  await expect(phase).toContainText("The usage loaded here has several people");
+  await expect(phase.getByRole("button", { name: "Load another usage export" })).toBeVisible();
+  await phase.locator('input[type="file"]').setInputFiles("test-data/agent-edits/usage-agent-mode-and-edits.ndjson");
+  await expect(phase.getByRole("listitem")).toHaveCount(2);
+  // Each file has its own Remove: taking one off keeps the other.
+  await phase.getByRole("button", { name: "Remove usage-agent-mode-and-edits.ndjson" }).click();
+  await expect(phase.getByRole("listitem")).toHaveCount(1);
+  await expect(phase).toContainText("usage-kite-october-november.ndjson");
+  await phase.getByRole("button", { name: "Remove usage-kite-october-november.ndjson" }).click();
+  await expect(phase).not.toContainText("several people");
+  await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
+  await noSeriousIssues(page);
 });
 
 test("the tips come right after the result, and your AI Fluency file loads on /me and goes in your profile file", async ({ page }) => {
@@ -271,7 +298,11 @@ test("the tips come right after the result, and your AI Fluency file loads on /m
   const order = await page.locator("main h2").allTextContents();
   expect(order.indexOf("What to try next")).toBe(order.indexOf("Your result") + 1);
 
+  // Waiting for a file, the card sits in "Add your data"; once loaded, it joins the answers (decision 181).
+  const addData = page.getByRole("region", { name: "Add your data" });
+  await expect(addData.getByRole("region", { name: "Your AI Fluency file" })).toBeVisible();
   await fluency.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/fluency-work-laptop.json");
+  await expect(addData.getByRole("region", { name: "Your AI Fluency file" })).toHaveCount(0);
   await expect(fluency).toContainText("Overall:");
   await expect(fluency).toContainText("Coaching tips from the extension");
   await expect(fluency.getByRole("button", { name: /Remove/ })).toHaveCount(1);

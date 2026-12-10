@@ -76,6 +76,12 @@ export interface Quadrant {
   tips: readonly string[];
 }
 
+/** A tip as a tile: its first sentence as the title, the rest as the body. */
+export function tipParts(tip: string): { title: string; body: string } {
+  const [title, ...rest] = tip.trim().split(/(?<=\.)\s+/);
+  return { title, body: rest.join(" ") };
+}
+
 export const QUADRANTS: Record<QuadrantId, Quadrant> = {
   lead: {
     id: "lead", name: "Lead and orchestrate", meaning: "Strong fundamentals and high agentic fluency.",

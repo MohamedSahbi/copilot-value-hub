@@ -6,6 +6,7 @@ import { isSample } from "@/data/demo";
 import type { PhaseGoal } from "@/data/my-phase";
 import { sameExport, type FluencySummary } from "@/data/fluency";
 import { MAX_MACHINES } from "@/data/schemas";
+import type { LoadedUsage } from "@/data/with-usage";
 import { readInvite, sameCircle, type CircleInvite } from "@/data/circle";
 import { EMPTY_COSTS } from "@/data/costs";
 import type { Commit, HubState } from "@/features/data-view";
@@ -42,6 +43,9 @@ export interface Hub {
   setMyGoal: (goal: PhaseGoal | null | undefined) => void;
   /** AI Fluency files loaded on "Where am I with AI?" in this tab: they go in your profile file when you make or download it. Memory only. */
   myFluency: readonly FluencySummary[];
+  /** Usage files loaded on "Where am I with AI?" in this tab, so each can be removed on its own. Memory only. */
+  myUsage: readonly LoadedUsage[];
+  setMyUsage: (change: (cur: readonly LoadedUsage[]) => readonly LoadedUsage[]) => void;
   setMyFluency: (change: (cur: readonly FluencySummary[]) => readonly FluencySummary[]) => void;
 }
 
@@ -127,7 +131,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [myChecks, setMyChecks] = useState<readonly SelfCheck[]>([]);
   const [myGoal, setMyGoal] = useState<PhaseGoal | null | undefined>(undefined);
   const [myFluency, setMyFluency] = useState<readonly FluencySummary[]>([]);
-  const hub: Hub = { state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency };
+  const [myUsage, setMyUsage] = useState<readonly LoadedUsage[]>([]);
+  const hub: Hub = { myUsage, setMyUsage, state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency };
   return <HubContext.Provider value={hub}>{children}</HubContext.Provider>;
 }
 

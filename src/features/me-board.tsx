@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  AXIS_MEANING, AXIS_NAME, CHECK_ITEMS, QUADRANTS, SCALE, SUGGESTED_GAP_DAYS, THRESHOLDS, daysBetween,
+  AXIS_MEANING, AXIS_NAME, CHECK_ITEMS, QUADRANTS, SCALE, SUGGESTED_GAP_DAYS, THRESHOLDS, daysBetween, tipParts,
   type Axis, type Change, type CheckItem, type CheckResult, type QuadrantId,
 } from "@/data/self-check";
 import { cn } from "@/lib/utils";
@@ -78,13 +78,13 @@ export function CheckQuestions({ items, title, intro, submitLabel, onDone, onCan
 function QuadrantGrid({ current }: { current: QuadrantId }) {
   const cell = (id: QuadrantId) => (
     <div key={id} aria-current={id === current ? "true" : undefined}
-      className={cn("min-h-16 rounded-md border p-2", id === current ? "border-2 border-primary bg-accent/60 font-medium" : "text-muted-foreground")}>
+      className={cn("min-h-20 rounded-md border bg-card p-2.5", id === current ? "border-2 border-primary bg-accent font-medium" : "text-muted-foreground")}>
       {QUADRANTS[id].name}{id === current && <span className="block font-normal text-foreground">You are here</span>}
     </div>
   );
   const axis = "text-muted-foreground";
   return (
-    <figure className="space-y-1 text-xs">
+    <figure className="space-y-1 text-sm">
       <p className={axis}>{AXIS_NAME.fundamentals}</p>
       <div className="grid grid-cols-[auto_1fr_1fr] items-stretch gap-1">
         <span className={cn(axis, "self-center pr-1")}>Strong</span>{cell("agentic")}{cell("lead")}
@@ -97,22 +97,25 @@ function QuadrantGrid({ current }: { current: QuadrantId }) {
   );
 }
 
-function axisLine(axis: Axis, r: CheckResult): string {
+/** An axis's level in words, for example "Collaborator stage · high (50 or more)". */
+function axisLevel(axis: Axis, r: CheckResult): string {
   const score = axis === "fluency" ? r.fluency : r.fundamentals;
   if (score === null) return "No answers yet";
-  if (axis === "fluency") {
-    const high = score >= THRESHOLDS.fluencyHigh;
-    return `${score} of 100 · ${r.stage} stage · ${high ? `high (${THRESHOLDS.fluencyHigh} or more)` : `early (under ${THRESHOLDS.fluencyHigh})`}`;
-  }
-  const strong = score >= THRESHOLDS.fundamentalsStrong;
-  return `${score} of 100 · ${strong ? `strong (${THRESHOLDS.fundamentalsStrong} or more)` : `developing (under ${THRESHOLDS.fundamentalsStrong})`}`;
+  if (axis === "fluency") return `${r.stage} stage · ${score >= THRESHOLDS.fluencyHigh ? `high (${THRESHOLDS.fluencyHigh} or more)` : `early (under ${THRESHOLDS.fluencyHigh})`}`;
+  return score >= THRESHOLDS.fundamentalsStrong ? `strong (${THRESHOLDS.fundamentalsStrong} or more)` : `developing (under ${THRESHOLDS.fundamentalsStrong})`;
 }
 
 /** The latest result: where you are on the two axes, and how sure it is. */
-export function ResultCard({ r, demo, onSharpen, onAgain }: { r: CheckResult; demo: boolean; onSharpen?: () => void; onAgain?: () => void }) {
+export function ResultCard({ r, demo, firstNote, onSharpen, onAgain }: {
+  r: CheckResult; demo: boolean;
+  /** With only one result: what to do to see a change next time (no empty "Change since last time" card). */
+  firstNote?: string;
+  onSharpen?: () => void; onAgain?: () => void;
+}) {
   if (!r.quadrant) return null;
   return (
-    <section aria-labelledby="me-result-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
+    // The hero of the page (DESIGN.md, Layout): the one card with a wash fill, the answer in Headline size.
+    <section aria-labelledby="me-result-h" className="space-y-5 rounded-lg border bg-muted/40 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
           <h2 id="me-result-h" tabIndex={-1} className="text-base font-semibold outline-none">Your result</h2>
@@ -125,21 +128,30 @@ export function ResultCard({ r, demo, onSharpen, onAgain }: { r: CheckResult; de
           {r.provisional && <Badge variant="outline">First result: {r.answered} of {CHECK_ITEMS.length} questions</Badge>}
         </div>
       </div>
-      <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-start">
-        <div className="space-y-3">
-          <p className="text-2xl font-semibold tracking-tight">{r.quadrant.name}</p>
-          <p className="text-sm">{r.quadrant.meaning}</p>
-          <dl className="space-y-2 text-sm">
-            {(["fluency", "fundamentals"] as const).map((a) => (
-              <div key={a}>
-                <dt className="font-medium">{AXIS_NAME[a]}: <span className="font-normal tabular-nums">{axisLine(a, r)}</span></dt>
-                <dd className="text-muted-foreground">{AXIS_MEANING[a]}</dd>
-              </div>
-            ))}
-          </dl>
+      <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-start">
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <p className="text-2xl font-semibold tracking-tight">{r.quadrant.name}</p>
+            <p className="text-sm">{r.quadrant.meaning}</p>
+          </div>
+          {/* Each score as a big number with its scale and level in words (decision 141). */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["fluency", "fundamentals"] as const).map((a) => {
+              const score = a === "fluency" ? r.fluency : r.fundamentals;
+              return (
+                <div key={a} role="group" aria-label={AXIS_NAME[a]} className="space-y-1 rounded-md border bg-card p-3">
+                  <p className="text-sm font-medium">{AXIS_NAME[a]}</p>
+                  <p className="text-2xl font-semibold tabular-nums">{score ?? "–"}<span className="text-sm font-normal text-muted-foreground"> of 100</span></p>
+                  <p className="text-sm">{axisLevel(a, r)}</p>
+                  <p className="text-xs text-muted-foreground">{AXIS_MEANING[a]}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <div className="md:w-72"><QuadrantGrid current={r.quadrant.id} /></div>
+        <div className="md:w-80"><QuadrantGrid current={r.quadrant.id} /></div>
       </div>
+      {firstNote && <p className="text-sm">{firstNote}</p>}
       <Collapsible>
         <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="-ml-2">How this is calculated</Button></CollapsibleTrigger>
         <CollapsibleContent className="space-y-2 text-sm text-muted-foreground">
@@ -164,9 +176,14 @@ function Delta({ n }: { n: number | null }) {
   return <span className="inline-flex items-center gap-1 tabular-nums"><Icon className="size-3.5" aria-hidden="true" />{n > 0 ? `up ${n}` : n < 0 ? `down ${-n}` : "no change"}</span>;
 }
 
-/** What changed since the result before. With one result: how to see a change next time. */
-export function ChangeCard({ change, latestDay, today, demo }: { change?: Change; latestDay: string; today: string; demo?: boolean }) {
+/** When you can answer again: one result a month, so results compare well (spec section 7). */
+export function nextResultLine(latestDay: string, today: string): string {
   const gap = daysBetween(latestDay, today);
+  return gap >= 0 && gap < SUGGESTED_GAP_DAYS ? `One result a month, so results compare well: you can answer again from ${readableDay(addDays(latestDay, SUGGESTED_GAP_DAYS))}.` : "It has been a month or more: a good time to answer again.";
+}
+
+/** What changed since the result before. Shown only once there are two results; before that the result card says how. */
+export function ChangeCard({ change, latestDay, today, demo }: { change?: Change; latestDay: string; today: string; demo?: boolean }) {
   return (
     <section aria-labelledby="me-change-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
       <div className="space-y-1">
@@ -186,9 +203,7 @@ export function ChangeCard({ change, latestDay, today, demo }: { change?: Change
       ) : (
         <p className="text-sm">This is your first result. Keep it in your profile file below; next time, open the file here to see what changed.</p>
       )}
-      {!demo && <p className="text-xs text-muted-foreground">
-        {gap >= 0 && gap < SUGGESTED_GAP_DAYS ? `One result a month, so results compare well: you can answer again from ${readableDay(addDays(latestDay, SUGGESTED_GAP_DAYS))}.` : "It has been a month or more: a good time to answer again."}
-      </p>}
+      {!demo && <p className="text-xs text-muted-foreground">{nextResultLine(latestDay, today)}</p>}
     </section>
   );
 }
@@ -206,7 +221,18 @@ export function TipsCard({ r }: { r: CheckResult }) {
         <h2 id="me-tips-h" className="text-base font-semibold">What to try next</h2>
         <p className="text-sm text-muted-foreground">For "{r.quadrant.name}". Ideas to try, not targets.</p>
       </div>
-      <ul className="list-disc space-y-1.5 pl-5 text-sm">{r.quadrant.tips.map((t) => <li key={t}>{t}</li>)}</ul>
+      {/* Each tip a small tile: its first sentence as the title, the rest below. */}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {r.quadrant.tips.map((t) => {
+          const { title, body } = tipParts(t);
+          return (
+            <li key={t} className="space-y-1 rounded-md border bg-card p-3">
+              <p className="text-sm font-medium">{title}</p>
+              {body && <p className="text-sm text-muted-foreground">{body}</p>}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -252,16 +278,24 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, askH
   );
 }
 
+/** Why "Your phase" shows phases or not: phases, no ID of yours, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
+export type PhaseState = "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
+
 /** Your phase per tool, beside GitHub's own label (D-09: your own page only), the change, and your own credits. */
-export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
+export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usageFiles = [], onRemove, otherUsage }: {
   phases?: MyPhases; demo: boolean;
   /** Why there are no phases: no ID of yours known, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
-  state: "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
+  state: PhaseState;
   /** A typed handle is allowed only with a usage file of one person, never with a team's file (PR #54 review). */
   canType: boolean;
   onHandle: (handle: string) => void;
   /** Reads a usage export here, on this page. */
   onLoad: (file: File) => void;
+  /** The usage files loaded on this page, by name, each with its own Remove, like "Your AI Fluency file". */
+  usageFiles?: readonly string[];
+  onRemove?: (name: string) => void;
+  /** Usage loaded in Files and data, not here: it is managed there. */
+  otherUsage?: boolean;
 }) {
   const [handle, setHandle] = useState("");
   const askHandle = canType && (state === "no-id" || state === "no-rows");
@@ -269,7 +303,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
     <section aria-labelledby="me-phase-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
       <div className="space-y-1">
         <h2 id="me-phase-h" className="text-base font-semibold">Your phase</h2>
-        <p className="text-sm text-muted-foreground">How much work you hand to AI, per tool, from your usage export: from 0 Not engaged to 4 Orchestrate. A use counts when it happened on 2 or more days in 28.</p>
+        <p className="text-sm text-muted-foreground">How much work you hand to AI per tool, from 0 Not engaged to 4 Orchestrate, read from your usage export.</p>
       </div>
       {askHandle && (
         <form className="flex flex-wrap items-end gap-3" aria-label="Your GitHub handle" onSubmit={(e) => { e.preventDefault(); const h = handle.trim().replace(/^@/, ""); if (h) onHandle(h); }}>
@@ -287,7 +321,6 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
       {(state === "no-usage" || state === "no-rows" || state === "no-id") && (
         <div className="space-y-2 text-sm">
           <p>{state === "no-rows" ? "The usage loaded on this page has no rows with your handle or work email." : "Load a GitHub Copilot usage export (NDJSON file). Your lead can give you a file with only your own rows, from Split metrics."}</p>
-          {!demo && <FileButton label="Load your usage export" accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />}
         </div>
       )}
       {phases && phases.tools.map((t) => (
@@ -320,6 +353,27 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad }: {
           <Link to={{ pathname: "/reference", search: "?kpi=DEP-01" }} className="underline underline-offset-4 hover:text-foreground">How phases are counted</Link>
         </p>
       )}
+      {/* The same pattern as "Your AI Fluency file": the files loaded, Remove, and load another (Mohamed, 9 Dec). */}
+      {!demo && (
+        <div className="space-y-3">
+          {usageFiles.length > 0 && (
+            <ul className="space-y-1 text-sm" aria-label="Usage exports loaded here">
+              {usageFiles.map((name) => (
+                <li key={name} className="flex flex-wrap items-center gap-2">
+                  <span>{name}</span>
+                  {onRemove && <Button type="button" variant="ghost" size="sm" onClick={() => onRemove(name)}><X aria-hidden="true" />Remove<span className="sr-only"> {name}</span></Button>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {otherUsage && (
+            <p className="text-sm text-muted-foreground">
+              The usage on this page was loaded in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files and data</Link>: remove it there.
+            </p>
+          )}
+          <FileButton label={usageFiles.length ? "Load another usage export" : "Load your usage export"} accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />
+        </div>
+      )}
     </section>
   );
 }
@@ -340,7 +394,7 @@ export function FluencyCard({ fromProfile, files, demo, onLoad, onRemove }: {
       <div className="space-y-1">
         <h2 id="me-fluency-h" className="text-base font-semibold">Your AI Fluency file</h2>
         <p className="text-sm text-muted-foreground">
-          The AI Engineering Fluency extension reads the Copilot sessions on your machine and gives a stage per category, from 1 Skeptic to 4 Strategist, with coaching tips. It sits beside your result and is never merged with it.
+          Stages from 1 Skeptic to 4 Strategist, with coaching tips, from the AI Engineering Fluency tool on your machine.
         </p>
       </div>
       {f && (
@@ -382,7 +436,7 @@ export function FluencyCard({ fromProfile, files, demo, onLoad, onRemove }: {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <FileButton label={f ? "Add a file from another machine" : "Load your AI Fluency file"} accept=".json,application/json" variant="outline" icon={FileUp} onFiles={(x) => onLoad(x[0])} />
-            <span className="text-xs text-muted-foreground">One file per machine. Kept: stages, tips and counts. Dropped: prompts, paths, repo names. It goes in your profile file; your lead sees it only if you send the file.</span>
+            <span className="text-xs text-muted-foreground">One file per machine. Only stages, tips and counts are kept, never prompts or paths. Your lead sees it only if you send your profile file.</span>
           </div>
           {!f && <FluencyCommandTip />}
         </div>
