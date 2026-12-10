@@ -31,6 +31,8 @@ export interface CircleInvite {
   minTeam: Floor;
   /** Sections the lead switched off (ADR-0015), so members see the same questions. */
   off: string[];
+  /** True when the lead turned "Costs per team" on, so members are told openly (ADR-0040, ADR-0010). */
+  costs?: boolean;
 }
 
 /**
@@ -46,7 +48,7 @@ export function readInvite(search: string): CircleInvite | null {
   const min = Number(params.get("min"));
   // Section keys only: unknown ones are dropped later by `normalizeSettings`.
   const off = [...new Set((params.get("off") ?? "").split(",").filter((k) => /^[a-z]{1,20}$/.test(k)))].slice(0, 12);
-  return { name, team: cleanCircleName(params.get("team")), visibility: view, minTeam: isFloor(min) ? min : DEFAULT_TEAM_FLOOR, off };
+  return { name, team: cleanCircleName(params.get("team")), visibility: view, minTeam: isFloor(min) ? min : DEFAULT_TEAM_FLOOR, off, costs: params.get("cost") === "1" };
 }
 
 /** Builds the link a lead sends to their Circle. `base` is the page address without the hash. */
@@ -55,18 +57,23 @@ export function inviteLink(base: string, invite: CircleInvite): string {
   if (invite.off.length) params.set("off", invite.off.join(","));
   const team = cleanCircleName(invite.team);
   if (team) params.set("team", team);
+  if (invite.costs) params.set("cost", "1");
   return `${base.split("#")[0]}#/?${params.toString()}`;
 }
 
 /** The "Who sees your answers" text, shown before anyone fills in or shares a profile. */
-export function audienceText(circleName: string, visibility: Visibility, minTeam: Floor = DEFAULT_TEAM_FLOOR): string {
+export function audienceText(circleName: string, visibility: Visibility, minTeam: Floor = DEFAULT_TEAM_FLOOR, costs = false): string {
   const name = cleanCircleName(circleName);
   if (!name) return "Only you, until you send your profile file to someone.";
   const base = visibility === "team"
     ? `You're sharing with ${name}. Your lead chose team level, so the app shows them team averages and comments with no names, not your own answers. The profile file you send still holds your answers and any name you enter. Leave the name blank if you prefer.`
     : `You're sharing with ${name}. Your lead chose to see each person, so they'll see your name and your answers. They use them to help you grow, not to appraise you.`;
-  return visibility === "team" ? `${base} ${smallTeamText(minTeam)}` : base;
+  const withTeams = visibility === "team" ? `${base} ${smallTeamText(minTeam)}` : base;
+  return costs ? `${withTeams} ${COST_TEXT}` : withTeams;
 }
+
+/** What members are told when their lead turns "Costs per team" on (ADR-0040). */
+export const COST_TEXT = "Your lead can see cost for this team: licences, AI credits and an hourly cost per team, never per person.";
 
 /** Tells a member plainly what a team-level average means for a small team (ADR-0032). */
 export function smallTeamText(minTeam: Floor): string {
