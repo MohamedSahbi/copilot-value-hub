@@ -6,7 +6,7 @@ import { EMPTY_COSTS } from "@/data/costs";
 import { addDemo, DEMO_PROJECTS, hasDemo, removeDemo } from "@/data/demo";
 import { parseHubJson, parseNdjson, teamPack } from "@/data/files";
 import {
-  cleanRepo, MIN_MERGED_PRS, parseRepos, projectBoard, projectNumbers, removeProject, rosterEntries, rosterLogins, saveProject, type ProjectInput,
+  cleanRepo, creditsRange, MIN_MERGED_PRS, parseRepos, projectBoard, projectNumbers, removeProject, rosterEntries, rosterLogins, saveProject, type ProjectInput,
 } from "@/data/project";
 import { readUsageLines } from "@/data/read-usage";
 import type { Scope } from "@/data/scope";
@@ -87,11 +87,23 @@ describe("projectBoard (ADR-0039, ADR-0044)", () => {
     expect(b.phases).toEqual({ ok: true, value: { counts: { 0: 0, 1: 3, 2: 1, 3: 1, 4: 0 }, median: 1, people: 5 } });
   });
   it("gives credits as a range: low = people on no other project, high = everyone, about = split equally", () => {
+    expect(creditsRange([5, 6, 7, 8, 9].map((c) => ({ credits: c, projects: 1 })), 5)).toEqual({ low: 35, expected: 35, high: 35, shared: 0 });
+    const ten = Array.from({ length: 10 }, (_, i) => ({ credits: 10, projects: i < 5 ? 2 : 1 }));
+    expect(creditsRange(ten, 5)).toEqual({ low: 50, expected: 75, high: 100, shared: 5 });
+  });
+  it("shows only 'about' when fewer than N people are shared, or fewer than N are not: the difference would be their credits (PR #60 review)", () => {
     const p = project(five);
     const other = project(["a", "b", "x", "y", "z"], ["acme-sample/other"], "project:other");
     const b = projectBoard(input({ scope: p, scopes: [p, other] }));
     // Each person: 3 days of 2 credits = 6. a and b are on two projects.
-    expect(b.credits).toEqual({ ok: true, value: { low: 18, expected: 24, high: 30, shared: 2 } });
+    expect(b.credits).toEqual({ ok: true, value: { low: null, expected: 24, high: null, shared: null } });
+    expect(creditsRange([{ credits: 9, projects: 2 }, ...[1, 2, 3, 4, 5].map((c) => ({ credits: c, projects: 1 }))], 5)).toEqual({ low: null, expected: 19.5, high: null, shared: null });
+    expect(creditsRange([{ credits: 9, projects: 1 }, ...[1, 2, 3, 4, 5].map((c) => ({ credits: c, projects: 2 }))], 5)).toMatchObject({ low: null, high: null });
+  });
+  it("names how many on the roster are in the usage export only from N, so no one can be checked one by one (PR #60 review)", () => {
+    expect(projectBoard(input({ scope: project(["a"]) })).matched).toBeNull();
+    expect(projectBoard(input({ activity: ["a", "b", "c"].flatMap((h) => days(h, ["completion"], 3)) })).matched).toBeNull();
+    expect(projectBoard(input()).matched).toBe(5);
   });
   it("has no credits when the export gives none", () => {
     expect(projectBoard(input({ activity: five.flatMap((h) => days(h, ["completion"], 3, undefined, null)) })).credits).toEqual({ ok: false, reason: "no-data" });
@@ -115,7 +127,7 @@ describe("the demo's projects", () => {
     const scope = on.scopes.find((s) => s.id === "project:checkout-revamp")!;
     const b = projectBoard({ scope, scopes: on.scopes, activity: on.activity, repoActivity: on.repoActivity, records: on.records, handleSuffix: "", handleLinks: [], floor: 5 });
     expect(b.ok && b.now?.prsPerPerson.ok && b.now.agentShare.ok && b.now.firstReview.ok && b.phases.ok && b.credits.ok).toBe(true);
-    expect(b.credits.ok && b.credits.value.shared).toBe(1);
+    expect(b.credits.ok && b.credits.value).toMatchObject({ low: null, high: null });
     const off = removeDemo({ ...on, scopes: on.scopes.map((s) => (s.id === scope.id ? { ...s, baseline: b.newBaseline! } : s)) });
     expect(off.scopes).toEqual([]);
     expect(off.repoActivity).toEqual([]);
@@ -144,7 +156,7 @@ describe("test-data/project-board", () => {
     // A second project with sage-lead-sample on it opens the range (README step 4).
     const kestrel = project(rosterEntries("sage-lead-sample\nowl-dev-sample\njay-dev-sample\nwren-dev-sample\nlark-dev-sample"), ["sample-org/kestrel-web"], "project:kestrel");
     const two = projectBoard({ scope, scopes: [scope, kestrel], activity: usage, repoActivity: r.repos, records: [], handleSuffix: "", handleLinks: [], floor: 5 });
-    expect(two.credits).toEqual({ ok: true, value: { low: 80, expected: 90, high: 100, shared: 1 } });
+    expect(two.credits).toEqual({ ok: true, value: { low: null, expected: 90, high: null, shared: null } });
     // Kestrel has only one person in the usage export: under 5, no phases or per-person number.
     const k = projectBoard({ scope: kestrel, scopes: [scope, kestrel], activity: usage, repoActivity: r.repos, records: [], handleSuffix: "", handleLinks: [], floor: 5 });
     expect(k.ok && k.now!.prsPerPerson).toEqual({ ok: false, reason: "too-few-people" });

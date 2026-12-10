@@ -72,13 +72,14 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   expect(errors).toEqual([]);
 });
 
-test("the demo pictures two projects, with a credits range for a person on both, and leaves nothing behind", async ({ page }) => {
+test("the demo pictures two projects, with a person on both, and leaves nothing behind", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/project");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   await expect(page.getByTestId("tile-throughput")).toBeVisible();
-  await expect(page.getByTestId("tile-credits")).toContainText("1 person on this roster is also on another project.");
+  // One person is on both projects: only "about" shows, so their credits can't be worked out (PR #60 review).
+  await expect(page.getByTestId("credits")).toHaveText(/^About [\d,.]+ AI credits$/);
   await noSeriousIssues(page);
   await page.getByRole("combobox", { name: "Project" }).click();
   await page.getByRole("option", { name: "Fleet map" }).click();

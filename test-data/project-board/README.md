@@ -26,7 +26,8 @@
 
 1. Click **New project**. Name `Kestrel`, repository `sample-org/kestrel-web`, people: `sage-lead-sample`, `owl-dev-sample`, `jay-dev-sample`, `wren-dev-sample`, `lark-dev-sample`. Save.
 2. Kestrel shows the agent share and review time (the repository has enough pull requests), but "Not enough people" for the per-person number and the phases: only one person on its roster is in the usage export.
-3. Pick **Osprey launch** again: credits now read "80 to 100 AI credits, about 90" and "1 person on this roster is also on another project." `sage-lead-sample` is on both, so their credits count fully in "high", not at all in "low", and half in "about".
+3. Pick **Osprey launch** again: credits now read "About 90 AI credits" (`sage-lead-sample`'s credits count half), with no low and high ends: one person is on both projects, and high minus low would be their credits. The line under it says the ends show when at least 5 people are on other projects and at least 5 are not.
+4. Pick **Kestrel** again: under **Files for this project** the line reads "fewer than 5 of 5 people on the roster found in the usage export": under 5, the board never says how many, so no one can be checked one by one.
 
 ## 3. Costs per team off
 
@@ -34,7 +35,7 @@ Open **Settings**, switch off **Costs per team**, and go back to **Project**: th
 
 ## 4. The demo
 
-Reload, open **How is AI helping my project?** and click **Try the demo**. Two invented projects, "Checkout revamp" and "Fleet map", show every card; `jsvoboda` is on both, so each says "1 person on this roster is also on another project." **Leave the demo** takes both projects away again.
+Reload, open **How is AI helping my project?** and click **Try the demo**. Two invented projects, "Checkout revamp" and "Fleet map", show every card; `jsvoboda` is on both, so each credits card shows only "About … AI credits". **Leave the demo** takes both projects away again.
 
 ## 5. Team pack
 

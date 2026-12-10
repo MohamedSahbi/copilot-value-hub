@@ -105,3 +105,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/project`: credits in money (credits × the credit price) once a project has a price; today the tile shows AI credits only, behind "Costs per team" | B4, decision 188 | B3 |
 | Team packs keep usage days only for people with a profile in the Circle, so after reloading a pack a project's phases and credits count only roster people who have a profile. Keep days for roster people too, or say so on the board | B4 | after B4 |
 | `/team` and `/project` each have their own Tile and "not enough" card: move them to one shared component | B4 | B3 or B5 |
+| `/project` credits: let the lead choose a split other than equal for people on several projects (the "about" figure rests on our choice) | PR #60 review round 1 | later |
+| Check the repository report's field names against a real `repos-1-day` export when an organisation admin supplies one (checked against GitHub's docs and example schema only) | PR #60 review round 1 | Mohamed |
+| `/project` roster: say how many entries were typed twice or matched the same login (`rosterLogins` keeps the first silently) | PR #60 review round 1 | later |
+| Team packs sent on outside the Circle must leave project rosters out (they hold typed work emails), with the codes step | PR #60 review round 1 | B3 |

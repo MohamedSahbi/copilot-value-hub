@@ -23,6 +23,7 @@ import { MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { withRepoDays, withUsageFile } from "@/data/with-usage";
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { useHub } from "@/features/hub-context";
+import { useConfirm } from "@/hooks/use-confirm";
 import type { Scope } from "@/data/scope";
 import { ConfidenceBadge, FileButton, HowCalculated } from "@/features/shared";
 import { countPage, track } from "@/lib/stats";
@@ -120,7 +121,7 @@ function AgentShareTile({ b }: { b: ProjectBoard }) {
       {s.ok ? (
         <>
           <p className="text-2xl font-semibold tracking-tight" data-testid="agent-share">{pct(s.value)} <span className="text-base font-normal">of merged pull requests</span></p>
-          {b.baseline?.end !== b.now!.end && <p className="text-sm">{change(s.value, b.baseline?.values.agent_share, pct).trim()}</p>}
+          {b.baseline && b.baseline.end !== b.now!.end && <p className="text-sm">{change(s.value, b.baseline.values.agent_share, pct).trim()}</p>}
         </>
       ) : <Missing s={s} file={REPO_FILE} floor={b.floor} />}
       <HowCalculated>
@@ -184,8 +185,17 @@ function CreditsTile({ b }: { b: ProjectBoard }) {
       intro={`AI credits the people on the roster used in the 28 days, in any repository: GitHub counts credits per person, not per repository. Context for the numbers above, not what this project spent. From ${USAGE_FILE}.`}>
       {s.ok ? (
         <>
-          <p className="text-2xl font-semibold tracking-tight" data-testid="credits">{num(s.value.low)} to {num(s.value.high)} <span className="text-base font-normal">AI credits, about {num(s.value.expected)}</span></p>
-          <p className="text-sm">{s.value.shared ? `${people(s.value.shared)} on this roster ${s.value.shared === 1 ? "is" : "are"} also on another project.` : "No one on this roster is on another project here, so the range is one number."}</p>
+          {s.value.low === null || s.value.high === null || s.value.shared === null ? (
+            <>
+              <p className="text-2xl font-semibold tracking-tight" data-testid="credits">About {num(s.value.expected)} <span className="text-base font-normal">AI credits</span></p>
+              <p className="text-sm">{`Some people on this roster are also on another project. The low and high ends show when at least ${b.floor} people are on other projects and at least ${b.floor} are not, so no one's credits can be worked out from the difference.`}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-2xl font-semibold tracking-tight" data-testid="credits">{num(s.value.low)} to {num(s.value.high)} <span className="text-base font-normal">AI credits, about {num(s.value.expected)}</span></p>
+              <p className="text-sm">{s.value.shared ? `${people(s.value.shared)} on this roster are also on another project.` : "No one on this roster is on another project here, so the range is one number."}</p>
+            </>
+          )}
         </>
       ) : <Missing s={s} file={USAGE_FILE} floor={b.floor} />}
       <HowCalculated>
@@ -208,7 +218,7 @@ function ProjectForm({ draft, onSave, onCancel, onRemove, floor }: { draft: Draf
     <section aria-labelledby="project-form-h" className="space-y-4 rounded-lg border bg-card p-4" data-testid="project-form">
       <div className="space-y-1">
         <h2 id="project-form-h" className="text-base font-semibold tracking-tight">{draft.id ? "Edit the project" : "Set up a project"}</h2>
-        <p className="text-sm text-muted-foreground">A project is its repositories and the people working on it. Copilot's files don't say who worked in which repository, so you list the people. It stays in this tab, and in the team pack when you save one.</p>
+        <p className="text-sm text-muted-foreground">A project is its repositories and the people working on it. Copilot's files don't say who worked in which repository, so you list the people. It stays in this tab, and goes in the team pack when you save one, with the roster as typed: keep that pack inside your Circle.</p>
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="project-name">Project name</Label>
@@ -239,6 +249,7 @@ function ProjectForm({ draft, onSave, onCancel, onRemove, floor }: { draft: Draf
 export function ProjectBoardPage() {
   const b = boardById("project");
   const { state, commit } = useHub();
+  const confirm = useConfirm();
   useEffect(() => { countPage("project"); }, []);
   const list = projects(state.scopes);
   const demo = hasDemo(state);
@@ -249,7 +260,9 @@ export function ProjectBoardPage() {
   const scope = list.find((s) => s.id === picked) ?? list[0];
   const { scopes, activity, repoActivity, records, handleLinks } = state;
   const suffix = state.settings.handleSuffix;
-  const board = scope ? projectBoard({ scope, scopes, activity, repoActivity, records, handleSuffix: suffix, handleLinks, floor }) : null;
+  // One time for this visit, so a new starting point is the same on every render until it is kept.
+  const [opened] = useState(() => new Date());
+  const board = scope ? projectBoard({ scope, scopes, activity, repoActivity, records, handleSuffix: suffix, handleLinks, floor, now: opened }) : null;
 
   // The project's starting point is kept in its scope the first time there is enough data, and travels in the team pack.
   const newBaseline = board?.newBaseline;
@@ -314,7 +327,11 @@ export function ProjectBoardPage() {
       ) : editing || !scope ? (
         <ProjectForm key={editing?.id ?? "new"} draft={editing ?? draftOf()} floor={floor} onSave={save}
           onCancel={editing && (list.length || !blank) ? () => setEditing(null) : undefined}
-          onRemove={editing?.id ? () => { commit((cur) => ({ ...cur, scopes: removeProject(cur.scopes, editing.id!) })); setEditing(null); setPicked(undefined); } : undefined} />
+          onRemove={editing?.id ? async () => {
+            const id = editing.id!;
+            if (!(await confirm({ title: `Remove the project "${editing.name.trim()}"?`, description: "Its repositories, roster and starting point go from this tab. Loaded files stay.", destructive: true, confirmLabel: "Remove" }))) return;
+            commit((cur) => ({ ...cur, scopes: removeProject(cur.scopes, id) })); setEditing(null); setPicked(undefined);
+          } : undefined} />
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">
@@ -372,7 +389,7 @@ export function ProjectBoardPage() {
           </ul>
           {scope && (
             <p className="text-sm" data-testid="repos-loaded">
-              {board!.reposLoaded.length ? `Loaded for ${board!.reposLoaded.length} of ${scope.repos.length} repositories (${board!.matched} of ${people(scope.members.length)} on the roster found in the usage export).` : `No repository of this project in the loaded reports yet (${board!.matched} of ${people(scope.members.length)} on the roster found in the usage export).`}
+              {`${board!.reposLoaded.length ? `Loaded for ${board!.reposLoaded.length} of ${scope.repos.length} repositories` : "No repository of this project in the loaded reports yet"} (${board!.matched === null ? `fewer than ${board!.floor}` : board!.matched} of ${people(scope.members.length)} on the roster found in the usage export).`}
               {notLoaded.length > 0 && board!.reposLoaded.length > 0 && ` Not in the reports: ${notLoaded.join(", ")}.`}
               {" "}If your code is in Azure Repos, the GitHub report has no pull requests for it: a delivery file, coming in a later version, covers that.
             </p>

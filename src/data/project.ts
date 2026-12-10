@@ -120,7 +120,12 @@ export interface ProjectNumbers {
   firstReview: Shown<{ median: number; p90: number | null }>;
 }
 
-export interface CreditsRange { low: number; expected: number; high: number; shared: number }
+/**
+ * Credits of the people on the roster. `low` and `high` (and how many are `shared` with another project) are null
+ * when the people on other projects, or those on no other, are fewer than N: high minus low would then be those few
+ * people's credits (ADR-0044, PR #60 review).
+ */
+export interface CreditsRange { low: number | null; expected: number; high: number | null; shared: number | null }
 
 export interface ProjectBoard {
   /** People on the roster, and how many the Circle needs before anything shows. */
@@ -130,8 +135,8 @@ export interface ProjectBoard {
   ok: boolean;
   /** Repositories with at least one day in the loaded reports. */
   reposLoaded: string[];
-  /** Roster entries matched to someone in the usage export. */
-  matched: number;
+  /** Roster entries matched to someone in the usage export; null when fewer than N, so no one can be checked one by one. */
+  matched: number | null;
   now: ProjectNumbers | null;
   baseline: Baseline | null;
   /** A baseline to keep in the scope, the first time the project has enough data for one. */
@@ -151,6 +156,8 @@ export interface ProjectInput {
   handleSuffix: string;
   handleLinks: readonly HandleLink[];
   floor: number;
+  /** When a new starting point is set; pass a fixed time so the board gives the same result on every render. */
+  now?: Date;
 }
 
 const median = (xs: readonly number[]): number | null => {
@@ -190,6 +197,16 @@ function activeEntries(days: readonly ToolActivityDay[], who: ReadonlyMap<string
   return new Set(inWindow(days, end).flatMap((d) => (who.has(d.person_key) ? [who.get(d.person_key)!] : [])));
 }
 
+/** Low = people on no other project, high = everyone, about = each person's credits split equally between their projects. */
+export function creditsRange(people: readonly { credits: number; projects: number }[], floor: number): CreditsRange {
+  const shared = people.filter((p) => p.projects > 1);
+  const alone = people.filter((p) => p.projects === 1);
+  const expected = round(people.reduce((s, p) => s + p.credits / p.projects, 0));
+  const safe = (k: number) => k === 0 || k >= Math.max(1, floor);
+  if (!safe(shared.length) || !safe(alone.length)) return { low: null, expected, high: null, shared: null };
+  return { low: round(alone.reduce((s, p) => s + p.credits, 0)), expected, high: round(people.reduce((s, p) => s + p.credits, 0)), shared: shared.length };
+}
+
 /** How many projects each roster entry is on, matched by any of its IDs. */
 function projectsPer(scope: Scope, all: readonly Scope[]): number[] {
   const others = projects(all).filter((s) => s.id !== scope.id);
@@ -209,8 +226,9 @@ export function projectBoard(input: ProjectInput): ProjectBoard {
   const copilot = input.activity.filter((d) => d.tool === GITHUB_COPILOT);
   const who = rosterLogins(scope.members, new Set(copilot.map((d) => d.person_key)), input.records, input.handleSuffix, input.handleLinks);
   const mine = copilot.filter((d) => who.has(d.person_key));
-  const matched = new Set(who.values()).size;
-  const empty: ProjectBoard = { roster, floor: n, ok: false, reposLoaded, matched, now: null, baseline: scope.baseline ?? null, newBaseline: null, phases: { ok: false, reason: "too-few-people" }, credits: { ok: false, reason: "too-few-people" } };
+  const found = new Set(who.values()).size;
+  const matched = found >= n ? found : null;
+  const empty: ProjectBoard = { roster, floor: n, ok: false, reposLoaded, matched: null, now: null, baseline: scope.baseline ?? null, newBaseline: null, phases: { ok: false, reason: "too-few-people" }, credits: { ok: false, reason: "too-few-people" } };
   // ADR-0044 for projects: under N people on the roster, nothing shows but how many it needs.
   if (roster < n) return empty;
 
@@ -245,15 +263,7 @@ export function projectBoard(input: ProjectInput): ProjectBoard {
   const entries = [...creditsBy].map(([i, xs]) => ({ i, c: sumOf(xs) })).filter((e): e is { i: number; c: number } => e.c !== null);
   const credits: ProjectBoard["credits"] = !entries.length ? { ok: false, reason: "no-data" }
     : creditsBy.size < n ? { ok: false, reason: "too-few-people" }
-      : {
-        ok: true,
-        value: {
-          low: round(entries.filter((e) => per[e.i] === 1).reduce((s, e) => s + e.c, 0)),
-          expected: round(entries.reduce((s, e) => s + e.c / per[e.i], 0)),
-          high: round(entries.reduce((s, e) => s + e.c, 0)),
-          shared: entries.filter((e) => per[e.i] > 1).length,
-        },
-      };
+      : { ok: true, value: creditsRange(entries.map((e) => ({ credits: e.c, projects: per[e.i] })), n) };
 
   // The baseline: the project's first 28 days of repository data, once enough people on the roster used Copilot then (ADR-0038).
   let newBaseline: Baseline | null = null;
@@ -268,7 +278,7 @@ export function projectBoard(input: ProjectInput): ProjectBoard {
     // must not fix a starting point that has no per-person number.
     if (b.prsPerPerson.ok) {
       newBaseline = {
-        start: b.start, end: b.end, setOn: new Date().toISOString(),
+        start: b.start, end: b.end, setOn: (input.now ?? new Date()).toISOString(),
         values: {
           people: act.size,
           prs_per_person: b.prsPerPerson.value,
