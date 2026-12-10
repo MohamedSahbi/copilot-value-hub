@@ -39,7 +39,7 @@ The delivery file is a CSV with one row per team and week: merged PRs, lines cha
    - Default, the last 8 full weeks: `node <this-skill-folder>/make-delivery-file.mjs --settings ~/delivery-data/delivery-settings.json`
    - A period the user names ("last month", "since 1 October"): add `--from YYYY-MM-DD --to YYYY-MM-DD`. Weeks always run Monday to Sunday.
    - The script keeps the weeks already in the file and replaces the ones it counts again.
-5. **Check the CSV** before you hand it over: the header starts with `team_key,week_start,prs_merged`; there is one row per team and week; no cell holds a person's name or email; `prs_merged` is 0 or more. Report in two or three lines: teams, weeks, merged PRs, and anything the script said was missing (PRs with no size, PRs with no review).
+5. **Check the CSV** before you hand it over: the header starts with `team_key,week_start,prs_merged`; there is one row per team and week; no cell holds a person's name or email; `prs_merged` is 0 or more. Report in two or three lines: teams, weeks, merged PRs, and anything the script said was missing (PRs with no size, PRs with no review). For Azure DevOps, repeat its note: votes are found by a property Microsoft's reference doesn't list yet, so on a first run compare two or three PRs' first review by hand.
 6. **Say where to load it:** open Copilot Value Hub (https://mohamedsahbi.com/copilot-value-hub/), go to Files and data, choose "Load files" and pick the CSV. The team board's "Time to first review, with PR size" fills from it. The file stays in that browser tab.
 
 ## When something fails

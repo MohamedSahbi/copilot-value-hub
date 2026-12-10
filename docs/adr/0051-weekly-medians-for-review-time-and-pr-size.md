@@ -14,7 +14,7 @@ The delivery file has one row per team and week, each with that week's median an
 - Weeks are not weighted by merged PRs.
 
 ## Why
-A simulation (2,000 runs each, log-normal review times, 4 weeks) compared both with the true 4-week median:
+A simulation compared both with the true 4-week median: 2,000 runs per case, review times drawn from a log-normal distribution (median about 6 hours, σ = 1), each week's level varied by ±30%, the holiday case with one week of 3 PRs at about 30 hours:
 
 | Weeks | Plain median of weekly medians | Weighted by merged PRs |
 |---|---|---|
@@ -22,12 +22,12 @@ A simulation (2,000 runs each, log-normal review times, 4 weeks) compared both w
 | Uneven, 3–50 PRs a week | 10% off | 9% off |
 | One quiet holiday week | 17% off | 10% off |
 
-With only 4 values, a weighted median jumps to one week's value; weighting helps only when one week is very different. Neither is exact, the plain median is simpler to explain, and the board says how many PRs the 4 weeks hold. An exact 4-week median would need person-level PR rows, which the file never holds.
+With only 4 values, a weighted median jumps to one week's value. Weighting wins when weeks are uneven or one week is very different, and loses when weeks are steady, which is the usual case for a team; neither is clearly better. Neither is exact, the plain median is simpler to explain, and the board says how many PRs the 4 weeks hold. An exact 4-week median would need person-level PR rows, which the file never holds.
 
 ## Consequences
 - OUT-03's caption reads "median of weekly medians" for the delivery file; GitHub's daily repository report keeps "median of daily medians".
 - If a team's weeks vary a lot, the number can be off by up to about a fifth; the 20-PR rule keeps the worst cases out.
 
 ## Alternatives considered
-- Weighted by merged PRs: no better on average (table above).
+- Weighted by merged PRs: better in uneven weeks, worse in steady ones (table above); not worth a harder explanation.
 - The script writes 4-week rows too: rejected, it breaks the team-week grain (spec section 2).

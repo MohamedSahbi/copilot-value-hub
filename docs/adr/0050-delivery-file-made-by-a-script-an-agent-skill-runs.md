@@ -18,7 +18,7 @@ OUT-03 (time to first review) and OUT-04 (PR size) need delivery data that the C
   - Reviews per reviewer (OUT-05): reviews by people other than the author ÷ distinct reviewers, per week. The ids stay in the script's memory.
   - Lead time, deploys, change failure rate, rework, incidents, fix times and new work stay empty for now (ADR-0052).
 - **The skill** (`SKILL.md` beside the script, Agent Skills format, read by Copilot in VS Code and the CLI and by Claude Code) asks the setup questions, checks the sign-in, runs the script (the user approves the command), checks the CSV and says where to load it. The site serves the skill's files and the template under `delivery-kit/`, and the team board's tile offers them where they are needed; people put the skill in `~/.copilot/skills/delivery-data/` or `~/.claude/skills/delivery-data/`.
-- **On the board**, "Time to first review, with PR size" covers a team's latest 4 weeks of rows. "Small teams combined" counts its teams' weeks together, so no small team shows alone (ADR-0044). Review times need 20 merged PRs in the 4 weeks (spec section 8, rule 1).
+- **On the board**, "Time to first review, with PR size" covers a team's latest 4 weeks of rows. "Small teams combined" counts its teams' weeks together, and shows numbers only when every team in it has rows, so no small team shows alone (ADR-0044). Review times need 20 merged PRs in the 4 weeks (spec section 8, rule 1).
 - The delivery rows stay in memory like everything else (ADR-0022) and are not in the team pack yet.
 
 ## Consequences

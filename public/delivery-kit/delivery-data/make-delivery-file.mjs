@@ -241,6 +241,16 @@ async function azurePrs(r, from, to, token, check) {
 }
 
 // GitHub, REST API.
+/** Every page of a GitHub list, 100 at a time. */
+async function allPages(url, token, what) {
+  const out = [];
+  for (let page = 1; ; page++) {
+    const list = await getJson(`${url}?per_page=100&page=${page}`, token, what);
+    out.push(...list);
+    if (list.length < 100) return out;
+  }
+}
+
 function githubToken() {
   try {
     return run("gh", ["auth", "token"]);
@@ -260,8 +270,8 @@ async function githubPrs(r, from, to, token, check) {
       const merged = pr.merged_at?.slice(0, 10);
       if (!merged || merged < from || merged > to) continue;
       const full = await getJson(`${api}/pulls/${pr.number}`, token, what);
-      const reviews = await getJson(`${api}/pulls/${pr.number}/reviews?per_page=100`, token, what);
-      const events = await getJson(`${api}/issues/${pr.number}/timeline?per_page=100`, token, what);
+      const reviews = await allPages(`${api}/pulls/${pr.number}/reviews`, token, what);
+      const events = await allPages(`${api}/issues/${pr.number}/timeline`, token, what);
       if (check) return [{ fields: fieldNames({ pullRequest: full, review: reviews[0], event: events[0] }) }];
       const author = pr.user?.login;
       const human = reviews.filter((v) => v.submitted_at && v.user && v.user.type !== "Bot" && v.user.login !== author);
@@ -341,6 +351,8 @@ async function main() {
     `${rows.length} rows: ${new Set(rows.map((r) => r.team_key)).size} teams, ${new Set(rows.map((r) => r.week_start)).size} weeks, ${prs.length} merged PRs.`,
     noSize ? `${noSize} PRs have no size (no local clone, or git could not find their commits).` : "",
     noReview ? `${noReview} PRs had no review by someone other than their author: they count as merged, not in review times.` : "",
+    settings.repos.some((r) => r.source === "azure-devops")
+      ? "Azure DevOps: a review is a comment or a vote by someone else. Votes are found by a thread property that Microsoft's reference doesn't list yet; run with --check once and compare a few PRs by hand before relying on review times." : "",
     "Load it on the hub's team board, in Files and data. It holds counts only, no names.",
   ].filter(Boolean).join("\n") + "\n");
 }

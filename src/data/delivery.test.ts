@@ -72,12 +72,17 @@ describe("time to first review, with PR size (OUT-03, OUT-04)", () => {
     expect(r).toMatchObject({ prs: null, fewPrs: true, review: null });
   });
 
-  it("counts the weeks of every team in 'Small teams combined' together, and names a team with no rows", () => {
+  it("counts the weeks of every team in 'Small teams combined' together", () => {
     const wren = ["2026-11-02", "2026-11-09"].map((w) => row("Wren", w, { prs_merged: 2, review_hours_median: 50, pr_size_median: 10 }));
-    const r = reviewAndSize([...heron, ...wren], ["Heron", "Wren", "Kite"])!;
+    const r = reviewAndSize([...heron, ...wren], ["Heron", "Wren"])!;
     expect(r.prs).toBe(28);
     expect(r.review?.median).toBe(7);
-    expect(r.missing).toEqual(["Kite"]);
+    expect(r.missing).toEqual([]);
     expect(reviewAndSize(heron, ["Kite"])).toBeNull();
+  });
+
+  it("shows no number for a combined row when one of its teams has no rows, so no small team shows alone (ADR-0044)", () => {
+    const r = reviewAndSize(heron, ["Heron", "Kite"])!;
+    expect(r).toMatchObject({ prs: null, review: null, size: null, missing: ["Kite"] });
   });
 });

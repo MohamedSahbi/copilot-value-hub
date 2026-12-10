@@ -105,7 +105,10 @@ export interface ReviewAndSize {
   fewPrs: boolean;
   /** OUT-04 in lines changed, the same way. Null with no value. */
   size: MedianP90 | null;
-  /** Teams in the row with no delivery rows at all, so the lead knows what is missing. */
+  /**
+   * Teams in the row with no delivery rows at all. In "Small teams combined" a missing team hides every number, so a
+   * small team never shows alone (ADR-0044); `review` and `size` are null then.
+   */
   missing: string[];
 }
 
@@ -137,10 +140,12 @@ export function reviewAndSize(rows: readonly DeliveryRecord[], teams: readonly s
   const prs = counts.length ? counts.reduce((a, b) => a + b, 0) : null;
   const fewPrs = prs === null || prs < MIN_MERGED_PRS;
   const have = new Set(mine.map((r) => teamScopeId(r.team_key)));
+  const missing = teams.filter((t) => !have.has(teamScopeId(t)));
+  if (missing.length) return { from, to, prs: null, fewPrs: false, review: null, size: null, missing };
   return {
     from, to, prs, fewPrs,
     review: fewPrs ? null : pair(win, "review_hours_median", "review_hours_p90"),
     size: pair(win, "pr_size_median", "pr_size_p90"),
-    missing: teams.filter((t) => !have.has(teamScopeId(t))),
+    missing,
   };
 }

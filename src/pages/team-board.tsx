@@ -234,7 +234,13 @@ function ReviewTile({ r }: { r: ReviewAndSize | null }) {
   return (
     <Tile id="review" title="Time to first review, with PR size" kpis={["OUT-03", "OUT-04"]} label={r?.review ? "Measured" : undefined}
       intro="Whether review is becoming the bottleneck, next to how big PRs are. From the delivery file: per team and week, merged PRs, lines changed per PR and the hours until someone other than its author first reviews it.">
-      {!r ? <><p className="text-sm font-medium">No delivery data for this team yet.</p><GetDeliveryFile /></> : (
+      {!r ? <><p className="text-sm font-medium">No delivery data for this team yet.</p><GetDeliveryFile /></>
+        : r.missing.length ? (
+          <div className="space-y-2" data-testid="delivery-incomplete">
+            <p className="text-sm"><span className="font-medium">Not enough data.</span> {`No delivery data for ${r.missing.join(", ")}. The teams in this row show together or not at all, so no small team can be picked out. Load a delivery file that covers every team in the row.`}</p>
+            <GetDeliveryFile />
+          </div>
+        ) : (
         <>
           <p className="text-sm text-muted-foreground">{`4 weeks, ${day(r.from)} to ${day(sunday(r.to))}: ${r.prs === null ? "no merged PR count in the file" : `${r.prs} merged ${r.prs === 1 ? "PR" : "PRs"}`}.`}</p>
           <dl className="grid gap-3 sm:grid-cols-2">
@@ -255,12 +261,11 @@ function ReviewTile({ r }: { r: ReviewAndSize | null }) {
               ) : <dd className="text-sm">No PR sizes in the file.</dd>}
             </div>
           </dl>
-          {r.missing.length > 0 && <p className="text-sm text-muted-foreground">{`No delivery data for ${r.missing.join(", ")}: the numbers cover the other teams in this row.`}</p>}
         </>
       )}
       <HowCalculated>
         <li>The latest 4 weeks of the team's rows in the delivery file. Each number is the median of the weekly values: the typical week.</li>
-        <li>Time to first review counts from when a PR is opened for review until someone other than its author first comments or votes on it. Bots don't count.</li>
+        <li>Time to first review counts from when a PR is opened for review until someone other than its author first reviews it: on GitHub, a submitted review; on Azure DevOps, a comment or a vote. Bots don't count on GitHub.</li>
         <li>PR size is lines added plus lines deleted.</li>
         <li>{`Review times show from ${MIN_MERGED_PRS} merged PRs in the 4 weeks.`}</li>
         {r && <li><GetDeliveryFile /></li>}
