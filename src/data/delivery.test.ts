@@ -85,4 +85,9 @@ describe("time to first review, with PR size (OUT-03, OUT-04)", () => {
     const r = reviewAndSize(heron, ["Heron", "Kite"])!;
     expect(r).toMatchObject({ prs: null, review: null, size: null, missing: ["Kite"] });
   });
+
+  it("counts a team whose rows are all older than the 4 weeks as missing too", () => {
+    const old = [row("Kite", "2026-09-07", { prs_merged: 9, review_hours_median: 1, pr_size_median: 5 })];
+    expect(reviewAndSize([...heron, ...old], ["Heron", "Kite"])).toMatchObject({ review: null, size: null, missing: ["Kite"] });
+  });
 });

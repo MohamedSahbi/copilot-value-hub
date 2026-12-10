@@ -237,7 +237,7 @@ function ReviewTile({ r }: { r: ReviewAndSize | null }) {
       {!r ? <><p className="text-sm font-medium">No delivery data for this team yet.</p><GetDeliveryFile /></>
         : r.missing.length ? (
           <div className="space-y-2" data-testid="delivery-incomplete">
-            <p className="text-sm"><span className="font-medium">Not enough data.</span> {`No delivery data for ${r.missing.join(", ")}. The teams in this row show together or not at all, so no small team can be picked out. Load a delivery file that covers every team in the row.`}</p>
+            <p className="text-sm"><span className="font-medium">Not enough data.</span> {`No delivery data in these 4 weeks for ${r.missing.join(", ")}. The teams in this row show together or not at all, so no small team can be picked out. Load a delivery file that covers every team in the row.`}</p>
             <GetDeliveryFile />
           </div>
         ) : (

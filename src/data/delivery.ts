@@ -139,7 +139,8 @@ export function reviewAndSize(rows: readonly DeliveryRecord[], teams: readonly s
   const counts = win.flatMap((r) => (r.prs_merged === null ? [] : [r.prs_merged]));
   const prs = counts.length ? counts.reduce((a, b) => a + b, 0) : null;
   const fewPrs = prs === null || prs < MIN_MERGED_PRS;
-  const have = new Set(mine.map((r) => teamScopeId(r.team_key)));
+  // A team counts as present only with rows in the 4 weeks: older rows add nothing to the numbers.
+  const have = new Set(win.map((r) => teamScopeId(r.team_key)));
   const missing = teams.filter((t) => !have.has(teamScopeId(t)));
   if (missing.length) return { from, to, prs: null, fewPrs: false, review: null, size: null, missing };
   return {
