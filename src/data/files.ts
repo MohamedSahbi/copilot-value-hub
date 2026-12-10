@@ -190,8 +190,9 @@ export function teamPack(records: Response[], metrics: UserMetric[], settings: H
   return {
     schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings: { ...settings, members: membersForPack(settings.members) }, profiles: records.map(forTeamPack),
     metrics: metrics.map(forSaving), handleLinks,
-    // Typed costs live here and in memory only, never in browser storage (ADR-0022).
-    ...(costs && (costs.currency || Object.keys(costs.teams).length || costs.share !== undefined) ? { costs } : {}),
+    // Typed costs live here and in memory only, never in browser storage (ADR-0022). While "Costs per team" is off,
+    // no pack carries them, nor the share of saved time (ADR-0040).
+    ...(settings.costs && costs && (costs.currency || Object.keys(costs.teams).length || costs.share !== undefined) ? { costs } : {}),
     ...(extra.activity?.length ? { activity: extra.activity } : {}),
     ...(extra.repoActivity?.length ? { repoActivity: extra.repoActivity } : {}),
     ...(extra.scopes?.length ? { scopes: extra.scopes } : {}),
