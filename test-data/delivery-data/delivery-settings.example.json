@@ -1,0 +1,8 @@
+{
+  "schema": "cvh.delivery-settings/1",
+  "output": "delivery.csv",
+  "repos": [
+    { "source": "azure-devops", "organization": "example-org", "project": "Birds", "repo": "osprey-web", "team": "Osprey", "clone": "~/src/osprey-web" },
+    { "source": "github", "repo": "example-org/osprey-api", "team": "Osprey" }
+  ]
+}

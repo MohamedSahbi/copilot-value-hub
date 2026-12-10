@@ -56,6 +56,8 @@ export interface AdapterResult {
   activity: ToolActivityDay[];
   /** Survey rows, from adapters that read answers rather than tool use. */
   surveys?: SurveyResponse[];
+  /** Team-week delivery rows, from the delivery file. */
+  delivery?: DeliveryRecord[];
   warnings: Warnings;
 }
 
@@ -98,4 +100,34 @@ export function latestDay(rows: readonly Pick<ToolActivityDay, "date">[]): strin
   let last: string | undefined;
   for (const r of rows) if (!last || r.date > last) last = r.date;
   return last;
+}
+
+/**
+ * One team's repo, one week of delivery: team-repo-week grain, never a person (spec section 2, decision 194). From the delivery file the
+ * delivery kit's script writes, or a CSV filled by hand. `review_hours_p90` is added to the spec's list for OUT-03's p90
+ * (ADR-0050). Null means the source doesn't give it, never 0. Rates are 0–1.
+ */
+export interface DeliveryRecord {
+  /** The team's name as in people's profiles, for example `Customer Portal`. Matched like a team (`teamScopeId`). */
+  team_key: string;
+  /** The repo, for example `contoso/Web/portal` (Azure DevOps) or `contoso/api` (GitHub). Null for a row that covers
+   * all of a team's repos, such as one filled by hand. Repo names are about code, never about people. */
+  repo_key: string | null;
+  /** The Monday the week starts on, YYYY-MM-DD (UTC). */
+  week_start: string;
+  prs_merged: number | null;
+  /** Lines changed (added plus deleted) per merged PR. */
+  pr_size_median: number | null;
+  pr_size_p90: number | null;
+  /** Hours from a PR being opened for review to its first review by someone other than its author. Human reviews only. */
+  review_hours_median: number | null;
+  review_hours_p90: number | null;
+  lead_time_hours_median: number | null;
+  deploys: number | null;
+  change_failure_rate: number | null;
+  rework_rate: number | null;
+  incidents: number | null;
+  vuln_fix_days_median: number | null;
+  share_new_work: number | null;
+  reviews_per_reviewer: number | null;
 }

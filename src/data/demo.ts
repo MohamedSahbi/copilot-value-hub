@@ -2,7 +2,8 @@ import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import { hasCosts, mergeCosts, sameCurrency, type Costs, type TeamCosts } from "@/data/costs";
 import type { UserMetric } from "@/data/usage";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
-import type { Surface, ToolActivityDay } from "@/data/canonical";
+import type { DeliveryRecord, Surface, ToolActivityDay } from "@/data/canonical";
+import { deliveryKey } from "@/data/delivery";
 import type { HubSettings } from "@/data/assessment";
 import type { HandleLink } from "@/data/matching";
 import { teamScopeId, type Scope } from "@/data/scope";
@@ -140,8 +141,37 @@ export const DEMO_COSTS: Costs = {
   updated: Object.fromEntries(["Customer Portal", "Fleet Insights", "Tools Connectivity", "Cloud Automation", "Data Platform"].map((t) => [t, DEMO_STAMP])),
 };
 
+// One delivery row per sample team and week, as the delivery kit's script writes them: invented, no people.
+// Customer Portal merges more and bigger PRs over the weeks while its time to first review grows, so the tile has a story.
+const DEMO_WEEKS = 13;
+const DEMO_FIRST_WEEK = "2026-08-31";
+const DEMO_PACE: Record<string, { prs: number; size: number; review: number; grow: number }> = {
+  "Customer Portal": { prs: 7, size: 120, review: 4, grow: 0.08 },
+  "Fleet Insights": { prs: 5, size: 90, review: 6, grow: 0 },
+  "Tools Connectivity": { prs: 6, size: 150, review: 5, grow: 0.03 },
+  "Cloud Automation": { prs: 8, size: 70, review: 3, grow: -0.02 },
+  "Data Platform": { prs: 2, size: 200, review: 12, grow: 0 },
+};
+export const DEMO_DELIVERY: readonly DeliveryRecord[] = Object.entries(DEMO_PACE).flatMap(([team, p]) =>
+  Array.from({ length: DEMO_WEEKS }, (_, i) => {
+    const week_start = new Date(Date.parse(`${DEMO_FIRST_WEEK}T00:00:00Z`) + i * 7 * 86_400_000).toISOString().slice(0, 10);
+    const f = 1 + p.grow * i;
+    const wobble = [0, 1, -1, 2, 0, -1][i % 6];
+    const round1 = (x: number) => Math.round(x * 10) / 10;
+    return {
+      team_key: team, repo_key: null, week_start, prs_merged: Math.max(0, Math.round(p.prs * f) + wobble),
+      pr_size_median: Math.round(p.size * f), pr_size_p90: Math.round(p.size * f * 4),
+      review_hours_median: round1(p.review * f * f), review_hours_p90: round1(p.review * f * f * 5),
+      lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null,
+      vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: round1(1.5 + (p.prs * f) / 4),
+    };
+  }));
+const DEMO_DELIVERY_SET: ReadonlySet<DeliveryRecord> = new Set(DEMO_DELIVERY);
+
 interface DemoParts {
   records: Response[]; metrics: UserMetric[]; costs: Costs;
+  /** Delivery rows. When present, the demo adds its own; a team's week the person loaded stays theirs. */
+  delivery?: DeliveryRecord[];
   /** The hub's canonical rows. When present, the demo adds its usage days and sets its teams' baselines. */
   activity?: ToolActivityDay[]; scopes?: Scope[]; settings?: HubSettings; handleLinks?: HandleLink[];
 }
@@ -172,6 +202,10 @@ export function addDemo<T extends DemoParts>(cur: T): T {
       ? { ...cur.costs, teams, updated }
       : { ...cur.costs, currency: DEMO_COSTS.currency, teams, updated, demoCurrency: true },
   };
+  if (next.delivery) {
+    const have = new Set(next.delivery.map(deliveryKey));
+    next.delivery = [...next.delivery, ...DEMO_DELIVERY.filter((d) => !have.has(deliveryKey(d)))];
+  }
   // The usage days go in the way a loaded export does, so the demo's teams get their baselines the same way.
   if (!next.activity || !next.scopes || !next.settings || !next.handleLinks) return next;
   const parts = { records: next.records, settings: next.settings, handleLinks: next.handleLinks, activity: next.activity, scopes: next.scopes };
@@ -232,6 +266,7 @@ export function removeDemo<T extends DemoParts>(cur: T): T {
   const records = withoutDemo(cur.records);
   const out = { ...cur, records, metrics: cur.metrics.filter((m) => !isDemoMetric(m)), costs: ownCosts(cur.costs) };
   if (cur.activity) out.activity = cur.activity.filter((d) => !isDemoDay(d));
+  if (cur.delivery) out.delivery = cur.delivery.filter((d) => !DEMO_DELIVERY_SET.has(d));
   // A demo team's scope goes with it, unless someone loaded keeps the team.
   if (cur.scopes) {
     const real = new Set(records.map((r) => teamScopeId(r.team)));
@@ -242,5 +277,5 @@ export function removeDemo<T extends DemoParts>(cur: T): T {
 
 /** True when any part of the demo is on the page: exports then leave it out and say so. */
 export function hasDemo(cur: DemoParts): boolean {
-  return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
+  return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || !!cur.delivery?.some((d) => DEMO_DELIVERY_SET.has(d)) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
 }

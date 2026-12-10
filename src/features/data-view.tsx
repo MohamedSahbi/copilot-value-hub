@@ -27,7 +27,8 @@ import { addFileEntries, fileEntry, outcomeFor, type Added, type FileEntry } fro
 import { FileHistory } from "@/features/file-history";
 import { circleQuestion, offerCircle, offerDetails, withCircle } from "@/data/circle-from-files";
 import { useHub } from "@/features/hub-context";
-import { mergeActivity, type ToolActivityDay } from "@/data/canonical";
+import { mergeActivity, type DeliveryRecord, type ToolActivityDay } from "@/data/canonical";
+import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery } from "@/data/delivery";
 import { newSecret, pickSecret } from "@/data/circle-code";
 import { activityForPack, teamScopes, type Scope } from "@/data/scope";
 import { withUsage } from "@/data/with-usage";
@@ -41,6 +42,8 @@ import { phaseNotes } from "@/data/usage-notes";
 export interface HubState {
   records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs; files: FileEntry[];
   activity: ToolActivityDay[]; scopes: Scope[]; secret?: string;
+  /** Team-week delivery rows from the delivery file (O1). Memory only; not in the team pack yet. */
+  delivery: DeliveryRecord[];
   /** True while the secret was made on this page and never loaded: a secret from a pack then replaces it (ADR-0045). */
   secretMadeHere?: boolean;
 }
@@ -100,6 +103,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     let newCosts: Costs | undefined;
     let newActivity: ToolActivityDay[] = [];
     let newScopes: Scope[] = [];
+    let newDelivery: DeliveryRecord[] = [];
     // Every secret the packs carry, in load order.
     const packSecrets: string[] = [];
     // Currency labels of the packs loaded now, as written: costs are never converted (decision 57).
@@ -150,6 +154,17 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         } else {
           if (!lower.endsWith(".csv")) { problem("use CSV (save Excel files as CSV first)"); continue; }
           const rows = parseCsv(await file.text());
+          if (isDeliveryCsv(rows)) {
+            // The delivery file: team-week rows, no people (O1, ADR-0050).
+            const res = deliveryAdapter.read(rows);
+            const got = res.delivery ?? [];
+            if (!got.length) problem("no rows with a team and a week_start");
+            const warned = Object.entries(res.warnings);
+            if (warned.length) note(warned.map(([w, n]) => `${w}${n > 1 ? ` (${n} rows)` : ""}`).join(", "));
+            newDelivery = mergeDelivery(newDelivery, got);
+            if (got.length) added.delivery = describeDelivery(got);
+            continue;
+          }
           const res = parseHubJson(rows, `imp-${Date.now().toString(36)}-${fi}`);
           if (!res.profiles.length) problem("no rows with a known role and a team");
           else if (skippedCount(res.skipped)) note(describeSkipped(res.skipped, "row"));
@@ -161,7 +176,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       }
     }
     // Nothing to load means a pack's Circle settings are not applied either: list them only when the load goes ahead.
-    const goesAhead = profiles.length > 0 || newMetrics.length > 0 || !!newCosts;
+    const goesAhead = profiles.length > 0 || newMetrics.length > 0 || !!newCosts || newDelivery.length > 0;
     const entries = read.map(({ file, added, reasons }) => {
       const { outcome, detail } = outcomeFor(goesAhead ? added : { ...added, settings: false }, reasons);
       return fileEntry(file, outcome, detail);
@@ -234,13 +249,14 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         // A label chosen here is the person's own, not the demo's.
         costs: merged ? (currency === undefined ? merged.costs : { ...merged.costs, currency, demoCurrency: undefined }) : cur.costs,
         handleLinks,
+        delivery: mergeDelivery(cur.delivery, newDelivery),
         secret: picked.secret,
         secretMadeHere: picked.madeHere,
       };
     });
     if (ok) {
       // The newest costs per team win; say which teams took the pack's and which kept the newer ones here.
-      const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newSettings && "Circle settings",
+      const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newDelivery.length && describeDelivery(newDelivery), newSettings && "Circle settings",
         merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.cleared.length && `cleared costs for ${merged.cleared.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
       // Costs for a team with no profile here load but show nowhere yet: say so in the same message.
       const known = new Set([...state.records, ...profiles].map((r) => r.team));
@@ -256,7 +272,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           : "Costs per team are switched off for this Circle: switch them on in Settings to see or change the currency label.";
         toast.warning(`Costs in ${choices.slice(0, -1).join(", ")} and ${choices[choices.length - 1]}. This page keeps ${choices[0]}. ${where} ${notConverted}`);
       }
-      track(newMetrics.length ? "usage-export-loaded" : "files-loaded");
+      track(newMetrics.length ? "usage-export-loaded" : newDelivery.length ? "delivery-file-loaded" : "files-loaded");
       announce(`Loaded ${parts.join(", ")}.`);
     }
   };
@@ -296,7 +312,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         }}><Download aria-hidden="true" />Export CSV</Button>
         <div className="ml-auto"><StorageNote /></div>
       </div>
-      <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, and CSV exports. Several files at once.</p>
+      <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, the delivery file (CSV) and CSV exports. Several files at once.</p>
       {demoOn && <p className="text-sm text-muted-foreground" data-testid="demo-export-note">The demo's invented people, usage and costs are left out of the team pack and the CSV export: they hold only what you loaded or typed in. A demo team whose costs you changed counts as yours, with its other numbers.</p>}
       <LiveStatus>{msg ? `${msg} ${seq}` : ""}</LiveStatus>
       {skipNotes.length > 0 && (
@@ -413,6 +429,22 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           )}
         </section>
       )}
+
+      <section aria-labelledby="delivery-h" className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="delivery-h" className="font-semibold">Delivery data</h2>
+          {state.delivery.length > 0 && (
+            <Button variant="outline" size="sm" onClick={async () => {
+              if (!(await confirm({ title: "Remove all delivery data from this board?", destructive: true, confirmLabel: "Remove" }))) return;
+              if (commit((cur) => ({ ...cur, delivery: [] }))) announce("Delivery data removed.");
+            }}><Trash2 aria-hidden="true" />Remove delivery data</Button>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground" data-testid="delivery-loaded">
+          {state.delivery.length ? `Loaded: ${describeDelivery(state.delivery)}. ` : "None loaded. "}
+          The delivery file holds merged PRs, PR size and time to first review per team and week, with no names. It fills "Time to first review, with PR size" on the team board.
+        </p>
+      </section>
 
       <section aria-labelledby="met-h" className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
