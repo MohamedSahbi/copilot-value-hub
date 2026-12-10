@@ -1,13 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { expectNoA11yIssues } from "./a11y";
 
 // Step B0 (ADR-0036, ADR-0037): the first visit asks one question, each answer opens a board, and Reference lists the 28 KPIs.
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 // Each board has its own page and journey test: /me (e2e/me-board.spec.ts), /team (e2e/team-board.spec.ts),
 // /project (e2e/project-lead-journey.spec.ts) and /value (e2e/vp-journey.spec.ts, B3a).
@@ -24,7 +18,7 @@ test("the first visit asks one question with four answers, and no tabs, with no 
   for (const q of QUESTIONS) await expect(answers.filter({ hasText: q.answer })).toHaveCount(1);
   await expect(page.getByRole("tab")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   expect(errors).toEqual([]);
 });
 
@@ -34,7 +28,7 @@ test("Try the demo on the first visit opens today's views with the leader guide,
   const guide = page.getByRole("dialog");
   await expect(guide).toBeVisible();
   await expect.poll(() => guide.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await guide.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
 });
@@ -99,7 +93,7 @@ test("Reference lists the 28 KPIs with formula, window, pair and evidence, in pl
   await out01.getByRole("link", { name: "OUT-04" }).click();
   await expect(page.getByRole("article", { name: /OUT-04/ })).toBeFocused();
   await expect(page).toHaveURL(/#\/reference$/);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("a board's KPI link opens Reference at that KPI, and a KPI anchor opened in a new tab lands there too", async ({ page }) => {

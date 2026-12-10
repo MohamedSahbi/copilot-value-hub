@@ -1,16 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 // Step 4a: metric definitions in the app (ADR-0029) and the radar's text alternative.
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(" | ")}`)).toEqual([]);
-}
-
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
 });
@@ -21,7 +13,7 @@ test("the radar chart has its scores as a table for screen readers", async ({ pa
   const table = page.getByRole("table", { name: /scores 0 to 100/ }).first();
   await expect(table).toBeAttached();
   await expect(table.getByRole("rowheader").first()).toBeAttached();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("credits and lines added are read from the usage export, with the definition beside them", async ({ page }) => {
@@ -44,7 +36,7 @@ test("credits and lines added are read from the usage export, with the definitio
   await expect(page.getByText(/Active days: days with at least one prompt/)).toBeVisible();
   await expect(page.getByText(/AI credits: the sum of ai_credits_used/)).toBeVisible();
   await expect(page.getByText(/Lines are activity, not value/)).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("a lead whose own handle is on the reports list is told it counts as Lead", async ({ page }) => {
@@ -86,7 +78,7 @@ test("a Fluency context note shows only when a Fluency file is attached", async 
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await page.locator('input[type="file"]').setInputFiles(file(profile([{ fileName: "fluency.json", importedAt: "2026-11-01T10:00:00Z", format: "cli-fluency", categories: [{ qid: "f1", name: "Prompt Engineering", stage: 2, evidence: [], tips: [] }] }])));
   await expect(page.getByText("My second laptop has no export.")).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("'About how many hours a week?' appears only under 'More than 8 hours' (decision 59)", async ({ page }) => {
@@ -98,7 +90,7 @@ test("'About how many hours a week?' appears only under 'More than 8 hours' (dec
   await expect(box).toBeVisible();
   await box.fill("20");
   await expect(page.getByText("I feel confident using Copilot in my everyday work.")).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.getByText("4–8 hours", { exact: true }).click();
   await expect(box).toHaveCount(0);
 });

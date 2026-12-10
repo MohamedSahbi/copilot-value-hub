@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { showEveryTeam, costsOn } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
 test.beforeEach(({ page }) => costsOn(page));
@@ -8,12 +8,6 @@ test.beforeEach(({ page }) => costsOn(page));
 // The app opens empty, on a landing page; the demo is a choice, not the starting point.
 const DIR = "test-data/landing-and-demo/";
 const FILES = ["profile-kite-dev-sample.json", "profile-wren-dev-sample.json", "profile-lark-lead-sample.json", "usage-team-heron.ndjson"].map((f) => DIR + f);
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 test("the app opens empty on a landing page with no invented teams, and no accessibility issues", async ({ page }) => {
   const errors: string[] = [];
@@ -24,7 +18,7 @@ test("the app opens empty on a landing page with no invented teams, and no acces
   await expect(page.getByText("Customer Portal")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   expect(errors).toEqual([]);
 });
 
@@ -38,7 +32,7 @@ test("the demo fills the board, opens a sample profile at team level, and can be
   await expect(bar).toContainText("These teams and people are invented.");
   await expect(page.getByRole("tab", { name: "Team board" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Customer Portal");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   // Team level shows only your own profile: the sample stands in for it.
   await page.getByRole("tab", { name: "Profile & tips" }).click();
@@ -46,7 +40,7 @@ test("the demo fills the board, opens a sample profile at team level, and can be
   await bar.getByRole("button", { name: "Open the sample profile" }).click();
   await expect(page.getByRole("tab", { name: "Profile & tips" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Lucie Veselá");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   await bar.getByRole("button", { name: "Leave the demo" }).click();
   await expect(bar).toHaveCount(0);
@@ -117,7 +111,7 @@ test("the demo brings invented usage and costs, so Investment shows seats, credi
   await expect(page.getByRole("table", { name: "Paid vs active seats per team" }).getByRole("row", { name: /Customer Portal/ })).toContainText("6");
   await expect(page.getByRole("table", { name: "AI credits vs lines added" })).toBeAttached();
   await expect(page.getByRole("region", { name: "Return on investment, as a range" }).getByText("Estimated", { exact: true })).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("a team pack saved during the demo holds only your own data, and leaving keeps the costs you typed", async ({ page }) => {

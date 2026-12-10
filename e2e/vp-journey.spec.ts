@@ -1,15 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { expectNoA11yIssues } from "./a11y";
 
 // Step B3a: the VP board, `/value` (ADR-0038, ADR-0040, ADR-0044; decisions 201–204). Test data: test-data/value-board/.
 // The whole path (AGENTS.md, Consistency): arrive, try the demo, turn cost on, set the share, leave the demo,
 // load your own files, add a value story, export one page, leave and come back.
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 test("a VP reads the demo, sets the share of saved time, then loads their own files and adds a value story", async ({ page }) => {
   const errors: string[] = [];
@@ -31,7 +25,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   const own = await page.getByRole("link", { name: "Load your own files" }).boundingBox();
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.screenshot({ path: "test-results/value-1-empty.png", fullPage: true });
 
   // The demo stays on this board: four changes in words, the three sections, and cost off by default (ADR-0040).
@@ -44,7 +38,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByTestId("stories")).toContainText("3 stories");
   await expect(page.getByTestId("cost-off")).toBeVisible();
   await expect(page.getByText("EUR this month")).toHaveCount(0);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.screenshot({ path: "test-results/value-2-demo.png", fullPage: true });
 
   // Turn cost on in Settings, come back by the menu: break-even shows, and no return until the share is set (AT-07).
@@ -56,7 +50,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await page.getByRole("button", { name: "50%" }).click();
   await expect(page.getByTestId("roi")).toContainText("Between");
   await expect(page.getByRole("button", { name: "50%" })).toHaveAttribute("aria-pressed", "true");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.screenshot({ path: "test-results/value-3-cost.png", fullPage: true });
   await page.getByLabel("Share of saved time that becomes delivered work").fill("120");
   await expect(page.getByText("Type a whole number from 1 to 100.")).toBeVisible();
@@ -95,13 +89,13 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await page.getByLabel("Value, low end").fill("1000");
   await page.getByLabel("Value, high end").fill("5000");
   await expect(page.getByRole("listbox")).toHaveCount(0);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.getByRole("button", { name: "Save the story" }).click();
   await expect(page.getByTestId("stories")).toContainText("1 story");
   await expect(page.getByText("Osprey · Quality · 1,000 to 5,000")).toBeVisible();
   // Let the toast finish fading in, so axe checks its real colours.
   await expect(page.locator("[data-sonner-toast]").first()).toHaveCSS("opacity", "1");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.screenshot({ path: "test-results/value-4-own-files.png", fullPage: true });
 
   // Export one page: the browser's print window.

@@ -1,13 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { expectNoA11yIssues } from "./a11y";
 
 // Step B2: the team lead's board, `/team` (ADR-0038, ADR-0043, ADR-0044). Test data: test-data/team-board/.
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 /** Loads files in Files & data, then opens `/team` through the app, so what is loaded stays (it lives in memory). */
 async function loadThenOpenTeam(page: Page, files: string[]) {
@@ -35,7 +29,7 @@ test("with nothing loaded, /team offers your own files first, then the demo, wit
   const own = await page.getByRole("link", { name: "Load your own files" }).boundingBox();
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   expect(errors).toEqual([]);
 });
 
@@ -52,7 +46,7 @@ test("Try the demo fills the board in place: movement, funnel, playbook cards an
   // The demo's delivery rows fill "Time to first review, with PR size" (O1).
   await expect(page.getByTestId("first-review")).toContainText("1.9 hours");
   await expect(page.getByTestId("pr-size")).toContainText("56 lines");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   await page.getByRole("combobox", { name: "Team" }).click();
   await expect(page.getByRole("option")).toHaveText(["Cloud Automation", "Customer Portal", "Fleet Insights", "Small teams combined (2 teams, 5 people)"]);
@@ -65,7 +59,7 @@ test("Try the demo fills the board in place: movement, funnel, playbook cards an
   const gh = page.getByTestId("github-terms");
   await expect(gh).toContainText("Phase 1 · Code-first");
   await expect(gh).toContainText("GitHub phases, May 2026");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   // A row under N shows no number (AT-02): 4 of the 5 combined people use Copilot.
   await page.getByRole("combobox", { name: "Team" }).click();
@@ -89,7 +83,7 @@ test("in dark mode the filled board has no accessibility issues either", async (
   await page.getByRole("option", { name: "Fleet Insights" }).click();
   await page.getByRole("switch", { name: "Show in GitHub's terms" }).click();
   await expect(page.getByTestId("playbook-card")).toHaveCount(2);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("the Osprey test data: baseline from the first file, movement, ready for a next step and one card", async ({ page }) => {
@@ -100,7 +94,7 @@ test("the Osprey test data: baseline from the first file, movement, ready for a 
   await expect(page.getByTestId("ready")).toContainText("3 of 5 (60%)");
   await expect(page.getByTestId("playbook-card")).toHaveCount(1);
   await expect(page.getByTestId("playbook-card")).toContainText("Show what's new every two weeks");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("profiles without the usage export: the board says which file fills it", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoA11yIssues } from "./a11y";
 
 const DIR = "test-data/file-history";
 
@@ -32,8 +32,7 @@ test("Files & data lists each loaded file with what it added, newest first, and 
   await expect(items.nth(2)).toContainText("Loaded");
   await expect(items.nth(2)).toContainText("1 profile");
 
-  const { violations } = await new AxeBuilder({ page }).include('[data-testid="file-history"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(violations.filter((v) => v.impact !== "minor").map((v) => v.id)).toEqual([]);
+  await expectNoA11yIssues(page, '[data-testid="file-history"]');
 
   // Clearing the list removes nothing else: the profile stays.
   await page.getByRole("button", { name: "Clear this list" }).click();

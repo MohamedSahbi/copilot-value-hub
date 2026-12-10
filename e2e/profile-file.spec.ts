@@ -1,15 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
-
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-async function noSeriousIssues(page: Page, selector?: string) {
-  // Colours are checked at rest: wait for a dialog's fade-in (and the page's) to finish first.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-  const builder = new AxeBuilder({ page }).withTags(WCAG);
-  const { violations } = await (selector ? builder.include(selector) : builder).analyze();
-  expect(violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
+import { expectNoA11yIssues } from "./a11y";
 
 // A synthetic version 1 profile file, as people saved them before step 3b.
 const oldProfile = {
@@ -37,7 +28,7 @@ test("a developer opens their own file at team level, ticks a tip, adds a note a
   // No handle saved in this browser: it asks whose file this is before opening it (PR #19 re-review).
   const ask = page.getByRole("alertdialog", { name: "Is this you?" });
   await expect(ask).toContainText("Sam Example, @samx, Developer in Example Team");
-  await noSeriousIssues(page, '[role="alertdialog"]');
+  await expectNoA11yIssues(page, '[role="alertdialog"]');
   await ask.getByRole("button", { name: "Yes, it's mine" }).click();
   await expect(page.getByRole("heading", { name: "Sam Example" })).toBeVisible();
 
@@ -51,7 +42,7 @@ test("a developer opens their own file at team level, ticks a tip, adds a note a
   await expect(dialog).toContainText("Tip ticks");
   await dialog.getByLabel("About my usage data").fill("I work on two laptops.");
   await page.mouse.move(0, 0); // axe checks resting colours, not a button left under the pointer
-  await noSeriousIssues(page, '[role="dialog"]');
+  await expectNoA11yIssues(page, '[role="dialog"]');
 
   const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download", exact: true }).click()]);
   const saved = JSON.parse(await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf8")));
@@ -117,7 +108,7 @@ test("forget me clears what this browser keeps and everything loaded (ADR-0022)"
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Forget me on this device" }).click();
   const confirm = page.getByRole("alertdialog", { name: "Forget me on this device?" });
-  await noSeriousIssues(page, '[role="alertdialog"]');
+  await expectNoA11yIssues(page, '[role="alertdialog"]');
   await confirm.getByRole("button", { name: "Forget me" }).click();
   await page.waitForLoadState("load");
   // Nothing is left, so the page starts again from the landing page.
@@ -231,7 +222,7 @@ test("an invite to another Circle asks before it replaces this browser's Circle 
   await page.goto("/#/?circle=Team%20Kestrel&view=person");
   const ask = page.getByRole("alertdialog", { name: 'Join the Circle "Team Kestrel"?' });
   await expect(ask).toContainText('This browser is set up for the Circle "Rainbow Otters"');
-  await noSeriousIssues(page, '[role="alertdialog"]');
+  await expectNoA11yIssues(page, '[role="alertdialog"]');
   await ask.getByRole("button", { name: "Keep Rainbow Otters" }).click();
   await page.getByRole("tab", { name: "Settings" }).click();
   await expect(page.getByLabel("Circle name")).toHaveValue("Rainbow Otters");

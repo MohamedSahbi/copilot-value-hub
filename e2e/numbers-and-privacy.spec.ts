@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { openDemo, openSampleProfiles, showEveryTeam, costsOn } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
 test.beforeEach(({ page }) => costsOn(page));
@@ -10,13 +10,6 @@ test.beforeEach(({ page }) => costsOn(page));
 // Uses the hand-check files in test-data/numbers-and-privacy/ (see its README).
 const DIR = "test-data/numbers-and-privacy/";
 const fileOf = (name: string) => ({ name, mimeType: name.endsWith(".ndjson") ? "application/x-ndjson" : "application/json", buffer: readFileSync(DIR + name) });
-
-async function noIssues(page: Page, selector?: string) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-  const b = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
-  const { violations } = await (selector ? b.include(selector) : b).analyze();
-  expect(violations.filter((v) => v.impact !== "minor").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
@@ -39,7 +32,7 @@ test("two machines with the same stages both attach; removing the last file says
   await page.getByRole("button", { name: "Remove fluency-home-laptop.json" }).click();
   const left = page.getByRole("status").filter({ hasText: "The file is removed." });
   await expect(left).toContainText("stay as your answers");
-  await noIssues(page);
+  await expectNoA11yIssues(page);
   await left.getByRole("button", { name: "Clear those stages" }).click();
   await expect(prompt.getByRole("radio", { checked: true })).toHaveCount(0);
 });
@@ -57,7 +50,7 @@ test("a pack with costs only loads them, and a pack in another currency asks whi
   await input.setInputFiles(fileOf("team-pack-costs-only-usd.json"));
   const ask = page.getByRole("alertdialog", { name: "Costs in EUR and USD. Which label should this page use?" });
   await expect(ask).toContainText("Costs are not converted");
-  await noIssues(page, '[role="alertdialog"]');
+  await expectNoA11yIssues(page, '[role="alertdialog"]');
   await ask.getByRole("button", { name: "Keep EUR" }).click();
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByLabel("Currency label")).toHaveValue("EUR");
@@ -93,7 +86,7 @@ test("usage without credits: gaps are named, never shown as 0, idle seats or a s
   await expect(page.getByRole("table", { name: "Paid vs active seats per team" }).getByRole("row", { name: /Fleet Insights/ })).toHaveCount(0);
   const roi = page.getByRole("region", { name: "Return on investment, as a range" });
   await expect(roi.getByText(/this usage export has no AI credits, so the credit price can't be used/)).toBeVisible();
-  await noIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("switching Experience and AI fluency off takes their lens and stage change out of the value chain (ADR-0015)", async ({ page }) => {

@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { expectNoA11yIssues } from "./a11y";
 
 // GoatCounter on the public build (ADR-0024): fixed page names and named events only. An invite in the address
 // (`#/?circle=…&team=…`) names a Circle and a team, so no part of it may ever be sent.
@@ -46,8 +46,7 @@ test("the public build says openly what it counts, and its CSP allows only its o
   const note = page.getByRole("contentinfo");
   await expect(note).toContainText("counts page views and a few named actions");
   await expect(note).toContainText("never sends names, handles, Circle or team names");
-  const { violations } = await new AxeBuilder({ page }).include("footer").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  await expectNoA11yIssues(page, "footer");
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   expect(csp).toContain("connect-src 'self' https://e2e-stats.goatcounter.com;");
   expect(csp).toContain("script-src 'self';");

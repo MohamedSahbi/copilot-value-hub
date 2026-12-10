@@ -1,15 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
-
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-
-async function noSeriousIssues(page: Page, selector?: string) {
-  const builder = new AxeBuilder({ page }).withTags(WCAG);
-  const { violations } = await (selector ? builder.include(selector) : builder).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
+import { expectNoA11yIssues } from "./a11y";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
@@ -44,8 +35,8 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
   await expect(match.getByText("Every usage row matches a profile.")).toBeVisible();
   await expect(match.getByRole("button", { name: "Remove pair for zz-ghost" })).toBeVisible();
 
-  await noSeriousIssues(page, "#match-h");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page, "#match-h");
+  await expectNoA11yIssues(page);
   expect(errors).toEqual([]);
 });
 
@@ -54,7 +45,7 @@ test("team-level 'No profile of yours yet' on Profile & tips has no moderate, se
   await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await expect(page.getByText("No profile of yours yet")).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("hide teams with fewer than N people: 5 by default, travels in the invite and is told to members (ADR-0044)", async ({ page }) => {
@@ -71,7 +62,7 @@ test("hide teams with fewer than N people: 5 by default, travels in the invite a
   await page.getByRole("option", { name: "3 people" }).click();
   await expect(circle.getByLabel("Invite link")).toHaveValue(/min=3$/);
   await expect(circle.getByRole("combobox", { name: "Hide teams with fewer than 3 people" })).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   await page.goto("about:blank");
   await page.goto("/#/?circle=Platform&view=team&min=1");
@@ -96,7 +87,7 @@ test("small teams are combined into one row that can't be picked in the Team fil
   await expect(page.getByRole("option", { name: /Small teams combined/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: "Voices" }).getByText("Small teams combined").first()).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("combobox", { name: "Hide teams with fewer than 5 people" }).click();
@@ -117,7 +108,7 @@ test("a whole Circle under N shows only the empty state, with no total and no co
   await expect(page.getByTestId("combined-row")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Score by team" })).toHaveCount(0);
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("at team level, narrowing a team to one person by role shows no score at all (ADR-0010, ADR-0032)", async ({ page }) => {
@@ -145,7 +136,7 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   await circle.getByLabel("Your direct reports").blur();
   await expect(circle.getByText("Not GitHub handles or work emails, left out: <b>.")).toBeVisible();
   await circle.getByRole("switch", { name: "Count my own answers in the team average" }).click();
-  await noSeriousIssues(page, "#circle-h");
+  await expectNoA11yIssues(page, "#circle-h");
 
   await page.getByRole("tab", { name: "Team board" }).click();
   await expect(page.getByTestId("circle-count")).toContainText("2 of 3 direct reports shared.");
@@ -157,7 +148,7 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   await expect(page.getByText("Not in your Circle").first()).toBeVisible();
   await page.getByRole("button", { name: "Add to Circle: akrejci" }).click();
   await expect(page.getByTestId("waiting-for")).toContainText("3 of 4");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   // The lead is remembered, the list of reports is not.
   await page.reload();
@@ -177,7 +168,7 @@ test("the lead's handle and the Self-assessment handle prefill each other (PR #2
   const circle = page.getByRole("region", { name: "Your Circle" });
   await circle.getByRole("button", { name: "Use ana-dev, the handle from your Self-assessment" }).click();
   await expect(circle.getByLabel("You (the lead)")).toHaveValue("ana-dev");
-  await noSeriousIssues(page, "#circle-h");
+  await expectNoA11yIssues(page, "#circle-h");
 
   // The other way: a browser with no saved handle remembers the lead's for the Self-assessment.
   await page.evaluate(() => localStorage.clear());
@@ -198,7 +189,7 @@ test("a page with no Circle is offered the one the loaded profile files were sha
   await expect(dialog).toContainText('Your team: "Disputes".');
   // Axe reads colours mid fade-in as too light: wait for the dialog to finish opening.
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await dialog.getByRole("button", { name: "Use Payments" }).click();
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
