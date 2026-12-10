@@ -10,6 +10,7 @@
 //   node make-delivery-file.mjs --from 2026-11-01 --to 2026-11-30
 //   node make-delivery-file.mjs --weeks 4 --settings ~/elsewhere/delivery-settings.json   another folder
 //   node make-delivery-file.mjs --by-repo            one row per repo and week, not per team
+//   node make-delivery-file.mjs --find-repos ~/Repositories   first setup: prints a draft settings file from the clones there
 //   node make-delivery-file.mjs --check              lists the field names of one PR per repo (no values), to check the source
 //
 // Settings (delivery-settings.json, next to the CSV):
@@ -26,7 +27,7 @@
 // the hub still shows team totals from them.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -155,6 +156,57 @@ export function lastFullWeeks(weeks, today = new Date()) {
   const to = new Date(Date.parse(`${thisMonday}T00:00:00Z`) - DAY).toISOString().slice(0, 10);
   const from = new Date(Date.parse(`${thisMonday}T00:00:00Z`) - weeks * 7 * DAY).toISOString().slice(0, 10);
   return { from, to };
+}
+
+// ---------- First setup: find clones (remote URLs only) ----------
+
+/**
+ * Where a clone's remote points, from its URL alone: Azure DevOps (dev.azure.com, ssh.dev.azure.com,
+ * <org>.visualstudio.com) or GitHub (github.com, <name>.ghe.com). Null for anything else.
+ */
+export function parseRemote(url) {
+  const u = String(url ?? "").trim().replace(/\/+$/, "").replace(/\.git$/, "");
+  const dec = (x) => { try { return decodeURIComponent(x); } catch { return x; } };
+  let m = u.match(/^https?:\/\/(?:[^@/]+@)?dev\.azure\.com\/([^/]+)\/([^/]+)\/_git\/([^/]+)$/i)
+    ?? u.match(/^(?:ssh:\/\/)?(?:[^@/]+@)?ssh\.dev\.azure\.com[:/]v3\/([^/]+)\/([^/]+)\/([^/]+)$/i)
+    ?? u.match(/^(?:ssh:\/\/)?(?:[^@/]+@)?vs-ssh\.visualstudio\.com[:/]v3\/([^/]+)\/([^/]+)\/([^/]+)$/i);
+  if (m) return { source: "azure-devops", organization: dec(m[1]), project: dec(m[2]), repo: dec(m[3]) };
+  m = u.match(/^https?:\/\/(?:[^@/]+@)?([^./]+)\.visualstudio\.com\/(?:DefaultCollection\/)?([^/]+)\/_git\/([^/]+)$/i);
+  if (m) return { source: "azure-devops", organization: dec(m[1]), project: dec(m[2]), repo: dec(m[3]) };
+  m = u.match(/^(?:https?:\/\/(?:[^@/]+@)?|(?:ssh:\/\/)?git@)(github\.com|[^/:@]+\.ghe\.com)[:/]([^/]+)\/([^/]+)$/i);
+  if (m) return { source: "github", repo: `${m[2]}/${m[3]}`, ...(m[1].toLowerCase() === "github.com" ? {} : { host: m[1].toLowerCase() }) };
+  return null;
+}
+
+/** Git clones under `folder`, up to `depth` folders down: [{ path, url }]. Reads each clone's remote URL, nothing else. */
+export function findClones(folder, depth = 3) {
+  const found = [];
+  const walk = (dir, left) => {
+    if (existsSync(resolve(dir, ".git"))) {
+      try { found.push({ path: dir, url: run("git", ["-C", dir, "remote", "get-url", "origin"]) }); } catch { /* no origin */ }
+      return;
+    }
+    if (left === 0) return;
+    let entries = [];
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) if (e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules") walk(resolve(dir, e.name), left - 1);
+  };
+  walk(folder, depth);
+  return found;
+}
+
+/** A draft settings file from found clones: every repo once, with its clone, and "team" left for the user to fill. */
+export function draftSettings(clones) {
+  const repos = new Map();
+  const skipped = [];
+  for (const c of clones) {
+    const r = parseRemote(c.url);
+    if (!r) { skipped.push(c.path); continue; }
+    const key = JSON.stringify([r.source, r.host, r.organization, r.project, r.repo].map((x) => String(x ?? "").toLowerCase()));
+    if (!repos.has(key)) repos.set(key, { ...r, team: "", ...(r.source === "azure-devops" ? { clone: c.path } : {}) });
+  }
+  const sorted = [...repos.values()].sort((a, b) => [a.source, a.host ?? "", a.organization ?? "", a.project ?? "", a.repo].join("/").localeCompare([b.source, b.host ?? "", b.organization ?? "", b.project ?? "", b.repo].join("/")));
+  return { settings: { schema: SETTINGS_SCHEMA, output: "delivery.csv", repos: sorted }, skipped };
 }
 
 /** Checks the settings file and says plainly what is wrong. */
@@ -397,6 +449,15 @@ function args(argv) {
 
 async function main() {
   const a = args(process.argv.slice(2));
+  if (a["find-repos"]) {
+    // First setup: a draft to fill in ("team"), printed only. Nothing is written and nothing is read from the network.
+    const folder = resolve(expand(a["find-repos"]));
+    const { settings, skipped } = draftSettings(findClones(folder));
+    process.stdout.write(`${JSON.stringify(settings, null, 2)}\n`);
+    process.stderr.write(`${settings.repos.length} repos found in ${folder}. Fill in "team" for each, drop the ones to leave out, and save it as ${DEFAULT_SETTINGS}.\n`);
+    if (skipped.length) process.stderr.write(`${skipped.length} clones skipped: their remote is neither Azure DevOps nor GitHub.\n`);
+    return;
+  }
   const settingsPath = resolve(expand(a.settings ?? DEFAULT_SETTINGS));
   if (!existsSync(settingsPath)) throw new Error(`No settings file at ${settingsPath}. Ask your agent to "make my delivery file", or write one as shown at the top of this script.`);
   const home = dirname(settingsPath);

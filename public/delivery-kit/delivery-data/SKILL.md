@@ -10,6 +10,7 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
 ## Rules
 
 - Run `make-delivery-file.mjs` (in this skill's folder) for the counting. Never count PRs yourself or through MCP servers: the script gives the same numbers every time and keeps names out of the conversation.
+- Never look through the user's folders without asking first, and only the folder they name.
 - Never ask for, paste or store a token. Sign-in is `az login` (Azure DevOps) or `gh auth login` (GitHub), done by the user.
 - Don't print PR titles, people's names or emails in the chat. Talk about teams, weeks and counts only.
 - Everything lives in one folder, `~/copilot-value-hub-data/`: the settings (`delivery-settings.json`), the delivery file (`delivery.csv`) and the script's git history copies (`.git-history/`). Keep the answers in the settings file, so the next run needs one sentence. Don't put files anywhere else.
@@ -17,7 +18,8 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
 ## Steps
 
 1. **Find the settings** in `~/copilot-value-hub-data/delivery-settings.json` (create the folder if it's missing). If the file is there, read it, say which repos and teams it covers in one line, and go to step 3.
-2. **First run: ask the setup questions,** one message, and write the settings file from the answers:
+2. **First run: ask the setup questions,** one message, and write the settings file from the answers.
+   - Start with: "Do you keep your clones in one folder, for example ~/Repositories?" If yes, ask for permission in plain words first: "May I look in <folder> for git clones and read only their remote addresses? No code, history or files are read." Run it only after a clear yes, and only on the folder they named; if they say no, ask the questions below instead. Then run `node <this-skill-folder>/make-delivery-file.mjs --find-repos <folder>`. It reads only the clones' remote URLs and prints a draft settings file: every Azure DevOps and GitHub repo found, with its organisation, project, domain and clone. Show it grouped by organisation and project, ask which team owns each group (or repo), and which to leave out (forks, personal repos). Then ask only what the draft can't know, below, for repos that aren't cloned.
    - Where the code is, and how many places: one or more Azure DevOps organisations (each with one or more projects), one or more GitHub organisations or accounts, or a mix of both. Ask this first, then go through each place in turn. Every repo entry names its own source, organisation and project, so any mix fits in one settings file and one delivery file.
    - Azure DevOps: the organisation (the part after `dev.azure.com/`), the project and the repos. To list repos, offer `az repos list --organization https://dev.azure.com/<org> --project <project> --query "[].name" -o tsv` (needs `az extension add --name azure-devops`).
    - GitHub: the repos as `owner/name`. To list them, offer `gh repo list <owner> --limit 200 --json name -q ".[].name"`. If the company's GitHub has its own domain (`<name>.ghe.com`), add `"host": "<name>.ghe.com"` to each of its repos. If `gh auth status` lists more than one account, ask which one can open these repos and put it in `"account": "<login>"` on each GitHub repo. The script then reads with that account and leaves the active one as it is; don't run `gh auth switch`.
