@@ -27,11 +27,11 @@ import { addFileEntries, fileEntry, outcomeFor, type Added, type FileEntry } fro
 import { FileHistory } from "@/features/file-history";
 import { circleQuestion, offerCircle, offerDetails, withCircle } from "@/data/circle-from-files";
 import { useHub } from "@/features/hub-context";
-import { mergeActivity, type DeliveryRecord, type ToolActivityDay } from "@/data/canonical";
+import { mergeActivity, mergeRepoActivity, type DeliveryRecord, type RepoActivityDay, type ToolActivityDay } from "@/data/canonical";
 import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery } from "@/data/delivery";
 import { newSecret, pickSecret } from "@/data/circle-code";
 import { activityForPack, teamScopes, type Scope } from "@/data/scope";
-import { withUsage } from "@/data/with-usage";
+import { withRepoDays, withUsage } from "@/data/with-usage";
 import { phaseNotes } from "@/data/usage-notes";
 
 /** `files`: the files loaded in this tab, newest first. Memory only: never saved, never in a pack or export (ADR-0022). */
@@ -42,6 +42,8 @@ import { phaseNotes } from "@/data/usage-notes";
 export interface HubState {
   records: Response[]; metrics: UserMetric[]; settings: HubSettings; handleLinks: HandleLink[]; costs: Costs; files: FileEntry[];
   activity: ToolActivityDay[]; scopes: Scope[]; secret?: string;
+  /** Repository days from GitHub's repository-level report, for `/project` (B4). No person in them. */
+  repoActivity: RepoActivityDay[];
   /** Team-week delivery rows from the delivery file (O1). Memory only; not in the team pack yet. */
   delivery: DeliveryRecord[];
   /** True while the secret was made on this page and never loaded: a secret from a pack then replaces it (ADR-0045). */
@@ -102,6 +104,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     let newLinks: HandleLink[] | undefined;
     let newCosts: Costs | undefined;
     let newActivity: ToolActivityDay[] = [];
+    let newRepos: RepoActivityDay[] = [];
     let newScopes: Scope[] = [];
     let newDelivery: DeliveryRecord[] = [];
     // Every secret the packs carry, in load order.
@@ -125,11 +128,13 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         if (tooBig(file, limit)) { problem(`larger than ${limit} MB, not loaded`); continue; }
         if (usageFile) {
           const res = await readUsageFile(file);
-          if (!res.rows) problem("no user rows");
+          if (!res.rows && !res.repos.length) problem("no user rows");
           if (skippedCount(res.skipped)) note(describeSkipped(res.skipped, "line"));
           newMetrics = mergeMetrics(newMetrics, res.metrics.map((m) => ({ ...m, file: file.name })));
           newActivity = mergeActivity(newActivity, res.activity);
           added.users = res.metrics.length;
+          newRepos = mergeRepoActivity(newRepos, res.repos);
+          added.repos = new Set(res.repos.map((d) => d.repo_key)).size;
           added.notes = phaseNotes(res.activity, res.warnings);
         } else if (lower.endsWith(".json")) {
           const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
@@ -144,6 +149,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (res.settings) newSettings = packSettings(res.settings, settings, res.missingSettings);
           if (res.handleLinks) newLinks = res.handleLinks;
           if (res.activity) newActivity = mergeActivity(newActivity, res.activity);
+          if (res.repoActivity) newRepos = mergeRepoActivity(newRepos, res.repoActivity);
           if (res.scopes) newScopes = [...newScopes.filter((s) => !res.scopes!.some((n) => n.id === s.id)), ...res.scopes];
           if (res.secret) packSecrets.push(res.secret);
           // Several packs at once merge in turn: the newest costs per team win, whatever the order.
@@ -176,7 +182,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       }
     }
     // Nothing to load means a pack's Circle settings are not applied either: list them only when the load goes ahead.
-    const goesAhead = profiles.length > 0 || newMetrics.length > 0 || !!newCosts || newDelivery.length > 0;
+    const goesAhead = profiles.length > 0 || newMetrics.length > 0 || newRepos.length > 0 || !!newCosts || newDelivery.length > 0;
     const entries = read.map(({ file, added, reasons }) => {
       const { outcome, detail } = outcomeFor(goesAhead ? added : { ...added, settings: false }, reasons);
       return fileEntry(file, outcome, detail);
@@ -242,7 +248,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       const picked = pickSecret(cur, packSecrets);
       if (picked.other) secretNote = "a team pack from another Circle or an older setup has another Circle secret; this page keeps its own, so codes made later follow this page's";
       return {
-        ...used.next,
+        ...withRepoDays(used.next, newRepos),
         records,
         metrics: mergeMetrics(cur.metrics, newMetrics),
         settings: nextSettings,
@@ -256,7 +262,8 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     });
     if (ok) {
       // The newest costs per team win; say which teams took the pack's and which kept the newer ones here.
-      const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newDelivery.length && describeDelivery(newDelivery), newSettings && "Circle settings",
+      const parts = [profiles.length && `${profiles.length} profiles`, newMetrics.length && `usage metrics for ${newMetrics.length} users`, newDelivery.length && describeDelivery(newDelivery),
+        newRepos.length && `pull requests for ${new Set(newRepos.map((d) => d.repo_key)).size} repositories (for "How is AI helping my project?")`, newSettings && "Circle settings",
         merged?.updated.length && `costs for ${merged.updated.join(", ")}`, merged?.cleared.length && `cleared costs for ${merged.cleared.join(", ")}`, merged?.kept.length && `newer costs already on this page kept for ${merged.kept.join(", ")}`].filter(Boolean);
       // Costs for a team with no profile here load but show nowhere yet: say so in the same message.
       const known = new Set([...state.records, ...profiles].map((r) => r.team));
@@ -303,7 +310,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (!state.secret) commit((cur) => (cur.secret ? cur : { ...cur, secret, secretMadeHere: true }));
           const teams = new Set(own.records.map((r) => r.team.trim().toLowerCase()));
           const scopes = teamScopes(own.records, state.scopes, settings.handleSuffix).filter((s) => s.kind !== "team" || s.baseline || teams.has(s.name.toLowerCase()));
-          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), scopes, secret }), null, 2), "application/json");
+          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), repoActivity: own.repoActivity, scopes, secret }), null, 2), "application/json");
           announce("Team pack downloaded.");
           track("team-pack-downloaded");
         }}><Package aria-hidden="true" />Save team pack</Button>
@@ -312,7 +319,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         }}><Download aria-hidden="true" />Export CSV</Button>
         <div className="ml-auto"><StorageNote /></div>
       </div>
-      <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, the delivery file (CSV) and CSV exports. Several files at once.</p>
+      <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, GitHub's repository report (NDJSON, for projects), the delivery file (CSV) and CSV exports. Several files at once.</p>
       {demoOn && <p className="text-sm text-muted-foreground" data-testid="demo-export-note">The demo's invented people, usage and costs are left out of the team pack and the CSV export: they hold only what you loaded or typed in. A demo team whose costs you changed counts as yours, with its other numbers.</p>}
       <LiveStatus>{msg ? `${msg} ${seq}` : ""}</LiveStatus>
       {skipNotes.length > 0 && (
@@ -442,7 +449,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         </div>
         <p className="text-sm text-muted-foreground" data-testid="delivery-loaded">
           {state.delivery.length ? `Loaded: ${describeDelivery(state.delivery)}. ` : "None loaded. "}
-          The delivery file holds merged PRs, PR size and time to first review per team and week, with no names. It fills "Time to first review, with PR size" on the team board.
+          The delivery file holds merged PRs, PR size and time to first review per team and week, with no names. It fills "Time to first review, with PR size" on the team board, and on the project board when it has one row per repository.
         </p>
       </section>
 
@@ -452,7 +459,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           {metrics.length > 0 && (
             <Button variant="outline" size="sm" onClick={async () => {
               if (!(await confirm({ title: "Remove all usage metrics from this board?", destructive: true, confirmLabel: "Remove" }))) return;
-              if (commit((cur) => ({ ...cur, metrics: [], activity: [] }))) announce("Usage metrics removed.");
+              if (commit((cur) => ({ ...cur, metrics: [], activity: [], repoActivity: [] }))) announce("Usage metrics removed.");
             }}><Trash2 aria-hidden="true" />Remove usage metrics</Button>
           )}
         </div>

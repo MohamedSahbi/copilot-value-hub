@@ -25,6 +25,7 @@ Keep the files small: a handful of people and teams is enough to show the behavi
 | Profile file (`cvh.profile/…`) | Files & data › Load files, or Profile & tips › Open your profile file | JSON |
 | Team pack (`cvh.teampack/…`) | Files & data › Load files | JSON |
 | GitHub usage export | Files & data › Load files, Split metrics, or Where am I with AI? › Your phase | NDJSON (`.ndjson`, `.jsonl`) |
+| GitHub repository report (`repos-1-day`) | How is AI helping my project? › Files for this project, or Files & data › Load files | NDJSON (`.ndjson`, `.jsonl`) |
 | Delivery file (team-week rows, no names) | Files & data › Load files | CSV with `team_key,week_start,…` |
 | AI Fluency export | Where am I with AI? › Your AI Fluency file, or Self-assessment › Attach AI Fluency file | JSON |
 | Direct reports or a handle list | Pasted in Settings › Your Circle, or in Split metrics | Text, one handle per line (`.txt`) |

@@ -1,6 +1,6 @@
 # Load my files on "Where am I with AI?" (`/me`)
 
-**What it checks:** the kit gathers your own files into `~/copilot-value-hub-data/me/` (decision 197), and **Load my files** on `/me` takes that folder in one pick and sorts the files by what is inside them (decision 198). All data is synthetic: invented handles and team (ADR-0025).
+**What it checks:** the kit gathers your own files into `~/copilot-value-hub-data/me/` (decision 198), and **Load my files** on `/me` takes that folder in one pick and sorts the files by what is inside them (decision 199). All data is synthetic: invented handles and team (ADR-0025).
 
 | Folder or file | What it is |
 | --- | --- |

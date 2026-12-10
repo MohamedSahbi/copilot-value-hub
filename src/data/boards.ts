@@ -1,5 +1,5 @@
 // The four boards the first visit opens (ADR-0037, spec docs/specs/boards-and-kpis.md "Boards").
-// Each is a placeholder until its own step ships: `/me` has its own page since B1 (`src/pages/me.tsx`), `/team` since B2 (`src/pages/team-board.tsx`); B3 `/value`, B4 `/project` follow.
+// Each is a placeholder until its own step ships: `/me` has its own page since B1 (`src/pages/me.tsx`), `/team` since B2 (`src/pages/team-board.tsx`), `/project` since B4 (`src/pages/project-board.tsx`); B3 `/value` follows.
 
 export type BoardId = "me" | "team" | "value" | "project";
 
@@ -54,8 +54,8 @@ export const BOARDS: BoardInfo[] = [
   {
     id: "project", path: "/project", question: "How is AI helping my project?", audience: "For project leads",
     opensOn: "Whether AI helps this project deliver on time and on quality.",
-    tiles: ["Merged PRs and lead time against the project's own start", "Share of PRs written by an agent", "Change failure rate and rework", "Phases of the people on the project"],
-    kpis: ["OUT-01", "OC-01", "OUT-02", "OC-02", "OC-03", "DEP-01"],
+    tiles: ["Merged pull requests per person against the project's own start", "Share of pull requests an agent wrote", "Time to first review", "Phases of the people on the project", "Credits of people working here"],
+    kpis: ["OUT-01", "OUT-02", "OUT-03", "DEP-01", "INV-05"],
     meanwhile: { label: "Load your own files", tab: "data" },
     demoTab: "board",
   },
