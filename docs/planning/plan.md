@@ -27,6 +27,10 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| Value stories hold free text (title, problem, evidence) and travel in the team pack: leave them out, or ask first, when B3b sends packs outside the Circle (with the free-text row for survey answers) | PR #64 review round 1 | B3b |
+| `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
+| Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |
+| Demo delivery data: add a week where failed releases rise, so the "more" arrow on `/value` has a picture too | PR #64 review round 1 | if the demo is touched |
 | `/value`: OUT-01 split by GitHub's phases (Code-first, Agent-first, Multi-agent) from GitHub's organisation report (`totals_by_ai_adoption_phase`: `total_pull_requests_merged`, `users_in_phase_28d`; checked 10 Dec in GitHub's example schema and changelog, V-16), as an extra line beside the delivery file's number, labelled a correlation and "GitHub phases"; needs an adapter for the organisation report. GitHub repos only, so never the main number (decision 203) | B3a (decision 203) | after B3a |
 | Delivery kit: fill `lead_time_hours_median`, `deploys` and `change_failure_rate` (Azure Pipelines, GitHub Actions deployments), so "Time to ship" and "Failed releases" on `/value` fill from real files, not only the demo | B3a | after B3a |
 | Files and data: page the profiles and delivery data tables at 10 rows (a choice of 20), with a search box above each table (Mohamed, 10 Dec) | Mohamed (10 Dec) | B5 or before |
