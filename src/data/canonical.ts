@@ -81,15 +81,15 @@ export function isDay(x: unknown): x is string {
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === x;
 }
 
-const key = (d: Pick<ToolActivityDay, "person_key" | "tool" | "date">) => `${d.person_key}|${d.tool}|${d.date}`;
+export const activityKey = (d: Pick<ToolActivityDay, "person_key" | "tool" | "date">) => `${d.person_key}|${d.tool}|${d.date}`;
 
 /**
  * Adds rows from a newer file: a person's day in the newer file replaces the same day from an older one,
  * so two overlapping exports never count a day twice.
  */
 export function mergeActivity(cur: readonly ToolActivityDay[], add: readonly ToolActivityDay[]): ToolActivityDay[] {
-  const map = new Map(cur.map((d) => [key(d), d]));
-  for (const d of add) map.set(key(d), d);
+  const map = new Map(cur.map((d) => [activityKey(d), d]));
+  for (const d of add) map.set(activityKey(d), d);
   return [...map.values()];
 }
 

@@ -20,7 +20,7 @@ import { countPage, track } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import { MAX_FILE_MB, MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { readUsageFile } from "@/data/read-usage";
-import { withUsageFile } from "@/data/with-usage";
+import { withUsageFile, withoutUsageFile } from "@/data/with-usage";
 import { describeAdded, fileEntry } from "@/data/file-history";
 import { readTextFile, sameExport } from "@/data/fluency";
 import { MAX_MACHINES, describeSkipped, skippedCount } from "@/data/schemas";
@@ -41,7 +41,7 @@ const today = () => {
  */
 export function MePage() {
   const b = boardById("me");
-  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency } = useHub();
+  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency, myUsage, setMyUsage } = useHub();
   const [savedHandle, setSavedHandle] = useState(readSavedHandle);
   const [mode, setMode] = useState<Mode>("idle");
   const resultHeading = useRef(false);
@@ -126,7 +126,10 @@ export function MePage() {
     try {
       const res = await readUsageFile(file);
       if (!res.rows) { toast.error(`${file.name} has no user rows. Pick a GitHub Copilot usage export (NDJSON).`); return; }
-      commit((cur) => withUsageFile(cur, res.metrics.map((m) => ({ ...m, file: file.name })), res.activity, fileEntry(file, "loaded", describeAdded({ users: res.metrics.length }))).next);
+      const metrics = res.metrics.map((m) => ({ ...m, file: file.name }));
+      commit((cur) => withUsageFile(cur, metrics, res.activity, fileEntry(file, "loaded", describeAdded({ users: res.metrics.length }))).next);
+      // Kept so this file alone can be removed later; the same name again replaces it.
+      setMyUsage((cur) => [...cur.filter((f) => f.name !== file.name), { name: file.name, metrics, activity: res.activity }]);
       track("usage-export-loaded");
       toast.success(`Loaded usage from ${file.name}.`);
       // Lines left out are named, as in Files and data (PR #55 review).
@@ -152,12 +155,21 @@ export function MePage() {
       toast.error(`${file.name} could not be read as JSON.`);
     }
   };
+  const shownUsage = myUsage.filter((f) => state.metrics.some((m) => m.file === f.name));
   const phaseProps = {
     phases, state: phaseState, demo, canType: !teamFile && !sample,
     onHandle: (h: string) => { saveHandle(h); setSavedHandle(h); }, onLoad: (f: File) => void loadUsage(f),
-    usageFiles: [...new Set(state.metrics.map((m) => m.file).filter((f): f is string => !!f))],
-    // Removes all usage on the page, as Files and data does: usage days don't record their file.
-    onRemove: () => { commit((cur) => ({ ...cur, metrics: [], activity: [] })); toast.success("Usage removed. Load another export."); },
+    // Files loaded here that are still on the page (Files and data can remove all usage).
+    usageFiles: shownUsage.map((f) => f.name),
+    onRemove: (name: string) => {
+      const removed = myUsage.find((f) => f.name === name);
+      if (!removed) return;
+      const remaining = myUsage.filter((f) => f !== removed);
+      commit((cur) => withoutUsageFile(cur, removed, remaining));
+      setMyUsage(() => remaining);
+      toast.success(`${name} removed.`);
+    },
+    otherUsage: state.activity.length > 0 && !shownUsage.length,
   };
   const fluencyFiles = demo ? [] : myFluency;
   const fluencyLoaded = fluencyFromProfile.length + fluencyFiles.length > 0;

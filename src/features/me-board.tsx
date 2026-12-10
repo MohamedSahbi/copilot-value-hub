@@ -282,7 +282,7 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, askH
 export type PhaseState = "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
 
 /** Your phase per tool, beside GitHub's own label (D-09: your own page only), the change, and your own credits. */
-export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usageFiles = [], onRemove }: {
+export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usageFiles = [], onRemove, otherUsage }: {
   phases?: MyPhases; demo: boolean;
   /** Why there are no phases: no ID of yours known, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
   state: PhaseState;
@@ -291,9 +291,11 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
   onHandle: (handle: string) => void;
   /** Reads a usage export here, on this page. */
   onLoad: (file: File) => void;
-  /** The usage files loaded in this tab, by name, and removing them all (like Files and data's "Remove usage metrics"). */
+  /** The usage files loaded on this page, by name, each with its own Remove, like "Your AI Fluency file". */
   usageFiles?: readonly string[];
-  onRemove?: () => void;
+  onRemove?: (name: string) => void;
+  /** Usage loaded in Files and data, not here: it is managed there. */
+  otherUsage?: boolean;
 }) {
   const [handle, setHandle] = useState("");
   const askHandle = canType && (state === "no-id" || state === "no-rows");
@@ -355,10 +357,19 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
       {!demo && (
         <div className="space-y-3">
           {usageFiles.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span>{usageFiles.join(", ")}</span>
-              {onRemove && <Button type="button" variant="ghost" size="sm" onClick={onRemove}><X aria-hidden="true" />Remove<span className="sr-only"> the usage loaded on this page</span></Button>}
-            </div>
+            <ul className="space-y-1 text-sm" aria-label="Usage exports loaded here">
+              {usageFiles.map((name) => (
+                <li key={name} className="flex flex-wrap items-center gap-2">
+                  <span>{name}</span>
+                  {onRemove && <Button type="button" variant="ghost" size="sm" onClick={() => onRemove(name)}><X aria-hidden="true" />Remove<span className="sr-only"> {name}</span></Button>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {otherUsage && (
+            <p className="text-sm text-muted-foreground">
+              The usage on this page was loaded in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files and data</Link>: remove it there.
+            </p>
           )}
           <FileButton label={usageFiles.length ? "Load another usage export" : "Load your usage export"} accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />
         </div>

@@ -263,13 +263,27 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
   await keep.getByRole("button", { name: "Make my profile file" }).click();
   await expect(phase).toContainText("The usage loaded here has several people");
   await expect(phase).not.toContainText("Delegate");
-  // The wrong file can be removed and another loaded, as in "Your AI Fluency file" (Mohamed, 9 Dec).
+  // Loaded in Files and data, it is removed there: /me says so instead of a dead end.
+  await expect(phase).toContainText("The usage on this page was loaded in Files and data: remove it there.");
+});
+
+test("a usage export loaded on /me can be removed on its own, and another loaded, like the AI Fluency file (Mohamed, 9-10 Dec)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/#/me");
+  const phase = page.getByRole("region", { name: "Your phase", exact: true });
+  await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
+  await expect(phase).toContainText("The usage loaded here has several people");
+  await expect(phase.getByRole("button", { name: "Load another usage export" })).toBeVisible();
+  await phase.locator('input[type="file"]').setInputFiles("test-data/agent-edits/usage-agent-mode-and-edits.ndjson");
+  await expect(phase.getByRole("listitem")).toHaveCount(2);
+  // Each file has its own Remove: taking one off keeps the other.
+  await phase.getByRole("button", { name: "Remove usage-agent-mode-and-edits.ndjson" }).click();
+  await expect(phase.getByRole("listitem")).toHaveCount(1);
   await expect(phase).toContainText("usage-kite-october-november.ndjson");
-  await phase.getByRole("button", { name: /Remove/ }).click();
+  await phase.getByRole("button", { name: "Remove usage-kite-october-november.ndjson" }).click();
   await expect(phase).not.toContainText("several people");
   await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
-  await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
-  await expect(phase.getByRole("button", { name: "Load another usage export" })).toBeVisible();
+  await noSeriousIssues(page);
 });
 
 test("the tips come right after the result, and your AI Fluency file loads on /me and goes in your profile file", async ({ page }) => {
