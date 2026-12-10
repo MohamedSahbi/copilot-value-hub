@@ -415,7 +415,7 @@ export const DEFAULT_SETTINGS: HubSettings = {
   lead: "",
   members: [],
   countLead: true,
-  costs: true,
+  costs: false,
 };
 export function normalizeSettings(x: unknown): HubSettings {
   // `boardName` is the pre-Circle name, still read from older team packs.
@@ -441,7 +441,7 @@ export function normalizeSettings(x: unknown): HubSettings {
     lead: cleanHandle(o.lead),
     members: cleanMembers(o.members),
     countLead: typeof o.countLead === "boolean" ? o.countLead : true,
-    costs: typeof o.costs === "boolean" ? o.costs : true,
+    costs: typeof o.costs === "boolean" ? o.costs : false,
   };
 }
 export function enabledPillars(s: HubSettings): PillarId[] {

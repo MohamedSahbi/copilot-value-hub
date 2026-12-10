@@ -22,6 +22,11 @@ export interface Costs {
   currency: string;
   teams: Record<string, TeamCosts>;
   updated?: Record<string, string>;
+  /**
+   * The share of saved time that becomes delivered work, 0 to 1 (decisions 119 and 201). Typed by the board's reader on
+   * `/value`; no default, so no ROI shows until it is set. One for the Circle, kept with the costs.
+   */
+  share?: number;
   /** In memory only: the currency label came from the demo, not from the person. Never in a team pack. */
   demoCurrency?: boolean;
 }
@@ -74,12 +79,36 @@ export function mergeCosts(current: Costs, incoming: Costs, packCreatedAt = ""):
     else kept.push(t);
   }
   // Maps, then Object.fromEntries: a team called "__proto__" stays an ordinary key (ADR-0027).
-  return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps) }, updated, kept, cleared };
+  // The share is the page reader's own assumption: a pack's share only fills a page that has none yet.
+  const share = current.share ?? incoming.share;
+  return { costs: { currency: current.currency || incoming.currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(stamps), ...(share !== undefined ? { share } : {}) }, updated, kept, cleared };
 }
 
-/** True when a pack's costs hold a typed cost or a stamped clear: either can change the page. */
+/** True when a pack's costs hold a typed cost, a stamped clear or the share of saved time: each can change the page. */
 export function hasCostsOrClears(c: Costs): boolean {
-  return hasCosts(c) || Object.keys(c.teams).some((t) => stampTime(own(c.updated, t)) !== undefined);
+  return hasCosts(c) || c.share !== undefined || Object.keys(c.teams).some((t) => stampTime(own(c.updated, t)) !== undefined);
+}
+
+/** A share of saved time from a number typed as a percentage: 1 to 100 becomes 0.01 to 1; anything else is no share. */
+export function shareFromPercent(x: number): number | undefined {
+  return Number.isFinite(x) && x >= 1 && x <= 100 ? Math.round(x) / 100 : undefined;
+}
+
+/** The share as the box shows it: 0.5 is "50", none is empty. */
+export function shareText(share: number | undefined): string {
+  return share !== undefined ? String(Math.round(share * 100)) : "";
+}
+
+/**
+ * What the share box shows after the stored share changed. A share from outside (a team pack loaded) replaces the
+ * box, but what the person is typing stays: a valid number that is already the share, or a number not yet valid
+ * (the stored share is then empty, and the box keeps it so they can correct it).
+ */
+export function shareBoxAfter(text: string, share: number | undefined): string {
+  const typed = text.trim() === "" ? undefined : shareFromPercent(Number(text));
+  if (typed === share) return text;
+  if (share === undefined && text.trim() !== "" && typed === undefined) return text;
+  return shareText(share);
 }
 
 /** True when at least one team has a typed cost. */

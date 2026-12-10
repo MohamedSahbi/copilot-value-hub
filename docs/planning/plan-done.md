@@ -58,12 +58,17 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | B1a | `/me`, PR 1 (decision 168): quick pass of 6 questions with a first result on two axes, "Sharpen this result", change since last time, 1–2 tips, results kept in your own profile file and never in a team pack. D-05 decided (166) | B0, A0b | 0037 | Done (PR #52) |
 
 | B1b | `/me`, PR 2: phase per tool with "How GitHub classifies you" (own page only, teams see counts, D-09, ADR-0049), beside the result, never merged; phase change; own credits privately; private phase goal; the learning habit (decisions 174–176) | B1a | 0043, 0049 | Done (PR #54) |
+| B2 | `/team`: DEP-01 movement, ADO-01 funnel, ADO-03, OUT-03 with OUT-04 where data exists, EXP-05, playbook cards; optional "show in GitHub's terms". OUT-03, OUT-04 and EXP-05 say which file fills them until O1 and the community file exist; D-06 decided (decision 170) | B0, A0a; D-06 | 0038, 0043, 0044 | Done (PR #51) |
+| B4 | `/project`: project scope (repos + roster), repo-level report adapter, delivery tiles against the project's baseline, credits range as context. D-01 decided (decision 185); roster rule in ADR-0054 (decision 186) | B0, A0; D-01 | 0039, 0044, 0054 | Done (PR #60) |
+| O2 | Your files for `/me`: the O1 skill gets a second job (runs the AI Fluency command, gathers your profile file and older results into one folder, says to ask your admin for the usage export) and `/me` gets one "Load my files" button that sorts files by what is inside (decision 183) | O1 | 0042 | Done (PR #61): decisions 198–199, ADR-0055 |
 | O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs), Azure DevOps first, then GitHub; one agent skill that asks the setup questions, runs the script and checks the CSV (decision 182) | A0; V-06, V-07; D-03 answered (decision 182) | 0042 | Done (PR #59): ADR-0050 to ADR-0052, decisions 190–196 |
 
 ## Closed Backlog items
 
 | Item | From | Suggested step |
 |---|---|---|
+| ~~The Reference page leaves out the break-even "Detail" table, which holds "no ROI until r is set": put that rule in Part 3 in plain words | PR #46 review round 1 | Done in B3a: OUT-01 row and break-even text in Part 3~~ |
+| ~~`/team` and `/project` each have their own Tile and "not enough" card: move them to one shared component | B4 | Done in B3a: `src/features/board-tile.tsx`~~ |
 | ~~`/project` (B4): fill its delivery tile from the delivery rows (`state.delivery`, `src/data/delivery.ts`) once both are on main; rows with a `repo_key` (decision 194) can match the project's repos directly~~ Done in PR #60 (decision 197) | O1, B4 thread | whichever merges second |
 | ~~A lead who types a handle and its email on two lines gets two reports, and one profile then counts for both: merge list entries one profile matches, or hint at it~~ Done in B2: a profile that carries both joins the two entries | PR #49 review round 1 | B2 |
 | ~~A baseline from one load holding two exports (October and November together) uses the latest 28 days: decide whether it should use the earliest (ADR-0038 "first import")~~ Done in B2: the team's first 28 days, or its latest when too few people are in them (decision 171) | PR #47 review round 1 | B2 |

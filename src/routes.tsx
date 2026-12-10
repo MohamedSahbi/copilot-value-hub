@@ -2,10 +2,10 @@ import { Suspense, lazy, type ReactElement } from "react";
 import { HomeIcon, type LucideIcon } from "lucide-react";
 import { HomePage } from "@/pages/home";
 import { FirstVisitPage } from "@/pages/first-visit";
-import { BoardPage } from "@/pages/board";
 import { MePage } from "@/pages/me";
 import { TeamBoardPage } from "@/pages/team-board";
 import { ProjectBoardPage } from "@/pages/project-board";
+import { ValueBoardPage } from "@/pages/value-board";
 import { LoadingState } from "@/components/states";
 
 // Loads on first visit, so the app's first screen does not carry the release history.
@@ -33,7 +33,7 @@ export const routes: AppRoute[] = [
   { path: "/", element: <FirstVisitPage />, label: "Home", icon: HomeIcon },
   { path: "me", element: <MePage /> },
   { path: "team", element: <TeamBoardPage /> },
-  { path: "value", element: <BoardPage key="value" id="value" /> },
+  { path: "value", element: <ValueBoardPage /> },
   { path: "project", element: <ProjectBoardPage /> },
   { path: "explore", element: <HomePage /> },
   { path: "reference", element: <Suspense fallback={<LoadingState />}><ReferencePage /></Suspense> },

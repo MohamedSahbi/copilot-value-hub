@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo } from "./demo";
+import { openDemo, costsOn } from "./demo";
+
+// Cost on, as before B3a made it off by default (ADR-0040).
+test.beforeEach(({ page }) => costsOn(page));
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 async function noIssues(page: Page, selector?: string) {

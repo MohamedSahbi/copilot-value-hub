@@ -1,6 +1,7 @@
 // File formats: profile files, team packs, AI Fluency exports and GitHub usage-metrics NDJSON.
 import { isCliFluency, parseCliFluency } from "@/data/fluency-cli";
 import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric } from "@/data/usage";
+import { parseStories, type ValueStory } from "@/data/stories";
 // Re-exported so older imports keep working; light modules import from "@/data/usage" to keep zod out of the first load.
 export { MAX_FILE_MB, MAX_USAGE_MB, metricFor, tooBig, type UserMetric };
 import { fromRow, normalizeSettings, type CircleSnapshot, type FluencySummary, type HubSettings, type Response } from "@/data/assessment";
@@ -183,17 +184,19 @@ export function forTeamPack(r: Response): Response {
 }
 
 /** What A0 adds to the team pack the lead keeps: canonical usage days, scopes with baselines, the Circle's secret. */
-export interface PackExtra { activity?: readonly ToolActivityDay[]; repoActivity?: readonly RepoActivityDay[]; scopes?: readonly Scope[]; secret?: string }
+export interface PackExtra { activity?: readonly ToolActivityDay[]; repoActivity?: readonly RepoActivityDay[]; scopes?: readonly Scope[]; secret?: string; stories?: readonly ValueStory[] }
 
 export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = [], costs?: Costs, extra: PackExtra = {}) {
   return {
     schema: TEAMPACK_SCHEMA, createdAt: new Date().toISOString(), settings: { ...settings, members: membersForPack(settings.members) }, profiles: records.map(forTeamPack),
     metrics: metrics.map(forSaving), handleLinks,
     // Typed costs live here and in memory only, never in browser storage (ADR-0022).
-    ...(costs && (costs.currency || Object.keys(costs.teams).length) ? { costs } : {}),
+    ...(costs && (costs.currency || Object.keys(costs.teams).length || costs.share !== undefined) ? { costs } : {}),
     ...(extra.activity?.length ? { activity: extra.activity } : {}),
     ...(extra.repoActivity?.length ? { repoActivity: extra.repoActivity } : {}),
     ...(extra.scopes?.length ? { scopes: extra.scopes } : {}),
+    // Value stories (OC-06, B3a): typed by leads, about teams, never people.
+    ...(extra.stories?.length ? { stories: extra.stories } : {}),
     // The Circle's secret stays in the pack the lead keeps; a pack sent on will hold codes only (ADR-0045, B3).
     ...(extra.secret ? { secret: extra.secret } : {}),
   };
@@ -215,6 +218,8 @@ export interface ParsedImport {
   repoActivity?: RepoActivityDay[];
   scopes?: Scope[];
   secret?: string;
+  /** Value stories (B3a). */
+  stories?: ValueStory[];
   /** Items left out, by reason. */
   skipped: Skipped;
   error?: string;
@@ -288,13 +293,14 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
       if (r.success) scopes.push(r.data); else addSkip(skipped, "team or project that can't be read");
     }
     const secret = cleanSecret(pack.data.secret);
+    const stories = parseStories(pack.data.stories);
     const raw = pack.data.settings && typeof pack.data.settings === "object" ? pack.data.settings as Record<string, unknown> : {};
     const missingSettings = KEEP_IF_MISSING.filter((k) => !(k in raw));
     const costs = pack.data.costs === undefined ? undefined : parseCosts(pack.data.costs);
     // A pack with no settings (or an empty object, as in a hand-made costs-only pack) leaves the page's Circle settings alone.
     const settings = Object.keys(raw).length ? normalizeSettings(pack.data.settings) : undefined;
     return { profiles, metrics, ...(settings ? { settings, missingSettings } : {}), handleLinks, ...(costs ? { costs } : {}),
-      ...(activity.length ? { activity } : {}), ...(repoActivity.length ? { repoActivity } : {}), ...(scopes.length ? { scopes } : {}), ...(secret ? { secret } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
+      ...(activity.length ? { activity } : {}), ...(repoActivity.length ? { repoActivity } : {}), ...(scopes.length ? { scopes } : {}), ...(secret ? { secret } : {}), ...(stories.length ? { stories } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];

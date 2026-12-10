@@ -9,14 +9,9 @@ async function noSeriousIssues(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 }
 
-// With nothing loaded, each board offers its own first step and "Try the demo" (Mohamed, 8 Dec). Boards whose tab
-// would be empty offer "Load your own files" instead of opening it.
-// "Where am I with AI?" has its own board since B1 (e2e/me-board.spec.ts).
-const QUESTIONS = [
-  { answer: "How is my team doing?", path: "#/team", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Team board" },
-  { answer: "Is AI paying off?", path: "#/value", meanwhile: "Load your own files", tab: "Files & data", demoTab: "Investment" },
-];
-// `/project` is built (step B4): e2e/project-lead-journey.spec.ts checks it.
+// Each board has its own page and journey test: /me (e2e/me-board.spec.ts), /team (e2e/team-board.spec.ts),
+// /project (e2e/project-lead-journey.spec.ts) and /value (e2e/vp-journey.spec.ts, B3a).
+const QUESTIONS = [{ answer: "How is my team doing?" }, { answer: "Is AI paying off?" }];
 
 test("the first visit asks one question with four answers, and no tabs, with no accessibility issues", async ({ page }) => {
   const errors: string[] = [];
@@ -32,38 +27,6 @@ test("the first visit asks one question with four answers, and no tabs, with no 
   await noSeriousIssues(page);
   expect(errors).toEqual([]);
 });
-
-// `/team` is built (step B2): e2e/team-board.spec.ts checks it.
-for (const q of QUESTIONS.filter((x) => x.path !== "#/team")) {
-  test(`"${q.answer}" opens its board with focus on its heading, and the board leads to today's views`, async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-    await page.goto("/");
-    await page.getByRole("link", { name: new RegExp(q.answer.replace("?", "\\?")) }).click();
-    await expect(page).toHaveURL(new RegExp(`${q.path}$`));
-    const h1 = page.getByRole("heading", { level: 1 });
-    await expect(h1).toHaveText(q.answer);
-    await expect(h1).toBeFocused();
-    await expect(page.getByRole("heading", { name: "This board is being built" })).toBeVisible();
-    const more = page.getByRole("navigation", { name: "More" });
-    for (const name of ["Reference", "Files and data", "Settings"]) await expect(more.getByRole("link", { name })).toBeVisible();
-    await noSeriousIssues(page);
-    // Same order on every board: your own step first, then the demo (decision 142).
-    const ownBox = await page.getByRole("link", { name: q.meanwhile }).boundingBox();
-    const demoBox = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
-    expect(ownBox!.x).toBeLessThan(demoBox!.x);
-    await page.getByRole("link", { name: q.meanwhile }).click();
-    await expect(page.getByRole("tab", { name: q.tab, exact: true })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
-  });
-
-  test(`"${q.answer}" offers the demo, which opens ${q.demoTab} with invented data`, async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-    await page.goto(`/${q.path}`);
-    await page.getByRole("button", { name: "Try the demo" }).click();
-    await expect(page.getByRole("tab", { name: q.demoTab, exact: true })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
-  });
-}
 
 test("Try the demo on the first visit opens today's views with the leader guide, and focus is inside the guide (PR #28 review)", async ({ page }) => {
   await page.goto("/");
@@ -107,7 +70,7 @@ test("a board doesn't offer the demo over your own files", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
   await page.getByRole("link", { name: "Copilot Value Hub" }).click();
   await page.getByRole("link", { name: /Is AI paying off\?/ }).click();
-  await expect(page.getByRole("link", { name: "Open Investment" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Since the start" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
 });
 
@@ -141,6 +104,7 @@ test("Reference lists the 28 KPIs with formula, window, pair and evidence, in pl
 
 test("a board's KPI link opens Reference at that KPI, and a KPI anchor opened in a new tab lands there too", async ({ page }) => {
   await page.goto("/#/value");
+  await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("link", { name: "OC-06" }).click();
   await expect(page.getByRole("article", { name: /OC-06 Value stories/ })).toBeFocused();
   const fresh = await page.context().newPage();

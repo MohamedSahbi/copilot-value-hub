@@ -1,8 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileUp, Pencil, PlayCircle, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +27,7 @@ import { useHub } from "@/features/hub-context";
 import { useConfirm } from "@/hooks/use-confirm";
 import type { Scope } from "@/data/scope";
 import { ConfidenceBadge, FileButton, HowCalculated } from "@/features/shared";
+import { Tile } from "@/features/board-tile";
 import { parseCsv } from "@/lib/csv";
 import { countPage, track } from "@/lib/stats";
 
@@ -47,28 +47,6 @@ function day(iso: string): string {
 const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const num = (x: number) => x.toLocaleString("en-GB", { maximumFractionDigits: 1 });
-
-function ConfidenceLabel({ children }: { children: string }) {
-  return <Badge variant="outline" title="How sure this number is: Solid comes straight from a file, Measured is worked out from it, Estimated rests on a choice we made.">{children}</Badge>;
-}
-
-function KpiLinks({ kpis }: { kpis: string[] }) {
-  return <>{kpis.map((k) => <Link key={k} to={{ pathname: "/reference", search: `?kpi=${k}` }} className="underline underline-offset-4 hover:text-foreground">{k}</Link>)}</>;
-}
-
-/** One card: title, a line on what it shows and which file fills it, then the numbers. */
-function Tile({ id, title, kpis, label, intro, hero, wide, children }: { id: string; title: string; kpis: string[]; label: string; intro: ReactNode; hero?: boolean; wide?: boolean; children: ReactNode }) {
-  return (
-    <section aria-labelledby={`${id}-h`} className={`space-y-3 rounded-lg border p-4 ${hero ? "bg-muted/40 sm:p-6" : "bg-card"}${wide ? " md:col-span-2" : ""}`} data-testid={`tile-${id}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 id={`${id}-h`} className={`${hero ? "text-lg" : "text-base"} font-semibold tracking-tight`}>{title}</h2>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><ConfidenceLabel>{label}</ConfidenceLabel><KpiLinks kpis={kpis} /></div>
-      </div>
-      <p className="text-sm text-muted-foreground">{intro}</p>
-      {children}
-    </section>
-  );
-}
 
 /** Why a number doesn't show. A count under N never prints the count itself (AT-02). */
 function Missing({ s, file, floor }: { s: Exclude<Shown<unknown>, { ok: true }>; file: string; floor: number }) {

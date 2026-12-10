@@ -4,6 +4,7 @@ import type { UserMetric } from "@/data/usage";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import { mergeRepoActivity, type DeliveryRecord, type RepoActivityDay, type Surface, type ToolActivityDay } from "@/data/canonical";
 import { deliveryKey } from "@/data/delivery";
+import { mergeStories, type ValueStory } from "@/data/stories";
 import type { HubSettings } from "@/data/assessment";
 import type { HandleLink } from "@/data/matching";
 import { teamScopeId, type Scope } from "@/data/scope";
@@ -178,12 +179,13 @@ export const DEMO_COSTS: Costs = {
 // Customer Portal merges more and bigger PRs over the weeks while its time to first review grows, so the tile has a story.
 const DEMO_WEEKS = 13;
 const DEMO_FIRST_WEEK = "2026-08-31";
-const DEMO_PACE: Record<string, { prs: number; size: number; review: number; grow: number }> = {
-  "Customer Portal": { prs: 7, size: 120, review: 4, grow: 0.08 },
-  "Fleet Insights": { prs: 5, size: 90, review: 6, grow: 0 },
-  "Tools Connectivity": { prs: 6, size: 150, review: 5, grow: 0.03 },
-  "Cloud Automation": { prs: 8, size: 70, review: 3, grow: -0.02 },
-  "Data Platform": { prs: 2, size: 200, review: 12, grow: 0 },
+// Lead time (hours) shrinks a little each week; one deployment in a few fails, about as often at the end as at the start (B3a).
+const DEMO_PACE: Record<string, { prs: number; size: number; review: number; grow: number; lead: number }> = {
+  "Customer Portal": { prs: 7, size: 120, review: 4, grow: 0.08, lead: 90 },
+  "Fleet Insights": { prs: 5, size: 90, review: 6, grow: 0, lead: 70 },
+  "Tools Connectivity": { prs: 6, size: 150, review: 5, grow: 0.03, lead: 100 },
+  "Cloud Automation": { prs: 8, size: 70, review: 3, grow: -0.02, lead: 50 },
+  "Data Platform": { prs: 2, size: 200, review: 12, grow: 0, lead: 160 },
 };
 export const DEMO_DELIVERY: readonly DeliveryRecord[] = Object.entries(DEMO_PACE).flatMap(([team, p]) =>
   Array.from({ length: DEMO_WEEKS }, (_, i) => {
@@ -195,11 +197,20 @@ export const DEMO_DELIVERY: readonly DeliveryRecord[] = Object.entries(DEMO_PACE
       team_key: team, repo_key: null, week_start, prs_merged: Math.max(0, Math.round(p.prs * f) + wobble),
       pr_size_median: Math.round(p.size * f), pr_size_p90: Math.round(p.size * f * 4),
       review_hours_median: round1(p.review * f * f), review_hours_p90: round1(p.review * f * f * 5),
-      lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null,
+      lead_time_hours_median: round1(p.lead * (1 - 0.012 * i)), deploys: 3 + (i % 3), change_failure_rate: i % 4 === 1 ? round1(10 / (3 + (i % 3))) / 10 : 0,
+      rework_rate: null, incidents: null,
       vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: round1(1.5 + (p.prs * f) / 4),
     };
   }));
 const DEMO_DELIVERY_SET: ReadonlySet<DeliveryRecord> = new Set(DEMO_DELIVERY);
+
+// Three invented value stories for `/value` (OC-06), about sample teams, never people.
+export const DEMO_STORIES: readonly ValueStory[] = [
+  { id: "demo-story-1", title: "Release notes drafted by an agent", team: "Customer Portal", type: "Time back", problem: "Writing release notes took a lead half a day each sprint. An agent drafts them from merged pull requests; the lead checks them in 30 minutes.", low: 4000, high: 9000, evidence: "Hours logged on release notes, before and after", added: "2026-11-12" },
+  { id: "demo-story-2", title: "Old reporting service moved in two weeks", team: "Cloud Automation", type: "Cost avoided", problem: "A move planned for a quarter, with an outside contractor, was done by the team with Copilot CLI and the cloud agent.", low: 30000, high: 80000, evidence: "The contractor quote that was not needed", added: "2026-10-28" },
+  { id: "demo-story-3", title: "Fewer failed releases from test gaps", team: "Fleet Insights", type: "Quality", problem: "An agent writes missing tests for every pull request it reviews; releases rolled back for untested code went from three a quarter to none.", low: 6000, high: 30000, evidence: "OC-02 change failure rate", added: "2026-11-20" },
+];
+const DEMO_STORY_SET: ReadonlySet<ValueStory> = new Set(DEMO_STORIES);
 
 interface DemoParts {
   records: Response[]; metrics: UserMetric[]; costs: Costs;
@@ -209,6 +220,8 @@ interface DemoParts {
   activity?: ToolActivityDay[]; scopes?: Scope[]; settings?: HubSettings; handleLinks?: HandleLink[];
   /** Repository days for `/project`. When present, the demo adds its projects and their days. */
   repoActivity?: RepoActivityDay[];
+  /** Value stories for `/value`. When present, the demo adds its own. */
+  stories?: ValueStory[];
 }
 
 const isDemoMetric = (m: UserMetric) => (DEMO_METRICS as UserMetric[]).includes(m);
@@ -237,6 +250,7 @@ export function addDemo<T extends DemoParts>(cur: T): T {
       ? { ...cur.costs, teams, updated }
       : { ...cur.costs, currency: DEMO_COSTS.currency, teams, updated, demoCurrency: true },
   };
+  if (next.stories) next.stories = mergeStories(DEMO_STORIES, next.stories);
   if (next.delivery) {
     const have = new Set(next.delivery.map(deliveryKey));
     next.delivery = [...next.delivery, ...DEMO_DELIVERY.filter((d) => !have.has(deliveryKey(d)))];
@@ -262,7 +276,7 @@ export function ownCosts(c: Costs): Costs {
   const updated = Object.fromEntries(Object.entries(c.updated ?? {}).filter(([t]) => keep.includes(t)));
   // The demo's label goes with it, unless the person has costs of their own by then. A label they typed always stays.
   const currency = c.demoCurrency && !hasCosts({ currency: "", teams }) ? "" : c.currency;
-  return { currency, teams, updated };
+  return { currency, teams, updated, ...(c.share !== undefined ? { share: c.share } : {}) };
 }
 
 /**
@@ -297,7 +311,8 @@ export function mergeOverDemo(current: Costs, incoming: Costs, packCreatedAt = "
   }
   const fromDemo = !res.costs.currency && demoLeft && !!current.demoCurrency;
   const currency = res.costs.currency || (demoLeft ? current.currency : "");
-  return { ...res, costs: { currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(updated), ...(fromDemo ? { demoCurrency: true } : {}) } };
+  const share = res.costs.share;
+  return { ...res, costs: { currency, teams: Object.fromEntries(teams), updated: Object.fromEntries(updated), ...(fromDemo ? { demoCurrency: true } : {}), ...(share !== undefined ? { share } : {}) } };
 }
 
 /** Takes the demo out again: its people, its usage rows and the costs it added. Everything the person added stays. */
@@ -307,6 +322,7 @@ export function removeDemo<T extends DemoParts>(cur: T): T {
   if (cur.activity) out.activity = cur.activity.filter((d) => !isDemoDay(d));
   if (cur.repoActivity) out.repoActivity = cur.repoActivity.filter((d) => !DEMO_REPO_SET.has(d));
   if (cur.delivery) out.delivery = cur.delivery.filter((d) => !DEMO_DELIVERY_SET.has(d));
+  if (cur.stories) out.stories = cur.stories.filter((s) => !DEMO_STORY_SET.has(s));
   // A demo team's scope goes with it, unless someone loaded keeps the team.
   if (cur.scopes) {
     const real = new Set(records.map((r) => teamScopeId(r.team)));
@@ -318,5 +334,5 @@ export function removeDemo<T extends DemoParts>(cur: T): T {
 
 /** True when any part of the demo is on the page: exports then leave it out and say so. */
 export function hasDemo(cur: DemoParts): boolean {
-  return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || !!cur.repoActivity?.some((d) => DEMO_REPO_SET.has(d)) || !!cur.delivery?.some((d) => DEMO_DELIVERY_SET.has(d)) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
+  return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || !!cur.repoActivity?.some((d) => DEMO_REPO_SET.has(d)) || !!cur.delivery?.some((d) => DEMO_DELIVERY_SET.has(d)) || !!cur.stories?.some((s) => DEMO_STORY_SET.has(s)) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
 }

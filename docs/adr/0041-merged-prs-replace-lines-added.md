@@ -1,9 +1,9 @@
 # ADR-0041: Merged PRs replace lines added in "Credits vs output"
 
-- **Status:** Accepted, waits on check V-15
+- **Status:** Accepted, amended 2026-12-10 (decision 203); the old chart still waits on check V-15
 - **Date:** 2026-12-08
 - **Tags:** metrics
-- **Decision log:** item 112
+- **Decision log:** items 112, 203
 - **Relates to:** ADR-0029
 
 ## Context
@@ -17,3 +17,6 @@ Once a real per-user export shows `pull_requests`, the chart's main axis becomes
 
 ## Alternatives considered
 - Remove the chart now: rejected, it is the only output signal available without delivery data today.
+
+## Amendment (2026-12-10, decision 203)
+Merged PRs per person come from the delivery file first, not from GitHub's exports. The delivery file counts every repository host the kit reads (Azure DevOps and GitHub today), so a company on Azure Repos is measured the same way as one on GitHub. On `/value`, OUT-01 is Σ prs_merged in the latest 4 weeks ÷ people who used Copilot then ÷ 4, with OUT-04 PR size beside it. GitHub's organisation report gives merged PRs per GitHub phase (`totals_by_ai_adoption_phase` with `total_pull_requests_merged` and `users_in_phase_28d`, checked 10 Dec in GitHub's example schema and changelog, V-16): it covers GitHub repos only and GitHub's three phases, so it may be shown later as an extra line beside the main number, labelled "GitHub phases" and a correlation, never instead of it. V-15 (per-user `pull_requests`) now matters only for the old "Credits vs output" chart, which goes with `/explore` in B5.

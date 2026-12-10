@@ -1,5 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { costsOn } from "./demo";
+
+// Cost on, as before B3a made it off by default (ADR-0040): the credits tile needs it.
+test.beforeEach(({ page }) => costsOn(page));
 
 // Step B4: the project lead's board, `/project` (ADR-0039, ADR-0044, ADR-0054). Test data: test-data/project-board/.
 // The whole path (AGENTS.md, Consistency): arrive, set up a project, load its files on the board, leave, come back.

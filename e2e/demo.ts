@@ -46,3 +46,13 @@ export async function showEveryTeam(page: Page) {
   await expect(page.getByRole("combobox", { name: "Show every team" })).toBeVisible();
   if (open && open !== "Settings") await page.getByRole("tab", { name: open, exact: true }).click();
 }
+
+/**
+ * "Costs per team" is off by default since B3a (ADR-0040). Tests of the cost inputs and charts on today's views
+ * start with it on, as a lead who turned it on in Settings would, unless the test saved other settings first.
+ */
+export async function costsOn(page: Page) {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("cvh:settings")) localStorage.setItem("cvh:settings", JSON.stringify({ costs: true }));
+  });
+}

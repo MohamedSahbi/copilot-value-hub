@@ -186,6 +186,7 @@ Soft but not round: `--radius` is 0.5rem. Buttons and inputs use `md` (0.4rem), 
 - **Badges**: label size, pill-shaped (`full`). The component's default is the green fill; on screens they are almost always `outline`, or carry a status tint or score level. Confidence badges (Solid, Measured, Estimated, low head count) and score levels use them.
 - **Score cell**: the level's pale fill and dark text; the overall score gets an inset outline instead of a different shape.
 - **Demo bar**: a quiet-wash strip with a green edge above the tabs while the demo is on, with "Open the sample profile" and "Leave the demo".
+- **Change since the start** (`/value`, decision 204): a change says what it means in words, and an arrow shows only which way the number moved ("▼ 11% faster", "▲ 12% more", "1 point fewer"). Never red or green for better or worse. Usage and phases get counts and plain changes ("+3"), never arrows: they are signals, not targets.
 - **Empty states**: say what is missing, which file or step fills it, and offer the next action as a button (often "Try the demo").
 
 ## Do's and Don'ts

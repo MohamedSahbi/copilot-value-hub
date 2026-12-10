@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo, openSampleProfiles, showEveryTeam } from "./demo";
+import { openDemo, openSampleProfiles, showEveryTeam, costsOn } from "./demo";
+
+// Cost on, as before B3a made it off by default (ADR-0040).
+test.beforeEach(({ page }) => costsOn(page));
 
 // Step 5b: numbers that are honest about their gaps, and asks before anything personal happens.
 // Uses the hand-check files in test-data/numbers-and-privacy/ (see its README).

@@ -73,7 +73,7 @@ export function AppShell() {
       <a href="#work" onClick={jumpTo("work")} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:outline-2 focus:outline-ring">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur print:hidden">
         <div className="mx-auto flex min-h-14 w-full max-w-7xl flex-wrap items-center gap-x-3 px-4 sm:px-6">
           {/* Back to the question. What is loaded stays: it lives above the routes. */}
           <Link to="/" className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
@@ -97,7 +97,7 @@ export function AppShell() {
           <Outlet />
         </div>
       </main>
-      <footer className="border-t">
+      <footer className="border-t print:hidden">
         <div className="mx-auto w-full max-w-7xl space-y-2 px-4 py-3 text-xs text-muted-foreground sm:px-6">
           <nav aria-label="About this site" className="flex flex-wrap gap-x-4 gap-y-1">
             {/* "What's new" opens in a new tab too: this tab keeps what is loaded. */}
