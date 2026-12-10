@@ -14,6 +14,7 @@
 //   { "source": "azure-devops", "organization": "contoso", "project": "Web", "repo": "portal", "team": "Customer Portal", "clone": "~/src/portal" },
 //   { "source": "github", "repo": "contoso/fleet-api", "team": "Fleet Insights" } ] }
 // "clone" is optional: a local clone of an Azure Repos repo, used only to count lines changed per PR.
+// "host" is optional, for GitHub Enterprise with its own domain, for example "acme.ghe.com".
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -167,7 +168,9 @@ async function getJson(url, token, what) {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "User-Agent": "copilot-value-hub-delivery-kit" } });
     if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
     if (res.status === 401 || res.status === 403) throw new Error(`${what}: no access (${res.status}). Sign in again, or ask for read access to this repo.`);
-    if (res.status === 404) throw new Error(`${what}: not found (404). Check the organisation, project and repo names.`);
+    if (res.status === 404) throw new Error(what.startsWith("GitHub")
+      ? `${what}: not found (404). GitHub answers 404 when the signed-in account can't see a private repo. Run \`gh auth status\`: the active account must be one that opens this repo in the browser (\`gh auth switch\` changes it). For GitHub Enterprise with its own domain (…ghe.com), add "host" to the repo in the settings.`
+      : `${what}: not found (404). Check the organisation, project and repo names.`);
     if (!res.ok) throw new Error(`${what}: the server answered ${res.status}.`);
     return res.json();
   }
@@ -251,16 +254,17 @@ async function allPages(url, token, what) {
   }
 }
 
-function githubToken() {
+function githubToken(host) {
   try {
-    return run("gh", ["auth", "token"]);
+    return run("gh", ["auth", "token", ...(host ? ["--hostname", host] : [])]);
   } catch {
     throw new Error("GitHub CLI sign-in needed: run `gh auth login` (install the GitHub CLI first if `gh` is not found), then run this again.");
   }
 }
 
 async function githubPrs(r, from, to, token, check) {
-  const api = `https://api.github.com/repos/${r.repo}`;
+  // GitHub Enterprise Cloud with data residency (for example "acme.ghe.com") has its own API host.
+  const api = r.host ? `https://api.${r.host}/repos/${r.repo}` : `https://api.github.com/repos/${r.repo}`;
   const what = `GitHub ${r.repo}`;
   const out = [];
   // Closed PRs, most recently updated first: a PR merged in the period was updated in it or later.
@@ -326,14 +330,17 @@ async function main() {
   for (const r of settings.repos) {
     const name = r.source === "github" ? r.repo : `${r.project}/${r.repo}`;
     process.stderr.write(`Reading ${name} (${r.team}), ${period.from} to ${period.to}...\n`);
+    const before = prs.length;
     if (r.source === "azure-devops") {
       tokens.azure ??= azureToken();
       if (!a.check && !r.clone) process.stderr.write(`  No local clone for ${name}: PR sizes stay empty. Add "clone" to count lines changed.\n`);
       prs.push(...(await azurePrs(r, period.from, period.to, tokens.azure, a.check)));
     } else {
-      tokens.github ??= githubToken();
-      prs.push(...(await githubPrs(r, period.from, period.to, tokens.github, a.check)));
+      const key = `github:${r.host ?? ""}`;
+      tokens[key] ??= githubToken(r.host);
+      prs.push(...(await githubPrs(r, period.from, period.to, tokens[key], a.check)));
     }
+    if (prs.length === before) process.stderr.write(`  No merged PRs in ${name} from ${period.from} to ${period.to}.${a.check ? " Try a longer period, for example --weeks 26." : ""}\n`);
   }
   if (a.check) {
     // Field names only, never values: share these to check the source.

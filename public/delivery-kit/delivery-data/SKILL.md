@@ -20,7 +20,7 @@ The delivery file is a CSV with one row per team and week: merged PRs, lines cha
 2. **First run: ask the setup questions,** one message, and write the settings file from the answers:
    - Where the code is: Azure DevOps (Azure Repos) or GitHub. Both can be mixed, repo by repo.
    - Azure DevOps: the organisation (the part after `dev.azure.com/`), the project and the repos. To list repos, offer `az repos list --organization https://dev.azure.com/<org> --project <project> --query "[].name" -o tsv` (needs `az extension add --name azure-devops`).
-   - GitHub: the repos as `owner/name`. To list them, offer `gh repo list <owner> --limit 200 --json name -q ".[].name"`.
+   - GitHub: the repos as `owner/name`. To list them, offer `gh repo list <owner> --limit 200 --json name -q ".[].name"`. If the company's GitHub has its own domain (`<name>.ghe.com`), add `"host": "<name>.ghe.com"` to each of its repos. Check with `gh auth status` that the active account is the one that can open these repos (a work account, not a personal one); `gh auth switch` changes it.
    - Which team owns each repo. Use the team's name exactly as people wrote it in their hub profiles, for example `Customer Portal`; that is how the board matches the rows.
    - Azure DevOps only, optional: the path of a local clone of each repo. Without it PR sizes stay empty, because Azure DevOps does not report lines changed. The script runs `git fetch` in that clone and changes nothing else.
 
