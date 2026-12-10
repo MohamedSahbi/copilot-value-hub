@@ -40,7 +40,7 @@ export function SavePackDialog({ disabled, costsOn, onKeep, onSendOn }: { disabl
             leaves={costs ? ["Nothing you loaded or typed"] : [noCosts]}
             button="Save pack to keep" onSave={() => { setOpen(false); onKeep(); }} />
           <Choice id="pack-send-h" title="To send on" what="For your department lead, to see several teams together."
-            holds={["A code for each person instead of their name, the same code in every period", "Usage, phases and picked answers", "Your Circle's settings for hiding small teams, which their boards follow too", ...(costs ? [costs] : [])]}
+            holds={["A code for each person instead of their name, the same code in every period", "Usage, phases, picked answers and delivery numbers", "Your Circle's settings for hiding small teams, which their boards follow too", ...(costs ? [costs] : [])]}
             leaves={["Names, handles, work emails and the Circle's secret", "Your list of reports and project rosters", "Notes, typed answers (wins, frustrations) and value stories", ...(costs ? [] : [noCosts])]}
             button="Save copy to send on" onSave={() => { setOpen(false); onSendOn(); }} />
         </div>

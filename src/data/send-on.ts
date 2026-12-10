@@ -78,7 +78,7 @@ export async function packToSendOn(input: SendOnInput, secret: string) {
   })));
   // Members see the lead's view, never more (ADR-0010): the copy is team level, with no lead or list of reports.
   const sentSettings: HubSettings = { ...settings, visibility: "team", lead: "", members: [], handleSuffix: "" };
-  const pack = teamPack(coded, codedMetrics, sentSettings, [], costs, { activity, repoActivity: extra.repoActivity, scopes });
+  const pack = teamPack(coded, codedMetrics, sentSettings, [], costs, { activity, repoActivity: extra.repoActivity, scopes, delivery: extra.delivery });
   return { ...pack, sentOn: true as const };
 }
 

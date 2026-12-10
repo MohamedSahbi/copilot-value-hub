@@ -10,7 +10,8 @@ import { usedFeature } from "@/data/adapters/github-copilot";
 import { isRepoRecord } from "@/data/adapters/github-repos";
 import { membersForPack } from "@/data/roster";
 import { stampTime, type Costs } from "@/data/costs";
-import type { RepoActivityDay, ToolActivityDay } from "@/data/canonical";
+import type { DeliveryRecord, RepoActivityDay, ToolActivityDay } from "@/data/canonical";
+import { deliveryAdapter } from "@/data/delivery";
 import { cleanSecret } from "@/data/circle-code";
 import type { Scope } from "@/data/scope";
 import {
@@ -184,7 +185,7 @@ export function forTeamPack(r: Response): Response {
 }
 
 /** What A0 adds to the team pack the lead keeps: canonical usage days, scopes with baselines, the Circle's secret. */
-export interface PackExtra { activity?: readonly ToolActivityDay[]; repoActivity?: readonly RepoActivityDay[]; scopes?: readonly Scope[]; secret?: string; stories?: readonly ValueStory[] }
+export interface PackExtra { activity?: readonly ToolActivityDay[]; repoActivity?: readonly RepoActivityDay[]; scopes?: readonly Scope[]; secret?: string; stories?: readonly ValueStory[]; delivery?: readonly DeliveryRecord[] }
 
 export function teamPack(records: Response[], metrics: UserMetric[], settings: HubSettings, handleLinks: HandleLink[] = [], costs?: Costs, extra: PackExtra = {}) {
   return {
@@ -195,6 +196,8 @@ export function teamPack(records: Response[], metrics: UserMetric[], settings: H
     ...(settings.costs && costs && (costs.currency || Object.keys(costs.teams).length || costs.share !== undefined) ? { costs } : {}),
     ...(extra.activity?.length ? { activity: extra.activity } : {}),
     ...(extra.repoActivity?.length ? { repoActivity: extra.repoActivity } : {}),
+    // Delivery rows (O1, B3b): team-week counts with no names, so a pack sent on carries the review and PR size numbers.
+    ...(extra.delivery?.length ? { delivery: extra.delivery } : {}),
     ...(extra.scopes?.length ? { scopes: extra.scopes } : {}),
     // Value stories (OC-06, B3a): typed by leads, about teams, never people.
     ...(extra.stories?.length ? { stories: extra.stories } : {}),
@@ -221,6 +224,8 @@ export interface ParsedImport {
   secret?: string;
   /** Value stories (B3a). */
   stories?: ValueStory[];
+  /** Delivery rows (B3b), checked as the delivery file is. */
+  delivery?: DeliveryRecord[];
   /** Items left out, by reason. */
   skipped: Skipped;
   error?: string;
@@ -295,13 +300,16 @@ export function parseHubJson(parsed: unknown, idPrefix: string): ParsedImport {
     }
     const secret = cleanSecret(pack.data.secret);
     const stories = parseStories(pack.data.stories);
+    // Read as the delivery file is, so a hand-made pack gets the same checks.
+    const asCells = (x: unknown): Record<string, string> => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).map(([k, v]) => [k, v === null || v === undefined ? "" : String(v)]));
+    const delivery = pack.data.delivery.length ? deliveryAdapter.read(pack.data.delivery.map(asCells)).delivery ?? [] : [];
     const raw = pack.data.settings && typeof pack.data.settings === "object" ? pack.data.settings as Record<string, unknown> : {};
     const missingSettings = KEEP_IF_MISSING.filter((k) => !(k in raw));
     const costs = pack.data.costs === undefined ? undefined : parseCosts(pack.data.costs);
     // A pack with no settings (or an empty object, as in a hand-made costs-only pack) leaves the page's Circle settings alone.
     const settings = Object.keys(raw).length ? normalizeSettings(pack.data.settings) : undefined;
     return { profiles, metrics, ...(settings ? { settings, missingSettings } : {}), handleLinks, ...(costs ? { costs } : {}),
-      ...(activity.length ? { activity } : {}), ...(repoActivity.length ? { repoActivity } : {}), ...(scopes.length ? { scopes } : {}), ...(secret ? { secret } : {}), ...(stories.length ? { stories } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
+      ...(activity.length ? { activity } : {}), ...(repoActivity.length ? { repoActivity } : {}), ...(scopes.length ? { scopes } : {}), ...(secret ? { secret } : {}), ...(stories.length ? { stories } : {}), ...(delivery.length ? { delivery } : {}), ...(stampTime(pack.data.createdAt) !== undefined ? { createdAt: pack.data.createdAt } : {}), skipped };
   }
   const rows = Array.isArray(parsed) ? parsed : (parsed as { records?: unknown[] } | null)?.records ?? [];
   const profiles: Response[] = [];

@@ -47,7 +47,7 @@ export interface HubState {
   activity: ToolActivityDay[]; scopes: Scope[]; secret?: string;
   /** Repository days from GitHub's repository-level report, for `/project` (B4). No person in them. */
   repoActivity: RepoActivityDay[];
-  /** Team-week delivery rows from the delivery file (O1). Memory only; not in the team pack yet. */
+  /** Team-week delivery rows from the delivery file (O1). Memory only, and in both team packs (B3b). */
   delivery: DeliveryRecord[];
   /** Value stories (OC-06, B3a): typed on `/value`, in memory and the team pack the lead keeps. */
   stories: ValueStory[];
@@ -161,6 +161,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (res.scopes) newScopes = [...newScopes.filter((s) => !res.scopes!.some((n) => n.id === s.id)), ...res.scopes];
           if (res.secret) packSecrets.push(res.secret);
           if (res.stories) newStories = mergeStories(newStories, res.stories);
+          if (res.delivery) newDelivery = mergeDelivery(newDelivery, res.delivery);
           // Several packs at once merge in turn: the newest costs per team win, whatever the order.
           if (packCosts) {
             newCosts = mergeCosts(newCosts ?? EMPTY_COSTS, packCosts, res.createdAt).costs;
@@ -324,7 +325,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
   const packExtra = (secret: string) => {
     const teams = new Set(own.records.map((r) => r.team.trim().toLowerCase()));
     const scopes = teamScopes(own.records, state.scopes, settings.handleSuffix).filter((s) => s.kind !== "team" || s.baseline || teams.has(s.name.toLowerCase()));
-    return { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), repoActivity: own.repoActivity, scopes, secret, stories: own.stories };
+    return { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), repoActivity: own.repoActivity, scopes, secret, stories: own.stories, delivery: own.delivery };
   };
 
   return (
