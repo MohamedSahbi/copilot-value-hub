@@ -20,6 +20,27 @@ export interface ToolActivityDay {
   vendor_phase: string | null;
 }
 
+/**
+ * One repository, one tool, one day: pull request counts and review times from a repository-level report
+ * (GitHub's `*-repos-1-day`). No person is named in it. Null means the report didn't give it, never 0.
+ */
+export interface RepoActivityDay {
+  /** `owner/name`, trimmed and lowercased. */
+  repo_key: string;
+  tool: string;
+  date: string;
+  prs_merged: number | null;
+  prs_merged_ai_authored: number | null;
+  prs_merged_ai_reviewed: number | null;
+  prs_created_by_agent: number | null;
+  /** Minutes, for pull requests opened and reviewed by people. */
+  min_to_merge_median: number | null;
+  min_ready_to_first_review_median: number | null;
+  min_ready_to_first_review_p90: number | null;
+  /** Pull requests the review times cover. */
+  review_prs: number | null;
+}
+
 /** Problems an adapter met, by reason, with a count (for example "unknown field: foo": 3). Never person data. */
 export type Warnings = Record<string, number>;
 
@@ -56,6 +77,8 @@ export interface AdapterResult {
   activity: ToolActivityDay[];
   /** Survey rows, from adapters that read answers rather than tool use. */
   surveys?: SurveyResponse[];
+  /** Repository days, from adapters that read a repository-level report. */
+  repos?: RepoActivityDay[];
   warnings: Warnings;
 }
 
@@ -90,6 +113,15 @@ export const activityKey = (d: Pick<ToolActivityDay, "person_key" | "tool" | "da
 export function mergeActivity(cur: readonly ToolActivityDay[], add: readonly ToolActivityDay[]): ToolActivityDay[] {
   const map = new Map(cur.map((d) => [activityKey(d), d]));
   for (const d of add) map.set(activityKey(d), d);
+  return [...map.values()];
+}
+
+export const repoDayKey = (d: Pick<RepoActivityDay, "repo_key" | "tool" | "date">) => `${d.repo_key}|${d.tool}|${d.date}`;
+
+/** Adds repository days from a newer file: the same repository and day from the newer file wins. */
+export function mergeRepoActivity(cur: readonly RepoActivityDay[], add: readonly RepoActivityDay[]): RepoActivityDay[] {
+  const map = new Map(cur.map((d) => [repoDayKey(d), d]));
+  for (const d of add) map.set(repoDayKey(d), d);
   return [...map.values()];
 }
 

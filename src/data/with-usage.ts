@@ -1,7 +1,7 @@
 // After any load: merge the new canonical usage days, refresh the team scopes and set a baseline for each team
 // that has none yet (ADR-0038, ADR-0042). One function, so Files & data and Split metrics do the same.
 import type { HubSettings, Response } from "@/data/assessment";
-import { activityKey, mergeActivity, type ToolActivityDay } from "@/data/canonical";
+import { activityKey, mergeActivity, mergeRepoActivity, type RepoActivityDay, type ToolActivityDay } from "@/data/canonical";
 import { groupFloor } from "@/data/floors";
 import type { HandleLink } from "@/data/matching";
 import { addFileEntries, type FileEntry } from "@/data/file-history";
@@ -20,6 +20,11 @@ export function withUsage<T extends Parts>(cur: T, add: readonly ToolActivityDay
   const min = groupFloor(cur.settings, cur.records);
   const based = ensureBaselines(scopes, activity, teamByPerson(activity, cur.records, cur.settings.handleSuffix, cur.handleLinks), min);
   return { next: { ...cur, activity, scopes: based.scopes }, baselinesSet: based.set };
+}
+
+/** Repository days from GitHub's repository-level report, added to what is loaded (the newer file wins a day). */
+export function withRepoDays<T extends { repoActivity: RepoActivityDay[] }>(cur: T, add: readonly RepoActivityDay[]): T {
+  return add.length ? { ...cur, repoActivity: mergeRepoActivity(cur.repoActivity, add) } : cur;
 }
 
 /** One usage file loaded on its own (Split metrics, "Where am I with AI?"): its people's summaries, its days and its line in the file list. */

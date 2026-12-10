@@ -217,6 +217,22 @@ export const ToolActivityDaySchema = z.object({
   vendor_phase: z.string().max(40).nullable().catch(null),
 });
 
+const countField = z.number().int().min(0).max(1e7).nullable().catch(null);
+const minutesField = z.number().finite().min(0).max(1e7).nullable().catch(null);
+export const RepoActivityDaySchema = z.object({
+  repo_key: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{1,100}\/[a-z0-9._-]{1,100}$/),
+  tool: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  date: dayField,
+  prs_merged: countField,
+  prs_merged_ai_authored: countField,
+  prs_merged_ai_reviewed: countField,
+  prs_created_by_agent: countField,
+  min_to_merge_median: minutesField,
+  min_ready_to_first_review_median: minutesField,
+  min_ready_to_first_review_p90: minutesField,
+  review_prs: countField,
+});
+
 const BaselineSchema = z.object({
   start: dayField,
   end: dayField,
@@ -228,7 +244,8 @@ export const ScopeSchema = z.object({
   id: z.string().trim().min(1).max(120),
   kind: z.enum(["team", "project", "department"]),
   name: z.string().trim().min(1).max(80),
-  members: z.array(keyField).max(500).catch([]),
+  // A project's roster entry can hold a handle and a work email, separated by a space (B4).
+  members: z.array(z.string().trim().min(1).max(180)).max(500).catch([]),
   repos: z.array(z.string().trim().min(1).max(140)).max(500).catch([]),
   parent: z.string().max(120).optional().catch(undefined),
   baseline: BaselineSchema.optional().catch(undefined),
@@ -287,6 +304,7 @@ export const TeamPackSchema = z.looseObject({
   costs: z.unknown().optional(),
   // A0: canonical usage days, scopes with their baselines, and the Circle's secret (ADR-0045).
   activity: z.array(z.unknown()).catch([]),
+  repoActivity: z.array(z.unknown()).catch([]),
   scopes: z.array(z.unknown()).catch([]),
   secret: z.unknown().optional(),
 });

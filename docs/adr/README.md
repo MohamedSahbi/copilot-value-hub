@@ -53,6 +53,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0047](0047-pair-means-agent-edits.md) | Pair means agent edits written to files | Accepted, amends ADR-0043's GitHub mapping | metrics, multi-tool |
 | [ADR-0048](0048-fewer-lighter-review-rounds.md) | Fewer and lighter review rounds | Accepted, amends ADR-0031 | process, agents, review |
 | [ADR-0049](0049-github-label-on-your-own-page.md) | GitHub's phase label shows on your own page; team views show counts only | Accepted, amends ADR-0043 | privacy, metrics, ux |
+| [ADR-0054](0054-who-counts-on-a-board.md) | Who counts on a board: your own IDs on `/me`, a typed roster on `/project` | Accepted | privacy, identity, projects |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)

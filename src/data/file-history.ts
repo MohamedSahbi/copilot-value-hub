@@ -29,13 +29,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** What one file added to the page. */
 /** `notes`: what is worth knowing about what was read, for example where GitHub's phase differs from ours. */
-export interface Added { profiles?: number; users?: number; costs?: boolean; settings?: boolean; notes?: readonly string[] }
+export interface Added { profiles?: number; users?: number; repos?: number; costs?: boolean; settings?: boolean; notes?: readonly string[] }
 
 /** What one file added, for example "3 profiles, usage for 2 users, costs". */
 export function describeAdded(p: Added): string {
   const parts = [
     p.profiles ? plural(p.profiles, "profile") : "",
     p.users ? `usage for ${plural(p.users, "user")}` : "",
+    p.repos ? `pull requests for ${plural(p.repos, "repository", "repositories")}` : "",
     p.costs ? "costs" : "",
     p.settings ? "Circle settings" : "",
   ].filter(Boolean);
