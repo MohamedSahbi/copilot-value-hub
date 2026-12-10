@@ -119,7 +119,7 @@ function runFluency(folder) {
   } catch (e) {
     return { error: `The AI Fluency command failed${e && typeof e.status === "number" ? ` (exit ${e.status})` : ""}. Run it yourself to see why: npx -y ${FLUENCY_PACKAGE} fluency --json` };
   }
-  if (kindOf(out) !== "fluency") return { error: "The AI Fluency command gave no stages. Is GitHub Copilot used in VS Code on this computer?" };
+  if (kindOf(out) !== "fluency") return { error: "The AI Fluency command gave no stages. Is GitHub Copilot used on this computer (VS Code, Copilot CLI, Visual Studio or JetBrains)?" };
   mkdirSync(folder, { recursive: true });
   const name = fluencyFileName();
   writeFileSync(resolve(folder, name), out);
@@ -147,7 +147,7 @@ async function main() {
   mkdirSync(folder, { recursive: true });
   const lines = [];
   if (a.fluency) {
-    process.stderr.write("Running the AI Fluency command (it reads your local VS Code Copilot logs; the first run takes a minute)...\n");
+    process.stderr.write("Running the AI Fluency command (it reads the Copilot session logs on this computer; the first run can take a few minutes)...\n");
     const r = runFluency(folder);
     lines.push(r.name ? `AI Fluency file: ${r.name}` : r.error);
   }

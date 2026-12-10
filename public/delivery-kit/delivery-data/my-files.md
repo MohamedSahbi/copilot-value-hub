@@ -1,6 +1,6 @@
 # Gather my files for "Where am I with AI?"
 
-"Where am I with AI?" is the hub's own page for one developer. It reads up to three of their files: their **profile file** (their results and goal, made on that page), their **AI Fluency file** (made by a command from their VS Code Copilot logs) and the **usage export** (GitHub's Copilot usage file, which only an org admin can download). The script `gather-my-files.mjs` beside this file puts them all in one folder, `~/copilot-value-hub-data/me/`, so the page loads them with one button, "Load my files".
+"Where am I with AI?" is the hub's own page for one developer. It reads up to three of their files: their **profile file** (their results and goal, made on that page), their **AI Fluency file** (made by a command from the Copilot session logs on their computer) and the **usage export** (GitHub's Copilot usage file, which only an org admin can download). The script `gather-my-files.mjs` beside this file puts them all in one folder, `~/copilot-value-hub-data/me/`, so the page loads them with one button, "Load my files".
 
 ## Rules
 
@@ -27,5 +27,5 @@
 ## When something fails
 
 - `node` or `npx` not found: ask the user to install Node.js 22.14 or later.
-- "The AI Fluency command gave no stages": the command found no Copilot chat logs on this computer. Is GitHub Copilot Chat used in VS Code here?
+- "The AI Fluency command gave no stages": the command found no Copilot session logs on this computer. Is GitHub Copilot used here (VS Code, Copilot CLI, Visual Studio or JetBrains)?
 - A profile file that is someone else's (a lead often has colleagues' files in Downloads) is copied too, but the page opens only your own: it checks the handle, or asks.

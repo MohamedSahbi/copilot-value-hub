@@ -20,7 +20,7 @@ To update, download the kit again and unzip it over the old one. Your settings a
 Ask your agent: **"Gather my files for Copilot Value Hub"** (or "update my AI Fluency file").
 
 1. It asks before it looks in your Downloads folder for your profile file (`profile-<you>-<date>.json`, the one you downloaded on the page). It reads only the top of that folder.
-2. It runs the AI Fluency command (`npx -y @rajbos/ai-engineering-fluency fluency --json`, needs Node.js 22.14 or later), which reads your VS Code Copilot logs on this computer.
+2. It runs the AI Fluency command (`npx -y @rajbos/ai-engineering-fluency fluency --json`, needs Node.js 22.14 or later), which reads the Copilot session logs on your computer.
 3. Everything lands in `~/copilot-value-hub-data/me/`. On "Where am I with AI?", choose **Load my files** and pick that folder. The page sorts the files by what is inside them.
 
 The **usage export** (GitHub's Copilot usage file) needs an org admin: ask yours, or your lead, for a file with only your rows, and save it in the same folder. Using more than one computer? Run it on each and copy each `fluency-<computer>.json` into the folder.
