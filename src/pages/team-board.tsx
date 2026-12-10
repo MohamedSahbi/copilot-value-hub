@@ -228,7 +228,7 @@ function GetDeliveryFile() {
           <code className="mt-1 block w-fit rounded bg-muted px-2 py-1 font-mono text-xs">unzip ~/Downloads/delivery-data.zip -d ~/.copilot/skills/</code>
           <span className="mt-1 block text-xs text-muted-foreground">For Claude Code: <code>~/.claude/skills/</code></span>
         </li>
-        <li>Ask your agent: "make my delivery file". It asks where your code is and which team owns what, then counts on your computer with your own sign-in.</li>
+        <li>Ask your agent: "make my delivery file". It asks where your code is and which team owns what, then counts on your computer with your own sign-in. Other ways to ask, tips and answers to common questions are in the kit's README.</li>
         <li>Load the file in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files and data</Link>. It holds counts per team and week, no names.</li>
       </ol>
       <p className="text-xs text-muted-foreground">No agent? Fill the {file("delivery-template.csv", "delivery file template")} by hand, one row per team and week.</p>

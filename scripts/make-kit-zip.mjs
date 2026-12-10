@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
 const KIT = resolve(import.meta.dirname, "../public/delivery-kit");
-const FILES = ["delivery-data/SKILL.md", "delivery-data/make-delivery-file.mjs"];
+const FILES = ["delivery-data/SKILL.md", "delivery-data/make-delivery-file.mjs", "delivery-data/README.md"];
 const DOS_DATE = (0 << 9) | (1 << 5) | 1; // 1980-01-01
 
 export function zip(entries) {

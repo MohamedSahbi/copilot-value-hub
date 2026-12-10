@@ -1,6 +1,6 @@
 ---
 name: delivery-data
-description: 'Make or update the delivery file for Copilot Value Hub: merged PRs, PR size and time to first review per team and week, from Azure DevOps (Azure Repos) or GitHub, with no names. Use when the user says "make my delivery file", "update my delivery file", or asks for delivery data for the team board.'
+description: 'Make or update the delivery file for Copilot Value Hub: merged PRs, PR size and time to first review per team and week, from Azure DevOps (Azure Repos) or GitHub, with no names. Use when the user says "make my delivery file" or "update my delivery file", asks for their team's PR stats, pull request numbers, review times or PR sizes for Copilot Value Hub, or asks for delivery data for the team board.'
 ---
 
 # Make the delivery file
