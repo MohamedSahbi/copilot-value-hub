@@ -55,7 +55,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0049](0049-github-label-on-your-own-page.md) | GitHub's phase label shows on your own page; team views show counts only | Accepted, amends ADR-0043 | privacy, metrics, ux |
 | [ADR-0050](0050-delivery-file-made-by-a-script-an-agent-skill-runs.md) | The delivery file is made by a script that an agent skill runs | Accepted | data, architecture, outcomes, agents |
 | [ADR-0051](0051-weekly-medians-for-review-time-and-pr-size.md) | Review time and PR size over 4 weeks are the median of weekly medians | Accepted | metrics |
-| [ADR-0052](0052-default-rework-and-new-work-definitions.md) | Default definitions for rework and new work | Proposed | metrics, outcomes |
+| [ADR-0052](0052-default-rework-and-new-work-definitions.md) | Default definitions for rework and new work | Accepted | metrics, outcomes |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)
