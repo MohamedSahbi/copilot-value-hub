@@ -49,6 +49,9 @@ test("Try the demo fills the board in place: movement, funnel, playbook cards an
   await expect(page.getByTestId("movement-headline")).toHaveText("Median phase: Pair at baseline, Delegate now");
   await expect(page.getByTestId("combined-note")).toHaveText("2 teams under 5 people are combined. Change in Settings.");
   await expect(page.getByTestId("no-signals")).toBeVisible();
+  // The demo's delivery rows fill "Time to first review, with PR size" (O1).
+  await expect(page.getByTestId("first-review")).toContainText("1.9 hours");
+  await expect(page.getByTestId("pr-size")).toContainText("56 lines");
   await noSeriousIssues(page);
 
   await page.getByRole("combobox", { name: "Team" }).click();
@@ -103,5 +106,7 @@ test("the Osprey test data: baseline from the first file, movement, ready for a 
 test("profiles without the usage export: the board says which file fills it", async ({ page }) => {
   await loadThenOpenTeam(page, ["test-data/adapter-layer/team-pack-osprey-profiles.json"]);
   await expect(page.getByRole("heading", { name: "Load the usage export to fill this board" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Time to first review, with PR size" })).toContainText("Azure Repos");
+  const review = page.getByRole("region", { name: "Time to first review, with PR size" });
+  await expect(review).toContainText("No delivery data for this team yet.");
+  await expect(review.getByTestId("delivery-kit")).toBeVisible();
 });

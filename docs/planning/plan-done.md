@@ -58,6 +58,7 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | B1a | `/me`, PR 1 (decision 168): quick pass of 6 questions with a first result on two axes, "Sharpen this result", change since last time, 1–2 tips, results kept in your own profile file and never in a team pack. D-05 decided (166) | B0, A0b | 0037 | Done (PR #52) |
 
 | B1b | `/me`, PR 2: phase per tool with "How GitHub classifies you" (own page only, teams see counts, D-09, ADR-0049), beside the result, never merged; phase change; own credits privately; private phase goal; the learning habit (decisions 174–176) | B1a | 0043, 0049 | Done (PR #54) |
+| O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs), Azure DevOps first, then GitHub; one agent skill that asks the setup questions, runs the script and checks the CSV (decision 182) | A0; V-06, V-07; D-03 answered (decision 182) | 0042 | Done (PR #59): ADR-0050 to ADR-0052, decisions 190–196 |
 
 ## Closed Backlog items
 

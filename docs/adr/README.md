@@ -53,6 +53,9 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0047](0047-pair-means-agent-edits.md) | Pair means agent edits written to files | Accepted, amends ADR-0043's GitHub mapping | metrics, multi-tool |
 | [ADR-0048](0048-fewer-lighter-review-rounds.md) | Fewer and lighter review rounds | Accepted, amends ADR-0031 | process, agents, review |
 | [ADR-0049](0049-github-label-on-your-own-page.md) | GitHub's phase label shows on your own page; team views show counts only | Accepted, amends ADR-0043 | privacy, metrics, ux |
+| [ADR-0050](0050-delivery-file-made-by-a-script-an-agent-skill-runs.md) | The delivery file is made by a script that an agent skill runs | Accepted | data, architecture, outcomes, agents |
+| [ADR-0051](0051-weekly-medians-for-review-time-and-pr-size.md) | Review time and PR size over 4 weeks are the median of weekly medians | Accepted | metrics |
+| [ADR-0052](0052-default-rework-and-new-work-definitions.md) | Default definitions for rework and new work | Accepted | metrics, outcomes |
 | [ADR-0054](0054-who-counts-on-a-board.md) | Who counts on a board: your own IDs on `/me`, a typed roster on `/project` | Accepted | privacy, identity, projects |
 
 ## Open, to be decided later
