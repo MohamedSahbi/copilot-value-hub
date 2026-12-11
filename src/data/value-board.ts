@@ -243,9 +243,12 @@ function withFirstDays(m: Movement | null, input: Pick<ValueBoardInput, "activit
   };
 }
 
-/** Everything `/value` shows, for the whole Circle. */
-export function valueBoard(input: ValueBoardInput): ValueBoard {
-  const records = countedRecords([...input.records], input.settings).filter((r) => r.team.trim());
+/** Everything `/value` shows, for the whole Circle or for the teams in `only`. */
+export function valueBoard(input: ValueBoardInput, only?: readonly string[]): ValueBoard {
+  // With `only`, one row of the team picker: its people and its delivery rows, so a lead sees their own team (B5b).
+  const keep = only && new Set(only.map((t) => t.trim().toLowerCase()));
+  const records = countedRecords([...input.records], input.settings).filter((r) => r.team.trim() && (!keep || keep.has(r.team.trim().toLowerCase())));
+  if (only) input = { ...input, delivery: teamRows(input.delivery, only) };
   const floor = groupFloor(input.settings, records);
   // DEP-01 for everyone: one row with every team, so the Circle's total counts everyone (AT-03).
   const teams = [...new Set(records.map((r) => r.team.trim()))].sort();
