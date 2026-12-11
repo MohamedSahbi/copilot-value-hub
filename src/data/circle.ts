@@ -25,7 +25,7 @@ export function cleanCircleName(x: unknown): string {
 
 export interface CircleInvite {
   name: string;
-  /** The lead's team name, filled in for members on the Self-assessment. Empty when not set. */
+  /** The lead's team name, filled in for members when they make their profile on `/me`. Empty when not set. */
   team: string;
   visibility: Visibility;
   minTeam: Floor;

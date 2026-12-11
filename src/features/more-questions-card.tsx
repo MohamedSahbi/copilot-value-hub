@@ -24,8 +24,10 @@ function answerText(id: string, answers: Answers): string {
 }
 
 /** `answers`: what the person (or the demo's invented developer) answered before. `onSave` is left out in the demo. */
-export function MoreQuestionsCard({ answers, demo, onSave }: { answers: Answers; demo: boolean; onSave?: (answers: Answers) => void }) {
+/** `onEditing`: the page shows the form on its own while it is open, like the six questions (B5a PR 2): one green button at a time. */
+export function MoreQuestionsCard({ answers, demo, onSave, onEditing }: { answers: Answers; demo: boolean; onSave?: (answers: Answers) => void; onEditing?: (open: boolean) => void }) {
   const [editing, setEditing] = useState<Answers | null>(null);
+  const open = (a: Answers | null) => { setEditing(a); onEditing?.(!!a); };
   const have = moreAnswers(answers);
   const done = moreAnsweredCount(have);
   const n = MORE_REQUIRED.length;
@@ -41,7 +43,7 @@ export function MoreQuestionsCard({ answers, demo, onSave }: { answers: Answers;
     <Tile id="me-more" title="More questions: your time and how it feels" label="Estimated" kpis={["EXP-01", "EXP-02", "EXP-03", "EXP-04"]}
       intro={`${kpis} questions, then ${SITUATION.length} about your situation (${SITUATION.filter((q) => q.optional).length} optional), about 2 minutes. Your answers stay in your profile file, and you choose whether to send it to your lead.`}>
       {editing ? (
-        <form className="space-y-5" aria-label="More questions" onSubmit={(e) => { e.preventDefault(); onSave?.(moreAnswers(editing)); setEditing(null); }}>
+        <form className="space-y-5" aria-label="More questions" onSubmit={(e) => { e.preventDefault(); onSave?.(moreAnswers(editing)); open(null); }}>
           {MORE_QUESTIONS.filter((q) => shownFor(q, editing)).map((q) => (
             <div key={q.id} className="space-y-5">
               {q.id === SITUATION[0].id && <h3 className="border-t pt-4 text-sm font-semibold">{SITUATION_TITLE}</h3>}
@@ -55,7 +57,7 @@ export function MoreQuestionsCard({ answers, demo, onSave }: { answers: Answers;
           <div className="flex flex-wrap gap-3">
             {/* Nothing answered: nothing to save (PR #75 review). */}
             <Button type="submit" disabled={!Object.keys(moreAnswers(editing)).length}>Save my answers</Button>
-            <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={() => open(null)}>Cancel</Button>
           </div>
         </form>
       ) : (
@@ -71,7 +73,7 @@ export function MoreQuestionsCard({ answers, demo, onSave }: { answers: Answers;
             ? <p className="text-xs text-muted-foreground">The demo's invented developer.</p>
             : (
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" onClick={() => setEditing({ ...have })}>{done ? "Change my answers" : `Answer ${MORE_QUESTIONS.filter((q) => !q.when).length} more questions`}</Button>
+                <Button variant="outline" onClick={() => open({ ...have })}>{done ? "Change my answers" : `Answer ${MORE_QUESTIONS.filter((q) => !q.when).length} more questions`}</Button>
                 {done > 0 && done < n && <span className="text-sm text-muted-foreground">{done} of the {n} questions for everyone answered</span>}
               </div>
             )}

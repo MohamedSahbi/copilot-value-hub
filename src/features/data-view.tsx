@@ -68,8 +68,8 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
 
 /** `realProfiles`: profiles people shared (not the sample); a view change from a team pack then needs a confirm (ADR-0010). */
 /** `incoming`: files picked or dropped on the landing page, read here once when the tab opens. */
-export function DataView({ state, commit, onOpenProfile, realProfiles, incoming, onIncomingRead }: {
-  state: HubState; commit: Commit; onOpenProfile: (id: string) => void; realProfiles: number; incoming?: File[] | null; onIncomingRead?: () => void;
+export function DataView({ state, commit, realProfiles, incoming, onIncomingRead }: {
+  state: HubState; commit: Commit; realProfiles: number; incoming?: File[] | null; onIncomingRead?: () => void;
 }) {
   const { records, metrics, settings } = state;
   const pillars = enabledPillars(settings);
@@ -414,7 +414,6 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
                       {outsideIds.has(r.id) && (cleanHandle(r.handle) || emailKey(r.email)) && hasRoom(settings.members) && (
                         <Button variant="outline" size="sm" aria-label={`Add to Circle: ${cleanHandle(r.handle) || emailKey(r.email)}`} onClick={() => addToCircle({ handle: cleanHandle(r.handle), email: emailKey(r.email) })}>Add to Circle</Button>
                       )}
-                      {!teamLevel && <Button variant="ghost" size="sm" onClick={() => onOpenProfile(r.id)}>Profile</Button>}
                       <Button variant="ghost" size="icon" aria-label={`Delete profile ${i + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
                         if (!(await confirm({ title: "Delete this profile?", destructive: true, confirmLabel: "Delete" }))) return;
                         if (commit((cur) => ({ ...cur, records: cur.records.filter((c) => c.id !== r.id) }))) announce(`Deleted profile. ${records.length - 1} left.`);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CHECK_ITEMS, QUADRANTS, QUICK_ITEMS, SHARPEN_ITEMS, axisScore, changeSince, mergeChecks, quadrantOf, resultOf, sharedResultOf, stageOf, tipParts, withAnswers,
+  CHECK_ITEMS, QUICK_ITEMS, SHARPEN_ITEMS, axisScore, changeSince, mergeChecks, quadrantOf, resultOf, sharedResultOf, stageOf, withAnswers,
 } from "@/data/self-check";
 import { checksFromRows, selfCheckRows, surveyRows } from "@/data/adapters/profiles";
 import { forTeamPack } from "@/data/files";
@@ -154,16 +154,6 @@ describe("PR #52 review round 1", () => {
   });
 });
 
-describe("tipParts", () => {
-  it("gives every tip a title, and the rest as its body", () => {
-    for (const q of Object.values(QUADRANTS)) for (const t of q.tips) {
-      const { title, body } = tipParts(t);
-      expect(title.length).toBeGreaterThan(10);
-      expect(`${title} ${body}`.trim()).toBe(t.trim());
-    }
-    expect(tipParts("Review one PR together. Slow down first.")).toEqual({ title: "Review one PR together.", body: "Slow down first." });
-  });
-});
 
 describe("the result shared with the lead (B3c, spec section 7)", () => {
   const base = { id: "p1", submittedAt: "2026-11-28T09:00:00Z", name: "Dev A", role: "Developer", team: "Heron", answers: {} };

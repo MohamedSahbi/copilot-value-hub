@@ -46,7 +46,7 @@ function FloorSelect({ id, label, hint, value, onChange }: { id: string; label: 
 function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSettings; onChange: (s: HubSettings) => boolean; onStatus: (s: string) => void }) {
   const [lead, setLead] = useState(settings.lead);
   const leadOk = !lead.trim() || cleanHandle(lead) !== "";
-  // The handle from the Self-assessment, offered when the lead field is empty (PR #20 review).
+  // The handle saved on this device (on Where am I with AI?), offered when the lead field is empty (PR #20 review).
   const saved = cleanHandle(readSavedHandle());
   const useSaved = () => { setLead(saved); if (onChange({ ...settings, lead: saved })) onStatus(`Lead set to ${saved}.`); };
   const saveLead = () => {
@@ -79,7 +79,7 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
         <Label htmlFor="circle-lead">You (the lead)</Label>
         <Input id="circle-lead" value={lead} placeholder="Your GitHub handle" className="sm:w-80" autoComplete="off" spellCheck={false}
           aria-invalid={!leadOk} aria-describedby="circle-lead-hint" onChange={(e) => setLead(e.target.value)} onBlur={saveLead} />
-        {!lead.trim() && saved && <Button type="button" variant="outline" size="sm" className="w-fit" onClick={useSaved}>Use {saved}, the handle from your Self-assessment</Button>}
+        {!lead.trim() && saved && <Button type="button" variant="outline" size="sm" className="w-fit" onClick={useSaved}>Use {saved}, the handle saved on this device</Button>}
         <p id="circle-lead-hint" className={leadOk ? "text-xs text-muted-foreground" : "text-xs text-destructive"}>{leadOk ? "Your profile gets a Lead tag." : "That isn't a GitHub handle: letters, digits, - and _ only."}</p>
       </div>
       <div className="grid gap-1.5">
@@ -97,7 +97,7 @@ function LeadAndReports({ settings, onChange, onStatus }: { settings: HubSetting
           onCheckedChange={(c) => { if (onChange({ ...settings, countLead: c })) onStatus(c ? "Your answers count in the team average." : "Your answers are left out of the team average."); }} />
         <div className="grid gap-0.5">
           <Label htmlFor="circle-count-lead">Count my own answers in the team average</Label>
-          <p id="circle-count-lead-hint" className="text-xs text-muted-foreground">When off, your profile stays in Files & data and Profile & tips, but not on the Team board or Investment.{!settings.lead && " Add your handle above first."}</p>
+          <p id="circle-count-lead-hint" className="text-xs text-muted-foreground">When off, your profile stays in Files & data, but not on the Team board or Investment.{!settings.lead && " Add your handle above first."}</p>
         </div>
       </div>
     </fieldset>
@@ -158,7 +158,7 @@ export function CircleSetup({ settings, profileCount, records = [], onChange, on
             <Label htmlFor="circle-team">Your team</Label>
             <Input id="circle-team" value={team} maxLength={CIRCLE_NAME_MAX} placeholder="For example Payments" aria-describedby="circle-team-hint"
               onChange={(e) => setTeam(e.target.value)} onBlur={saveTeam} />
-            <p id="circle-team-hint" className="text-xs text-muted-foreground">You and your direct reports. The invite fills this in on the Self-assessment, so everyone uses the same team name and your team isn't split by a typo.</p>
+            <p id="circle-team-hint" className="text-xs text-muted-foreground">You and your direct reports. The invite fills this in on Where am I with AI?, so everyone uses the same team name and your team isn't split by a typo.</p>
           </div>
           <LeadAndReports settings={settings} onChange={onChange} onStatus={onStatus} />
           <fieldset className="space-y-2">

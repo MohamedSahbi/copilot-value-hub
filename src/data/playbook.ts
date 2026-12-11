@@ -16,7 +16,7 @@ export interface PlaybookCard {
   /** Who wrote the advice: this project, or GitHub (in our words). */
   from: "hub" | "github";
   steps: string[];
-  /** The developer tip that goes with it, by title, so the lead can point people to it on `/me`. */
+  /** The developer tip that goes with it, by title, so the lead can point people to it in Your tips on `/me`. */
   tip?: string;
   /** A web page (`url`), or a page in this app (`to`). */
   source: { label: string; url: string } | { label: string; to: string };
@@ -66,7 +66,7 @@ export const PLAYBOOK: PlaybookCard[] = [
       "Ask your Copilot admin whether Copilot CLI, the cloud agent and Copilot code review are allowed for your team.",
       "Once they are, hand one small issue with clear acceptance criteria to the cloud agent in a team session, and review its PR together.",
     ],
-    tip: "Delegate a small issue to the coding agent",
+    tip: "Delegate a small issue to the cloud agent",
     source: ORG_POLICIES, checked: PLAYBOOK_REVIEWED,
   },
   {
