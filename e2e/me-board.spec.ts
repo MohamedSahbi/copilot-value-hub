@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo, saveKeptPack } from "./demo";
+import { saveKeptPack } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 import { fileRow, loadInRow } from "./your-files";
 
@@ -49,7 +49,10 @@ test("the six quick questions give a first result with tips, with no accessibili
   await expect(basicsTile).toContainText("strong (60 or more)");
   await expect(result).toContainText("First result: 6 of 14 questions");
   await expect(result.locator('[aria-current="true"]')).toContainText("You are here");
-  await expect(page.getByRole("region", { name: "What to try next" }).getByRole("listitem")).toHaveCount(2);
+  // Your tips from the six answers: the result's own tip and the AI Fluency file (B5a PR 2).
+  const tips = page.getByRole("region", { name: /^Your tips/ });
+  await expect(tips.getByRole("listitem")).toHaveCount(2);
+  await expect(tips).toContainText("Share a skill or prompt file with your team");
   // No empty "Change since last time" card: the result says how to see a change (decision 181).
   await expect(result).toContainText("This is your first result");
   await expect(page.getByRole("region", { name: "Change since last time" })).toHaveCount(0);
@@ -141,41 +144,6 @@ test("within a month of your latest result you can't start a new one, and your o
   const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download" }).click()]);
   const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: Record<string, unknown> };
   expect(file.profile).not.toHaveProperty("checks");
-});
-
-test("a lead downloading a member's profile file never gets the member's results (PR #52 review)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  // A Circle where the lead sees each person, so Profile & tips opens someone else's profile.
-  await page.goto("/#/?circle=Kite&view=person");
-  await page.getByRole("tab", { name: "Files & data" }).click();
-  await page.locator('input[type="file"]').first().setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
-  const ask = page.getByRole("alertdialog");
-  if (await ask.isVisible().catch(() => false)) await ask.getByRole("button", { name: "Not now" }).click();
-  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
-  await page.getByRole("tab", { name: "Profile & tips" }).click();
-  await page.getByRole("button", { name: "Download profile file" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).not.toContainText("Where am I with AI?");
-  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download" }).click()]);
-  const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: Record<string, unknown> };
-  expect(file.profile.team).toBe("Kite");
-  expect(file.profile).not.toHaveProperty("checks");
-});
-
-test("your own results never go into the demo's sample profile file (PR #52 review round 2)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/#/me");
-  await page.getByRole("button", { name: "Answer six questions" }).click();
-  await answerAll(page, 3);
-  await page.getByRole("button", { name: "See my result" }).click();
-  await page.getByRole("link", { name: "Files & data" }).click();
-  await openDemo(page);
-  await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Open the sample profile" }).click();
-  await page.getByRole("button", { name: "Download profile file" }).click();
-  await expect(page.getByRole("dialog")).toContainText("2 results with your answers");
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: "Download" }).click()]);
-  const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { profile: { checks: { date: string }[] } };
-  expect(file.profile.checks.map((c) => c.date)).toEqual(["2026-10-31", "2026-11-28"]);
 });
 
 test("B1b: your phase beside GitHub's label, the change, your credits, and a private goal", async ({ page }) => {
@@ -309,7 +277,7 @@ test("the tips come right after the result, and your AI Fluency file loads on /m
   await answerAll(page, 2);
   await page.getByRole("button", { name: "See my result" }).click();
   const order = await page.locator("main h2").allTextContents();
-  expect(order.indexOf("What to try next")).toBe(order.indexOf("Your result") + 1);
+  expect(order.findIndex((h) => h.startsWith("Your tips"))).toBe(order.indexOf("Your result") + 1);
 
   // With nothing to show, the card is not drawn; once loaded, it joins the answers, before "Your files" (DESIGN.md).
   const fluency = page.getByRole("region", { name: "Your AI Fluency file" });

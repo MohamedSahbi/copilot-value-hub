@@ -1,6 +1,5 @@
 import { expect, test, type Download } from "@playwright/test";
 import { expectNoA11yIssues } from "./a11y";
-import { openDemo } from "./demo";
 
 // Step B3b: what leaves the Circle (ADR-0040, ADR-0045, decisions 205 and 206). Test data: test-data/sharing-rules/.
 // The whole path (AGENTS.md, Consistency): a lead arrives with the pack they keep, checks the project, saves a copy to
@@ -87,8 +86,8 @@ test("a lead saves a copy to send on with codes only, and the department lead lo
 test("a member opening the invite of a lead who sees cost is told so before answering", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/?circle=Harbour&view=team&min=5&cost=1");
-  await openDemo(page);
-  await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
+  // The invite opens Where am I with AI? (B5a PR 2), which says who sees the answers.
+  await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
   const who = page.getByRole("region", { name: "Who sees your answers" });
   await expect(who).toContainText("Your lead can see cost for this team");
   await expect(who).toContainText("never per person");

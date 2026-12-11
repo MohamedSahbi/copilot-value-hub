@@ -19,8 +19,6 @@ export const PAGES = {
   start: "/start",
   board: "/team-board",
   invest: "/investment",
-  fill: "/self-assessment",
-  profile: "/profile-and-tips",
   split: "/split-metrics",
   settings: "/settings",
   data: "/files-and-data",
@@ -31,7 +29,6 @@ export type PageId = keyof typeof PAGES;
 
 /** The only events that can be sent. Add a name here to count something new; never add data to it. */
 export const EVENTS = [
-  "assessment-saved",
   "profile-file-downloaded",
   "profile-file-opened",
   "fluency-attached",
@@ -54,6 +51,7 @@ export const EVENTS = [
   "value-story-added",
   "value-page-printed",
   "more-questions-answered",
+  "tip-marked",
 ] as const;
 export type EventName = (typeof EVENTS)[number];
 

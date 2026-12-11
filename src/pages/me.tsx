@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ROLES, QUESTION_BANK_VERSION, type Response } from "@/data/assessment";
 import { boardById } from "@/data/boards";
+import { audienceText } from "@/data/circle";
 import { DEMO_ME_FLUENCY, DEMO_ME_MORE, DEMO_PROFILE_ID, addDemo, nothingLoaded, removeDemo } from "@/data/demo";
 import { moreAnswers, withMoreAnswers } from "@/data/more-questions";
 import { MoreQuestionsCard } from "@/features/more-questions-card";
@@ -12,11 +13,13 @@ import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetwee
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { ownChecks, ownFluency, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
-import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
+import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
+import { TipsCard } from "@/features/tips-card";
+import type { TipData } from "@/data/tips";
 import { YourFilesCard } from "@/features/my-files-card";
-import { OpenOwnProfile, useOwnProfileCheck } from "@/features/profile-view";
+import { OpenOwnProfile, useOwnProfileCheck } from "@/features/own-profile";
 import { readSavedHandle, saveHandle } from "@/lib/device";
 import { countPage, track } from "@/lib/stats";
 import { cn } from "@/lib/utils";
@@ -24,7 +27,7 @@ import { MAX_FILE_MB, MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { readUsageFile } from "@/data/read-usage";
 import { liveUsage, withUsageFile, withoutUsageFile } from "@/data/with-usage";
 import { describeAdded, fileEntry } from "@/data/file-history";
-import { readTextFile, sameExport } from "@/data/fluency";
+import { mergeFluency, readTextFile, sameExport } from "@/data/fluency";
 import { MAX_MACHINES, describeSkipped, skippedCount } from "@/data/schemas";
 import { extractFluency, parseHubJson } from "@/data/files";
 import { handleKey } from "@/data/matching";
@@ -32,6 +35,9 @@ import { countOf, sortMyFiles } from "@/data/my-files";
 import type { FluencySummary } from "@/data/assessment";
 
 type Mode = "idle" | "quick" | "sharpen";
+
+/** A new profile's id, from the time it is made. */
+const newProfileId = () => `r-${Date.now().toString(36)}`;
 
 /** "a, b and c". */
 const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
@@ -52,6 +58,9 @@ export function MePage() {
   const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency, myUsage, setMyUsage, myMore, setMyMore } = useHub();
   const [savedHandle, setSavedHandle] = useState(readSavedHandle);
   const [mode, setMode] = useState<Mode>("idle");
+  // "More questions" open: its form shows on its own, like the six questions, so one green button shows at a time.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const idle = mode === "idle" && !moreOpen;
   const resultHeading = useRef(false);
   const sharedId = (id: string) => !ownIds.has(id) && state.records.some((x) => x.id === id);
   const isOwnProfile = useOwnProfileCheck(sharedId, state.settings.handleSuffix);
@@ -74,7 +83,8 @@ export function MePage() {
   // slice from Split metrics) can use the handle typed or saved on this device.
   const teamFile = !sample && new Set(activity.map((d) => d.person_key)).size > 1;
   const keys = sample ? new Set(["dev-lucie-sample"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
-  const phases = myPhases(myDays(activity, keys, suffix));
+  const mine = myDays(activity, keys, suffix);
+  const phases = myPhases(mine);
   // No usage first: "Your files" asks for it, so the phase card waits for a handle only once there is usage to read.
   const phaseState: PhaseState = phases ? "phases" : !activity.length ? "no-usage" : !keys.size ? (teamFile ? "need-profile" : "no-id") : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
@@ -99,6 +109,8 @@ export function MePage() {
   const canAgain = !latest || latest.date === today() || gap < 0 || gap >= SUGGESTED_GAP_DAYS;
   const canSharpen = !!latest?.provisional && gap >= 0 && gap < SUGGESTED_GAP_DAYS;
 
+  // The form shows on its own: bring it into view, as the six questions open at the top.
+  useEffect(() => { if (moreOpen) document.getElementById("me-more")?.scrollIntoView({ block: "start" }); }, [moreOpen]);
   // After answering, focus moves to the result, so a keyboard or screen reader user hears it.
   useEffect(() => {
     if (!resultHeading.current || mode !== "idle") return;
@@ -132,7 +144,7 @@ export function MePage() {
   };
   const makeProfile = (p: { team: string; name: string; handle: string }) => {
     const r: Response = {
-      id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
+      id: newProfileId(), submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
       role: ROLES[0], department: "Unassigned", team: p.team, seniority: "", environment: "", answers: moreAnswers(myMore), bank: QUESTION_BANK_VERSION,
       checks: mergeChecks(checks), ...(goal ? { phaseGoal: goal } : {}), ...(fluencyOn && myFluency.length ? { fluency: [...myFluency] } : {}),
     };
@@ -259,6 +271,16 @@ export function MePage() {
   };
   const fluencyFiles = demo ? [] : myFluency;
   const fluencyLoaded = fluencyFromProfile.length + fluencyFiles.length > 0;
+  // Your tips read only the 14 answers, More questions and your own files (B5a PR 2, ADR-0057).
+  const tipData: TipData | undefined = latest && {
+    check: checks[checks.length - 1].answers, more, days: mine,
+    fluency: fluencyOn ? mergeFluency([...fluencyFromProfile, ...fluencyFiles]) : undefined, fluencyOn,
+    quadrant: latest.quadrant?.id, fluencyScore: latest.fluency,
+  };
+  const setMarks = (tipMarks: Record<string, "done" | "skip">) => {
+    if (!own) return;
+    commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === own.id ? { ...x, tipMarks: Object.keys(tipMarks).length ? tipMarks : undefined } : x)) }));
+  };
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
@@ -274,7 +296,7 @@ export function MePage() {
           intro={`Eight more questions about the last two weeks. They are added to your result from ${latest ? readableDay(latest.date) : "today"}.`} />
       )}
 
-      {mode === "idle" && !latest && (
+      {idle && !latest && (
         <section aria-labelledby="me-start-h" className="space-y-4 rounded-lg border bg-muted/40 p-5">
           <h2 id="me-start-h" className="text-lg font-semibold tracking-tight">Six quick questions</h2>
           <p className="text-sm">
@@ -292,22 +314,24 @@ export function MePage() {
         </section>
       )}
 
-      {latest && mode === "idle" && (
+      {latest && idle && (
         <>
           <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined}
             fillNote={fluencyOn && !fluencyLoaded && !demo ? "Add your AI Fluency file in Your files to see your stage in each AI Fluency category here." : undefined}
             firstNote={change || demo ? undefined : `This is your first result. Keep it in your profile file below; next time, open the file here to see what changed. ${nextResultLine(latest.date, today())}`} />
           {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec), with the learning habit beside them. */}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="md:col-span-2"><TipsCard r={latest} /></div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 items-start">
+            <div className="md:col-span-2">
+              {tipData && <TipsCard data={tipData} marks={(sample ?? own)?.tipMarks ?? {}} profileId={own?.id} onMarks={own && !demo ? setMarks : undefined} demo={demo} />}
+            </div>
             <LearningCard />
           </div>
         </>
       )}
       {/* The answer first, then what sets it up (DESIGN.md, Layout): measured cards once they have data. */}
-      {mode === "idle" && phases && <PhaseCard {...phaseProps} />}
+      {idle && phases && <PhaseCard {...phaseProps} />}
       {/* Your goal and, with two results, the change: two across, so no long run of full-width cards (DESIGN.md). */}
-      {mode === "idle" && (latest || phases || demo) && (
+      {idle && (latest || phases || demo) && (
         <div className={cn("grid grid-cols-1 items-start gap-6", ((latest && change) || !latest) && "md:grid-cols-2")}>
           <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
             onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
@@ -315,19 +339,19 @@ export function MePage() {
           {!latest && <LearningCard />}
         </div>
       )}
-      {mode === "idle" && fluencyOn && fluencyLoaded && <FluencyCard fromProfile={fluencyFromProfile} files={fluencyFiles} demo={demo} />}
-      {mode === "idle" && (latest || demo) && <MoreQuestionsCard answers={more} demo={demo} onSave={demo ? undefined : saveMore} />}
+      {idle && fluencyOn && fluencyLoaded && <FluencyCard fromProfile={fluencyFromProfile} files={fluencyFiles} demo={demo} />}
+      {mode === "idle" && (latest || demo) && <MoreQuestionsCard answers={more} demo={demo} onSave={demo ? undefined : saveMore} onEditing={setMoreOpen} />}
       {/* Usage is loaded but your rows need a handle or your profile: the card asks, next to "Your files". */}
-      {mode === "idle" && !phases && phaseState !== "no-usage" && <PhaseCard {...phaseProps} />}
+      {idle && !phases && phaseState !== "no-usage" && <PhaseCard {...phaseProps} />}
       {/* The one place that names and loads every file (U1): after the answer, the same in every state (DESIGN.md). */}
-      {mode === "idle" && !demo && (
+      {idle && !demo && (
         <YourFilesCard own={own} results={checks.length} onFolder={(files) => void loadMyFiles(files)}
           openProfile={<OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} size="sm" />}
           fluency={fluencyOn ? { fromProfile: fluencyFromProfile.length, files: myFluency, onLoad: (f) => void loadFluency(f), onRemove: (i) => setMyFluency((cur) => cur.filter((_, k) => k !== i)) } : undefined}
           usage={{ files: shownUsage.map((f) => f.name), elsewhere: state.activity.length > 0 && !shownUsage.length, onLoad: (f) => void loadUsage(f), onRemove: removeUsage }} />
       )}
 
-      {!demo && (
+      {!demo && !moreOpen && (
         <section aria-labelledby="me-keep-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
           <div className="space-y-1">
             <h2 id="me-keep-h" className="text-base font-semibold">{latest ? "Keep your result" : "More about you"}</h2>
@@ -337,6 +361,13 @@ export function MePage() {
                 : "Been here before? Open your profile file in Your files to see your last result and, after you answer again, what changed."}
             </p>
           </div>
+          {/* An invite set a Circle: say who sees what before anything is shared (ADR-0010). The form that said it is gone (B5a PR 2). */}
+          {state.settings.circleName && (
+            <section aria-labelledby="me-who-h" className="rounded-md bg-muted p-3 text-sm">
+              <h3 id="me-who-h" className="font-medium">Who sees your answers</h3>
+              <p className="max-w-prose">{audienceText(state.settings.circleName, state.settings.visibility, state.settings.minTeam, state.settings.costs)}</p>
+            </section>
+          )}
           {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} askHandle={!teamFile} onMake={makeProfile} />}
           {latest && own && (
             <ProfileFileDialog r={own} settings={state.settings} canEdit

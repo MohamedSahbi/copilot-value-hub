@@ -25,3 +25,5 @@ Done in step 5a (Dec 2026): the bundle is split. Tabs other than the Team board,
 Done in step 5b (Dec 2026): the numbers and privacy Backlog items. A missing usage count is left out, never 0; costs-only team packs load; two currencies ask which label to use; opening someone else's profile file or another Circle's invite asks first; Investment uses one head count rule and names its usage source per team; switched-off sections leave the value chain; section links work as in-page anchors. The release build job is read-only, and `public/theme.js` sets a saved theme before the app loads.
 
 Nothing left from the demo port.
+
+Done in B5a PR 2 (Dec 2026, ADR-0058): the Self-assessment and Profile & tips tabs described above are gone. `/me` asks the questions, holds the tips (from your answers and files, ticks in the profile file) and says who sees your answers; invite links open it. Opening your own profile file is in Your files on `/me`.

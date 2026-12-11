@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LEGACY_TIP_KEY, takeLegacyMarks } from "@/features/growth-plan";
+import { LEGACY_TIP_KEY, takeLegacyMarks } from "@/data/legacy-tip-marks";
 
 function stubStorage(init: Record<string, string>) {
   const data = new Map(Object.entries(init));

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openDemo } from "./demo";
+import { openDemo, inviteToExplore } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 test.beforeEach(async ({ page }) => {
@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 test("usage rows that don't match are listed, and the lead pairs them by hand (ADR-0021)", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/#/?circle=Sample&view=person");
+  await inviteToExplore(page, "circle=Sample&view=person");
   await openDemo(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
 
@@ -40,14 +40,6 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
   expect(errors).toEqual([]);
 });
 
-test("team-level 'No profile of yours yet' on Profile & tips has no moderate, serious or critical accessibility issues", async ({ page }) => {
-  await page.goto("/#/explore");
-  await openDemo(page);
-  await page.getByRole("tab", { name: "Profile & tips" }).click();
-  await expect(page.getByText("No profile of yours yet")).toBeVisible();
-  await expectNoA11yIssues(page);
-});
-
 test("hide teams with fewer than N people: 5 by default, travels in the invite and is told to members (ADR-0044)", async ({ page }) => {
   await page.goto("/#/explore");
   await openDemo(page);
@@ -65,8 +57,8 @@ test("hide teams with fewer than N people: 5 by default, travels in the invite a
   await expectNoA11yIssues(page);
 
   await page.goto("about:blank");
+  // The invite opens Where am I with AI?, which says who sees the answers (B5a PR 2).
   await page.goto("/#/?circle=Platform&view=team&min=1");
-  await openDemo(page);
   await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("If you're the only one in your team, the team average is your own answers.");
 });
 
@@ -160,17 +152,17 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   expect(errors).toEqual([]);
 });
 
-test("the lead's handle and the Self-assessment handle prefill each other (PR #20 review)", async ({ page }) => {
+test("the lead's handle and the handle saved on this device prefill each other (PR #20 review)", async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("cvh:handle", "ana-dev"); sessionStorage.setItem("seeded", "1"); } });
   await page.goto("/#/explore");
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
-  await circle.getByRole("button", { name: "Use ana-dev, the handle from your Self-assessment" }).click();
+  await circle.getByRole("button", { name: "Use ana-dev, the handle saved on this device" }).click();
   await expect(circle.getByLabel("You (the lead)")).toHaveValue("ana-dev");
   await expectNoA11yIssues(page, "#circle-h");
 
-  // The other way: a browser with no saved handle remembers the lead's for the Self-assessment.
+  // The other way: a browser with no saved handle remembers the lead's for Where am I with AI?.
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await openDemo(page);

@@ -34,19 +34,3 @@ test("direct reports match on a handle or a work email, and Add to Circle keeps 
   await expectNoA11yIssues(page, "#circle-h");
   expect(await page.evaluate(() => localStorage.getItem("cvh:settings"))).not.toContain("example.com");
 });
-
-test("the Self-assessment takes an optional work email, checks it, and the browser doesn't keep it", async ({ page }) => {
-  await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Start the self-assessment" }).click();
-  const email = page.getByLabel("Work email (optional)");
-  await email.fill("not-an-email");
-  await expect(page.getByText("That isn't an email address")).toBeVisible();
-  await expect(email).toHaveAttribute("aria-invalid", "true");
-  await expectNoA11yIssues(page, "#sec-about");
-  await email.fill("you.sample@example.com");
-  await expect(page.getByText("Links your answers to other AI tools that name people by email.")).toBeVisible();
-  await page.reload();
-  await page.getByRole("button", { name: "Start the self-assessment" }).click();
-  await expect(page.getByLabel("Work email (optional)")).toHaveValue("");
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("example.com");
-});

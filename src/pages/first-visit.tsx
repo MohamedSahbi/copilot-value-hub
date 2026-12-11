@@ -10,7 +10,7 @@ import { countPage, track } from "@/lib/stats";
 
 /**
  * The first visit asks one question and opens a board for the answer (ADR-0037). What a board can show still
- * follows what is loaded (ADR-0002). An invite link opens today's views at the self-assessment, as before.
+ * follows what is loaded (ADR-0002). An invite link opens `/me`, where the person answers (B5a PR 2).
  */
 export function FirstVisitPage() {
   const { search } = useLocation();
@@ -18,7 +18,7 @@ export function FirstVisitPage() {
   const { state, commit } = useHub();
   const invite = !!readInvite(search);
   useEffect(() => { if (!invite) countPage("first-visit"); }, [invite]);
-  if (invite) return <Navigate to={{ pathname: "/explore", search }} replace />;
+  if (invite) return <Navigate to="/me" replace />;
   const circleName = state.settings.circleName;
   const tryDemo = () => {
     commit(addDemo);

@@ -35,7 +35,7 @@ Run `npm run dev` and open the app in a private window.
 1. On `#/me`, answer the six questions, load `fluency-work-laptop.json`, type a name and team and **Make my profile file**.
 2. Under **Keep your result**, choose **Full self-assessment**: name, team and the Fluency file are already filled in, and so are the Fluency stages.
 3. In the menu at the top, choose **Me**: your result is still there.
-4. Choose **Profile & tips**: your own profile opens. **Me** in the menu brings you back again.
+4. Choose **Value** in the menu, then **Me**: your profile is still open.
 
 ## 5. The page layout (decision 181)
 

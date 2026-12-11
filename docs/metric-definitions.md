@@ -42,8 +42,6 @@ A separate **low confidence** label marks any team or selection under 5 people (
 | Rounding | Scores | Person scores, team averages and the overall score are rounded to whole numbers; a team average is taken over its people's rounded scores. | Self-reported | Estimated |
 | What the scores mean | All scores | Self-reported. It shows how people experience Copilot today, not how well they perform. | Self-reported | Estimated |
 | Low confidence label | Team size (counted profiles) | Teams under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything. | Loaded files | Solid |
-| Since last time | This and the previous assessment under the same handle: this score minus the previous one | "Since last time" compares with your previous assessment under the same GitHub handle. | Self-reported | Estimated |
-| Fair comparison | Since last time | The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months. | Self-reported | Estimated |
 | Top priorities | Selection scores | The three perspectives with the lowest average in the current selection. | Self-reported | Estimated |
 | Below 60 | People's perspective scores | "Below 60" counts people whose own score is under 60, so you see if it is a few people or most of the team. | Self-reported | Estimated |
 | Most requested support | "What would help most?" | Most requested support counts the "What would help most?" answers. | Self-reported | Estimated |

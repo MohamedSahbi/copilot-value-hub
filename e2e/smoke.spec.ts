@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
-const TABS = ["Team board", "Investment", "Self-assessment", "Profile & tips", "Split metrics", "Settings", "Files & data"];
+const TABS = ["Team board", "Investment", "Split metrics", "Settings", "Files & data"];
 
 for (const name of TABS) {
   test(`${name} tab opens without errors or moderate, serious or critical accessibility issues`, async ({ page }) => {
@@ -12,8 +12,7 @@ for (const name of TABS) {
 
     // Skip the one-time leader guide so it doesn't cover the page.
     await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-    // Team level (the default) shows no one else's profile, so open Profile & tips as "each person" to check a full profile.
-    await page.goto(name === "Profile & tips" ? "/#/?circle=Sample&view=person" : "/#/explore");
+    await page.goto("/#/explore");
     await openDemo(page);
     await page.getByRole("tab", { name }).click();
     await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
@@ -96,10 +95,9 @@ test.describe("Circle and visibility", () => {
     await expect(circle.getByRole("button", { name: "Copy" })).toBeEnabled();
   });
 
-  test("an invite link opens the Self-assessment and says who sees the answers, before anything is shared", async ({ page }) => {
+  test("an invite link opens Where am I with AI? and says who sees the answers, before anything is shared", async ({ page }) => {
     await page.goto("/#/?circle=Platform&view=team");
-    await openDemo(page);
-    await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
     const notice = page.getByRole("region", { name: "Who sees your answers" });
     await expect(notice).toContainText("You're sharing with Platform. Your lead chose team level");
     await expect(notice).toContainText("not your own answers");
@@ -108,28 +106,24 @@ test.describe("Circle and visibility", () => {
     // A fresh page load, so the app reads the new invite.
     await page.goto("about:blank");
     await page.goto("/#/?circle=Platform&view=person");
-    await openDemo(page);
     await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("they'll see your name and your answers");
   });
 
   test("an invite link that names a view the app doesn't know is ignored", async ({ page }) => {
     await page.goto("/#/?circle=Platform&view=everyone");
-    await openDemo(page);
-    await expect(page.getByRole("tab", { name: "Team board" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("tab", { name: "Self-assessment" }).click();
-    await expect(page.getByRole("region", { name: "Who sees your answers" })).toContainText("Only you, until you send your profile file to someone.");
+    // Not an invite: the first visit's question shows, and no Circle is set.
+    await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Where am I with AI?");
+    await page.goto("/#/me");
+    await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Who sees your answers" })).toHaveCount(0);
   });
 
-  test("team level hides names and single profiles; each person shows them", async ({ page }) => {
+  test("team level hides names; each person shows them", async ({ page }) => {
     await page.goto("/#/explore");
     await openDemo(page);
     const people = page.getByRole("region", { name: /Respondents/ });
     await expect(people).toContainText("names and single profiles are not shown");
-    await expect(people.getByRole("button")).toHaveCount(0);
-
-    await page.getByRole("tab", { name: "Profile & tips" }).click();
-    await expect(page.getByText("No profile of yours yet")).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Respondent" })).toHaveCount(0);
+    await expect(people.getByRole("listitem")).toHaveCount(0);
 
     await page.getByRole("tab", { name: "Files & data" }).click();
     await expect(page.getByRole("button", { name: "Profile", exact: true })).toHaveCount(0);
@@ -138,46 +132,20 @@ test.describe("Circle and visibility", () => {
     await page.getByRole("tab", { name: "Settings" }).click();
     await page.getByRole("radio", { name: /Each person/ }).click();
     await page.getByRole("tab", { name: "Team board" }).click();
-    await expect(people.getByRole("button").first()).toBeVisible();
-    await page.getByRole("tab", { name: "Profile & tips" }).click();
-    await expect(page.getByRole("combobox", { name: "Respondent" })).toBeVisible();
+    // Names only: single profiles no longer open here (B5a PR 2).
+    await expect(people.getByRole("listitem").first()).toBeVisible();
+    await expect(people.getByRole("button")).toHaveCount(0);
   });
 });
 
-test("section links on the Self-assessment move to the section, not to 'Page not found'", async ({ page }) => {
+test("the skip link moves to the main area, not to 'Page not found'", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/explore");
   await openDemo(page);
-  await page.getByRole("tab", { name: "Self-assessment" }).click();
-  const nav = page.getByRole("navigation", { name: "Assessment sections" });
-  await nav.getByRole("link").nth(2).click();
-  await expect(page.getByText("Page not found")).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
-  const id = await nav.getByRole("link").nth(2).getAttribute("href");
-  expect(id).toMatch(/^#sec-/);
-  await expect(page.locator(id ?? "")).toBeFocused();
-
-  // The skip link has the same fix.
   await page.getByRole("link", { name: "Skip to content" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Page not found")).toHaveCount(0);
   await expect(page.locator("#work")).toBeFocused();
-});
-
-test("a Self-assessment section link opened in a new tab lands on that section, not on 'Page not found' (PR #20 review)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/#/explore");
-  await openDemo(page);
-  await page.getByRole("tab", { name: "Self-assessment" }).click();
-  const href = await page.getByRole("navigation", { name: "Assessment sections" }).getByRole("link").nth(2).getAttribute("href");
-  expect(href).toMatch(/^#sec-/);
-  // What "Open in new tab" does: load the page with the link's address.
-  const fresh = await page.context().newPage();
-  await fresh.goto(`/${href}`);
-  await expect(fresh.getByText("Page not found")).toHaveCount(0);
-  await expect(fresh.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
-  await expect(fresh.locator(href!)).toBeFocused();
-  expect(new URL(fresh.url()).hash).toBe("#/explore");
 });
 
 for (const width of [1280, 1024]) {

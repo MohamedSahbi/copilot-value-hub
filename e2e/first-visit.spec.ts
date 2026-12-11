@@ -68,10 +68,10 @@ test("a board doesn't offer the demo over your own files", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
 });
 
-test("an invite link still opens the self-assessment, not the question", async ({ page }) => {
+test("an invite link opens Where am I with AI?, not the question (B5a PR 2)", async ({ page }) => {
   await page.goto("/#/?circle=Platform&view=team");
-  await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
-  await expect(page).toHaveURL(/#\/explore$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
+  await expect(page).toHaveURL(/#\/me$/);
 });
 
 test("Reference lists the 28 KPIs with formula, window, pair and evidence, in plain words, with no accessibility issues", async ({ page }) => {

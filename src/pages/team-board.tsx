@@ -95,7 +95,7 @@ function Playbook({ cards }: { cards: PlaybookCard[] }) {
               </div>
               <p className="text-sm text-amber-900 dark:text-amber-200"><span className="font-medium">Why this shows:</span> {SIGNAL_RULES[c.signal]}</p>
               <ol className="list-decimal space-y-1 pl-5 text-sm">{c.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-              {c.tip && <p className="text-sm">For developers: the tip "{c.tip}" in Profile & tips.</p>}
+              {c.tip && <p className="text-sm">For developers: the tip "{c.tip}" in Your tips on <Link to="/me" className="text-primary underline underline-offset-4">Where am I with AI?</Link></p>}
               <p className="text-xs text-muted-foreground"><SourceLink card={c} /> · checked {day(c.checked)}</p>
             </li>
           ))}

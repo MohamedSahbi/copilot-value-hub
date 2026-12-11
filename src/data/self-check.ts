@@ -72,45 +72,13 @@ export interface Quadrant {
   name: string;
   /** What the two axes say, in plain words. */
   meaning: string;
-  /** One or two things to try next. */
-  tips: readonly string[];
-}
-
-/** A tip as a tile: its first sentence as the title, the rest as the body. */
-export function tipParts(tip: string): { title: string; body: string } {
-  const [title, ...rest] = tip.trim().split(/(?<=\.)\s+/);
-  return { title, body: rest.join(" ") };
 }
 
 export const QUADRANTS: Record<QuadrantId, Quadrant> = {
-  lead: {
-    id: "lead", name: "Lead and orchestrate", meaning: "Strong fundamentals and high agentic fluency.",
-    tips: [
-      "Run two agent sessions in parallel on separate tasks, and review both before you merge.",
-      "Write a shared skill or prompt file for your team, or pair with someone who is starting out.",
-    ],
-  },
-  agentic: {
-    id: "agentic", name: "Go agentic", meaning: "Strong fundamentals, and early with agents.",
-    tips: [
-      "Use agent mode on a real ticket this week, from the issue to the PR.",
-      "Hand one small task to the cloud agent, then show the result to a colleague.",
-    ],
-  },
-  foundations: {
-    id: "foundations", name: "Strengthen foundations", meaning: "High agentic fluency, with fundamentals still developing.",
-    tips: [
-      "Keep each PR small enough to review in 30 minutes, and write the test first.",
-      "Review one AI-assisted PR together with a colleague. Slow down before you scale up.",
-    ],
-  },
-  steps: {
-    id: "steps", name: "Grow step by step", meaning: "Early with agents, with fundamentals still developing.",
-    tips: [
-      "Ask AI to explain code before you ask it to write code, and keep only what you understand.",
-      "Ask your lead for protected learning time each sprint, and someone to learn with.",
-    ],
-  },
+  lead: { id: "lead", name: "Lead and orchestrate", meaning: "Strong fundamentals and high agentic fluency.", },
+  agentic: { id: "agentic", name: "Go agentic", meaning: "Strong fundamentals, and early with agents.", },
+  foundations: { id: "foundations", name: "Strengthen foundations", meaning: "High agentic fluency, with fundamentals still developing.", },
+  steps: { id: "steps", name: "Grow step by step", meaning: "Early with agents, with fundamentals still developing.", },
 };
 
 /** One time the person answered: the day (YYYY-MM-DD) and each answer, 0 to 4, by item id. */

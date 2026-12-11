@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 /** The files Files & data reads. The landing page hands dropped or picked files straight to it. */
 export const HUB_FILES = ".json,.ndjson,.jsonl,.csv";
 
-export type StartTab = "fill" | "settings";
+/** "me" opens `/me` (B5a PR 2); "settings" opens the Settings tab. */
+export type StartTab = "me" | "settings";
 
 /**
  * The first screen when nothing is loaded: assess yourself, set up a Circle, load files, or try the demo.
@@ -39,8 +40,8 @@ export function Landing({ circleName, onStart, onFiles, onDemo }: {
           <div className="flex flex-col gap-3 rounded-lg border p-5">
             <ClipboardList className="size-6 text-primary" aria-hidden="true" />
             <h3 className="font-semibold">Assess yourself</h3>
-            <p className="flex-1 text-sm text-muted-foreground">About 10 minutes. You get your profile, tips for your next step, and a file you can send to your lead.</p>
-            <Button className="self-start" onClick={() => onStart("fill")}>Start the self-assessment</Button>
+            <p className="flex-1 text-sm text-muted-foreground">About a minute: six quick questions. You get a first result, tips from your answers and files, and a profile file you keep.</p>
+            <Button className="self-start" onClick={() => onStart("me")}>Answer six questions</Button>
           </div>
           <div className="flex flex-col gap-3 rounded-lg border p-5">
             <Users className="size-6 text-primary" aria-hidden="true" />
@@ -83,12 +84,11 @@ export function Landing({ circleName, onStart, onFiles, onDemo }: {
 }
 
 /** Shown above the tabs while the demo's invented people are on the page. */
-export function DemoBanner({ onOpenProfile, onLeave }: { onOpenProfile?: () => void; onLeave: () => void }) {
+export function DemoBanner({ onLeave }: { onLeave: () => void }) {
   return (
     <section aria-label="Demo" className="flex flex-wrap items-center gap-3 rounded-md border border-primary/50 bg-accent/60 px-4 py-3 text-sm">
       <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
       <p className="flex-1"><span className="font-medium">Demo.</span> These teams and people are invented. Anything you add yourself stays when you leave the demo.</p>
-      {onOpenProfile && <Button variant="outline" size="sm" onClick={onOpenProfile}>Open the sample profile</Button>}
       <Button variant="ghost" size="sm" onClick={onLeave}>Leave the demo</Button>
     </section>
   );

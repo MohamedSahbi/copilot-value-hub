@@ -5,9 +5,16 @@ import { expectNoA11yIssues } from "./a11y";
 // (`#/?circle=…&team=…`) names a Circle and a team, so no part of it may ever be sent.
 const PUBLIC = "http://localhost:4174";
 const TABS: [string, string][] = [
-  ["Team board", "/team-board"], ["Investment", "/investment"], ["Self-assessment", "/self-assessment"], ["Profile & tips", "/profile-and-tips"],
+  ["Team board", "/team-board"], ["Investment", "/investment"],
   ["Split metrics", "/split-metrics"], ["Settings", "/settings"], ["Files & data", "/files-and-data"],
 ];
+
+/** The invite opens `/me` (B5a PR 2); then today's views, through the landing page's "Open your Circle". */
+async function toExplore(page: Page) {
+  await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
+  await page.evaluate(() => { location.hash = "#/explore"; });
+  await page.getByRole("button", { name: "Open your Circle" }).click();
+}
 
 /** Every request that leaves the page's own server. GoatCounter is answered here and never reached. */
 async function outside(page: Page, own: string) {
@@ -21,7 +28,7 @@ async function outside(page: Page, own: string) {
 test("the public build never sends the invite, a Circle or a team name to GoatCounter", async ({ page }) => {
   const sent = await outside(page, PUBLIC);
   await page.goto(`${PUBLIC}/#/?circle=Secret%20Circle&team=Blue%20Squad&view=person`);
-  await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
+  await toExplore(page);
   for (const [name] of TABS) {
     await page.getByRole("tab", { name }).click();
     await expect(page.getByRole("tabpanel")).toBeVisible();
@@ -35,7 +42,8 @@ test("the public build never sends the invite, a Circle or a team name to GoatCo
     expect(u.pathname).toBe("/count");
   }
   const pages = sent.map((s) => new URL(s).searchParams).filter((q) => q.get("e") === "false").map((q) => q.get("p"));
-  expect(new Set(pages)).toEqual(new Set(TABS.map(([, p]) => p)));
+  // The invite opens /me, then the landing page of today's views, then each tab: fixed names only.
+  expect(new Set(pages)).toEqual(new Set(["/board-me", "/start", ...TABS.map(([, p]) => p)]));
   const events = sent.map((s) => new URL(s).searchParams).filter((q) => q.get("e") === "true").map((q) => q.get("p"));
   expect(events).toEqual(["invite-opened"]);
 });
@@ -55,6 +63,7 @@ test("the public build says openly what it counts, and its CSP allows only its o
 test("the default (self-hosted) build sends nothing outside its own server", async ({ page, baseURL }) => {
   const sent = await outside(page, baseURL!);
   await page.goto("/#/?circle=Secret%20Circle&team=Blue%20Squad&view=person");
+  await toExplore(page);
   for (const [name] of TABS) {
     await page.getByRole("tab", { name }).click();
     await expect(page.getByRole("tabpanel")).toBeVisible();

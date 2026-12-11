@@ -35,7 +35,7 @@ export function withInvite(base: HubSettings, invite: CircleInvite): HubSettings
 export interface Hub {
   state: HubState;
   commit: Commit;
-  /** Profiles filled in or opened as one's own in this tab: the only ones Profile & tips opens at team level. */
+  /** Profiles filled in or opened as one's own in this tab: the person's own, which `/me` reads. */
   ownIds: ReadonlySet<string>;
   setOwnIds: (change: (cur: ReadonlySet<string>) => ReadonlySet<string>) => void;
   /** "Not now" to the Circle question from loaded files: not asked again in this tab (PR #44 review). Memory only. */
