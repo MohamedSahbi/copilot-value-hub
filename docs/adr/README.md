@@ -57,7 +57,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0051](0051-weekly-medians-for-review-time-and-pr-size.md) | Review time and PR size over 4 weeks are the median of weekly medians | Accepted | metrics |
 | [ADR-0052](0052-default-rework-and-new-work-definitions.md) | Default definitions for rework and new work | Accepted | metrics, outcomes |
 | [ADR-0054](0054-who-counts-on-a-board.md) | Who counts on a board: your own IDs on `/me`, a typed roster on `/project` | Accepted | privacy, identity, projects |
-| [ADR-0055](0055-your-files-for-me-gathered-by-the-kit.md) | Your files for `/me` are gathered by the kit and loaded as one folder | Accepted | data, agents, privacy, ux |
+| [ADR-0055](0055-your-files-for-me-gathered-by-the-kit.md) | Your files for `/me` are gathered by the kit and loaded as one folder | Accepted, amended 2026-12-11 (decision 211) | data, agents, privacy, ux |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)
