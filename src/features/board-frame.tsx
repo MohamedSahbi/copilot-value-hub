@@ -1,13 +1,16 @@
-// What every board shares (ADR-0037): its heading, and one bottom row: the other boards, then Reference, Files & data
+// What every board shares (ADR-0037): its heading with "On this page", and one bottom row: the other boards, then Reference, Files & data
 // and Settings (Q2, F6).
 import { Link } from "react-router-dom";
 import { BookOpen, FolderOpen, PlayCircle, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OnThisPage } from "@/components/on-this-page";
 import { BOARDS, type BoardId, type BoardInfo } from "@/data/boards";
 
+/** The board's heading. It also brings "On this page" (top right), so every board lists its sections. */
 export function BoardHeader({ b }: { b: BoardInfo }) {
   return (
     <div className="space-y-2">
+      <OnThisPage />
       <p className="text-sm text-muted-foreground">{b.audience}</p>
       <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">{b.question}</h1>
       <p className="text-muted-foreground">{b.opensOn}</p>

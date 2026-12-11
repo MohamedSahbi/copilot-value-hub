@@ -4,7 +4,7 @@ import { ListTree } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { HEADER_SLOT } from "@/components/app-shell";
+import { HEADER_SLOT, MAIN_ID } from "@/components/app-shell";
 import { currentEntry, tocEntries, type TocEntry } from "@/lib/toc";
 
 /** Fewer sections than this and the page is short enough to read without a list. */
@@ -40,16 +40,17 @@ function Links({ entries, current, onPick }: { entries: TocEntry[]; current: str
  * "On this page": the sections (h2 and h3 with an id) of the open tab. Top right, where people look first (Z pattern):
  * a small box in the right margin on very wide screens, and a button in the sticky header, beside the theme switch,
  * that opens the same list everywhere else. The header stays in view, so the button does too.
+ * With `tab`, it lists the open tab of `root`; without, the whole page (`root`, or the main area of the shell).
  */
-export function OnThisPage({ root, tab }: { root: RefObject<HTMLElement | null>; tab: string }) {
+export function OnThisPage({ root, tab }: { root?: RefObject<HTMLElement | null>; tab?: string } = {}) {
   const [entries, setEntries] = useState<TocEntry[]>([]);
   const [current, setCurrent] = useState("");
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const el = root.current;
+    const el = root ? root.current : document.getElementById(MAIN_ID);
     if (!el) return;
-    const panel = () => el.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"]');
+    const panel = () => tab === undefined ? el : el.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"]');
     const read = () => setEntries((cur) => {
       const next = tocEntries(panel());
       return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
