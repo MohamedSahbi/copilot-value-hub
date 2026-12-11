@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  AXIS_MEANING, AXIS_NAME, CHECK_ITEMS, QUADRANTS, SCALE, SUGGESTED_GAP_DAYS, THRESHOLDS, daysBetween, tipParts,
+  AXIS_MEANING, AXIS_NAME, CHECK_ITEMS, QUADRANTS, SCALE, SUGGESTED_GAP_DAYS, THRESHOLDS, daysBetween,
   type Axis, type Change, type CheckItem, type CheckResult, type QuadrantId,
 } from "@/data/self-check";
 import { cn } from "@/lib/utils";
@@ -213,31 +213,6 @@ export function ChangeCard({ change, latestDay, today, demo }: { change?: Change
 
 function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-}
-
-/** One or two things to try next, for the result. */
-export function TipsCard({ r }: { r: CheckResult }) {
-  if (!r.quadrant) return null;
-  return (
-    <section aria-labelledby="me-tips-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
-      <div className="space-y-1">
-        <h2 id="me-tips-h" className="text-base font-semibold">What to try next</h2>
-        <p className="text-sm text-muted-foreground">For "{r.quadrant.name}". Ideas to try, not targets.</p>
-      </div>
-      {/* Each tip a small tile: its first sentence as the title, the rest below. */}
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {r.quadrant.tips.map((t) => {
-          const { title, body } = tipParts(t);
-          return (
-            <li key={t} className="space-y-1 rounded-md border bg-card p-3">
-              <p className="text-sm font-medium">{title}</p>
-              {body && <p className="text-sm text-muted-foreground">{body}</p>}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
 }
 
 /** Without a profile of your own in this tab: what the profile file needs before it can be made. */

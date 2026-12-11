@@ -75,3 +75,27 @@ describe("answerReason and shownCount", () => {
     expect(shownCount({})).toBe(3);
   });
 });
+
+describe("test-data/me-tips", () => {
+  it("picks the tips its README says, from the profile and the usage file", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { parseHubJson } = await import("@/data/files");
+    const { githubCopilotAdapter } = await import("@/data/adapters/github-copilot");
+    const { resultOf } = await import("@/data/self-check");
+    const dir = new URL("../../test-data/me-tips/", import.meta.url);
+    const p = parseHubJson(JSON.parse(readFileSync(new URL("profile-dev-wren-tips.json", dir), "utf8")), "t").profiles[0];
+    const lines = readFileSync(new URL("usage-wren-november.ndjson", dir), "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
+    const days = githubCopilotAdapter.read(lines).activity;
+    const check = p.checks!.at(-1)!;
+    const r = resultOf(check);
+    const d: TipData = { check: check.answers, more: p.answers, days, fluencyOn: true, quadrant: r.quadrant?.id, fluencyScore: r.fluency };
+    expect(r.quadrant?.name).toBe("Grow step by step");
+    const picked = pickTips(d, new Set(Object.keys(p.tipMarks ?? {}))).map((x) => x.tip.id);
+    expect(picked.slice(0, 3)).toEqual(["small-prs", "tests-that-catch", "practice-slot"]);
+    expect(picked.slice(3).sort()).toEqual(["cli-terminal", "delegate-issue", "fluency-extension", "model-per-task", "review-first-pass", "review-together"]);
+    // Without the usage file, code review comes from the answer instead.
+    const answersOnly = pickTips({ ...d, days: [] }, new Set(["refresh-instructions"]));
+    expect(answersOnly.find((x) => x.tip.id === "review-first-pass")?.reason.source).toBe("answer");
+    expect(answersOnly.map((x) => x.tip.id)).not.toContain("delegate-issue");
+  });
+});

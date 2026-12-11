@@ -22,12 +22,12 @@ Keep the files small: a handful of people and teams is enough to show the behavi
 
 | File | Loaded from | Format |
 |---|---|---|
-| Profile file (`cvh.profile/…`) | Files & data › Load files, or Profile & tips › Open your profile file | JSON |
+| Profile file (`cvh.profile/…`) | Files & data › Load files, or Where am I with AI? › Your files › Open your profile file | JSON |
 | Team pack (`cvh.teampack/…`) | Files & data › Load files | JSON |
 | GitHub usage export | Files & data › Load files, Split metrics, or Where am I with AI? › Your phase | NDJSON (`.ndjson`, `.jsonl`) |
 | GitHub repository report (`repos-1-day`) | How is AI helping my project? › Files for this project, or Files & data › Load files | NDJSON (`.ndjson`, `.jsonl`) |
 | Delivery file (team-week rows, no names) | Files & data › Load files | CSV with `team_key,week_start,…` |
-| AI Fluency export | Where am I with AI? › Your AI Fluency file, or Self-assessment › Attach AI Fluency file | JSON |
+| AI Fluency export | Where am I with AI? › Your files | JSON |
 | Direct reports or a handle list | Pasted in Settings › Your Circle, or in Split metrics | Text, one handle per line (`.txt`) |
 
 The quickest way to make a profile file or team pack in the current format is to fill the app in by hand and save it, then edit the handles and numbers.

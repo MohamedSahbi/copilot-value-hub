@@ -1,0 +1,47 @@
+{
+  "schema": "cvh.profile/2",
+  "exportedAt": "2026-12-01T10:00:00.000Z",
+  "profile": {
+    "id": "r-wren-1",
+    "submittedAt": "2026-12-01T10:00:00.000Z",
+    "name": "Wren Example",
+    "handle": "wren-heron",
+    "role": "Developer",
+    "department": "Unassigned",
+    "team": "Heron",
+    "seniority": "",
+    "environment": "",
+    "answers": {
+      "d1": "1-2",
+      "exp2": "3",
+      "exp3": "4-8",
+      "exp4": "lt1",
+      "c2": "typical"
+    },
+    "bank": 3,
+    "checks": [
+      {
+        "date": "2026-12-01",
+        "answers": {
+          "af1": 2,
+          "af2": 0,
+          "af3": 1,
+          "af4": 0,
+          "af5": 1,
+          "af6": 1,
+          "af7": 1,
+          "af8": 2,
+          "eb1": 2,
+          "eb2": 2,
+          "eb3": 1,
+          "eb4": 1,
+          "eb5": 2,
+          "eb6": 2
+        }
+      }
+    ],
+    "tipMarks": {
+      "refresh-instructions": "done"
+    }
+  }
+}

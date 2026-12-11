@@ -13,9 +13,11 @@ import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetwee
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { ownChecks, ownFluency, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
-import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
+import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
+import { TipsCard } from "@/features/tips-card";
+import type { TipData } from "@/data/tips";
 import { YourFilesCard } from "@/features/my-files-card";
 import { OpenOwnProfile, useOwnProfileCheck } from "@/features/own-profile";
 import { readSavedHandle, saveHandle } from "@/lib/device";
@@ -25,7 +27,7 @@ import { MAX_FILE_MB, MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { readUsageFile } from "@/data/read-usage";
 import { liveUsage, withUsageFile, withoutUsageFile } from "@/data/with-usage";
 import { describeAdded, fileEntry } from "@/data/file-history";
-import { readTextFile, sameExport } from "@/data/fluency";
+import { mergeFluency, readTextFile, sameExport } from "@/data/fluency";
 import { MAX_MACHINES, describeSkipped, skippedCount } from "@/data/schemas";
 import { extractFluency, parseHubJson } from "@/data/files";
 import { handleKey } from "@/data/matching";
@@ -33,6 +35,9 @@ import { countOf, sortMyFiles } from "@/data/my-files";
 import type { FluencySummary } from "@/data/assessment";
 
 type Mode = "idle" | "quick" | "sharpen";
+
+/** A new profile's id, from the time it is made. */
+const newProfileId = () => `r-${Date.now().toString(36)}`;
 
 /** "a, b and c". */
 const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
@@ -75,7 +80,8 @@ export function MePage() {
   // slice from Split metrics) can use the handle typed or saved on this device.
   const teamFile = !sample && new Set(activity.map((d) => d.person_key)).size > 1;
   const keys = sample ? new Set(["dev-lucie-sample"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
-  const phases = myPhases(myDays(activity, keys, suffix));
+  const mine = myDays(activity, keys, suffix);
+  const phases = myPhases(mine);
   // No usage first: "Your files" asks for it, so the phase card waits for a handle only once there is usage to read.
   const phaseState: PhaseState = phases ? "phases" : !activity.length ? "no-usage" : !keys.size ? (teamFile ? "need-profile" : "no-id") : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
@@ -133,7 +139,7 @@ export function MePage() {
   };
   const makeProfile = (p: { team: string; name: string; handle: string }) => {
     const r: Response = {
-      id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
+      id: newProfileId(), submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
       role: ROLES[0], department: "Unassigned", team: p.team, seniority: "", environment: "", answers: moreAnswers(myMore), bank: QUESTION_BANK_VERSION,
       checks: mergeChecks(checks), ...(goal ? { phaseGoal: goal } : {}), ...(fluencyOn && myFluency.length ? { fluency: [...myFluency] } : {}),
     };
@@ -260,6 +266,16 @@ export function MePage() {
   };
   const fluencyFiles = demo ? [] : myFluency;
   const fluencyLoaded = fluencyFromProfile.length + fluencyFiles.length > 0;
+  // Your tips read only the 14 answers, More questions and your own files (B5a PR 2, ADR-0057).
+  const tipData: TipData | undefined = latest && {
+    check: checks[checks.length - 1].answers, more, days: mine,
+    fluency: fluencyOn ? mergeFluency([...fluencyFromProfile, ...fluencyFiles]) : undefined, fluencyOn,
+    quadrant: latest.quadrant?.id, fluencyScore: latest.fluency,
+  };
+  const setMarks = (tipMarks: Record<string, "done" | "skip">) => {
+    if (!own) return;
+    commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === own.id ? { ...x, tipMarks: Object.keys(tipMarks).length ? tipMarks : undefined } : x)) }));
+  };
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
@@ -300,7 +316,9 @@ export function MePage() {
             firstNote={change || demo ? undefined : `This is your first result. Keep it in your profile file below; next time, open the file here to see what changed. ${nextResultLine(latest.date, today())}`} />
           {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec), with the learning habit beside them. */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="md:col-span-2"><TipsCard r={latest} /></div>
+            <div className="md:col-span-2">
+              <TipsCard data={tipData!} marks={(sample ?? own)?.tipMarks ?? {}} profileId={own?.id} onMarks={own && !demo ? setMarks : undefined} demo={demo} />
+            </div>
             <LearningCard />
           </div>
         </>
