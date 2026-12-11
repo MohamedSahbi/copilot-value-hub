@@ -24,10 +24,9 @@ export function Tile({ id, title, kpis, label, intro, hero, wide, children }: {
   return (
     <section aria-labelledby={`${id}-h`} className={`space-y-3 rounded-lg border p-4 break-inside-avoid ${hero ? "bg-muted/40 sm:p-6" : "bg-card"}${wide ? " md:col-span-2" : ""}`} data-testid={`tile-${id}`}>
       <h2 id={`${id}-h`} className={`${hero ? "text-lg" : "text-base"} font-semibold tracking-tight`}>{title}</h2>
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">{intro}</p>
-        <p className="text-xs text-muted-foreground" data-testid="tile-meta">{label && <><HowSure label={label} /> · </>}<KpiLinks kpis={kpis} /></p>
-      </div>
+      <p className="text-sm text-muted-foreground">{intro}</p>
+      {/* Its own row, as in the option picked (Q2, F11-F12): tucked under the intro it read as part of it. */}
+      <p className="text-xs text-muted-foreground" data-testid="tile-meta">{label && <><HowSure label={label} /> · </>}<KpiLinks kpis={kpis} /></p>
       {children}
     </section>
   );
