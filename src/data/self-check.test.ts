@@ -190,3 +190,12 @@ describe("the result shared with the lead (B3c, spec section 7)", () => {
     expect(packed).not.toHaveProperty("checks");
   });
 });
+
+describe("question bank 3 (Q2, F4)", () => {
+  it("words quick question eb5 positively, with no double negative on the 'Rarely true … Always true' scale", () => {
+    const eb5 = CHECK_ITEMS.find((i) => i.id === "eb5")!;
+    expect(eb5.quick).toBe(true);
+    expect(eb5.text).toBe("My AI-assisted PRs pass review without major rework.");
+    expect(eb5.text).not.toMatch(/rarely|never|not /i);
+  });
+});

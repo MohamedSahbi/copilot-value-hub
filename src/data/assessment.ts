@@ -80,8 +80,11 @@ export type Lens = "confidence" | "trust" | "frustration" | "flow";
  * Version of this question bank (ADR-0016). Each new profile records it.
  * 2 (step 4b): adds "About how many?" (d1x) and the unscored Experience lens statements x1-x3; scores are unchanged,
  * so version 1 and 2 profiles compare directly. Profiles without a version are version 1.
+ * 3 (B5a, Q2 F4): `/me` question eb5 is worded positively ("My AI-assisted PRs pass review without major rework"
+ * instead of "Reviewers rarely send my AI-assisted PRs back for rework"). Same direction on the same "Rarely true …
+ * Always true" scale, so earlier answers compare directly.
  */
-export const QUESTION_BANK_VERSION = 2;
+export const QUESTION_BANK_VERSION = 3;
 
 export const AGREE = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
 
