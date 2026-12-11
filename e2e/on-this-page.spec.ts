@@ -22,7 +22,8 @@ for (const b of BOARDS) {
     const links = page.getByRole("navigation", { name: "On this page" }).getByRole("button");
     expect(await links.count()).toBeGreaterThanOrEqual(3);
     const last = links.last();
-    const name = (await last.textContent())!;
+    const name = (await last.textContent()) ?? "";
+    expect(name, "the last section has a name").not.toBe("");
     await last.click();
     const heading = page.getByRole("heading", { name, exact: true }).first();
     await expect(heading).toBeFocused();
