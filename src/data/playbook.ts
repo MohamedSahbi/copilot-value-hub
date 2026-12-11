@@ -16,7 +16,7 @@ export interface PlaybookCard {
   /** Who wrote the advice: this project, or GitHub (in our words). */
   from: "hub" | "github";
   steps: string[];
-  /** The developer tip that goes with it, by title, so the lead can point people to it in Profile & tips. */
+  /** The developer tip that goes with it, by title, so the lead can point people to it on `/me`. */
   tip?: string;
   /** A web page (`url`), or a page in this app (`to`). */
   source: { label: string; url: string } | { label: string; to: string };
