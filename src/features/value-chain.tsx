@@ -141,6 +141,8 @@ function CostInputs({ rows, costs, onCosts, noProfiles }: { rows: TeamValue[]; c
     const base = shownCosts(costs).teams;
     const cur = { ...((Object.hasOwn(base, team) ? base[team] : undefined) ?? {}) };
     if (n === undefined || !Number.isFinite(n) || n < 0) delete cur[key]; else cur[key] = n;
+    // An hourly cost typed by hand is the lead's own number, no longer the band's estimate (B3c).
+    if (key === "hourlyCost") delete cur.hourlyBand;
     // Stamp when this team's costs were typed, so a later-loaded older pack never replaces them.
     onCosts({ ...costs, teams: { ...costs.teams, [team]: cur }, updated: { ...costs.updated, [team]: new Date().toISOString() } });
   };

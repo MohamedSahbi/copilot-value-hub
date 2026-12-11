@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_COSTS, hasCostsOrClears, mergeCosts, shareBoxAfter, shareText, type Costs } from "@/data/costs";
+import { EMPTY_COSTS, applyBand, bandEstimated, hasCostsOrClears, hourlyFromYear, mergeCosts, shareBoxAfter, shareText, type Costs } from "@/data/costs";
 
 const OCT = "2026-10-31T00:00:00Z", NOV = "2026-11-30T00:00:00Z", DEC = "2026-12-05T00:00:00Z";
 
@@ -68,5 +68,43 @@ describe("the share box (PR #64 review)", () => {
     expect(shareBoxAfter("50", 0.5)).toBe("50");
     expect(shareBoxAfter("120", undefined)).toBe("120");
     expect(shareBoxAfter("50", undefined)).toBe("");
+  });
+});
+
+describe("cost bands (B3c)", () => {
+  it("turns a yearly band into a whole hourly cost at 1,600 hours", () => {
+    expect([60_000, 90_000, 120_000, 160_000].map(hourlyFromYear)).toEqual([38, 56, 75, 100]);
+  });
+
+  it("fills only teams with no hourly cost typed, and marks them Estimated", () => {
+    const c: Costs = { currency: "EUR", teams: { Kite: { paidSeats: 8 }, Owl: { hourlyCost: 68 } } };
+    const r = applyBand(c, ["Kite", "Owl", "Fox"], 120_000, "2026-12-11T10:00:00Z");
+    expect(r.filled).toEqual(["Kite", "Fox"]);
+    expect(r.kept).toEqual(["Owl"]);
+    expect(r.costs.teams.Kite).toEqual({ paidSeats: 8, hourlyCost: 75, hourlyBand: 120_000 });
+    expect(r.costs.teams.Owl).toEqual({ hourlyCost: 68 });
+    expect(bandEstimated(r.costs.teams.Kite)).toBe(true);
+    expect(bandEstimated(r.costs.teams.Owl)).toBe(false);
+    expect(r.costs.updated?.Kite).toBe("2026-12-11T10:00:00Z");
+  });
+
+  it("a new band replaces an earlier band, and clearing leaves typed numbers", () => {
+    const c: Costs = { currency: "", teams: { Kite: { hourlyCost: 75, hourlyBand: 120_000 }, Owl: { hourlyCost: 68 } } };
+    expect(applyBand(c, ["Kite", "Owl"], 60_000).costs.teams.Kite).toEqual({ hourlyCost: 38, hourlyBand: 60_000 });
+    const cleared = applyBand(c, ["Kite", "Owl"], null).costs.teams;
+    expect(cleared).toEqual({ Kite: {}, Owl: { hourlyCost: 68 } });
+  });
+
+  it("a band that no longer matches the hourly cost is not Estimated", () => {
+    expect(bandEstimated({ hourlyCost: 80, hourlyBand: 120_000 })).toBe(false);
+  });
+});
+
+describe("parseCosts keeps the band (B3c)", () => {
+  it("reads hourlyBand from a team pack and drops a bad one", async () => {
+    const { parseCosts } = await import("@/data/schemas");
+    const c = parseCosts({ currency: "EUR", teams: { Kite: { hourlyCost: 75, hourlyBand: 120000 }, Owl: { hourlyCost: 5, hourlyBand: "x" } } });
+    expect(c.teams.Kite).toEqual({ hourlyCost: 75, hourlyBand: 120000 });
+    expect(c.teams.Owl).toEqual({ hourlyCost: 5 });
   });
 });

@@ -11,6 +11,11 @@ export interface TeamCosts {
   trainingHours?: number;
   practiceHours?: number;
   hourlyCost?: number;
+  /**
+   * The yearly band the hourly cost came from, when the lead picked one instead of typing (B3c). Its presence marks the
+   * hourly cost Estimated; typing an hourly cost removes it. Never set unless the lead picks a band (ADR-0004, decision 201).
+   */
+  hourlyBand?: number;
 }
 
 /**
@@ -30,6 +35,38 @@ export interface Costs {
   /** In memory only: the currency label came from the demo, not from the person. Never in a team pack. */
   demoCurrency?: boolean;
 }
+/**
+ * Typical full yearly costs of a developer (salary plus employer costs), in the Circle's currency (B3c, decision 210).
+ * A modelling choice like GitHub's salary bands, not payroll data: the lead picks one, nothing is prefilled.
+ */
+export const COST_BANDS = [60_000, 90_000, 120_000, 160_000] as const;
+/** Working hours in a year used to turn a yearly band into an hourly cost: about 220 days of 7.3 hours. */
+export const HOURS_PER_YEAR = 1600;
+/** The hourly cost of a yearly band, rounded to a whole amount: 120,000 a year is 75 an hour. */
+export const hourlyFromYear = (year: number): number => Math.round(year / HOURS_PER_YEAR);
+/** True when a team's hourly cost came from a band, not typed: it is shown as Estimated. */
+export const bandEstimated = (c: TeamCosts | undefined): boolean => !!c && c.hourlyBand !== undefined && c.hourlyCost === hourlyFromYear(c.hourlyBand);
+
+/**
+ * Fills the hourly cost of every team that has none typed with a yearly band, stamped like typed costs; teams with a
+ * typed hourly cost keep it. `null` clears what an earlier band filled and leaves typed numbers alone.
+ */
+export function applyBand(c: Costs, teams: readonly string[], band: number | null, now = new Date().toISOString()): { costs: Costs; filled: string[]; kept: string[] } {
+  const next = { ...c.teams }, updated = { ...c.updated };
+  const filled: string[] = [], kept: string[] = [];
+  for (const t of teams) {
+    const cur = Object.hasOwn(next, t) ? next[t] : {};
+    const typed = cur.hourlyCost !== undefined && !bandEstimated(cur);
+    if (typed) { kept.push(t); continue; }
+    const { hourlyCost: _h, hourlyBand: _b, ...rest } = cur;
+    void _h; void _b;
+    next[t] = band === null ? rest : { ...rest, hourlyCost: hourlyFromYear(band), hourlyBand: band };
+    updated[t] = now;
+    filled.push(t);
+  }
+  return { costs: { ...c, teams: next, updated }, filled, kept };
+}
+
 export const EMPTY_COSTS: Costs = { currency: "", teams: {} };
 export const COST_KEYS = ["paidSeats", "licencePrice", "creditPrice", "creditTotal", "trainingHours", "practiceHours", "hourlyCost"] as const satisfies readonly (keyof TeamCosts)[];
 

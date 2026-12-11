@@ -324,7 +324,10 @@ export function majorOf(schema: string): number {
 
 // ---------- Typed costs (step 4b, decisions 57 and 58): in the team pack only ----------
 const costNumber = z.number().finite().min(0).max(1e9).optional().catch(undefined);
-const TeamCostsSchema = z.object(Object.fromEntries(COST_KEYS.map((k) => [k, costNumber])) as Record<(typeof COST_KEYS)[number], typeof costNumber>);
+const TeamCostsSchema = z.object({
+  ...(Object.fromEntries(COST_KEYS.map((k) => [k, costNumber])) as Record<(typeof COST_KEYS)[number], typeof costNumber>),
+  hourlyBand: costNumber,
+});
 
 /** Reads the costs block of a team pack. Unknown keys and bad numbers are dropped; at most 100 teams. */
 export function parseCosts(x: unknown): Costs {
