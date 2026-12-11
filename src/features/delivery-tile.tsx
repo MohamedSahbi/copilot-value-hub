@@ -79,7 +79,7 @@ export function DeliveryReview({ r, who, load, byRepo = false }: { r: ReviewAndS
                 <dd><span className="text-2xl font-semibold tracking-tight">{lines(r.size.median)}</span> <span className="text-sm">changed, median</span>
                   {r.size.p90 !== null && <span className="block text-sm text-muted-foreground">{`1 PR in 10 changes ${lines(r.size.p90)} or more (p90).`}</span>}
                   {/* Counted straight from the file, so surer than the card's review time (Q2, F12: in words, like the card). */}
-                  <HowSure label="Solid" className="block text-xs text-muted-foreground" /></dd>
+                  <HowSure label="Solid" className="mt-1 flex" /></dd>
               ) : <dd className="text-sm">No PR sizes in the file.</dd>}
             </div>
           </dl>
