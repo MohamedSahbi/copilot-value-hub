@@ -768,6 +768,15 @@ const SAMPLE_CHECKS: Record<string, SelfCheck[]> = {
   ],
 };
 
+// Four of Customer Portal's five shared their latest result with their lead (B3c), so `/team` shows the counts in the
+// demo. The sample developer's matches their own results above. Synthetic.
+const SAMPLE_SHARED: Record<string, SharedResult> = {
+  "seed-1": { date: "2026-11-27", quadrant: "agentic", stage: "Collaborator" },
+  "seed-2": { date: "2026-11-28", quadrant: "foundations", stage: "Collaborator" },
+  "seed-3": { date: "2026-11-26", quadrant: "agentic", stage: "Explorer" },
+  "seed-17": { date: "2026-11-25", quadrant: "steps", stage: "Explorer" },
+};
+
 export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   id: `seed-${i + 1}`,
   handle: HANDLES[i],
@@ -775,6 +784,7 @@ export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   submittedAt: `${s[6]}T09:00:00.000Z`,
   bank: QUESTION_BANK_VERSION,
   ...(SAMPLE_CHECKS[`seed-${i + 1}`] ? { checks: SAMPLE_CHECKS[`seed-${i + 1}`], phaseGoal: { phase: 3 as const, set: "2026-11-28" } } : {}),
+  ...(SAMPLE_SHARED[`seed-${i + 1}`] ? { sharedResult: SAMPLE_SHARED[`seed-${i + 1}`] } : {}),
   answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
 }));
 

@@ -9,6 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { MAX_CHECKS } from "@/data/schemas";
 import { isSample } from "@/data/demo";
 import { PHASE_NAMES } from "@/data/phases";
+import { QUADRANTS, sharedResultOf } from "@/data/self-check";
+import { MIN_SHARED } from "@/data/shared-results";
 import { readableDay } from "@/features/me-board";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -41,6 +43,9 @@ export function NoteCallout({ r, about }: { r: Response; about: NoteAbout }) {
 
 export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Response; settings: HubSettings; canEdit: boolean; onUpdate: (r: Response) => void }) {
   const [open, setOpen] = useState(false);
+  // Sharing your result with your lead is asked each time the dialog opens: never ticked for you (spec section 7, B3c).
+  const [shareResult, setShareResult] = useState(false);
+  const openChange = (o: boolean) => { if (o) setShareResult(false); setOpen(o); };
   const [notes, setNotes] = useState<Record<NoteAbout, string>>(() => Object.fromEntries(NOTE_ABOUT.map((n) => [n.value, r.notes?.find((x) => x.about === n.value)?.text ?? ""])) as Record<NoteAbout, string>);
   // A lead downloading a member's file keeps what that member agreed to, not the lead's current settings.
   const circle = canEdit ? circleOf(settings) : r.sharedWith ?? circleOf(settings);
@@ -55,7 +60,12 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   const goal = !canEdit ? undefined : isSample(r) ? r.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   // AI Fluency files loaded on "Where am I with AI?" join your own file, like one attached in the self-assessment.
   const fluency = canEdit && !isSample(r) && state.settings.enabled.fluency && myFluency.length ? ownFluency([r], new Set([r.id]), myFluency) : r.fluency;
-  const next: Response = { ...r, ...(canEdit ? { notes: cleaned.length ? cleaned : undefined } : {}), checks: checks.length ? checks : undefined, phaseGoal: goal, fluency };
+  // Your latest result as your lead would see it: the result's name and Fluency stage only (B3c).
+  const shareable = canEdit ? sharedResultOf(checks) : undefined;
+  const next: Response = {
+    ...r, ...(canEdit ? { notes: cleaned.length ? cleaned : undefined, sharedResult: shareResult ? shareable : undefined } : {}),
+    checks: checks.length ? checks : undefined, phaseGoal: goal, fluency,
+  };
   // Unticked, the copy you send holds neither your results nor your goal (D-10: never shown to your lead).
   const file = profileFile(keepChecks ? next : { ...next, checks: undefined, phaseGoal: undefined }, circle);
   const view = circle ? VISIBILITY_OPTIONS.find((o) => o.value === circle.visibility)?.label : undefined;
@@ -69,7 +79,7 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={openChange}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm"><Download aria-hidden="true" />Download profile file</Button>
       </DialogTrigger>
@@ -101,6 +111,17 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
               <span>Keep my results and phase goal from "Where am I with AI?" in this file</span>
             </Label>
             <p className="pl-6 text-xs text-muted-foreground">They hold your answers and your goal. The app doesn't show them to your lead and team packs leave them out, but anyone you send the file to can read it. Untick for a copy you send.</p>
+          </div>
+        )}
+        {shareable && (
+          <div className="space-y-1 text-sm" data-testid="share-result">
+            <Label className="flex items-start gap-2 font-normal">
+              <Checkbox checked={shareResult} onCheckedChange={(c) => setShareResult(c === true)} className="mt-0.5" />
+              <span><span className="font-medium">Share my latest result with my lead:</span> {QUADRANTS[shareable.quadrant].name}{shareable.stage ? `, Fluency stage ${shareable.stage}` : ""} ({readableDay(shareable.date)})</span>
+            </Label>
+            <p className="pl-6 text-xs text-muted-foreground">
+              Only these words go, also into your lead's team pack. Not your answers, not your phase goal. On the team board your lead sees how many people in your team share each result, never who, and only once {Math.max(circle?.minTeam ?? 1, MIN_SHARED)} or more have shared. Asked each time you download: leave it unticked to stop sharing.
+            </p>
           </div>
         )}
         {canEdit && (
