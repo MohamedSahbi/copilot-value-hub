@@ -13,11 +13,11 @@
 
 Run `npm run dev` and open the app in a private window.
 
-1. Open `#/me`. Under **Add your data**, **Load my files** shows with "Pick the folder `copilot-value-hub-data/me`". Open **No folder yet? Fill it with your AI agent**: the kit's download, the unzip line, what to ask your agent and that the usage export needs an org admin.
+1. Open `#/me`. **Your files** names the three files, each "Not loaded". With nothing loaded, the kit's skill comes first as steps: **Download the kit**, the unzip line, what to ask your agent and that the usage export needs an org admin; then **Load my files** with "Pick the folder `copilot-value-hub-data/me`".
 2. Choose **Load my files** and pick `test-data/load-my-files/copilot-value-hub-data/me` (or its parent folder). Your browser asks to "upload" the files: they stay in the tab.
 3. **Is this you?** names Rowan Example: choose **Yes, it's mine**.
 4. You see "Loaded your profile file (with 1 older result), 2 AI Fluency files and 1 usage export." and "Not used on this page: 1 profile file of someone else, 1 team pack (load it in Files & data)" (with the parent folder, also `delivery.csv`).
-5. **Your result** is from 30 Nov, **Change since last time** compares it with 2 Oct, **Your phase** reads **3 Delegate**, and **Your AI Fluency file** lists both files. **Load my files** now sits under **Keep your result**, next to your profile file.
+5. **Your result** is from 30 Nov, **Change since last time** compares it with 2 Oct, **Your phase** reads **3 Delegate**, and **Your AI Fluency file** shows the stages. **Your files** stays where it was: every row reads "Loaded", the AI Fluency row lists both files with **Remove** and **Add another**, and the kit's steps fold away under **No folder yet? Fill it with your AI agent**.
 6. Go to **Profile & tips** and back with **Me** in the menu: everything is still there.
 
 With your handle saved on this device (type `rowan-kite` in **Your phase** first, in a new private window), step 3 is skipped: Rowan's files are picked by handle.
