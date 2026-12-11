@@ -1,7 +1,6 @@
 // DEP-01 "Phases: how much work people hand to AI": the same card on `/team` (one team) and `/value` (every team), so both boards
 // read the same (B3a). Usage is a diagnostic signal, never a target (spec section 8, rule 5).
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -101,7 +100,6 @@ export function MovementTile({ m, floor, every, hero, children }: { m: Movement;
         <li>A person's phase is the highest mode they used on 2 or more days in the 28 days: 1 completions or chat, 2 agent edits in the editor, 3 one kind of agent (Copilot CLI, the cloud agent or code review), 4 several kinds or the Copilot app.</li>
         <li>The median is the middle person's phase; phases are never averaged.</li>
         <li>The baseline is the team's first 28 days of usage loaded, or its latest 28 days when too few people are in the first ones. It travels in the team pack.</li>
-        <li><Link to={{ pathname: "/reference", search: "?kpi=DEP-01" }} className="underline underline-offset-4">DEP-01 on the Reference page</Link></li>
       </HowCalculated>
     </Tile>
   );
