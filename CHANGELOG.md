@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.4](https://github.com/MohamedSahbi/copilot-value-hub/compare/v0.1.3...v0.1.4) (2026-12-11)
+
+
+### Features
+
+* add a board for projects, with pull requests, review time and credits ([#60](https://github.com/MohamedSahbi/copilot-value-hub/issues/60)) ([704dd3c](https://github.com/MohamedSahbi/copilot-value-hub/commit/704dd3ced1a9708923be1d6e45c43510b94e5e6b))
+* add the board for VPs, "Is AI paying off?", with changes since the start ([#64](https://github.com/MohamedSahbi/copilot-value-hub/issues/64)) ([75b7255](https://github.com/MohamedSahbi/copilot-value-hub/commit/75b725525cd03b3a5accc9457237b7e60f55be32))
+* ask who a team pack is for, and send a copy with a code for each person instead of names ([#65](https://github.com/MohamedSahbi/copilot-value-hub/issues/65)) ([558d46a](https://github.com/MohamedSahbi/copilot-value-hub/commit/558d46a293d8d89a71761e3f8ccefd2408aa997b))
+* gather your files with the kit and load them all at once on "Where am I with AI?" ([#61](https://github.com/MohamedSahbi/copilot-value-hub/issues/61)) ([69e5571](https://github.com/MohamedSahbi/copilot-value-hub/commit/69e557180303a80d3c12437413d2a90c6df5c425))
+* load your files on "Where am I with AI?" and find a menu on every page ([#55](https://github.com/MohamedSahbi/copilot-value-hub/issues/55)) ([594a464](https://github.com/MohamedSahbi/copilot-value-hub/commit/594a4647ed485f69f47f6df0760125632259bd2d))
+* make your team's delivery file with an agent skill, and see review time and PR size ([#59](https://github.com/MohamedSahbi/copilot-value-hub/issues/59)) ([20d21ed](https://github.com/MohamedSahbi/copilot-value-hub/commit/20d21ed125943dd45adfc17b664b189088b4b543))
+* one Your files card on /me that names and loads every file ([#72](https://github.com/MohamedSahbi/copilot-value-hub/issues/72)) ([0f538a8](https://github.com/MohamedSahbi/copilot-value-hub/commit/0f538a854cc5c7c4a64e5bb3833d6cb1bac317b5))
+* pick a typical developer cost, and share your result with your lead by a tick ([#74](https://github.com/MohamedSahbi/copilot-value-hub/issues/74)) ([28a5abd](https://github.com/MohamedSahbi/copilot-value-hub/commit/28a5abd05ac9288a03bbfb3170d8fe4c1db5d66a))
+* show your phase per tool on "Where am I with AI?", next to GitHub's own label ([#63](https://github.com/MohamedSahbi/copilot-value-hub/issues/63)) ([e6b5bfc](https://github.com/MohamedSahbi/copilot-value-hub/commit/e6b5bfc112e20115247c1ed37f7a44a7dddef45d))
+* show your result first on "Where am I with AI?", with your data cards grouped ([#57](https://github.com/MohamedSahbi/copilot-value-hub/issues/57)) ([fe569b0](https://github.com/MohamedSahbi/copilot-value-hub/commit/fe569b0f33ffccd0602f457fc6928743895da022))
+
+
+### Bug Fixes
+
+* fit /me on a phone, invented demo handles, and one name for each card and button ([#70](https://github.com/MohamedSahbi/copilot-value-hub/issues/70)) ([ea3c64b](https://github.com/MohamedSahbi/copilot-value-hub/commit/ea3c64bee177175063dc145c9892b0dfcbcb2d46))
+* one look for the boards: one hero, no empty cards, and how sure in words ([#73](https://github.com/MohamedSahbi/copilot-value-hub/issues/73)) ([584237b](https://github.com/MohamedSahbi/copilot-value-hub/commit/584237b3f556a3311066a31ea7828fa38a3be5f3))
+
 ## [0.1.3](https://github.com/MohamedSahbi/copilot-value-hub/compare/v0.1.2...v0.1.3) (2026-12-09)
 
 
