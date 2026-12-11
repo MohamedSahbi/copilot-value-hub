@@ -36,3 +36,51 @@ for (const scheme of ["light", "dark"] as const) {
     });
   }
 }
+
+// At phone size (Pixel 7's width), every page, empty and with the demo, light only: the layout changes, the colours don't.
+test.describe("at phone size", () => {
+  test.use({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+  for (const { name, path, demo: offersDemo } of PAGES) {
+    test(`${name} has no accessibility issues at phone size, empty and with the demo`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("main")).toBeVisible();
+      expect(await a11yIssues(page), "empty").toEqual([]);
+      if (!offersDemo) return;
+      await page.getByRole("button", { name: "Try the demo" }).first().click();
+      await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
+      expect(await a11yIssues(page), "with the demo").toEqual([]);
+    });
+  }
+});
+
+// What only shows after a click: the Settings and Files & data tabs with the demo, and two dialogs ("Before you read
+// this board" with the demo; "Save team pack" with a team pack loaded, since the demo can't be saved).
+for (const scheme of ["light", "dark"] as const) {
+  test(`Settings, Files & data and the board guide (${scheme}) have no accessibility issues`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/#/explore");
+    await page.getByRole("button", { name: "Try the demo" }).first().click();
+    for (const tab of ["Settings", "Files & data"]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      await expect(page.getByRole("tab", { name: tab, exact: true })).toHaveAttribute("aria-selected", "true");
+      expect(await a11yIssues(page), tab).toEqual([]);
+    }
+    await page.getByRole("tab", { name: "Team board" }).click();
+    await page.getByRole("button", { name: "Before you read this board" }).click();
+    const guide = page.getByRole("dialog", { name: "Before you read this board" });
+    await expect(guide).toBeVisible();
+    expect(await a11yIssues(page, '[role="dialog"]'), "Before you read this board").toEqual([]);
+  });
+
+  test(`Save team pack dialog (${scheme}) has no accessibility issues`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/#/explore");
+    await page.locator('input[type="file"]').first().setInputFiles("test-data/adapter-layer/team-pack-osprey-profiles.json");
+    await page.getByRole("tab", { name: "Files & data" }).click();
+    await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(5)");
+    await page.getByRole("button", { name: "Save team pack" }).click();
+    const save = page.getByRole("dialog", { name: "Save team pack" });
+    await expect(save).toBeVisible();
+    expect(await a11yIssues(page, '[role="dialog"]'), "Save team pack").toEqual([]);
+  });
+}
