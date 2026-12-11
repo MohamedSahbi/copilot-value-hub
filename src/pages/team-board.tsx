@@ -208,7 +208,7 @@ export function TeamBoardPage() {
               {unit.combined ? `${unit.teams.join(", ")} · ` : ""}{people(unit.n)} with a profile{board.movement ? ` · usage ${day(board.movement.windowStart)} to ${day(board.movement.windowEnd)}` : ""}
             </p>
           </div>
-          {note && <p className="text-sm" data-testid="combined-note">{note}</p>}
+          {note && <p className="text-sm" data-testid="combined-note">{note.replace(/ Change in Settings\.$/, "")} Change in <SettingsLink />.</p>}
 
           {board.noUsage ? (
             <section aria-labelledby="no-usage-h" className="space-y-2 rounded-lg border border-amber-700 p-4">
