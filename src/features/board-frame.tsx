@@ -1,7 +1,7 @@
 // What every board shares (ADR-0037): its heading, and one bottom row: the other boards, then Reference, Files & data
 // and Settings (Q2, F6).
 import { Link } from "react-router-dom";
-import { BookOpen, FolderOpen, Settings } from "lucide-react";
+import { BookOpen, FolderOpen, PlayCircle, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BOARDS, type BoardId, type BoardInfo } from "@/data/boards";
 
@@ -12,6 +12,17 @@ export function BoardHeader({ b }: { b: BoardInfo }) {
       <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">{b.question}</h1>
       <p className="text-muted-foreground">{b.opensOn}</p>
     </div>
+  );
+}
+
+/** The strip above a board while the demo is on (DESIGN.md, Demo bar). `what`: what the demo invents on this board. */
+export function DemoBar({ what, onLeave }: { what: string; onLeave: () => void }) {
+  return (
+    <section aria-label="Demo" className="flex flex-wrap items-center gap-3 rounded-md border border-primary/50 bg-accent/60 px-4 py-3 text-sm">
+      <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
+      <p className="flex-1"><span className="font-medium">Demo.</span> {`These ${what} are invented. Anything you add yourself stays when you leave the demo.`}</p>
+      <Button variant="ghost" size="sm" className="print:hidden" onClick={onLeave}>Leave the demo</Button>
+    </section>
   );
 }
 

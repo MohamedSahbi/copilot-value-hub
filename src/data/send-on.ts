@@ -43,8 +43,9 @@ async function codedProfile(r: Response, code: (id: string) => Promise<string>):
   const id = personKey(r);
   if (!id) return null;
   const c = await code(id);
-  const { email: _email, notes: _notes, ...rest } = forTeamPack(r);
-  void _email; void _notes;
+  // The result a person shared with their lead stays with that lead: it never leaves the Circle (B3c).
+  const { email: _email, notes: _notes, sharedResult: _shared, ...rest } = forTeamPack(r);
+  void _email; void _notes; void _shared;
   return {
     ...rest, id: c, name: "", handle: c, answers: choicesOnly(r.answers),
     // A Fluency file's name and machine label can carry a person's name.

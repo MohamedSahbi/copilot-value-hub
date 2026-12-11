@@ -55,12 +55,12 @@ test("hide teams with fewer than N people: 5 by default, travels in the invite a
   const circle = page.getByRole("region", { name: "Your Circle" });
   await circle.getByLabel("Circle name").fill("Platform");
   await circle.getByLabel("Circle name").blur();
-  await expect(circle.getByLabel("Invite link")).toHaveValue(/min=5$/);
+  await expect(circle.getByLabel("Invite link")).toHaveValue(/min=5&cost=0$/);
   await expect(circle).toContainText("Teams with fewer than 5 people are not shown on their own: they are combined with other small teams.");
 
   await circle.getByRole("combobox", { name: "Hide teams with fewer than 5 people" }).click();
   await page.getByRole("option", { name: "3 people" }).click();
-  await expect(circle.getByLabel("Invite link")).toHaveValue(/min=3$/);
+  await expect(circle.getByLabel("Invite link")).toHaveValue(/min=3&cost=0$/);
   await expect(circle.getByRole("combobox", { name: "Hide teams with fewer than 3 people" })).toBeVisible();
   await expectNoA11yIssues(page);
 

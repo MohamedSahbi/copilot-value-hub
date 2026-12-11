@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, PlayCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -13,10 +13,11 @@ import { DELIVERY_TITLE, DeliveryReview } from "@/features/delivery-tile";
 import { cardsFor, redSignals, SIGNAL_RULES, type PlaybookCard } from "@/data/playbook";
 import { share, STALE_DAYS, teamBoard, teamChoice, type Funnel, type ReadyForNext } from "@/data/team-board";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
-import { BoardLinks, SettingsLink } from "@/features/board-frame";
+import { BoardHeader, BoardLinks, DemoBar, SettingsLink } from "@/features/board-frame";
 import { Tile } from "@/features/board-tile";
 import { MovementTile, NotEnough } from "@/features/movement-tile";
 import { useHub } from "@/features/hub-context";
+import { sharedResults, type SharedResults } from "@/data/shared-results";
 import { countPage, track } from "@/lib/stats";
 
 // The team lead's board (step B2, spec "Boards": "How is our adoption journey going, and what is the next step?").
@@ -59,13 +60,11 @@ function FunnelTile({ f, floor }: { f: Funnel; floor: number }) {
   );
 }
 
-function ReadyTile({ r, daysLoaded, floor }: { r: ReadyForNext | null; daysLoaded: number; floor: number }) {
+function ReadyTile({ r }: { r: ReadyForNext }) {
   return (
     <Tile id="ready" title="Ready for a next step" kpis={["ADO-03"]} label="Measured"
       intro={`Engaged people whose way of working hasn't moved for a while: their phase is no higher than ${STALE_DAYS} days ago and they started no new feature in the last 60 days. A nudge to show them something new, never a judgement. ${DIAGNOSTIC}`}>
-      {!r ? <p className="text-sm"><span className="font-medium">Needs {STALE_DAYS} days of usage.</span> {`Loaded: ${daysLoaded} ${daysLoaded === 1 ? "day" : "days"}. Load older usage exports too, in Files & data.`}</p>
-        : !r.ok ? <NotEnough floor={floor} what="people in this team are engaged (phase 1 or higher)" />
-          : <p className="text-2xl font-semibold tracking-tight" data-testid="ready">{share(r.ready, r.engaged)} <span className="text-base font-normal">engaged people</span></p>}
+      <p className="text-2xl font-semibold tracking-tight" data-testid="ready">{share(r.ready, r.engaged)} <span className="text-base font-normal">engaged people</span></p>
       <HowCalculated>
         <li>Compares each engaged person's phase in the first 28 of the last {STALE_DAYS} days with the last 28, and the features they used in the last 60 days with the 30 before.</li>
         <li>Each person sees only their own nudge, on their own board. This board shows the share only.</li>
@@ -115,8 +114,25 @@ function ReviewTile({ r }: { r: ReviewAndSize | null }) {
   );
 }
 
-function NoData({ id, title, kpis, children }: { id: string; title: string; kpis: string[]; children: ReactNode }) {
-  return <Tile id={id} title={title} kpis={kpis} intro={children}><p className="text-sm font-medium">No data loaded for this yet.</p></Tile>;
+/** What people chose to share from "Where am I with AI?" (B3c): counts only, never who (spec section 7, ADR-0010). */
+function SharedResultsTile({ s }: { s: SharedResults }) {
+  return (
+    <Tile id="shared-results" title="Where people say they are" kpis={[]} label="Estimated"
+      intro={`From "Where am I with AI?" on each person's own page, only for people who ticked "Share my latest result with my lead" when they saved their profile file. ${s.shared} of ${people(s.members)} in this team shared. Self-reported: a start for a 1:1, not a score.`}>
+      {!s.results.length ? (
+        <p className="text-sm" data-testid="shared-results-few">Not enough shared yet: counts show once {s.needed} or more people share, so no one answer stands out.</p>
+      ) : (
+        <>
+          <table className="w-full text-sm">
+            <caption className="sr-only">People per result from "Where am I with AI?"</caption>
+            <thead><tr className="border-b text-left text-xs text-muted-foreground"><th scope="col" className="py-1 font-medium">Result</th><th scope="col" className="py-1 text-right font-medium">People</th></tr></thead>
+            <tbody>{s.results.map((x) => <tr key={x.id} className="border-b last:border-0"><th scope="row" className="py-1.5 text-left font-normal">{x.name}</th><td className="py-1.5 text-right tabular-nums">{x.n}</td></tr>)}</tbody>
+          </table>
+          {s.stages.length > 0 && <p className="text-sm text-muted-foreground">AI Fluency stage: {s.stages.map((x) => `${x.name} ${x.n}`).join(" · ")}</p>}
+        </>
+      )}
+    </Tile>
+  );
 }
 
 /** `/team`: how the team's journey with AI is going, and the next step (ADR-0038, ADR-0043, ADR-0044). */
@@ -128,31 +144,29 @@ export function TeamBoardPage() {
   const demo = hasDemo(state);
   const choice = useMemo(() => teamChoice({ records: state.records, settings: state.settings }), [state.records, state.settings]);
   const [picked, setPicked] = useState<string | undefined>();
-  const unit = choice.units.find((u) => u.key === picked) ?? choice.units.find((u) => u.key === choice.initial);
+  // The demo opens on a team with a next step, so its first view shows what the board is for (Q2, F10).
+  const first = useMemo(() => (!picked && demo && !state.settings.circleTeam.trim()
+    ? choice.units.find((u) => cardsFor(redSignals(teamBoard(state, u, choice.floor))).length > 0)?.key
+    : undefined) ?? choice.initial, [picked, demo, state, choice]);
+  const unit = choice.units.find((u) => u.key === picked) ?? choice.units.find((u) => u.key === first);
   const board = useMemo(() => (unit ? teamBoard(state, unit, choice.floor) : null), [state, unit, choice.floor]);
   const cards = board ? cardsFor(redSignals(board)) : [];
   const delivery = useMemo(() => (unit ? reviewAndSize(state.delivery, unit.teams) : null), [state.delivery, unit]);
+  const shared = useMemo(() => (unit ? sharedResults(state.records, unit, choice.floor) : null), [state.records, unit, choice.floor]);
   const tryDemo = () => { commit(addDemo); track("demo-opened"); };
   const note = combinedNote(choice, choice.floor);
+  // "Ready for a next step" is drawn only once it has a number; until then the hero says what fills it (DESIGN.md, Layout).
+  const readyWaits = !board?.ready ? `Ready for a next step shows once ${STALE_DAYS} days of usage are loaded (now ${board?.daysLoaded ?? 0}). Load older usage exports in Files & data.`
+    : !board.ready.ok ? `Ready for a next step shows once ${choice.floor} people in this team are engaged (phase 1 or higher).` : null;
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">{b.audience}</p>
-        <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">{b.question}</h1>
-        <p className="text-muted-foreground">{b.opensOn}</p>
-      </div>
+      <BoardHeader b={b} />
 
-      {demo && (
-        <section aria-label="Demo" className="flex flex-wrap items-center gap-3 rounded-md border border-primary/50 bg-accent/60 px-4 py-3 text-sm">
-          <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p className="flex-1"><span className="font-medium">Demo.</span> These teams and people are invented. Anything you add yourself stays when you leave the demo.</p>
-          <Button variant="ghost" size="sm" onClick={() => commit(removeDemo)}>Leave the demo</Button>
-        </section>
-      )}
+      {demo && <DemoBar what="teams and people" onLeave={() => commit(removeDemo)} />}
 
       {blank ? (
-        <section aria-labelledby="team-empty-h" className="space-y-3 rounded-lg border p-5">
+        <section aria-labelledby="team-empty-h" className="space-y-3 rounded-lg border bg-muted/40 p-5">
           <h2 id="team-empty-h" className="text-lg font-semibold tracking-tight">Nothing is loaded yet</h2>
           <p className="text-sm">This board needs your team's profiles (or a team pack) and {USAGE_FILE}. Everything stays in this browser tab.</p>
           <div className="flex flex-wrap items-center gap-3">
@@ -163,7 +177,7 @@ export function TeamBoardPage() {
           <p className="text-sm text-muted-foreground">The demo shows invented teams and people, so you can picture this board.</p>
         </section>
       ) : !unit || !board ? (
-        <section aria-labelledby="team-few-h" className="space-y-3 rounded-lg border p-5">
+        <section aria-labelledby="team-few-h" className="space-y-3 rounded-lg border bg-muted/40 p-5">
           <h2 id="team-few-h" className="text-lg font-semibold tracking-tight">No team to show yet</h2>
           <p className="text-sm">
             {choice.people === 0
@@ -199,18 +213,21 @@ export function TeamBoardPage() {
             </section>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="lg:col-span-2">{board.movement && <MovementTile m={board.movement} floor={choice.floor} />}</div>
+              {board.movement && (
+                <div className="lg:col-span-2">
+                  <MovementTile m={board.movement} floor={choice.floor} hero>
+                    {readyWaits && <p className="text-sm" data-testid="hero-missing">{readyWaits}</p>}
+                  </MovementTile>
+                </div>
+              )}
               {board.funnel && <FunnelTile f={board.funnel} floor={choice.floor} />}
-              <ReadyTile r={board.ready} daysLoaded={board.daysLoaded} floor={choice.floor} />
+              {!readyWaits && <ReadyTile r={board.ready!} />}
+              <ReviewTile r={delivery} />
+              {/* Not drawn until someone shares: the card would have nothing to show (DESIGN.md, "One hero per board"). */}
+              {shared && shared.shared > 0 && <SharedResultsTile s={shared} />}
             </div>
           )}
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <ReviewTile r={delivery} />
-            <NoData id="community" title="Reuse and community" kpis={["EXP-05"]}>
-              Shared skills or instruction files that 2 or more teams reuse, active champions and demos held. These come from a short file the Circle keeps, which a later step adds.
-            </NoData>
-          </div>
+          {board.noUsage && <div className="grid gap-4 lg:grid-cols-2"><ReviewTile r={delivery} />{shared && shared.shared > 0 && <SharedResultsTile s={shared} />}</div>}
 
           <Playbook cards={cards} />
         </>

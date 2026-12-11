@@ -38,11 +38,23 @@ test("Try the demo fills the board in place: movement, funnel, playbook cards an
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/#\/team$/);
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
-  // Opens on the first team alphabetically; the combined row is last (AT-13).
-  await expect(page.getByRole("combobox", { name: "Team" })).toHaveText("Cloud Automation");
-  await expect(page.getByTestId("movement-headline")).toHaveText("Median phase: Pair at baseline, Delegate now");
+  // The demo opens on the first team with a next step, so the board's promise shows at once (Q2, F10).
+  await expect(page.getByRole("combobox", { name: "Team" })).toHaveText("Customer Portal");
+  await expect(page.getByTestId("playbook-card")).toHaveCount(1);
+  await expect(page.getByTestId("tile-movement")).toHaveClass(/bg-muted/);
   await expect(page.getByTestId("combined-note")).toHaveText("2 teams under 5 people are combined. Change in Settings.");
+  // A card with nothing to show is not drawn (Q2, F9).
+  await expect(page.getByRole("region", { name: "Reuse and community" })).toHaveCount(0);
+  await expectNoA11yIssues(page);
+
+  // Teams are alphabetical; the combined row is last (AT-13).
+  await page.getByRole("combobox", { name: "Team" }).click();
+  await page.getByRole("option", { name: "Cloud Automation" }).click();
+  await expect(page.getByTestId("movement-headline")).toHaveText("Median phase: Pair at baseline, Delegate now");
   await expect(page.getByTestId("no-signals")).toBeVisible();
+  // "Ready for a next step" has no number here, so the hero says what fills it instead of an empty card.
+  await expect(page.getByRole("region", { name: "Ready for a next step" })).toHaveCount(0);
+  await expect(page.getByTestId("hero-missing")).toHaveText("Ready for a next step shows once 5 people in this team are engaged (phase 1 or higher).");
   // The demo's delivery rows fill "Time to first review, with PR size" (O1).
   await expect(page.getByTestId("first-review")).toContainText("1.9 hours");
   await expect(page.getByTestId("pr-size")).toContainText("56 lines");
@@ -67,7 +79,7 @@ test("Try the demo fills the board in place: movement, funnel, playbook cards an
   await expect(page.getByRole("region", { name: "Phases: how much work people hand to AI" })).toContainText("Not enough data");
   await expect(page.getByRole("region", { name: "Who has started" })).toContainText("Not enough data");
   // The hidden count never shows, not even in the "Not enough data" line (PR #51 review round 2).
-  for (const name of ["Phases: how much work people hand to AI", "Who has started", "Ready for a next step"]) await expect(page.getByRole("region", { name })).not.toContainText("4 people");
+  for (const name of ["Phases: how much work people hand to AI", "Who has started"]) await expect(page.getByRole("region", { name })).not.toContainText("4 people");
   await expect(page.getByTestId("not-started")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Leave the demo" }).click();

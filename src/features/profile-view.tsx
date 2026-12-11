@@ -233,7 +233,7 @@ export function useOwnProfileCheck(sharedId: (id: string) => boolean, suffix: st
 
 /** Opens the developer's own saved profile file, to get back to their tips (ADR-0022). */
 /** `sharedId`: true for a profile someone else shared with this page, which only its owner may open here (ADR-0010). */
-export function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string }) {
+export function OpenOwnProfile({ onOpen, sharedId, suffix, size }: { onOpen: (r: Response) => void; sharedId: (id: string) => boolean; suffix: string; size?: "default" | "sm" }) {
   const isOwn = useOwnProfileCheck(sharedId, suffix);
   const open = async (file: File) => {
     if (tooBig(file)) { toast.error(`This file is larger than ${MAX_FILE_MB} MB. A profile file is much smaller: check that you picked the right one.`); return; }
@@ -250,5 +250,5 @@ export function OpenOwnProfile({ onOpen, sharedId, suffix }: { onOpen: (r: Respo
       toast.error("This file could not be read.");
     }
   };
-  return <FileButton label="Open your profile file" accept=".json,application/json" variant="outline" icon={FolderOpen} onFiles={(f) => void open(f[0])} />;
+  return <FileButton label="Open your profile file" accept=".json,application/json" variant="outline" size={size} icon={FolderOpen} onFiles={(f) => void open(f[0])} />;
 }

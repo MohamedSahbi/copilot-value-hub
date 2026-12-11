@@ -119,7 +119,14 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("tab", { name: "Files & data" }).click();
-  await expect(page.getByRole("button", { name: "Save team pack" })).toBeDisabled();
+  // With only the demo, the dialog opens and says why there is nothing to save (no unexplained disabled button).
+  await page.getByRole("button", { name: "Save team pack" }).click();
+  const dialog = page.getByRole("dialog", { name: "Save team pack" });
+  await expect(dialog.getByTestId("pack-empty")).toContainText("never holds the demo's invented people");
+  await expect(dialog.getByRole("button", { name: "Save pack to keep" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Save copy to send on" })).toBeDisabled();
+  await expectNoA11yIssues(page, '[role="dialog"]');
+  await page.keyboard.press("Escape");
   await page.locator('input[type="file"]').setInputFiles(FILES.slice(0, 3));
   await expect(page.getByTestId("demo-export-note")).toContainText("left out of the team pack and the CSV export");
   await showEveryTeam(page);

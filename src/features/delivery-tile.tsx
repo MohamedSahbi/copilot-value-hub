@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Download } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { HowSure } from "@/features/board-tile";
 import { MIN_MERGED_PRS, type ReviewAndSize } from "@/data/delivery";
 import { HowCalculated } from "@/features/shared";
 import { KIT, KitDownload } from "@/features/kit";
@@ -74,10 +74,12 @@ export function DeliveryReview({ r, who, load, byRepo = false }: { r: ReviewAndS
               ) : <dd className="text-sm">No review times in the file.</dd>}
             </div>
             <div className="space-y-1" data-testid="pr-size">
-              <dt className="text-sm font-medium">PR size <Badge variant="outline" className="ml-1 align-middle">Solid</Badge></dt>
+              <dt className="text-sm font-medium">PR size</dt>
               {r.size ? (
                 <dd><span className="text-2xl font-semibold tracking-tight">{lines(r.size.median)}</span> <span className="text-sm">changed, median</span>
-                  {r.size.p90 !== null && <span className="block text-sm text-muted-foreground">{`1 PR in 10 changes ${lines(r.size.p90)} or more (p90).`}</span>}</dd>
+                  {r.size.p90 !== null && <span className="block text-sm text-muted-foreground">{`1 PR in 10 changes ${lines(r.size.p90)} or more (p90).`}</span>}
+                  {/* Counted straight from the file, so surer than the card's review time (Q2, F12: in words, like the card). */}
+                  <HowSure label="Solid" className="mt-1 flex" /></dd>
               ) : <dd className="text-sm">No PR sizes in the file.</dd>}
             </div>
           </dl>

@@ -2,7 +2,7 @@
 // the result before, one or two tips, and keeping the result in your own profile file. Private to the person.
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp, ExternalLink, FileUp, FolderOpen, Minus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Minus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -18,9 +18,7 @@ import { GOAL_TIPS, goalUntil, toolName, type MyPhases, type PhaseGoal } from "@
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
 import { mergeFluency, type FluencySummary } from "@/data/fluency";
-import { FluencyCommandTip, FluencyFileSummary } from "@/features/fluency-view";
-import { FileButton } from "@/features/shared";
-import { KitDownload } from "@/features/kit";
+import { FluencyFileSummary } from "@/features/fluency-view";
 
 /** A day as people read it, for example "28 Nov 2026". */
 export function readableDay(day: string): string {
@@ -275,7 +273,7 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, askH
       ) : (
         <p className="text-xs text-muted-foreground">The usage loaded here has several people or IDs, so this file is made without a GitHub handle. Your phase needs a profile file that already has your handle or work email.</p>
       )}
-      <div className="sm:col-span-3"><Button type="submit">Make my profile file</Button></div>
+      <div className="sm:col-span-3"><Button type="submit" variant="outline">Make my profile file</Button></div>
     </form>
   );
 }
@@ -284,20 +282,13 @@ export function MakeProfileForm({ team: initialTeam, handle: initialHandle, askH
 export type PhaseState = "phases" | "no-id" | "need-profile" | "no-usage" | "no-rows";
 
 /** Your phase per tool, beside GitHub's own label (D-09: your own page only), the change, and your own credits. */
-export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usageFiles = [], onRemove, otherUsage }: {
+export function PhaseCard({ phases, state, demo, canType, onHandle }: {
   phases?: MyPhases; demo: boolean;
   /** Why there are no phases: no ID of yours known, a team's file with no profile of yours, no usage loaded, or no rows of yours. */
   state: PhaseState;
   /** A typed handle is allowed only with a usage file of one person, never with a team's file (PR #54 review). */
   canType: boolean;
   onHandle: (handle: string) => void;
-  /** Reads a usage export here, on this page. */
-  onLoad: (file: File) => void;
-  /** The usage files loaded on this page, by name, each with its own Remove, like "Your AI Fluency file". */
-  usageFiles?: readonly string[];
-  onRemove?: (name: string) => void;
-  /** Usage loaded in Files and data, not here: it is managed there. */
-  otherUsage?: boolean;
 }) {
   const [handle, setHandle] = useState("");
   const askHandle = canType && (state === "no-id" || state === "no-rows");
@@ -318,13 +309,9 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
         </form>
       )}
       {state === "need-profile" && (
-        <p className="text-sm">The usage loaded here has several people or IDs, so your phase comes only from the GitHub handle or work email in your own profile. Open your profile file below, or load a file with only your rows (your lead can make it in Split metrics).</p>
+        <p className="text-sm">The usage loaded here has several people or IDs, so your phase comes only from the GitHub handle or work email in your own profile. Open your profile file in "Your files" below, or add a file with only your rows (your lead can make it in Split metrics).</p>
       )}
-      {(state === "no-usage" || state === "no-rows" || state === "no-id") && (
-        <div className="space-y-2 text-sm">
-          <p>{state === "no-rows" ? "The usage loaded on this page has no rows with your handle or work email." : "Load a GitHub Copilot usage export (NDJSON file). Your lead can give you a file with only your own rows, from Split metrics."}</p>
-        </div>
-      )}
+      {state === "no-rows" && <p className="text-sm">The usage loaded on this page has no rows with your handle or work email.</p>}
       {phases?.reach && <OverallPhase phases={phases} reach={phases.reach} />}
       {phases && (
         <div className="space-y-2 border-t pt-3">
@@ -369,27 +356,6 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
           <Link to={{ pathname: "/reference", search: "?kpi=DEP-01" }} className="underline underline-offset-4 hover:text-foreground">How phases are counted</Link>
         </p>
       )}
-      {/* The same pattern as "Your AI Fluency file": the files loaded, Remove, and load another (Mohamed, 9 Dec). */}
-      {!demo && (
-        <div className="space-y-3">
-          {usageFiles.length > 0 && (
-            <ul className="space-y-1 text-sm" aria-label="Usage exports loaded here">
-              {usageFiles.map((name) => (
-                <li key={name} className="flex flex-wrap items-center gap-2">
-                  <span>{name}</span>
-                  {onRemove && <Button type="button" variant="ghost" size="sm" onClick={() => onRemove(name)}><X aria-hidden="true" />Remove<span className="sr-only"> {name}</span></Button>}
-                </li>
-              ))}
-            </ul>
-          )}
-          {otherUsage && (
-            <p className="text-sm text-muted-foreground">
-              The usage on this page was loaded in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>: remove it there.
-            </p>
-          )}
-          <FileButton label={usageFiles.length ? "Load another usage export" : "Load your usage export"} accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />
-        </div>
-      )}
     </section>
   );
 }
@@ -397,12 +363,9 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
 /**
  * Your AI Fluency file (ADR-0005): the stages the extension measured on your machine and its coaching tips. Files loaded
  * here go in your profile file, like one attached in the self-assessment; `files` are those, `fromProfile` the ones your
- * opened profile already holds.
+ * opened profile already holds. Drawn once there is a file; "Your files" loads and removes them.
  */
-export function FluencyCard({ fromProfile, files, demo, onLoad, onRemove }: {
-  fromProfile: readonly FluencySummary[]; files: readonly FluencySummary[]; demo: boolean;
-  onLoad: (file: File) => void; onRemove: (i: number) => void;
-}) {
+export function FluencyCard({ fromProfile, files, demo }: { fromProfile: readonly FluencySummary[]; files: readonly FluencySummary[]; demo: boolean }) {
   const f = mergeFluency([...fromProfile, ...files]);
   const tips = (f?.categories ?? []).flatMap((c) => c.tips.map((t) => ({ c: c.name, t }))).slice(0, 4);
   return (
@@ -436,27 +399,7 @@ export function FluencyCard({ fromProfile, files, demo, onLoad, onRemove }: {
           )}
         </>
       )}
-      {files.length > 0 && (
-        <ul className="space-y-1 text-sm" aria-label="AI Fluency files loaded here">
-          {files.map((x, i) => (
-            <li key={`${x.fileName}-${i}`} className="flex flex-wrap items-center gap-2">
-              <span>{x.fileName}</span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => onRemove(i)}><X aria-hidden="true" />Remove<span className="sr-only"> {x.fileName}</span></Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {demo ? (
-        <p className="text-xs text-muted-foreground">The demo's invented developer.</p>
-      ) : (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <FileButton label={f ? "Add a file from another machine" : "Load your AI Fluency file"} accept=".json,application/json" variant="outline" icon={FileUp} onFiles={(x) => onLoad(x[0])} />
-            <span className="text-xs text-muted-foreground">One file per machine. Only stages, tips and counts are kept, never prompts or paths. Your lead sees it only if you send your profile file.</span>
-          </div>
-          {!f && <FluencyCommandTip />}
-        </div>
-      )}
+      {demo && <p className="text-xs text-muted-foreground">The demo's invented developer.</p>}
     </section>
   );
 }
@@ -477,7 +420,7 @@ export function GoalCard({ goal, current, demo, today, onSet, onClear }: {
         <div className="space-y-2 text-sm">
           <p><span className="font-medium">Goal: {goal.phase} {PHASE_NAMES[goal.phase]}</span> by {readableDay(goalUntil(goal))} (set on {readableDay(goal.set)}).</p>
           <p>
-            {current === undefined ? "Load your usage export to see how you're doing."
+            {current === undefined ? "Add your usage export in Your files to see how you're doing."
               : current >= goal.phase ? `Reached: your latest phase is ${current} ${PHASE_NAMES[current]}.`
               : `Your latest phase is ${current} ${PHASE_NAMES[current]}.${goalUntil(goal) < today ? " The 28 days are over: set a new goal, or clear it." : ""}`}
           </p>
@@ -564,36 +507,6 @@ function OverallPhase({ phases, reach }: { phases: MyPhases; reach: NonNullable<
       <PhaseBar phase={phase} />
       <p className="text-sm">{PHASE_MEANING[phase]}{next !== null && <span className="text-muted-foreground"> Next: {next} {PHASE_NAMES[next]}.</span>}</p>
       <p className="text-xs text-muted-foreground">28 days to {readableDay(phases.windowEnd)} · {change} · your highest phase in any tool</p>
-    </div>
-  );
-}
-
-/**
- * "Load my files" (decision 183): the folder the kit fills, `copilot-value-hub-data/me`, in one pick. The page sorts the
- * files by what is inside them; the cards keep their own buttons for one file at a time.
- */
-export function LoadMyFiles({ onFiles, quiet = false }: { onFiles: (files: File[]) => void; quiet?: boolean }) {
-  return (
-    <div className="space-y-2 text-sm" data-testid="load-my-files">
-      <div className="flex flex-wrap items-center gap-3">
-        <FileButton label="Load my files" accept=".json,.ndjson,.jsonl,application/json" folder icon={FolderOpen} variant={quiet ? "outline" : "default"} onFiles={onFiles} />
-        <span className="text-muted-foreground">Pick the folder <code className="rounded bg-muted px-1 font-mono text-xs">copilot-value-hub-data/me</code> in your home folder.</span>
-      </div>
-      <p className="text-muted-foreground">
-        Your profile file, AI Fluency files and usage export load at once, each in its own card. Your browser may say it will "upload" them: they stay in this tab.
-      </p>
-      <Collapsible>
-        <CollapsibleTrigger asChild>
-          <Button variant="link" size="sm" className="h-auto p-0">No folder yet? Fill it with your AI agent</Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="pt-2">
-          <ol className="list-decimal space-y-2 pl-5">
-            <li><KitDownload /></li>
-            <li>Ask your agent (GitHub Copilot or Claude Code): "gather my files for Copilot Value Hub". It asks before it looks in your Downloads folder, runs the AI Fluency command and puts everything in that folder.</li>
-            <li>The usage export needs an org admin: ask yours, or your lead, for a file with only your rows, and save it in the same folder.</li>
-          </ol>
-        </CollapsibleContent>
-      </Collapsible>
     </div>
   );
 }

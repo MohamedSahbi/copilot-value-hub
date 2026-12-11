@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { loadInRow } from "./your-files";
 
 // A developer's whole path (Mohamed, 9 Dec, decision 179): arrive, answer, read the tips, load files, go to the full
 // self-assessment and Profile & tips, and come back to "Where am I with AI?" from the menu with nothing lost.
@@ -16,10 +17,12 @@ test("a developer goes from /me to the full self-assessment and Profile & tips, 
   const order = await page.locator("main h2").allTextContents();
   expect(order.indexOf("What to try next")).toBe(order.indexOf("Your result") + 1);
   await expect(page.getByRole("button", { name: "Answer the other 8 questions" })).toBeVisible();
+  // One green button on the screen after answering too: the result's next step (U1).
+  await expect(page.locator("main button.bg-primary")).toHaveText(["Answer the other 8 questions"]);
 
   // Your files load on this page.
   const fluency = page.getByRole("region", { name: "Your AI Fluency file" });
-  await fluency.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/fluency-work-laptop.json");
+  await loadInRow(page, "AI Fluency file", "test-data/numbers-and-privacy/fluency-work-laptop.json");
   await expect(fluency).toContainText("Coaching tips from the extension");
   const keep = page.getByRole("region", { name: "Keep your result" });
   await keep.getByLabel("Your team").fill("Kite");

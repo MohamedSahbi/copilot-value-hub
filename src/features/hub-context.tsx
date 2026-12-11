@@ -18,12 +18,17 @@ import { track } from "@/lib/stats";
 // today's views keeps it. Still in memory only: it is gone when the tab closes (ADR-0022).
 // Only preferences use localStorage: the handle, "guide seen" and the Circle settings.
 
-/** The settings an invite sets: the Circle name, team, view, smallest team and sections (ADR-0008, ADR-0010, ADR-0015, ADR-0044). */
+/**
+ * The settings an invite sets: the Circle name, team, view, smallest team, sections and the cost switch (ADR-0008, ADR-0010,
+ * ADR-0015, ADR-0040, ADR-0044). An older link that does not say whether cost is on keeps the switch of the Circle already
+ * saved here, so a lead opening their own older link never turns cost off without being told; for another Circle it is off.
+ */
 export function withInvite(base: HubSettings, invite: CircleInvite): HubSettings {
+  const same = !!base.circleName && sameCircle(base.circleName, invite.name);
   return normalizeSettings({
     ...base, circleName: invite.name, circleTeam: invite.team, visibility: invite.visibility, minTeam: invite.minTeam,
     enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
-    costs: !!invite.costs,
+    costs: invite.costs ?? (same && base.costs),
   });
 }
 

@@ -92,7 +92,7 @@ test.describe("Circle and visibility", () => {
     await circle.getByLabel("Circle name").fill("Platform");
     await circle.getByLabel("Circle name").blur();
     await circle.getByRole("radio", { name: /Each person/ }).click();
-    await expect(circle.getByLabel("Invite link")).toHaveValue(/#\/\?circle=Platform&view=person&min=5$/);
+    await expect(circle.getByLabel("Invite link")).toHaveValue(/#\/\?circle=Platform&view=person&min=5&cost=0$/);
     await expect(circle.getByRole("button", { name: "Copy" })).toBeEnabled();
   });
 

@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-11 (Q2 fix-now and first U2 part). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
+Last updated: 2026-12-11 (U1: Your files on `/me`; rest of U2 for the boards). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -13,8 +13,7 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | A0a | Adapter layer, part 1 (decision 143): one adapter interface and canonical rows for the GitHub usage export; universal phase per tool with the GitHub mapping as versioned data and a count of people where GitHub's phase differs; `Scope` with the baseline in the team pack; the Circle's secret and `personCode` (used in B3, decision 146); V-01 to V-03 answered (decision 144) with a coverage note; the oldest-export note and the panel notes in `definitions.ts` (from the Backlog) | D0 | 0038, 0039, 0042, 0043, 0045 | Done (PR #47) |
 | A0b-1 | Adapter layer, part 2, PR 1 (decision 155): one person, many IDs inside a Circle: an optional work email on the Self-assessment and in the profile file, the reports list takes a handle, an email or both per person, matching on either (decision 157); V-17 answered (decision 154) | A0a | 0045 | Done (PR #49) |
 | A0c | Claude Code reader (decision 156): an adapter for Claude Code usage, matched by work email. Needs a sample export first (Admin API or OpenTelemetry) | A0b-1; a sample from Mohamed | 0042, 0043, 0045 | |
-| B3b | Sharing rules for what leaves the Circle (decisions 202, 205, 206): "Save team pack" asks who the file is for; a copy to send on and the CSV export carry codes (ADR-0045, AT-11), no secret, list of reports, project rosters or typed text; packs carry no costs while "Costs per team" is off; members told "Your lead can see cost for this team" through the invite; delivery rows in both packs; `/project` credits in money and OUT-01 from the delivery file | B3a | 0040, 0045 | In review (`feat/value-sharing-rules`) |
-| B3c | Cost quick start (developer cost bands, labelled Estimated, never prefilled) and sharing the `/me` result with the lead (a consent tick each time), split from B3b (decision 207). Mockups first | B3b | 0004, 0040 | |
+| B3c | Cost quick start (developer cost bands, labelled Estimated, never prefilled) and sharing the `/me` result with the lead (a consent tick each time), split from B3b (decision 207). Mockups first | B3b | 0004, 0040 | In progress (`feat/cost-quick-start-and-sharing`) |
 | B5 | Retire `/explore`: the old tabs go, except Files and data and Settings. Split in three for the beta: B5a, B5b, B5c (decision 212) | B1, B3, B4 | 0037 | See First beta |
 
 ## Quality (agreed 10 Dec 2026)
@@ -25,8 +24,7 @@ Mohamed chose the lean QA pack and a UX review, before B3c. No Selenium: Playwri
 |---|---|---|---|---|
 | Q1 | QA checks: the journeys and smoke tests also run on WebKit (Safari's engine), Firefox and a phone size; one shared accessibility check (axe) on every board, light and dark; CI fails on flaky tests and uploads the Playwright report and traces when it fails; a coverage report for unit tests | | 0026 | Done (PR #68) |
 | Q2 | UX review: walk each board (`/`, `/me`, `/team`, `/value`, `/project`, Reference, What's new) as a first-time user against `DESIGN.md` and `PRODUCT.md`, with screenshots; findings go to the Backlog with a suggested step | Q1 | | Done (PR #69) |
-| U1 | `/me` file loading (Q2, F3): one card that names every file `/me` takes and loads them at once, per-card buttons become "Add another", one green button per screen. Options as pictures first | Q2 | 0055 | |
-| U2 | One name, one look (Q2): the Backlog rows marked U2. First part done with the Q2 fix-now items (`fix/q2-ux-findings`): F6, F7, F8, F13, F14 (except `/me`'s "Load my files", which U1 changes) and F15. Next: the rest, in one PR: the positive quick question, the shared hero style, KPI codes in words, one confidence pattern, plain words on Reference, column widths, `/me`'s two phase numbers, no card with nothing to show. Options as pictures first where the look changes | Q2 | 0037, 0038 | In progress |
+| U2 | One name, one look (Q2): the Backlog rows marked U2. Done in two PRs: the Q2 fix-now items (`fix/q2-ux-findings`: F6, F7, F8, F13, F14, F15) and `fix/boards-one-look` (F5, F9, F10, F11, F12, F16, F18, F19, F21, F23 on `/team`, `/project`, Reference and `DESIGN.md`). `/me`'s items (F4, F20, and F9's AI Fluency card) go with B5a | Q2 | 0037, 0038 | In review |
 
 ## First beta (agreed 11 Dec 2026)
 
@@ -34,9 +32,9 @@ Mohamed wants a first beta where every board works together, so people can be in
 
 | Step | What | Depends on | ADRs | Status |
 |---|---|---|---|---|
-| U1 | `/me` file loading (row in Quality) | Q2 | 0055 | In progress (`feat/me-file-loading`) |
-| B3c | Cost quick start and sharing the `/me` result with your lead, plus the invite cost-flag row from PR #65 (row in Boards). Mockups can start before U1 merges; the build starts after it | U1, B3b | 0004, 0040 | |
-| U2 | The rest of one name, one look (row in Quality), without the `/me` items (F4, F20, F23, `/me`'s part of F9: they go with B5a). Also F10 (the `/team` demo opens on a team with a next step) and F21 (the "Loaded …" message) | Q2 | 0037, 0038 | |
+| U1 | `/me` file loading | Q2 | 0055 | Done (PR #72) |
+| B3c | Cost quick start and sharing the `/me` result with your lead, plus the invite cost-flag row from PR #65 (row in Boards) | U1, B3b | 0004, 0040 | Done (PR #74) |
+| U2 | The rest of one name, one look (row in Quality), without the `/me` items (F4, F20, F23, `/me`'s part of F9: they go with B5a). Also F10 (the `/team` demo opens on a team with a next step) and F21 (the "Loaded …" message) | Q2 | 0037, 0038 | Done (PR #73) |
 | B5a | One place for developers: Profile & tips and the full self-assessment join `/me` (growth plan tips, AI Fluency detail, tip ticks), with the U2 `/me` items. Decide first whether the 42 old questions stay as "more questions" that reuse the `/me` answers, or go (Backlog row "Two question sets") | B3c, U2 | 0016, 0037 | |
 | B5b | One place for leads: `/team` takes what the old Team board, Investment and Split metrics still do; the same ROI rule as `/value`; value chain with small teams combined; "One hero per board" on `/team`; a lead journey test (`e2e/team-lead-journey.spec.ts`) | B3c, U2 | 0037, 0038, 0040 | |
 | B5c | Retire `/explore`: Files & data and Settings become their own pages with the board menu; Files & data pages its tables at 10 rows (a choice of 20) with a search box, and takes the files "Load my files" sorts; "Set up a Circle" easy to find. A frozen copy of the last release before B5c stays at `/copilot-value-hub/classic/` for comparison: the Pages workflow builds that pinned tag once more, it is not in the menu, What's new and the tester guide link it as "the old version", and it is removed after the beta feedback | B5a, B5b | 0007, 0037 | |
@@ -54,26 +52,21 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| `/value` cost card: a label per line (seats and credits Solid; training, practice, break-even and the return Estimated when a team uses a cost band) instead of the whole card turning Estimated | PR #74 review round 1 | B5b |
+| A cost band picked with no currency label reads "120,000 a year" with no currency: ask for the label when a band is picked | PR #74 review round 1 | B5b |
 | `/explore`'s Team board and Investment still say "Change in Settings" as plain text (`board.tsx`, `investment.tsx`); the boards link it since Q2 (F15) | PR #70 review round 1 | B5 |
 | ADR-0037 and ADR-0055 still say "Files and data"; the app says "Files & data" since Q2 (F13). A wording-only edit, with the owner's OK and a decision-log line (ADR-0034) | PR #70 review round 1 | with the next ADR change |
 | Accessibility check in Firefox: axe crashes Firefox's page in CI on boards with data (11 Dec, Playwright 1.65), so `e2e/a11y.ts` skips it there. Try again after each Playwright update and remove the skip when it passes | PR #68 | when Playwright updates |
 | From a board, "Full self-assessment", "Profile & tips", "Files and data" and "Settings" open `/explore`, where no board is marked in the menu and nothing leads back. Add a "Back to …" link (the board's question) until B5 retires the tabs | Q2 (F2) | not built: B5c removes `/explore` (decision 212) |
-| `/me` empty has four file buttons and two green buttons; after answering, nine choices at the bottom; "Load my files" moves and changes style between states | Q2 (F3) | U1 |
 | Quick question 6, "Reviewers rarely send my AI-assisted PRs back for rework", with "Rarely true … Always true" answers is a double negative: word it positively, as a new question bank version (ADR-0016) | Q2 (F4) | B5a |
-| `/team`'s hero and its empty "Nothing is loaded yet" card have no Quiet Wash fill, unlike `/me`, `/value` and `/project` | Q2 (F5) | U2 |
-| Cards with nothing to show are drawn: `/team` "Reuse and community" (no file fills it yet) and "Ready for a next step: Not enough data"; the demo's AI Fluency card on `/me` holds one line. Leave them out and let the hero name what fills them (`DESIGN.md`) | Q2 (F9) | U2 |
-| The `/team` demo opens on a team with no next step ("No signal needs attention right now"), so the board's promise never shows until you switch team | Q2 (F10) | U2 |
-| KPI codes (DEP-01, OUT-03 …) are the only words on the links beside card titles: give them visible words, or move them into "How this is calculated" | Q2 (F11) | U2 |
-| Confidence shows two ways: badges on cards, "How sure: …" text in the `/value` hero; the PR size tile mixes a card badge and an inline badge. One pattern, written in `DESIGN.md` | Q2 (F12) | U2 |
-| `/project` with files loaded elsewhere but no project skips "No project yet" (and its "Try the demo") and shows "Files for this project" before a project exists | Q2 (F16) | U2 |
 | `/explore` is a second start page (Display title, "Assess yourself, about 10 minutes" beside `/me`'s six questions); "Set up a Circle" lives only there and in Settings | Q2 (F17) | B5c |
-| Reference, "How to read every KPI": plain words for "quality pair", "scope's own baseline", "surface", "matched cohort", "Sessions S1 to S4", `ai_adoption_phase` (in `docs/metric-definitions.md`) | Q2 (F18) | U2 |
-| Three column widths: boards 976 px, Start and Reference 848 px, `/explore` 1232 px (at 1280). Choose them on purpose and write them in `DESIGN.md` Layout | Q2 (F19) | U2 |
 | `/me` "3 Delegate (phase 3 of 4)" on a 0 to 4 scale, next to GitHub's "Phase 1 · Code-first": two phase numbers in one card. Say "on a scale of 0 to 4" and show GitHub's label without its number | Q2 (F20) | B5a |
-| The "Loaded …" message after loading files covers cards and stays when you move to another board | Q2 (F21) | U2 |
-| `DESIGN.md` says the demo bar offers "Open the sample profile"; only `/explore`'s does. Update `DESIGN.md` or add it on `/me` | Q2 (F23) | B5a |
+| `/me`: the demo's AI Fluency card holds one line. Leave it out and let the hero say what fills it, as `/team` does since `fix/boards-one-look` | Q2 (F9) | B5a |
+| Three demo bars: `DemoBar` on `/team` and `/project`, its own copy on `/value` (left alone while B3c works there) and `/explore`'s. Use `DemoBar` everywhere | `fix/boards-one-look` | B5 |
+| `src/data/kpi-names.ts` repeats the 28 KPI names from `docs/metric-definitions.md` (a test keeps them equal): generate it from the document if Reference gets a build-time index | PR #73 review round 1 | if Reference changes |
+| Check whether `ConfidenceBadge` (`shared.tsx`) is still needed beside `HowSure` once the old tabs go | PR #73 review round 1 | B5 |
 | `/team` next step card: "the tip … in Profile & tips" names an old tab without a link | Q2 (F24) | B5b |
-| An invite always sets "Costs per team" from its `cost=1` flag: a lead who opens their own older link (made before B3b, without the flag) switches cost off without being told. Keep the current value when the invite names the Circle already saved, or say so | PR #65 review round 1 | B3c |
+| `/me`'s handle form in **Your phase** shows only once usage is loaded: if people should save a handle first, add it to the profile row of **Your files** (decide with the "two phase numbers" row, F20) | PR #72 review round 1 | B5a |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
 | Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |
 | Demo delivery data: add a week where failed releases rise, so the "more" arrow on `/value` has a picture too | PR #64 review round 1 | if the demo is touched |
@@ -139,13 +132,11 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | The guide's phone-fit test checks 375x667 only: add 320x568 if the text grows again | PR #46 review round 8 | later |
 | Link to GitHub's Copilot impact dashboard beside our organisation-level DEP-01 and OUT-01 by cohort, as the vendor view; ours stay on the five phases against baseline. If ours turn out far from GitHub's, fix the number or drop ours and refer to GitHub's dashboard (Mohamed, 9 Dec) (`docs/research/github-copilot-impact-dashboard.md`) | GitHub impact dashboard check (9 Dec) | with the GitHub phase split (after B3a) |
 | Reference page: say why our phase counts can differ from GitHub's dashboard (it counts everyone active in the 28 days; the export doesn't) | GitHub impact dashboard check (9 Dec) | B1 |
-| Cost view quick start: pick an average developer cost from a few bands when no hourly cost is typed, as GitHub does; it fills the hourly cost that ROI and break-even already use, no new KPI. After D-04; the chosen band shown and labelled Estimated, never prefilled silently (ADR-0004) | GitHub impact dashboard check (9 Dec) | B3c |
 | Tips: curate and back up every tip with its exact source link and the date it was checked (today most say only "GitHub Docs" and a search). Add GitHub's recommendations, labelled "From GitHub", in our words with a link, next to ours. On 9 Dec the dashboard shows three, all admin switches: Copilot CLI, cloud agent, code review. Developer tips for all three exist already (`cli-terminal`, `delegate-issue`, `review-first-pass`), so they become playbook cards for leads ("turn it on for your org") linking the matching tip; its team rollout guide feeds the team playbook cards (usage stays diagnostic, never a target) | Mohamed (9 Dec) | B1, B2 |
 | README "Docs" list: add `docs/research/` once a second research note exists | PR #48 review round 1 | later |
 | GitHub's phases on screen use the newest dashboard names: Chat-first users, Phase 1 · Code-first, Phase 2 · Agent-first, Phase 3 · Multi-agent. The export's raw label ("No Cohort", "Phase 1") stays in the data; "Chat-first users" only for No Cohort people with some Copilot use, people with none get no GitHub label. Our five phase names stay the same (Mohamed, 9 Dec) | Mohamed (9 Dec) | B1, B2 (`githubCohortName` in `phase-mappings.ts` since A0b-2) |
 | Install Impeccable in the repo from Mohamed's laptop (the rest of "Run `/impeccable init`", now in plan-done.md) | Step 2 | after v1 |
 | A small check that a move from plan.md to plan-done.md loses no lines (a sorted line diff), run when rows move | PR #53 review round 1 | later |
-| Share the `/me` result and stage with your lead: a consent tick each time a profile file or team pack carries them (spec section 7) | B1a | B3c |
 | Junior track and a short senior version of the questions (B1, B2, B4) once pilot feedback on D-05 is in | B1a, decision 166 | after a pilot |
 | One profile file is both your own record and the copy you send: B1a adds a tick to leave results out of a copy; consider a separate private file if people mix them up | PR #52 review round 1 | after pilot feedback |
 | The `/me` 2×2 grid gives the axis scores only in its caption: add the self-assessment scores and thresholds to Reference when it covers the self-check | PR #52 review round 1 | later |

@@ -11,8 +11,8 @@ Run `npm run dev` and open the app in a private window.
 
 ## 1. Your phase
 
-1. Open `#/me`, choose **Open your profile file**, pick `profile-dev-kite-two-results.json` and answer **Yes, it's mine**.
-2. **Your phase** asks you to load a usage export. Choose **Load your usage export** there and pick `usage-kite-october-november.ndjson`: it loads on this page, with "Loaded usage from …".
+1. Open `#/me`, choose **Open your profile file** in **Your files**, pick `profile-dev-kite-two-results.json` and answer **Yes, it's mine**.
+2. The **GitHub Copilot usage export** row in **Your files** reads "Not loaded". Choose **Add one** there and pick `usage-kite-october-november.ndjson`: it loads on this page, with "Loaded usage from …", and **Your phase** appears.
 3. **Your phase**, GitHub Copilot: **3 Delegate**, "28 days to 30 Nov 2026, active on 10 days", change "Up from 1 Assist in the 28 days before", **How GitHub classifies you**: "Phase 1 · Code-first (GitHub phases, May 2026)", and an amber note that GitHub's label and our phase differ. **AI credits used**: 45, "not money". `otter-sample`'s rows are not counted.
 4. Without a profile of yours, this file holds two people, so `/me` doesn't ask for a handle: **Your phase** says it uses only the handle or email in your own profile (so nobody can look up someone else's phase here). A typed handle works only with a file of one person's rows, for example a slice from Split metrics.
 
@@ -29,7 +29,7 @@ Run `npm run dev` and open the app in a private window.
 
 ## Your phase on its own, then by tool, then GitHub's label (Mohamed, 10 Dec, decision 200)
 
-1. Open `#/me`, open `../me-quick-pass/profile-dev-kite-two-results.json` with **Open your profile file** (**Yes, it's mine**), then **Load your usage export** in **Your phase** and pick `usage-kite-october-november.ndjson`.
+1. Open `#/me`, open `../me-quick-pass/profile-dev-kite-two-results.json` with **Open your profile file** in **Your files** (**Yes, it's mine**), then **Add one** in the usage row and pick `usage-kite-october-november.ndjson`.
 2. **Your phase** opens with **3 Delegate (phase 3 of 4)** and a 0 to 4 bar with **3 Delegate** in bold, "Next: 4 Orchestrate.", and "28 days to 30 Nov 2026 · up from 1 Assist the 28 days before · your highest phase in any tool".
 3. **By tool**: GitHub Copilot with a small bar (hover a step to see its name) and "3 Delegate · active on 10 days"; Claude Code says "Not counted yet".
 4. **GitHub's own label**: "Phase 1 · Code-first", GitHub's own scale for your latest day, and the 45 AI credits. No amber "differ" note: the two measure different things.
