@@ -68,6 +68,8 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 
 | Item | From | Suggested step |
 |---|---|---|
+| ~~Run `e2e/accessibility.spec.ts` at phone size too | PR #68 review round 1 | Done in Q2: every page at phone size, empty and with the demo~~ |
+| ~~Accessibility check for open dialogs, Settings and Files and data states, not only each page as it opens | PR #68 review round 1 | Done in Q2: Settings, Files & data, "Before you read this board" and "Save team pack"~~ |
 | ~~The Reference page leaves out the break-even "Detail" table, which holds "no ROI until r is set": put that rule in Part 3 in plain words | PR #46 review round 1 | Done in B3a: OUT-01 row and break-even text in Part 3~~ |
 | ~~`/team` and `/project` each have their own Tile and "not enough" card: move them to one shared component | B4 | Done in B3a: `src/features/board-tile.tsx`~~ |
 | ~~`/project` (B4): fill its delivery tile from the delivery rows (`state.delivery`, `src/data/delivery.ts`) once both are on main; rows with a `repo_key` (decision 194) can match the project's repos directly~~ Done in PR #60 (decision 197) | O1, B4 thread | whichever merges second |

@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-10 (B3b, QA). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
+Last updated: 2026-12-11 (Q2 UX review). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -23,8 +23,10 @@ Mohamed chose the lean QA pack and a UX review, before B3c. No Selenium: Playwri
 
 | Step | What | Depends on | ADRs | Status |
 |---|---|---|---|---|
-| Q1 | QA checks: the journeys and smoke tests also run on WebKit (Safari's engine), Firefox and a phone size; one shared accessibility check (axe) on every board, light and dark; CI fails on flaky tests and uploads the Playwright report and traces when it fails; a coverage report for unit tests | | 0026 | In review (`ci/qa-checks`) |
-| Q2 | UX review: walk each board (`/`, `/me`, `/team`, `/value`, `/project`, Reference, What's new) as a first-time user against `DESIGN.md` and `PRODUCT.md`, with screenshots; findings go to the Backlog with a suggested step | Q1 | | |
+| Q1 | QA checks: the journeys and smoke tests also run on WebKit (Safari's engine), Firefox and a phone size; one shared accessibility check (axe) on every board, light and dark; CI fails on flaky tests and uploads the Playwright report and traces when it fails; a coverage report for unit tests | | 0026 | Done (PR #68) |
+| Q2 | UX review: walk each board (`/`, `/me`, `/team`, `/value`, `/project`, Reference, What's new) as a first-time user against `DESIGN.md` and `PRODUCT.md`, with screenshots; findings go to the Backlog with a suggested step | Q1 | | In review (`docs/ux-review-findings`) |
+| U1 | `/me` file loading (Q2, F3): one card that names every file `/me` takes and loads them at once, per-card buttons become "Add another", one green button per screen. Options as pictures first | Q2 | 0055 | |
+| U2 | One name, one look (Q2): the Backlog rows marked U2, in one or two PRs: one title per KPI, one label per action, the shared hero style, links to the other boards on every board, plain change words, no card with nothing to show. Options as pictures first where the look changes | Q2 | 0037, 0038 | |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -37,8 +39,30 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Item | From | Suggested step |
 |---|---|---|
 | Accessibility check in Firefox: axe crashes Firefox's page in CI on boards with data (11 Dec, Playwright 1.65), so `e2e/a11y.ts` skips it there. Try again after each Playwright update and remove the skip when it passes | PR #68 | when Playwright updates |
-| Run `e2e/accessibility.spec.ts` at phone size too, once CI shows what the four browser projects cost in time | PR #68 review round 1 | Q2 |
-| Accessibility check for open dialogs, Settings and Files and data states, not only each page as it opens | PR #68 review round 1 | Q2 |
+| /me on a phone runs 660 px wide on a 412 px screen: the AI Fluency command's line keeps "Add your data" from shrinking, and the card covers "Open your profile file" so a tap can't reach it. Let the grid's cards shrink (`me.tsx`), and add a "no sideways scroll at phone size" check to the phone journeys (axe doesn't catch it) | Q2 (F1) | fix now |
+| From a board, "Full self-assessment", "Profile & tips", "Files and data" and "Settings" open `/explore`, where no board is marked in the menu and nothing leads back. Add a "Back to …" link (the board's question) until B5 retires the tabs | Q2 (F2) | before B5 |
+| `/me` empty has four file buttons and two green buttons; after answering, nine choices at the bottom; "Load my files" moves and changes style between states | Q2 (F3) | U1 |
+| Quick question 6, "Reviewers rarely send my AI-assisted PRs back for rework", with "Rarely true … Always true" answers is a double negative: word it positively, as a new question bank version (ADR-0016) | Q2 (F4) | U2 |
+| `/team`'s hero and its empty "Nothing is loaded yet" card have no Quiet Wash fill, unlike `/me`, `/value` and `/project` | Q2 (F5) | U2 |
+| Only `/value` links to the other boards: give every board the same bottom row (the other questions, then Reference, Files and data, Settings) | Q2 (F6) | U2 |
+| One KPI (DEP-01), four card titles: "Your phase", "Movement between phases", "How much work people hand to AI", "Phases of the people on the project". Use one | Q2 (F7) | U2 |
+| `/project` "Time to first review … Up from 3.7 hours at the start": "up" reads as good for a longer wait. Say what it means ("longer than …"), as `/value` does | Q2 (F8) | U2 |
+| Cards with nothing to show are drawn: `/team` "Reuse and community" (no file fills it yet) and "Ready for a next step: Not enough data"; the demo's AI Fluency card on `/me` holds one line. Leave them out and let the hero name what fills them (`DESIGN.md`) | Q2 (F9) | U2 |
+| The `/team` demo opens on a team with no next step ("No signal needs attention right now"), so the board's promise never shows until you switch team | Q2 (F10) | if the demo is touched |
+| KPI codes (DEP-01, OUT-03 …) are the only words on the links beside card titles: give them visible words, or move them into "How this is calculated" | Q2 (F11) | U2 |
+| Confidence shows two ways: badges on cards, "How sure: …" text in the `/value` hero; the PR size tile mixes a card badge and an inline badge. One pattern, written in `DESIGN.md` | Q2 (F12) | U2 |
+| The "Files and data" button opens the "Files & data" tab: one name | Q2 (F13) | U2 |
+| One action, four labels: "Load my files", "Load your own files", "Load files", "Choose files". One label | Q2 (F14) | U2 |
+| `/team` "Change in Settings" is plain text; the same sentence on `/value` links | Q2 (F15) | U2 |
+| `/project` with files loaded elsewhere but no project skips "No project yet" (and its "Try the demo") and shows "Files for this project" before a project exists | Q2 (F16) | U2 |
+| `/explore` is a second start page (Display title, "Assess yourself, about 10 minutes" beside `/me`'s six questions); "Set up a Circle" lives only there and in Settings | Q2 (F17) | B5 |
+| Reference, "How to read every KPI": plain words for "quality pair", "scope's own baseline", "surface", "matched cohort", "Sessions S1 to S4", `ai_adoption_phase` (in `docs/metric-definitions.md`) | Q2 (F18) | U2 |
+| Three column widths: boards 976 px, Start and Reference 848 px, `/explore` 1232 px (at 1280). Choose them on purpose and write them in `DESIGN.md` Layout | Q2 (F19) | U2 |
+| `/me` "3 Delegate (phase 3 of 4)" on a 0 to 4 scale, next to GitHub's "Phase 1 · Code-first": two phase numbers in one card. Say "on a scale of 0 to 4" and show GitHub's label without its number | Q2 (F20) | U2 |
+| The "Loaded …" message after loading files covers cards and stays when you move to another board | Q2 (F21) | later |
+| Demo handles (`tbroz`, `lvesela`, `jsvoboda` …) look like real GitHub logins; ADR-0025 and `test-data/` use invented `-sample` handles. Check them and switch if any is a real account | Q2 (F22) | fix now |
+| `DESIGN.md` says the demo bar offers "Open the sample profile"; only `/explore`'s does. Update `DESIGN.md` or add it on `/me` | Q2 (F23) | U2 |
+| `/team` next step card: "the tip … in Profile & tips" names an old tab without a link | Q2 (F24) | B5 |
 | An invite always sets "Costs per team" from its `cost=1` flag: a lead who opens their own older link (made before B3b, without the flag) switches cost off without being told. Keep the current value when the invite names the Circle already saved, or say so | PR #65 review round 1 | B3c |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
 | Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |
