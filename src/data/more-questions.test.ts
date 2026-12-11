@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { MORE_KPI, MORE_QUESTIONS, MORE_REQUIRED, moreAnswers, moreAnsweredCount, withMoreAnswers } from "@/data/more-questions";
+import { hoursSaved } from "@/data/value";
+
+describe("More questions on /me (question bank 3, EXP-01 to EXP-04)", () => {
+  it("asks only what the KPIs need: time saved and three experience questions", () => {
+    expect(MORE_QUESTIONS.map((q) => q.id)).toEqual(["d1", "d1x", "exp2", "exp3", "exp4"]);
+    expect(MORE_REQUIRED.map((q) => MORE_KPI[q.id])).toEqual(["EXP-01", "EXP-02", "EXP-03", "EXP-04"]);
+  });
+  it("keeps time saved readable by /value's return", () => {
+    expect(hoursSaved({ answers: withMoreAnswers({}, { d1: "8+", d1x: "20" }) })).toEqual([15, 20, 25]);
+    expect(hoursSaved({ answers: withMoreAnswers({}, { d1: "2-4" }) })).toEqual([2, 3, 4]);
+  });
+  it("drops other answers, empty ones, and the number when time saved is not 'More than 8 hours'", () => {
+    expect(moreAnswers({ d1: "4-8", d1x: "20", exp2: "4", exp3: "", f1: "explorer" })).toEqual({ d1: "4-8", exp2: "4" });
+  });
+  it("replaces earlier answers to these questions and keeps the rest of the profile", () => {
+    const before = { d1: "0", exp3: "8+", c1: "most" };
+    expect(withMoreAnswers(before, { d1: "1-2", exp2: "5" })).toEqual({ c1: "most", d1: "1-2", exp2: "5" });
+  });
+  it("counts the four required answers", () => {
+    expect(moreAnsweredCount({})).toBe(0);
+    expect(moreAnsweredCount({ d1: "8+", exp2: "3", exp3: "0", exp4: "4+" })).toBe(4);
+  });
+});
