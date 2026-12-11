@@ -64,7 +64,7 @@ export function CostForm({ rows, title, costs, onCosts, noProfiles, floor, metri
       <div className="grid gap-1.5 sm:w-48">
         <Label htmlFor="cost-currency">Currency label</Label>
         {/* A label typed here is the person's own, even when the demo set it first. */}
-        <Input id="cost-currency" value={costs.currency} maxLength={8} placeholder="for example EUR" onChange={(e) => { const { demoCurrency: _demo, ...rest } = costs; void _demo; onCosts({ ...rest, currency: e.target.value.slice(0, 8) }); }} />
+        <Input id="cost-currency" value={costs.currency} maxLength={8} placeholder="for example EUR" onChange={(e) => { const next = { ...costs, currency: e.target.value.slice(0, 8) }; delete next.demoCurrency; onCosts(next); }} />
       </div>
       {demoCostsHidden(costs) && <p className="max-w-prose text-sm text-muted-foreground" data-testid="demo-costs-hidden">The demo's invented costs are in EUR, so they are left out while the label says {costs.currency.trim()}. Leave the demo or change the label back to see them.</p>}
       {noProfiles.length > 0 && (

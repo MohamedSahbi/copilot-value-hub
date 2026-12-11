@@ -27,3 +27,5 @@ Done in step 5b (Dec 2026): the numbers and privacy Backlog items. A missing usa
 Nothing left from the demo port.
 
 Done in B5a PR 2 (Dec 2026, ADR-0058): the Self-assessment and Profile & tips tabs described above are gone. `/me` asks the questions, holds the tips (from your answers and files, ticks in the profile file) and says who sees your answers; invite links open it. Opening your own profile file is in Your files on `/me`.
+
+Done in B5b PR 2 (Dec 2026, decisions 224 and 225): the Team board and Investment tabs described above are gone, with the value chain charts, the radar and the leader guide. Costs are typed per team on `/value`, under the cost card, with a team picker; `/team` links there when "Costs per team" is on. The demo opens `/team`. Split metrics, Settings and Files & data stay on `/explore` until B5c.
