@@ -5,7 +5,6 @@ import { expectNoA11yIssues } from "./a11y";
 // (`#/?circle=…&team=…`) names a Circle and a team, so no part of it may ever be sent.
 const PUBLIC = "http://localhost:4174";
 const TABS: [string, string][] = [
-  ["Team board", "/team-board"], ["Investment", "/investment"],
   ["Split metrics", "/split-metrics"], ["Settings", "/settings"], ["Files & data", "/files-and-data"],
 ];
 
@@ -81,7 +80,8 @@ test("the landing page and the demo send only their fixed names to GoatCounter",
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   await expect.poll(() => sent.length).toBeGreaterThanOrEqual(3);
   const names = sent.map((s) => new URL(s).searchParams).map((q) => `${q.get("e")}:${q.get("p")}`);
-  expect(names).toEqual(expect.arrayContaining(["false:/start", "true:demo-opened", "false:/team-board"]));
+  expect(names).toEqual(expect.arrayContaining(["false:/start", "true:demo-opened", "false:/board-team"]));
+  expect(names).not.toContain("false:/files-and-data");
   for (const url of sent) expect(new URL(url).origin).toBe("https://e2e-stats.goatcounter.com");
 });
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { showEveryTeam, costsOn, saveKeptPack, inviteToExplore } from "./demo";
+import { showEveryTeam, costsOn, saveKeptPack, inviteToExplore, openCostForm, openFilesAndData, demoFromLanding } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
@@ -22,36 +22,32 @@ test("the app opens empty on a landing page with no invented teams, and no acces
   expect(errors).toEqual([]);
 });
 
-test("the demo fills the board and can be left again", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+test("the demo opens the team board, filled, and can be left again", async ({ page }) => {
   await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
+  // The Team board tab is gone (B5b): the demo opens /team, the lead's board.
+  await expect(page).toHaveURL(/#\/team$/);
   const bar = page.getByRole("region", { name: "Demo" });
-  // The button that had focus is gone: focus moves to the open tab.
-  await expect(page.getByRole("tab", { name: "Team board" })).toBeFocused();
   await expect(bar).toContainText("These teams and people are invented.");
-  await expect(page.getByRole("tab", { name: "Team board" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toContainText("Customer Portal");
+  await expect(page.getByRole("combobox", { name: "Team" })).toHaveText("Customer Portal");
   await expectNoA11yIssues(page);
 
   await bar.getByRole("button", { name: "Leave the demo" }).click();
   await expect(bar).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("What is GitHub Copilot worth");
-  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
 });
 
 test("files picked on the landing page load straight into Files & data, without the demo", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/explore");
   await page.locator('input[type="file"]').setInputFiles(FILES);
   await expect(page.getByRole("tab", { name: "Files & data" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tab", { name: "Files & data" })).toBeFocused();
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(3)");
   await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
-  await page.getByRole("tab", { name: "Team board" }).click();
-  // Team Heron has 3 people, under the default of 5: only the empty state shows (ADR-0044).
-  await expect(page.getByRole("tabpanel")).toContainText("Fewer than 5 people have shared so far");
-  await expect(page.getByRole("tabpanel")).not.toContainText("Customer Portal");
+  await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Team", exact: true }).click();
+  // Team Heron has 3 people, under the default of 5: no team numbers show (ADR-0044).
+  await expect(page.getByRole("main")).toContainText("No team to show yet");
+  await expect(page.getByRole("main")).not.toContainText("Customer Portal");
 });
 
 test("the landing page's choices open Where am I with AI? and the Circle setup", async ({ page }) => {
@@ -71,45 +67,40 @@ test("the landing page's choices open Where am I with AI? and the Circle setup",
   await expect(page.getByRole("button", { name: "Open your Circle" })).toBeVisible();
 });
 
-test("an invite opens Where am I with AI?; today's empty Team board still offers the demo", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+test("an invite opens Where am I with AI?; the empty team board still offers the demo", async ({ page }) => {
   await inviteToExplore(page, "circle=Heron&view=team");
-  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Team", exact: true }).click();
+  await page.getByRole("button", { name: "Try the demo" }).first().click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Team board" })).toBeFocused();
 });
 
 test("leaving the demo keeps your own files and the tabs, with focus on the open tab", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await demoFromLanding(page);
+  await openFilesAndData(page);
   await page.locator('input[type="file"]').setInputFiles(FILES[0]);
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText(/\(21\)/);
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: "Team board" })).toBeFocused();
-  await expect(page.getByRole("tabpanel")).toContainText("Fewer than 5 people have shared so far");
+  await expect(page.getByRole("tab", { name: "Files & data" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText(/\(1\)/);
   await expect(page.getByRole("tabpanel")).not.toContainText("Customer Portal");
 });
 
-test("the demo brings invented usage and costs, so Investment shows seats, credits and the ROI range", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+test("the demo brings invented costs, so /value shows the cost and the return and the form holds them", async ({ page }) => {
   await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  await page.getByRole("tab", { name: "Investment" }).click();
+  await demoFromLanding(page);
+  await openCostForm(page);
   await expect(page.getByLabel("Currency label")).toHaveValue("EUR");
-  await expect(page.getByRole("table", { name: "Paid vs active seats per team" }).getByRole("row", { name: /Customer Portal/ })).toContainText("6");
-  await expect(page.getByRole("table", { name: "AI credits vs lines added" })).toBeAttached();
-  await expect(page.getByRole("region", { name: "Return on investment, as a range" }).getByText("Estimated", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Customer Portal/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("6");
+  await expect(page.getByTestId("tile-cost")).toContainText("This month costs");
   await expectNoA11yIssues(page);
 });
 
 test("a team pack saved during the demo holds only your own data, and leaving keeps the costs you typed", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await demoFromLanding(page);
+  await openFilesAndData(page);
   // With only the demo, the dialog opens and says why there is nothing to save (no unexplained disabled button).
   await page.getByRole("button", { name: "Save team pack" }).click();
   const dialog = page.getByRole("dialog", { name: "Save team pack" });
@@ -122,14 +113,12 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   await expect(page.getByTestId("demo-export-note")).toContainText("left out of the team pack and the CSV export");
   await showEveryTeam(page);
 
-  await page.getByRole("tab", { name: "Investment" }).click();
-  // With costs on the page, the cost inputs start folded.
-  await page.getByText("Costs per team, this month").click();
+  await openCostForm(page);
   const heron = page.getByRole("group", { name: /Team Heron/ });
   await heron.getByLabel("Paid seats", { exact: true }).fill("3");
   await heron.getByLabel("Paid seats", { exact: true }).blur();
 
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFilesAndData(page);
   const [download] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const pack = JSON.parse(await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"))) as {
     profiles: { handle?: string }[]; metrics: unknown[]; costs?: { currency: string; teams: Record<string, unknown> };
@@ -149,22 +138,18 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   expect(csv).not.toMatch(/kite-dev-sample|wren-dev-sample|lark-lead-sample/);
 
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Leave the demo" }).click();
-  await page.getByRole("tab", { name: "Investment" }).click();
-  const costs = page.getByRole("group").filter({ hasText: "Costs per team, this month" }).first();
-  if (!(await page.getByRole("group", { name: /Team Heron/ }).isVisible())) await page.getByText("Costs per team, this month").click();
-  await expect(costs).toBeVisible();
+  await openCostForm(page);
   await expect(page.getByRole("group", { name: /Team Heron/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("3");
   await expect(page.getByRole("group", { name: /Customer Portal/ })).toHaveCount(0);
 });
 
 test("a team pack in another currency loaded during the demo asks nothing: the demo's EUR is not yours", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await demoFromLanding(page);
+  await openFilesAndData(page);
   await page.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/team-pack-costs-only-usd.json");
   await expect(page.getByText(/Loaded costs for Tools Connectivity/).first()).toBeAttached();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Investment" }).click();
+  await openCostForm(page);
   await expect(page.getByLabel("Currency label")).toHaveValue("USD");
 });

@@ -102,3 +102,11 @@ export async function openFilesAndData(page: Page) {
   if (!(await tab.isVisible())) await page.evaluate(() => { location.hash = "#/explore"; });
   await tab.click();
 }
+
+/** "Try the demo" on the `/explore` landing page: it opens `/team` (B5b). Waits until that board has drawn. */
+export async function demoFromLanding(page: Page) {
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await expect(page).toHaveURL(/#\/team$/);
+  await expect(page.getByRole("heading", { level: 1, name: "How is my team doing?" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+}

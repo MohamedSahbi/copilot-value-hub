@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
-const TABS = ["Team board", "Investment", "Split metrics", "Settings", "Files & data"];
+const TABS = ["Split metrics", "Settings", "Files & data"];
 
 for (const name of TABS) {
   test(`${name} tab opens without errors or moderate, serious or critical accessibility issues`, async ({ page }) => {
@@ -22,57 +22,6 @@ for (const name of TABS) {
     expect(errors, "console or page errors").toEqual([]);
   });
 }
-
-test("leader guide dialog has no moderate, serious or critical accessibility issues and returns focus when closed", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/#/explore");
-  await openDemo(page);
-  const opener = page.getByRole("button", { name: "Before you read this board" });
-  await opener.click();
-  const dialog = page.getByRole("dialog", { name: "Before you read this board" });
-  await expect(dialog).toBeVisible();
-
-  await expectNoA11yIssues(page, '[role="dialog"]');
-
-  await dialog.getByRole("button", { name: "Skip for now" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(opener).toBeFocused();
-});
-
-test("leader guide shows one short situation at a time and fits a phone screen", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  const dialog = page.getByRole("dialog", { name: "Before you read this board" });
-  await expect(dialog).toBeVisible();
-  for (let i = 1; i <= 3; i++) {
-    await expect(dialog.getByTestId("leader-check-step")).toHaveText(`${i} of 3`);
-    await expect(dialog.getByRole("group")).toHaveCount(1);
-    // No scrolling needed on a small phone, even with the answer shown.
-    await dialog.getByRole("group").getByRole("button").first().click();
-    await expect(dialog.getByRole("status")).toBeVisible();
-    const fits = await dialog.evaluate((el) => el.scrollHeight <= el.clientHeight);
-    expect(fits, `situation ${i} fits without scrolling`).toBe(true);
-    if (i < 3) {
-      await dialog.getByRole("button", { name: "Next", exact: true }).click();
-      await expect(dialog.locator("#lc-q")).toBeFocused();
-    }
-  }
-  await dialog.getByRole("button", { name: "Open the board" }).click();
-  await expect(dialog).toBeHidden();
-});
-
-test("leader guide opens by itself on the first visit and returns focus when closed", async ({ page }) => {
-  await page.goto("/#/explore");
-  // Not on the landing page: it opens once there is a board to read.
-  await expect(page.getByRole("dialog", { name: "Before you read this board" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  const dialog = page.getByRole("dialog", { name: "Before you read this board" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Skip for now" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Before you read this board" })).toBeFocused();
-});
 
 test.describe("Circle and visibility", () => {
   test.beforeEach(async ({ page }) => {
@@ -118,23 +67,17 @@ test.describe("Circle and visibility", () => {
     await expect(page.getByRole("region", { name: "Who sees your answers" })).toHaveCount(0);
   });
 
-  test("team level hides names; each person shows them", async ({ page }) => {
+  test("team level hides each person's score; each person shows it", async ({ page }) => {
     await page.goto("/#/explore");
     await openDemo(page);
-    const people = page.getByRole("region", { name: /Respondents/ });
-    await expect(people).toContainText("names and single profiles are not shown");
-    await expect(people.getByRole("listitem")).toHaveCount(0);
-
     await page.getByRole("tab", { name: "Files & data" }).click();
     await expect(page.getByRole("button", { name: "Profile", exact: true })).toHaveCount(0);
     await expect(page.getByRole("columnheader", { name: "Overall" })).toHaveCount(0);
 
     await page.getByRole("tab", { name: "Settings" }).click();
     await page.getByRole("radio", { name: /Each person/ }).click();
-    await page.getByRole("tab", { name: "Team board" }).click();
-    // Names only: single profiles no longer open here (B5a PR 2).
-    await expect(people.getByRole("listitem").first()).toBeVisible();
-    await expect(people.getByRole("button")).toHaveCount(0);
+    await page.getByRole("tab", { name: "Files & data" }).click();
+    await expect(page.getByRole("columnheader", { name: "Overall" })).toBeVisible();
   });
 });
 
@@ -146,33 +89,4 @@ test("the skip link moves to the main area, not to 'Page not found'", async ({ p
   await page.keyboard.press("Enter");
   await expect(page.getByText("Page not found")).toHaveCount(0);
   await expect(page.locator("#work")).toBeFocused();
-});
-
-for (const width of [1280, 1024]) {
-  test(`Score by team shows every column at ${width} px, with no sideways scrolling`, async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/#/explore");
-    await openDemo(page);
-    const wrap = page.getByTestId("score-table");
-    await expect(wrap.getByRole("columnheader", { name: "Overall" })).toBeVisible();
-    const { scroll, client } = await wrap.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
-    expect(scroll).toBeLessThanOrEqual(client);
-    await expect(wrap.getByRole("columnheader", { name: "Overall" })).toBeInViewport();
-  });
-}
-
-test("Score by team still fits at 1024 px with the usage export loaded (its widest, with 'Active in metrics')", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.setViewportSize({ width: 1024, height: 900 });
-  await page.goto("/#/explore");
-  await openDemo(page);
-  await page.getByRole("tab", { name: "Files & data" }).click();
-  await page.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/usage-customer-portal-no-credits.ndjson");
-  await expect(page.getByRole("table", { name: "Usage metrics per GitHub user" })).toBeVisible();
-  await page.getByRole("tab", { name: "Team board" }).click();
-  const wrap = page.getByTestId("score-table");
-  await expect(wrap.getByRole("columnheader", { name: "Active in metrics" })).toBeVisible();
-  const { scroll, client } = await wrap.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
-  expect(scroll).toBeLessThanOrEqual(client);
 });

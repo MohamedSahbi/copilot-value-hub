@@ -39,8 +39,8 @@ describe("GoatCounter statistics (ADR-0024)", () => {
   });
 
   it("counts a tab once when it is opened again in a row", () => {
-    countPage("board"); countPage("board"); countPage("invest"); countPage("board");
-    expect(sent.map((s) => new URL(s).searchParams.get("p"))).toEqual(["/team-board", "/investment", "/team-board"]);
+    countPage("split"); countPage("split"); countPage("settings"); countPage("split");
+    expect(sent.map((s) => new URL(s).searchParams.get("p"))).toEqual(["/split-metrics", "/settings", "/split-metrics"]);
   });
 
   it("sends nothing without a site code (self-hosted builds)", () => {

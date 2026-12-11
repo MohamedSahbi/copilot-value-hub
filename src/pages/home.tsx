@@ -46,7 +46,9 @@ export function HomePage() {
   // Files picked or dropped on the landing page, read by Files & data once it opens.
   const [incoming, setIncoming] = useState<File[] | null>(null);
   // A fixed page name per tab, never the address: an invite in it names a Circle (ADR-0024).
-  useEffect(() => { countPage(landing ? "start" : tab as PageId); }, [tab, landing]);
+  // Not while the demo opens `/team`: this page draws once more on its way out, and that is no page view.
+  const leaving = useRef(false);
+  useEffect(() => { if (!leaving.current) countPage(landing ? "start" : tab as PageId); }, [tab, landing]);
   const pageRef = useRef<HTMLDivElement>(null);
 
   // Switching between the landing page and the tabs removes the button that had focus: move focus to the
@@ -64,10 +66,12 @@ export function HomePage() {
     refocus.current = true; setEntered(true); setTab(to);
   };
   // The demo opens on the team lead's board, which the old Team board tab used to be.
+  // Navigate first, so this page never draws (or counts) a tab on its way out.
   const startDemo = () => {
+    leaving.current = true;
+    navigate("/team");
     commit(addDemo);
     track("demo-opened");
-    navigate("/team");
   };
   const leaveDemo = () => {
     commit(removeDemo);
