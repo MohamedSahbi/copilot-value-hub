@@ -11,9 +11,10 @@ import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetwee
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
 import { ownChecks, ownFluency, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
 import { DemoBanner } from "@/features/landing";
-import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, LoadMyFiles, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
+import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, TipsCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
+import { YourFilesCard } from "@/features/my-files-card";
 import { OpenOwnProfile, useOwnProfileCheck } from "@/features/profile-view";
 import { readSavedHandle, saveHandle } from "@/lib/device";
 import { countPage, track } from "@/lib/stats";
@@ -73,7 +74,8 @@ export function MePage() {
   const teamFile = !sample && new Set(activity.map((d) => d.person_key)).size > 1;
   const keys = sample ? new Set(["dev-lucie-sample"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
   const phases = myPhases(myDays(activity, keys, suffix));
-  const phaseState: PhaseState = phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows";
+  // No usage first: "Your files" asks for it, so the phase card waits for a handle only once there is usage to read.
+  const phaseState: PhaseState = phases ? "phases" : !activity.length ? "no-usage" : !keys.size ? (teamFile ? "need-profile" : "no-id") : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   // AI Fluency (ADR-0005), when the Circle has it on: your own profiles' files and those loaded here. The demo shows only its own.
   const fluencyOn = state.settings.enabled.fluency;
@@ -233,28 +235,19 @@ export function MePage() {
   const shownUsage = liveUsage(myUsage, state.activity);
   const phaseProps = {
     phases, state: phaseState, demo, canType: !teamFile && !sample,
-    onHandle: (h: string) => { saveHandle(h); setSavedHandle(h); }, onLoad: (f: File) => void loadUsage(f),
-    usageFiles: shownUsage.map((f) => f.name),
-    onRemove: (name: string) => {
-      const removed = shownUsage.find((f) => f.name === name);
-      if (!removed) return;
-      // Only files still on the page can bring a day back (PR #57 review).
-      const remaining = shownUsage.filter((f) => f !== removed);
-      commit((cur) => withoutUsageFile(cur, removed, remaining));
-      setMyUsage(() => remaining);
-      toast.success(`${name} removed.`);
-    },
-    otherUsage: state.activity.length > 0 && !shownUsage.length,
+    onHandle: (h: string) => { saveHandle(h); setSavedHandle(h); },
+  };
+  const removeUsage = (name: string) => {
+    const removed = shownUsage.find((f) => f.name === name);
+    if (!removed) return;
+    // Only files still on the page can bring a day back (PR #57 review).
+    const remaining = shownUsage.filter((f) => f !== removed);
+    commit((cur) => withoutUsageFile(cur, removed, remaining));
+    setMyUsage(() => remaining);
+    toast.success(`${name} removed.`);
   };
   const fluencyFiles = demo ? [] : myFluency;
   const fluencyLoaded = fluencyFromProfile.length + fluencyFiles.length > 0;
-  // Cards that still wait for a file show together under "Add your data"; "Load my files" sits there, or else with your profile file.
-  const waiting = mode === "idle" && (!phases || (fluencyOn && !fluencyLoaded));
-  const loadMine = (quiet: boolean) => <LoadMyFiles quiet={quiet} onFiles={(files) => void loadMyFiles(files)} />;
-  const fluencyProps = {
-    fromProfile: fluencyFromProfile, files: fluencyFiles, demo,
-    onLoad: (f: File) => void loadFluency(f), onRemove: (i: number) => setMyFluency((cur) => cur.filter((_, k) => k !== i)),
-  };
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
@@ -310,47 +303,38 @@ export function MePage() {
           {!latest && <LearningCard />}
         </div>
       )}
-      {mode === "idle" && fluencyOn && fluencyLoaded && <FluencyCard {...fluencyProps} />}
-      {/* Cards that still wait for a file sit together, two across, after the answer. */}
-      {waiting && (
-        <section aria-labelledby="me-data-h" className="space-y-3">
-          <div className="space-y-1">
-            <h2 id="me-data-h" className="text-base font-semibold">Add your data</h2>
-            <p className="text-sm text-muted-foreground">Measured data from your own files, shown beside your answers and never merged with them.</p>
-          </div>
-          {!demo && loadMine(false)}
-          <div className={cn("grid grid-cols-1 items-start gap-6", !phases && fluencyOn && !fluencyLoaded && "md:grid-cols-2")}>
-            {!phases && <PhaseCard {...phaseProps} />}
-            {fluencyOn && !fluencyLoaded && <FluencyCard {...fluencyProps} />}
-          </div>
-        </section>
+      {mode === "idle" && fluencyOn && fluencyLoaded && <FluencyCard fromProfile={fluencyFromProfile} files={fluencyFiles} demo={demo} />}
+      {/* Usage is loaded but your rows need a handle or your profile: the card asks, next to "Your files". */}
+      {mode === "idle" && !phases && phaseState !== "no-usage" && <PhaseCard {...phaseProps} />}
+      {/* The one place that names and loads every file (U1): after the answer, the same in every state (DESIGN.md). */}
+      {mode === "idle" && !demo && (
+        <YourFilesCard own={own} results={checks.length} onFolder={(files) => void loadMyFiles(files)}
+          openProfile={<OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} size="sm" />}
+          fluency={fluencyOn ? { fromProfile: fluencyFromProfile.length, files: myFluency, onLoad: (f) => void loadFluency(f), onRemove: (i) => setMyFluency((cur) => cur.filter((_, k) => k !== i)) } : undefined}
+          usage={{ files: shownUsage.map((f) => f.name), elsewhere: state.activity.length > 0 && !shownUsage.length, onLoad: (f) => void loadUsage(f), onRemove: removeUsage }} />
       )}
 
       {!demo && (
         <section aria-labelledby="me-keep-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
           <div className="space-y-1">
-            <h2 id="me-keep-h" className="text-base font-semibold">{latest ? "Keep your result" : "Been here before?"}</h2>
+            <h2 id="me-keep-h" className="text-base font-semibold">{latest ? "Keep your result" : "More about you"}</h2>
             <p className="text-sm text-muted-foreground">
               {latest
                 ? "This browser doesn't keep your answers. Your profile file keeps your results for next time. The app never shows them to your lead, and you choose whether to send the file to anyone."
-                : "Open your profile file to see your last result and, after you answer again, what changed."}
+                : "Been here before? Open your profile file in Your files to see your last result and, after you answer again, what changed."}
             </p>
           </div>
           {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} askHandle={!teamFile} onMake={makeProfile} />}
-          <div className="flex flex-wrap gap-3">
-            {latest && own && (
-              <ProfileFileDialog r={own} settings={state.settings} canEdit
-                onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))} />
-            )}
-            <OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} />
-          </div>
-          {!waiting && loadMine(true)}
+          {latest && own && (
+            <ProfileFileDialog r={own} settings={state.settings} canEdit
+              onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))} />
+          )}
           {/* Links until B5 joins today's views into this page (Mohamed, 9 Dec). */}
           <div className="space-y-2 border-t pt-3">
             <p className="text-sm text-muted-foreground">
               The full self-assessment (more questions about your work, time and value) and Profile & tips are on their own pages for now. The full self-assessment starts with your name, team and AI Fluency file from here.
             </p>
-            <nav aria-label="More about you" className="flex flex-wrap gap-3">
+            <nav aria-label="Other pages about you" className="flex flex-wrap gap-3">
               <Button variant="outline" asChild><Link to="/explore" state={{ tab: "fill" }}><ClipboardList aria-hidden="true" />Full self-assessment</Link></Button>
               <Button variant="outline" asChild><Link to="/explore" state={{ tab: "profile", ...(own ? { profile: own.id } : {}) }}><UserRound aria-hidden="true" />Profile & tips</Link></Button>
             </nav>
