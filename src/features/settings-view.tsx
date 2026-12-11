@@ -50,7 +50,7 @@ export function SettingsView({ settings, profileCount, records, onChange }: { se
         <ul className="divide-y">
           {([
             ["mindsetQuestions", "Leader mindset statements", "2 extra questions for leaders, scored under Time & enablement"],
-            ["costs", "Costs per team", "Off by default. Licences, credits, training and hourly cost, typed per team on Is AI paying off?, with the cost, break-even and return there Members who open your Circle's invite after you turn this on are told \"Your lead can see cost for this team\": send it to them again."],
+            ["costs", "Costs per team", "Off by default. Licences, credits, training and hourly cost, typed per team on Is AI paying off?, with the cost, break-even and return there. Members who open your Circle's invite after you turn this on are told \"Your lead can see cost for this team\": send it to them again."],
           ] as const).map(([key, label, hint]) => (
             <li key={key} className="flex items-center justify-between gap-4 py-3">
               <Label htmlFor={`sw-${key}`} className="flex flex-col items-start gap-0.5 font-normal">

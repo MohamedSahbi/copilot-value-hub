@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo, showEveryTeam, costsOn } from "./demo";
+import { openDemo, showEveryTeam, costsOn, openCostForm, openFilesAndData } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
@@ -12,35 +12,21 @@ const DIR = "test-data/export-period-and-costs/";
 const HERON = ["kite-dev", "wren-dev", "lark-lead"].map((h) => `test-data/landing-and-demo/profile-${h}-sample.json`);
 const fileOf = (path: string) => ({ name: path.split("/").pop()!, mimeType: path.endsWith(".ndjson") ? "application/x-ndjson" : "application/json", buffer: readFileSync(path) });
 
-/** Opens Investment with the cost inputs unfolded. */
-async function openCosts(page: Page) {
-  await page.getByRole("tab", { name: "Investment" }).click();
-  const summary = page.locator("summary", { hasText: "Costs per team, this month" });
-  await expect(summary).toBeVisible();
-  // Wait for the tab to render before reading whether the box is open, or a click could fold it.
-  const details = page.locator("details").filter({ has: summary });
-  if (!(await details.evaluate((d: HTMLDetailsElement) => d.open))) await summary.click();
-  await expect(page.getByLabel("Currency label")).toBeVisible();
-}
+const openCosts = openCostForm;
 
 const load = async (page: Page, paths: string[]) => {
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFilesAndData(page);
   await page.locator('input[type="file"]').first().setInputFiles(paths.map(fileOf));
 };
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
-
-test("an export far longer than a month is flagged by the value chain; the demo's month is not", async ({ page }) => {
+test("an export far longer than a month is flagged above the costs on /value; the demo's month is not", async ({ page }) => {
   await page.goto("/#/explore");
   await openDemo(page);
-  await page.getByRole("tab", { name: "Investment" }).click();
-  await expect(page.getByRole("heading", { name: "Value chain" })).toBeVisible();
+  await openCosts(page);
   await expect(page.getByTestId("period-note")).toHaveCount(0);
 
   await load(page, [DIR + "usage-90-days.ndjson"]);
-  await page.getByRole("tab", { name: "Investment" }).click();
+  await openCosts(page);
   const note = page.getByTestId("period-note");
   await expect(note).toContainText("covers 90 days (2026-09-01 to 2026-11-29), much more than a month");
   await expectNoA11yIssues(page);
@@ -85,12 +71,13 @@ test("three currency labels: the warning comes after the load and points to the 
   await load(page, ["test-data/numbers-and-privacy/team-pack-costs-only-usd.json", DIR + "team-pack-costs-only-gbp.json"]);
   const warning = page.getByText("Costs in EUR, USD and GBP. This page keeps EUR.");
   await expect(warning).toBeVisible();
-  await expect(warning).toContainText('under "Costs per team, this month" on Investment');
+  await expect(warning).toContainText('under the costs on Is AI paying off?');
   await openCosts(page);
   await expect(page.getByLabel("Currency label")).toHaveValue("EUR");
 
   await page.reload();
   await openDemo(page);
+  await openFilesAndData(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("switch", { name: /^Costs per team/ }).click();
   await load(page, ["test-data/numbers-and-privacy/team-pack-costs-only-eur.json"]);

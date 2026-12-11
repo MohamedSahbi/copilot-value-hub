@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COST_BANDS, COST_KEYS, HOURS_PER_YEAR, applyBand, bandEstimated, bandOf, bandText, hourlyFromYear, type Costs, type TeamCosts } from "@/data/costs";
 import { demoCostsHidden, shownCosts } from "@/data/demo";
+import { MONTH_DAYS, oldestExport, usagePeriod, type UserMetric } from "@/data/usage";
 import { missingText, type TeamValue } from "@/data/value-chain";
 
 const COST_LABEL: Record<(typeof COST_KEYS)[number], { label: string; unit: string }> = {
@@ -30,9 +31,11 @@ function status(r: TeamValue, floor: number): { ok: boolean; text: string } {
   return { ok: false, text: r.held.roi ? `Not counted yet: fewer than ${floor} people answered how much time they save.` : "Not counted yet: no one answered how much time they save." };
 }
 
-export function CostForm({ rows, title, costs, onCosts, noProfiles, floor }: {
-  rows: TeamValue[]; title: string; costs: Costs; onCosts: (c: Costs) => void; noProfiles: string[]; floor: number;
+export function CostForm({ rows, title, costs, onCosts, noProfiles, floor, metrics }: {
+  rows: TeamValue[]; title: string; costs: Costs; onCosts: (c: Costs) => void; noProfiles: string[]; floor: number; metrics: UserMetric[];
 }) {
+  const period = usagePeriod(metrics);
+  const oldest = oldestExport(metrics);
   // Ids from the row index, not the team name: two names can clean up to the same text.
   const base = useId();
   const set = (team: string, key: keyof TeamCosts, raw: string) => {
@@ -52,6 +55,12 @@ export function CostForm({ rows, title, costs, onCosts, noProfiles, floor }: {
     <section aria-labelledby="cost-form-h" className="space-y-3 rounded-lg border bg-card p-4 print:hidden" data-testid="cost-form">
       <h3 id="cost-form-h" className="text-base font-semibold tracking-tight">{title}</h3>
       <p className="max-w-prose text-sm text-muted-foreground">Typed in by you. They stay on this page and in your team pack, never in this browser's storage. Leave a box empty if you don't know it: the cost card above says what is missing.</p>
+      {period && !period.aboutAMonth && (
+        <p role="note" data-testid="period-note" className="max-w-prose rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200">
+          The usage export covers {period.days} days ({period.first} to {period.last}), {period.days < MONTH_DAYS.min ? "much less" : "much more"} than a month. Costs are for one month and nothing is converted, so seats, credits and return on investment compare different lengths of time. Export about one month (GitHub's 28-day report fits).
+          {oldest && <> The oldest rows come from <span className="font-medium" data-testid="oldest-export">{oldest.file}</span> ({oldest.first} to {oldest.last}): people missing from a newer export keep those. To use one month only, remove the usage metrics in Files &amp; data and load the newest export alone.</>}
+        </p>
+      )}
       <div className="grid gap-1.5 sm:w-48">
         <Label htmlFor="cost-currency">Currency label</Label>
         {/* A label typed here is the person's own, even when the demo set it first. */}
@@ -60,7 +69,7 @@ export function CostForm({ rows, title, costs, onCosts, noProfiles, floor }: {
       {demoCostsHidden(costs) && <p className="max-w-prose text-sm text-muted-foreground" data-testid="demo-costs-hidden">The demo's invented costs are in EUR, so they are left out while the label says {costs.currency.trim()}. Leave the demo or change the label back to see them.</p>}
       {noProfiles.length > 0 && (
         <p className="max-w-prose rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200" data-testid="costs-no-profiles">
-          Costs are loaded for {listOf(noProfiles)}, but no one from {noProfiles.length === 1 ? "that team" : "those teams"} has a profile on this page, so {noProfiles.length === 1 ? "it is" : "they are"} not shown. Load their profiles or team pack in Files & data.
+          Costs are loaded for {listOf(noProfiles)}, but no one from {noProfiles.length === 1 ? "that team" : "those teams"} has shared a profile on this page, so {noProfiles.length === 1 ? "it is" : "they are"} not shown. Load their profiles or team pack in Files &amp; data, or check that the team names match.
         </p>
       )}
       {rows.length === 0 ? (
