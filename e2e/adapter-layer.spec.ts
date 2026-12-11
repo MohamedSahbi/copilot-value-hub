@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoA11yIssues } from "./a11y";
 import { saveKeptPack } from "./demo";
 
 // A0a: the usage export goes through the adapter. The file list says where GitHub's phase differs, the first load
@@ -24,8 +24,7 @@ test("a usage export: phase differences, fields not read, a baseline, and both k
   await expect(item).toContainText("fields this hub doesn't read yet: used_copilot_spaces");
   await expect(item).not.toContainText("reed-dev-sample");
 
-  const { violations } = await new AxeBuilder({ page }).include('[data-testid="file-history"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(violations.filter((v) => v.impact !== "minor").map((v) => v.id)).toEqual([]);
+  await expectNoA11yIssues(page, '[data-testid="file-history"]');
 
   const [download] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const pack = JSON.parse(await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"))) as {

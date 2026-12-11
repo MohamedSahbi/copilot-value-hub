@@ -10,6 +10,10 @@ import { SURFACES, isDay } from "@/data/canonical";
 import { emailKey } from "@/data/matching";
 import { CHECK_IDS, isAnswer, mergeChecks } from "@/data/self-check";
 
+// Our CSP allows no eval (ADR-0028). Without this, zod probes `new Function` once and Firefox reports the blocked
+// probe as an error in the console. Parsing works the same, without the compiled fast path.
+z.config({ jitless: true });
+
 /** What a parser left out, and why. Shown to the person who loaded the file. */
 export type Skipped = Record<string, number>;
 

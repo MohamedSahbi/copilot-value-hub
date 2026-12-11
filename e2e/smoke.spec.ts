@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 const TABS = ["Team board", "Investment", "Self-assessment", "Profile & tips", "Split metrics", "Settings", "Files & data"];
 
@@ -19,9 +19,7 @@ for (const name of TABS) {
     await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel")).toBeVisible();
 
-    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-    const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-    expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+    await expectNoA11yIssues(page);
     expect(errors, "console or page errors").toEqual([]);
   });
 }
@@ -35,9 +33,7 @@ test("leader guide dialog has no moderate, serious or critical accessibility iss
   const dialog = page.getByRole("dialog", { name: "Before you read this board" });
   await expect(dialog).toBeVisible();
 
-  const { violations } = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+  await expectNoA11yIssues(page, '[role="dialog"]');
 
   await dialog.getByRole("button", { name: "Skip for now" }).click();
   await expect(dialog).toBeHidden();

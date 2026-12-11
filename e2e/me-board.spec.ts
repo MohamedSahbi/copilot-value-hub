@@ -1,16 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { openDemo, saveKeptPack } from "./demo";
-
+import { expectNoA11yIssues } from "./a11y";
 
 // Step B1, first PR: "Where am I with AI?" (`/me`): six quick questions, the result, Sharpen, the change, the profile file.
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 /** "Open your profile file" on /me: the page has other file buttons too (your usage export, your AI Fluency file). */
 async function openOwnFile(page: Page, path: string) {
@@ -33,11 +26,11 @@ test("the six quick questions give a first result with tips, with no accessibili
   const own = await page.getByRole("button", { name: "Answer six questions" }).boundingBox();
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   await page.getByRole("button", { name: "Answer six questions" }).click();
   await expect(page.getByRole("radiogroup")).toHaveCount(6);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   // A missing answer is named, and nothing is scored.
   await page.getByRole("button", { name: "See my result" }).click();
   await expect(page.getByText("Pick one answer.").first()).toBeVisible();
@@ -59,7 +52,7 @@ test("the six quick questions give a first result with tips, with no accessibili
   // No empty "Change since last time" card: the result says how to see a change (decision 181).
   await expect(result).toContainText("This is your first result");
   await expect(page.getByRole("region", { name: "Change since last time" })).toHaveCount(0);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   // Sharpen: the other eight, added to the same result.
   await page.getByRole("button", { name: "Answer the other 8 questions" }).click();
@@ -85,7 +78,7 @@ test("opening your profile file shows the change since the result before", async
   await expect(change).toContainText("Agentic fluency: 8 to 38, up 30");
   await expect(change).toContainText("Engineering fundamentals: 67 to 71, up 4");
   await expect(change).toContainText("Result: Go agentic (the same)");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("your result goes in your own profile file, never in a team pack", async ({ page }) => {
@@ -124,7 +117,7 @@ test("the demo shows an invented developer's result and change, and can be left"
   await expect(result).toContainText("Strengthen foundations");
   await expect(page.getByRole("region", { name: "Change since last time" })).toContainText("Result: Grow step by step to Strengthen foundations");
   await expect(page.getByRole("button", { name: "Answer again" })).toHaveCount(0);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.getByRole("button", { name: "Leave the demo" }).click();
   await expect(page.getByRole("heading", { name: "Six quick questions" })).toBeVisible();
 });
@@ -210,7 +203,7 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await expect(phase).toContainText("Phase 1 · Code-first (GitHub's own scale, Phase 1 to 3, for your latest day, 30 Nov 2026; GitHub phases, May 2026)");
   await expect(phase).not.toContainText(/differ/);
   await expect(phase).toContainText("45 in these 28 days");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   const goal = page.getByRole("region", { name: "Your phase goal" });
   await expect(goal.getByRole("radio")).toHaveCount(1);
@@ -296,7 +289,7 @@ test("a usage export loaded on /me can be removed on its own, and another loaded
   const hidden = page.locator('[data-sonner-toast][data-visible="false"]');
   await expect(hidden).toHaveCount(1);
   await expect(hidden).toHaveCSS("opacity", "0");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("the tips come right after the result, and your AI Fluency file loads on /me and goes in your profile file", async ({ page }) => {
@@ -322,7 +315,7 @@ test("the tips come right after the result, and your AI Fluency file loads on /m
   // The same file twice is refused.
   await fluency.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/fluency-work-laptop.json");
   await expect(page.getByText(/is already loaded/)).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   const keep = page.getByRole("region", { name: "Keep your result" });
   await keep.getByLabel("Your team").fill("Kite");
@@ -341,5 +334,5 @@ test("the menu on every page brings you back to /me, also from today's views (de
   await menu.getByRole("link", { name: "Me", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
   await expect(menu.getByRole("link", { name: "Me", exact: true })).toHaveAttribute("aria-current", "page");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });

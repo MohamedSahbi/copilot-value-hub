@@ -1,14 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { expectNoA11yIssues } from "./a11y";
 
 // A team lead's path with the delivery file (step O1, consistency rule of 9 Dec): arrive on the team board, find the
 // kit on the tile it fills, load the file in Files and data, see the numbers, leave, and come back with nothing lost.
 // Test data: test-data/delivery-data/.
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(violations.filter((v) => v.impact !== "minor").map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-}
 
 async function load(page: Page, file: string) {
   await page.locator('input[type="file"]').first().setInputFiles(file);
@@ -39,7 +34,7 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
     const href = await kit.getByRole("link", { name }).getAttribute("href");
     expect((await request.get(href!)).ok()).toBe(true);
   }
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await testInfo.attach("1-tile-before.png", { body: await tile.screenshot(), contentType: "image/png" });
 
   // Act: load the file where every file loads, with the same words the tile used.
@@ -52,7 +47,7 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
   await expect(page.getByTestId("first-review")).toContainText("1 PR in 10 waits 35 hours or more (p90).");
   await expect(page.getByTestId("pr-size")).toContainText("160 lines changed, median");
   await expect(page.getByTestId("pr-size")).toContainText("650 lines or more");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await testInfo.attach("2-tile-filled.png", { body: await tile.screenshot(), contentType: "image/png" });
 
   // Leave for another board and come back from the menu: the numbers are still there.

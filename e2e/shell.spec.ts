@@ -1,11 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
-
-async function serious(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  return violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
-}
+import { a11yIssues } from "./a11y";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
@@ -33,7 +28,7 @@ for (const scheme of ["light", "dark"] as const) {
     await openDemo(page);
     await expect(page.getByRole("combobox", { name: "Theme" })).toContainText("System");
     await expect(page.locator("html")).toHaveClass(scheme === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b).*$/);
-    expect(await serious(page)).toEqual([]);
+    expect(await a11yIssues(page)).toEqual([]);
   });
 }
 
@@ -46,7 +41,7 @@ test("choosing Light or Dark overrides the OS, is kept after a reload, and Forge
   await page.getByRole("option", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
   await expect(page.getByRole("listbox")).toBeHidden();
-  expect(await serious(page)).toEqual([]);
+  expect(await a11yIssues(page)).toEqual([]);
 
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
@@ -59,7 +54,7 @@ test("choosing Light or Dark overrides the OS, is kept after a reload, and Forge
   await expect(page.getByRole("listbox")).toBeHidden();
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByRole("tabpanel")).toBeVisible();
-  expect(await serious(page)).toEqual([]);
+  expect(await a11yIssues(page)).toEqual([]);
 
   await page.getByRole("tab", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Forget me on this device" }).click();

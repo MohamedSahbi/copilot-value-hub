@@ -1,17 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { openDemo, showEveryTeam, costsOn } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
 test.beforeEach(({ page }) => costsOn(page));
 
 // Step A5: the value chain charts have a keyboard-reachable hover layer, and dark mode is checked on screen.
-async function noIssues(page: Page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(violations.filter((v) => v.impact !== "minor").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
-
 async function openCharts(page: Page) {
   await page.goto("/#/explore");
   await openDemo(page);
@@ -48,7 +42,7 @@ test("a chart dot shows its numbers on hover and on keyboard focus, and Escape h
   const ring = first.locator("[data-focus-ring]");
   const stroke = () => ring.evaluate((c) => getComputedStyle(c).stroke);
   expect(await stroke()).not.toBe("rgba(0, 0, 0, 0)");
-  await noIssues(page);
+  await expectNoA11yIssues(page);
   // Escape hides the tooltip only: focus and its ring stay; Enter brings the tooltip back.
   await page.keyboard.press("Escape");
   await expect(tip).toHaveCount(0);
@@ -78,7 +72,7 @@ test("dark mode: the charts use the dark chart colours, pass contrast checks, an
   // A dot is drawn in the dark step of the blue, ringed in the card colour so it stands off the dark surface.
   const dot = page.getByRole("group", { name: "AI credits vs lines added" }).getByTestId("chart-dot").first().getByTestId("chart-dot-mark");
   expect(await dot.evaluate((c) => getComputedStyle(c).fill)).toBe("rgb(51, 140, 237)");
-  await noIssues(page);
+  await expectNoA11yIssues(page);
 
   // Screenshots of each chart card, attached to the report so a person can look at them (CI keeps them on failure).
   for (const title of ["Paid vs active seats", "AI credits vs output", "Return on investment, as a range"]) {
@@ -89,7 +83,7 @@ test("dark mode: the charts use the dark chart colours, pass contrast checks, an
   // The tooltip reads on the dark surface too.
   await page.getByRole("group", { name: "AI credits vs lines added" }).getByTestId("chart-dot").first().focus();
   await expect(page.getByTestId("chart-tooltip")).toBeVisible();
-  await noIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("the training chart gets dots from a pack with two assessments, and the tooltip stays on screen on a phone", async ({ page }) => {

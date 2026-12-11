@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { expectNoA11yIssues } from "./a11y";
 
 // A developer's path with the kit's folder (decision 183): arrive on "Where am I with AI?", find how to fill the folder,
 // load it in one pick, see every card filled, go to Profile & tips and come back with nothing lost.
@@ -35,9 +35,8 @@ test("a developer loads their whole folder on /me in one pick, and keeps it when
   await expect(data).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Keep your result" }).getByRole("button", { name: "Load my files" })).toBeVisible();
 
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(violations.filter((v) => v.impact !== "minor").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-  await page.screenshot({ path: "test-results/my-files-journey-loaded.png", fullPage: true });
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("my-files-journey-loaded.png"), fullPage: true });
 
   // Leave for Profile & tips and come back from the menu: everything is still there.
   await page.getByRole("region", { name: "Keep your result" }).getByRole("link", { name: "Profile & tips" }).click();

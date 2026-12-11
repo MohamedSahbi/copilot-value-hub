@@ -1,16 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Download, type Page } from "@playwright/test";
+import { expect, test, type Download } from "@playwright/test";
+import { expectNoA11yIssues } from "./a11y";
 import { openDemo } from "./demo";
 
 // Step B3b: what leaves the Circle (ADR-0040, ADR-0045, decisions 205 and 206). Test data: test-data/sharing-rules/.
 // The whole path (AGENTS.md, Consistency): a lead arrives with the pack they keep, checks the project, saves a copy to
 // send on and a CSV, and the department lead who gets the copy loads it. A member opening the invite is told about cost.
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 const text = async (d: Download) => Buffer.concat(await (await d.createReadStream()).toArray()).toString("utf8");
 const DIR = "test-data/sharing-rules";
@@ -37,8 +31,8 @@ test("a lead saves a copy to send on with codes only, and the department lead lo
   await expect(page.getByTestId("credits-money")).toHaveText("4 EUR in money, at 0.04 EUR a credit.");
   // An agent's share needs GitHub's report, which has nothing for Azure Repos: no empty tile.
   await expect(page.getByTestId("tile-agent-share")).toHaveCount(0);
-  await noSeriousIssues(page);
-  await page.screenshot({ path: "test-results/sharing-1-project.png", fullPage: true });
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("sharing-1-project.png"), fullPage: true });
 
   // Save: one dialog, two choices (decision 205).
   await page.goto("/#/explore");
@@ -48,8 +42,8 @@ test("a lead saves a copy to send on with codes only, and the department lead lo
   await expect(dialog.getByRole("heading", { name: "For you to keep" })).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "To send on" })).toBeVisible();
   await expect(dialog).toContainText("Names, handles, work emails and the Circle's secret");
-  await noSeriousIssues(page);
-  await page.screenshot({ path: "test-results/sharing-2-dialog.png" });
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("sharing-2-dialog.png") });
   const [sentFile] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Save copy to send on" }).click()]);
   expect(sentFile.suggestedFilename()).toMatch(/^team-pack-to-send-on-harbour-/);
   const sent = await text(sentFile);
@@ -86,7 +80,7 @@ test("a lead saves a copy to send on with codes only, and the department lead lo
   for (const h of HANDLES) await expect(other.getByText(h)).toHaveCount(0);
   await other.getByRole("link", { name: "Value", exact: true }).click();
   await expect(other.getByRole("heading", { level: 1 })).toHaveText("Is AI paying off?");
-  await other.screenshot({ path: "test-results/sharing-3-department.png", fullPage: true });
+  await other.screenshot({ path: test.info().outputPath("sharing-3-department.png"), fullPage: true });
   await other.close();
 });
 

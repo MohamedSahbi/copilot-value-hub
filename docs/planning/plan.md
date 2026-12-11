@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-10 (B3b). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
+Last updated: 2026-12-10 (B3b, QA). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -17,6 +17,15 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | B3c | Cost quick start (developer cost bands, labelled Estimated, never prefilled) and sharing the `/me` result with the lead (a consent tick each time), split from B3b (decision 207). Mockups first | B3b | 0004, 0040 | |
 | B5 | Retire `/explore`: the old tabs go, except Files and data and Settings | B1, B3, B4 | 0037 | |
 
+## Quality (agreed 10 Dec 2026)
+
+Mohamed chose the lean QA pack and a UX review, before B3c. No Selenium: Playwright already runs Chromium, Firefox and WebKit. Screenshot comparison waits until the boards settle after B5.
+
+| Step | What | Depends on | ADRs | Status |
+|---|---|---|---|---|
+| Q1 | QA checks: the journeys and smoke tests also run on WebKit (Safari's engine), Firefox and a phone size; one shared accessibility check (axe) on every board, light and dark; CI fails on flaky tests and uploads the Playwright report and traces when it fails; a coverage report for unit tests | | 0026 | In review (`ci/qa-checks`) |
+| Q2 | UX review: walk each board (`/`, `/me`, `/team`, `/value`, `/project`, Reference, What's new) as a first-time user against `DESIGN.md` and `PRODUCT.md`, with screenshots; findings go to the Backlog with a suggested step | Q1 | | |
+
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
 - `GitHub_Copilot_Value_Measurement_Framework.md`: 8 perspectives, guardrails, cadence
@@ -27,6 +36,9 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| Accessibility check in Firefox: axe crashes Firefox's page in CI on boards with data (11 Dec, Playwright 1.65), so `e2e/a11y.ts` skips it there. Try again after each Playwright update and remove the skip when it passes | PR #68 | when Playwright updates |
+| Run `e2e/accessibility.spec.ts` at phone size too, once CI shows what the four browser projects cost in time | PR #68 review round 1 | Q2 |
+| Accessibility check for open dialogs, Settings and Files and data states, not only each page as it opens | PR #68 review round 1 | Q2 |
 | An invite always sets "Costs per team" from its `cost=1` flag: a lead who opens their own older link (made before B3b, without the flag) switches cost off without being told. Keep the current value when the invite names the Circle already saved, or say so | PR #65 review round 1 | B3c |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
 | Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |

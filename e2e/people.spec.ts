@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 // Step A6: a kind note on your own profile when Copilot frustrates you or there is no time to practise.
 test.beforeEach(async ({ page }) => {
@@ -14,8 +14,7 @@ test("the wellbeing note shows on your own profile only, never on someone else's
   await page.getByRole("region", { name: "Demo" }).getByRole("button", { name: "Open the sample profile" }).click();
   const note = page.getByRole("complementary", { name: "A note for you" });
   await expect(note).toContainText("That's not on you.");
-  const { violations } = await new AxeBuilder({ page }).include('[data-testid="wellbeing-note"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(violations.map((v) => v.id)).toEqual([]);
+  await expectNoA11yIssues(page, '[data-testid="wellbeing-note"]');
 
   // With Experience switched off the frustration answer is not read: the note for "no time to practise" shows (n1 = 2).
   // With Time & enablement off too, nothing is read and no note shows (ADR-0015).

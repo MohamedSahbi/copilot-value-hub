@@ -1,18 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { openSampleProfiles, showEveryTeam, costsOn } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
 test.beforeEach(({ page }) => costsOn(page));
 
 // Step 4b: value chain charts, Experience lens and ROI range on the Investment tab (ADR-0003, ADR-0004).
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(" | ")}`)).toEqual([]);
-}
-
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
 });
@@ -28,7 +21,7 @@ test("each chart says what unlocks it, and the Experience lens sits beside it", 
   await expect(chain.getByText(/type paid seats, licence price/).first()).toBeVisible();
   await expect(chain.getByText("How people feel").first()).toBeVisible();
   await expect(chain.getByText(/I feel confident using Copilot/).first()).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("with the usage export and typed costs, seats, credits vs output and the ROI range appear (ADR-0004)", async ({ page }) => {
@@ -58,7 +51,7 @@ test("with the usage export and typed costs, seats, credits vs output and the RO
   await expect(roi.getByText(/h a week each/)).toBeVisible();
   await expect(roi.getByText(/say they save at least that/)).toBeVisible();
   await expect(roi.getByText(/Win:|Frustration:/).first()).toBeVisible();
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   // Costs are never kept by the browser (ADR-0022).
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("hourlyCost");
@@ -84,7 +77,7 @@ test("training hours vs change in Fluency stage shows once people have two asses
   const table = page.getByRole("table", { name: "Training hours vs change in Fluency stage" });
   await expect(table.getByRole("row", { name: /Example Team/ })).toContainText("+1");
   await expect(table.getByRole("row", { name: /Example Team/ })).toContainText("3 with two assessments");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("loading an older team pack keeps the newer costs typed here and says so", async ({ page }) => {
@@ -106,7 +99,7 @@ test("loading an older team pack keeps the newer costs typed here and says so", 
   await expect(page.getByText(/costs for Example Team, newer costs already on this page kept for Customer Portal/).first()).toBeAttached();
   // Let the toast finish fading in, so axe checks its real colours.
   await expect(page.locator("[data-sonner-toast]").first()).toHaveCSS("opacity", "1");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
 
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByRole("group", { name: /Customer Portal/ }).getByLabel("Paid seats", { exact: true })).toHaveValue("6");

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { openDemo, showEveryTeam, costsOn } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
 test.beforeEach(({ page }) => costsOn(page));
@@ -11,12 +11,6 @@ test.beforeEach(({ page }) => costsOn(page));
 const DIR = "test-data/export-period-and-costs/";
 const HERON = ["kite-dev", "wren-dev", "lark-lead"].map((h) => `test-data/landing-and-demo/profile-${h}-sample.json`);
 const fileOf = (path: string) => ({ name: path.split("/").pop()!, mimeType: path.endsWith(".ndjson") ? "application/x-ndjson" : "application/json", buffer: readFileSync(path) });
-
-async function noIssues(page: Page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(violations.filter((v) => v.impact !== "minor").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 /** Opens Investment with the cost inputs unfolded. */
 async function openCosts(page: Page) {
@@ -49,7 +43,7 @@ test("an export far longer than a month is flagged by the value chain; the demo'
   await page.getByRole("tab", { name: "Investment" }).click();
   const note = page.getByTestId("period-note");
   await expect(note).toContainText("covers 90 days (2026-09-01 to 2026-11-29), much more than a month");
-  await noIssues(page);
+  await expectNoA11yIssues(page);
 });
 
 test("a team whose costs were cleared is not filled again by an older team pack", async ({ page }) => {
@@ -157,5 +151,5 @@ test("costs for teams with no profile on the page are named, not dropped silentl
   await openCosts(page);
   const note = page.getByTestId("costs-no-profiles");
   await expect(note).toContainText("Costs are loaded for Customer Portal and Fleet Insights, but no one from those teams has shared a profile");
-  await noIssues(page);
+  await expectNoA11yIssues(page);
 });

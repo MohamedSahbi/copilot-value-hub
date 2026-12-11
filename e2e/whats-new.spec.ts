@@ -1,11 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
-
-async function serious(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  return violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help} (${v.nodes.length})`);
-}
+import { a11yIssues } from "./a11y";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
@@ -42,7 +37,7 @@ for (const scheme of ["light", "dark"] as const) {
     const feedback = page.getByRole("region", { name: "Send feedback" }).getByRole("link", { name: /Send feedback on GitHub/ });
     await expect(feedback).toHaveAttribute("href", /\/issues\/new\?template=feedback\.yml&labels=feedback&version=\d+\.\d+\.\d+$/);
     await expect(feedback).toHaveAttribute("target", "_blank");
-    expect(await serious(page)).toEqual([]);
+    expect(await a11yIssues(page)).toEqual([]);
   });
 }
 

@@ -1,18 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { costsOn } from "./demo";
+import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040): the credits tile needs it.
 test.beforeEach(({ page }) => costsOn(page));
 
 // Step B4: the project lead's board, `/project` (ADR-0039, ADR-0044, ADR-0054). Test data: test-data/project-board/.
 // The whole path (AGENTS.md, Consistency): arrive, set up a project, load its files on the board, leave, come back.
-
-async function noSeriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const serious = violations.filter((v) => v.impact === "moderate" || v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
-}
 
 const ROSTER = ["pine-dev-sample", "moss-dev-sample", "fern-dev-sample", "reed-dev-sample", "sage-lead-sample"];
 
@@ -31,8 +25,8 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   const own = await page.getByRole("button", { name: "Set up a project" }).boundingBox();
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
-  await noSeriousIssues(page);
-  await page.screenshot({ path: "test-results/project-1-empty.png", fullPage: true });
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("project-1-empty.png"), fullPage: true });
 
   // Set up with four people: under 5, the board says how many it needs and shows no number.
   await page.getByRole("button", { name: "Set up a project" }).click();
@@ -42,7 +36,7 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   await expect(page.getByText("4 people so far; numbers show from 5.")).toBeVisible();
   // Save turns on as the form fills: let its fade finish before the contrast check.
   await expect(page.getByRole("button", { name: "Save project" })).toHaveCSS("opacity", "1");
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.getByRole("button", { name: "Save project" }).click();
   await expect(page.getByRole("heading", { name: "This project needs 5 people" })).toBeVisible();
   await expect(page.getByTestId("tile-throughput")).toHaveCount(0);
@@ -65,8 +59,8 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   await expect(page.getByTestId("project-median")).toHaveText("Median phase: Pair");
   await expect(page.getByTestId("credits")).toHaveText("100 AI credits");
   await expect(page.getByTestId("repos-loaded")).toContainText("Repository report: 2 of 2 repositories. Delivery file: none of the project's repositories yet. Usage export: 5 of 5 people on the roster found.");
-  await noSeriousIssues(page);
-  await page.screenshot({ path: "test-results/project-2-board.png", fullPage: true });
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("project-2-board.png"), fullPage: true });
 
   // Leave for Files and data: the files loaded here are listed there too. Then come back from the menu.
   await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Files and data" }).click();
@@ -84,7 +78,7 @@ test("the demo pictures two projects, with a person on both, and leaves nothing 
   await expect(page.getByTestId("tile-throughput")).toBeVisible();
   // One person is on both projects: only "about" shows, so their credits can't be worked out (PR #60 review).
   await expect(page.getByTestId("credits")).toHaveText(/^About [\d,.]+ AI credits$/);
-  await noSeriousIssues(page);
+  await expectNoA11yIssues(page);
   await page.getByRole("combobox", { name: "Project" }).click();
   await page.getByRole("option", { name: "Fleet map" }).click();
   await expect(page.getByTestId("tile-throughput")).toBeVisible();
@@ -125,8 +119,8 @@ test("a project in Azure Repos gets time to first review and PR size from the de
   await expect(page.getByTestId("repos-loaded")).toContainText("Delivery file: 2 of 2 repositories.");
   // No usage export or GitHub report yet: no hero number is made up.
   await expect(page.getByTestId("tile-throughput")).toHaveCount(0);
-  await noSeriousIssues(page);
-  await page.screenshot({ path: "test-results/project-6-azure-delivery.png", fullPage: true });
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("project-6-azure-delivery.png"), fullPage: true });
 
   // A team-level delivery file can't be split by repository: the board says so.
   await files.locator('input[type="file"]').setInputFiles(["test-data/delivery-data/delivery-osprey.csv"]);
