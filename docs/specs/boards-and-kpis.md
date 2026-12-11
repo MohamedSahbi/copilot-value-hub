@@ -290,6 +290,8 @@ All items ask about the **last two weeks**. A person can retake it at most once 
 
 _(11 Dec, B5a, ADR-0057: `/me` also asks "More questions", the four answers the KPIs need (EXP-01 to EXP-04, question bank 3) and four about the person's situation (typical month; optional: what would help, biggest win, biggest frustration). The 42 questions of the old Self-assessment are no longer asked.)_
 
+_(11 Dec, B5a PR 2, ADR-0058: the quadrant next-step content above is now tips with rules on the answers, More questions and the person's files, in one "Your tips" card on `/me`; each tip names what picked it. The old Self-assessment and Profile & tips tabs are gone; invite links open `/me`.)_
+
 **Privacy.** Raw answers stay in the person's browser and their own profile file. A team pack may include the person's quadrant and stage only if they tick a consent box each time they share. _(11 Dec, B3c: the tick sits in the profile file dialog, unticked each time; the file and the pack the lead keeps then hold `sharedResult` (day, result, Fluency stage), never a copy sent on; `/team` shows counts per result from 3 or more who shared, or the Circle's team size if larger, never who. Decisions 213, 214.)_ The self-report vs telemetry comparison appears only in the person's own view.
 
 ## 8. Privacy and anti-gaming rules

@@ -6,6 +6,8 @@ Synthetic files for checking a feature by hand, in the running app (`npm run dev
 
 The app opens with nothing loaded, on "Start with your question" (step B0). Today's tabs are under **Open every view** (`#/explore`). When a README says "the built-in sample" or starts on a tab, click **Try the demo** first (after every reload too): on the question page it opens the tabs with the demo. An invite link skips the question; its empty Team board offers **Try the demo** as well.
 
+**Since B5a PR 2 (ADR-0058):** the old **Self-assessment** and **Profile & tips** tabs are gone. An invite link opens **Where am I with AI?** (`#/me`), and your own profile file opens there in **Your files**. Steps in older folders that use those tabs no longer apply; `me-tips/` shows the way it works now.
+
 ## Layout
 
 One folder per feature, named after what it tests, for example `test-data/costs-per-team/` or `test-data/usage-export-matching/`. Reuse and extend a folder when a later PR changes the same feature, rather than starting a new one.

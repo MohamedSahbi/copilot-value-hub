@@ -11,8 +11,8 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 ## 1. Share your result with your lead
 
-1. Open `#/?circle=Harbour&view=team&min=5&cost=1`, choose **Try the demo**, then the **Profile & tips** tab.
-2. Choose **Open your profile file** and pick `profile-dev-kite-two-results.json`; answer **Yes, it's mine**.
+1. Open `#/?circle=Harbour&view=team&min=5&cost=1`: it opens **Where am I with AI?** (since B5a PR 2).
+2. In **Your files**, choose **Open your profile file** and pick `profile-dev-kite-two-results.json`; answer **Yes, it's mine**.
 3. Choose **Download profile file**. You see the tick **Share my latest result with my lead: Go agentic, Fluency stage Explorer (30 Nov 2026)**, unticked, with "never who, and only once 5 or more have shared".
 4. Tick it and **Download**. The file holds `"sharedResult": { "date": "2026-11-30", "quadrant": "agentic", "stage": "Explorer" }` and nothing else new.
 5. Open the dialog again: the tick is empty again. Download without it: the file has no `sharedResult`.
