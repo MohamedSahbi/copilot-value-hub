@@ -37,7 +37,7 @@ What the files hold. From 1 October two people take a step: `pine-dev-sample` ad
 
 ## 3. Profiles only, or nothing
 
-1. Fresh page, `/#/team`: "Nothing is loaded yet", with **Load your own files** first and **Try the demo** next to it.
+1. Fresh page, `/#/team`: "Nothing is loaded yet", with **Load files** first and **Try the demo** next to it.
 2. Load only the Osprey team pack: the board says "Load the usage export to fill this board".
 
 ## 4. The demo, and teams under 5 people

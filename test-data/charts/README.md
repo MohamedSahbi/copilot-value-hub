@@ -14,7 +14,7 @@
 
 ## 2. Training hours vs change in Fluency stage
 
-1. On a fresh page, **Choose files** › `team-pack-two-assessments.json`.
+1. On a fresh page, **Load files** › `team-pack-two-assessments.json`.
 2. **Investment**: the "Training hours vs change in Fluency stage" chart shows two dots. Hover or Tab to Team Kestrel: +1 stage, 4 training hours per person, "3 with two assessments".
 
 ## 3. Dark mode

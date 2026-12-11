@@ -17,7 +17,7 @@
 4. Under **Files for this project**, click **Load files** and pick the repository report and both usage files. You should see:
    - **Merged pull requests per person a week** (the hero): "7 merged pull requests per person a week"; "140 merged in the 28 days, 5 people on the roster used Copilot. Up from 5 a week at the start."; "Starting point: 28 Aug 2026 to 24 Sept 2026". `kestrel-web` is not counted: it isn't in the project.
    - **Pull requests an agent wrote**: "37% of merged pull requests", "Up from 14% at the start."
-   - **Time to first review**: "3.5 hours typical wait", "On slow days, 1 in 10 waited 13 hours or more. Up from 3 hours at the start."
+   - **Time to first review**: "3.5 hours typical wait", "On slow days, 1 in 10 waited 13 hours or more. Longer than 3 hours at the start."
    - **Phases: how much work people hand to AI**: "Median phase: Pair"; Assist 2, Pair 1, Delegate 1, Orchestrate 1. Counts only, no names.
    - **Credits of people working here**: "100 AI credits" and "No one on this roster is on another project here".
    - **Files for this project**: "Repository report: 2 of 2 repositories. Delivery file: none of the project's repositories yet. Usage export: 5 of 5 people on the roster found."

@@ -26,7 +26,7 @@ test("with nothing loaded, /team offers your own files first, then the demo, wit
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/#/team");
   await expect(page.getByRole("heading", { name: "Nothing is loaded yet" })).toBeVisible();
-  const own = await page.getByRole("link", { name: "Load your own files" }).boundingBox();
+  const own = await page.getByRole("link", { name: "Load files" }).boundingBox();
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
   await expectNoA11yIssues(page);

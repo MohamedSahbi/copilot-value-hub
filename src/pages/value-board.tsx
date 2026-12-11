@@ -13,7 +13,7 @@ import { addDemo, hasDemo, nothingLoaded, removeDemo, shownCosts } from "@/data/
 import { MIN_MERGED_PRS } from "@/data/delivery";
 import { MAX_STORIES, MONEY_MAX, VALUE_TYPES, cleanStory, mergeStories, storiesSummary, type ValueStory, type ValueType } from "@/data/stories";
 import { relChange, valueBoard, type CostLine, type Delivered, type TimeSaved, type ValueShown } from "@/data/value-board";
-import { BoardHeader, BoardLinks } from "@/features/board-frame";
+import { BoardHeader, BoardLinks, SettingsLink } from "@/features/board-frame";
 import { Tile } from "@/features/board-tile";
 import { useHub } from "@/features/hub-context";
 import { KitDownload } from "@/features/kit";
@@ -122,7 +122,7 @@ function Why({ s, floor, file }: { s: Exclude<ValueShown<unknown>, { ok: true }>
   if (s.reason === "no-data") return <p className="text-sm"><span className="font-medium">Not in the loaded files yet.</span> {`It comes from ${file}.`}</p>;
   if (s.reason === "too-few-prs") return <p className="text-sm"><span className="font-medium">Not enough pull requests.</span> {`Fewer than ${MIN_MERGED_PRS} merged in the 4 weeks, so one PR would move it a lot.`}</p>;
   if (s.reason === "no-usage") return <p className="text-sm"><span className="font-medium">No people loaded for these teams.</span> {`Numbers show once ${USAGE_FILE} for the same weeks, or ${PROFILES}, shows at least ${floor} people behind them.`}</p>;
-  return <p className="text-sm"><span className="font-medium">Not enough people.</span> {`Fewer than ${floor}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people"). Change in Settings.`}</p>;
+  return <p className="text-sm"><span className="font-medium">Not enough people.</span> {`Fewer than ${floor}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people").`} Change in <SettingsLink />.</p>;
 }
 
 function OutputTile({ d, floor }: { d: Delivered; floor: number }) {
@@ -389,7 +389,7 @@ export function ValueBoardPage() {
           <p className="text-sm">This board needs {DELIVERY_FILE} for work delivered, time to ship and failed releases; {PROFILES} for the time people say they save; and {USAGE_FILE} for phases. Everything stays in this browser tab.</p>
           <div className="flex flex-wrap items-center gap-3">
             {/* Same order on every board: your own first step, then the demo (decision 142). */}
-            <Button asChild><Link to="/explore" state={{ tab: "data" }}><FolderOpen aria-hidden="true" />Load your own files</Link></Button>
+            <Button asChild><Link to="/explore" state={{ tab: "data" }}><FolderOpen aria-hidden="true" />Load files</Link></Button>
             <Button variant="secondary" onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>
           </div>
           <p className="text-sm text-muted-foreground">The demo shows invented teams, numbers and stories, so you can picture this board.</p>

@@ -10,7 +10,7 @@
 
 ## 1. Empty board and the demo
 
-1. Open the app and click **Is AI paying off?** You see "Nothing is loaded yet", which names the three kinds of files, with **Load your own files** first and **Try the demo** next to it.
+1. Open the app and click **Is AI paying off?** You see "Nothing is loaded yet", which names the three kinds of files, with **Load files** first and **Try the demo** next to it.
 2. Click **Try the demo**. You stay on the board, with the demo bar on top. You see "Since the start" with four changes ("▲ … more" work delivered, "▼ … faster" time to ship, failed releases, time saved), then **What changed**, **What people say** (three invented value stories) and **What it costs**, which says cost is off for this Circle.
 3. Click **Settings** at the bottom, switch on **Costs per team**, and click **Value** in the menu. **Cost, break-even and return** shows this month's cost, the cost per merged PR, and break-even hours. The return says "No return shows until you set the share".
 4. Click **50%**. The return shows a range ("Between … and …, about …"). Type `120` in the box: it asks for a whole number from 1 to 100, and the return goes away.
@@ -18,7 +18,7 @@
 
 ## 2. Your own files
 
-1. Click **Load your own files** (Files & data opens). Load the Osprey team pack, both usage files and `delivery-osprey-13-weeks.csv`. Click **Value** in the menu.
+1. Click **Load files** (Files & data opens). Load the Osprey team pack, both usage files and `delivery-osprey-13-weeks.csv`. Click **Value** in the menu.
 2. **Since the start** compares 2 Nov to 29 Nov 2026 with 31 Aug to 27 Sept 2026:
    - **▲ 50% more**, Work delivered per person: "1.8 merged pull requests (PRs) a week, was 1.2."
    - **▼ 30% faster**, Time to ship: "2.7 days from first change to production, was 3.8 days."

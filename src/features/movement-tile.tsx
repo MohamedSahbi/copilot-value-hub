@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
 import type { Movement } from "@/data/team-board";
 import { Tile } from "@/features/board-tile";
+import { SettingsLink } from "@/features/board-frame";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
 const DIAGNOSTIC = "Diagnostic signal, not a performance measure.";
@@ -21,7 +22,7 @@ const phaseName = (p: Phase | null | undefined) => (p === null || p === undefine
 
 /** A count under N: says what is missing and never prints the count itself (AT-02, PR #51 review round 2). */
 export function NotEnough({ floor, what }: { floor: number; what: string }) {
-  return <p className="text-sm"><span className="font-medium">Not enough data.</span> {`Fewer than ${floor} ${what}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people"). Change in Settings.`}</p>;
+  return <p className="text-sm"><span className="font-medium">Not enough data.</span> {`Fewer than ${floor} ${what}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people").`} Change in <SettingsLink />.</p>;
 }
 
 /** `every`: the card on `/value`, for every team in the Circle together; the baseline is the sum of the teams' own. */

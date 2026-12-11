@@ -22,7 +22,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   // Nothing loaded: your own step first, then the demo (decision 142), and the files the board takes are named.
   await expect(page.getByRole("heading", { name: "Nothing is loaded yet" })).toBeVisible();
   await expect(page.getByText(/delivery file \(CSV/).first()).toBeVisible();
-  const own = await page.getByRole("link", { name: "Load your own files" }).boundingBox();
+  const own = await page.getByRole("link", { name: "Load files" }).boundingBox();
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
   await expectNoA11yIssues(page);
@@ -61,7 +61,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByRole("heading", { name: "Nothing is loaded yet" })).toBeVisible();
 
   // Own files, loaded in Files and data, the place every board points to.
-  await page.getByRole("link", { name: "Load your own files" }).click();
+  await page.getByRole("link", { name: "Load files" }).click();
   await page.locator('input[type="file"]').first().setInputFiles([
     "test-data/adapter-layer/team-pack-osprey-profiles.json",
     "test-data/team-board/usage-osprey-september.ndjson",

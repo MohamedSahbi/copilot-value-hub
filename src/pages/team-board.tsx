@@ -13,7 +13,7 @@ import { DELIVERY_TITLE, DeliveryReview } from "@/features/delivery-tile";
 import { cardsFor, redSignals, SIGNAL_RULES, type PlaybookCard } from "@/data/playbook";
 import { share, STALE_DAYS, teamBoard, teamChoice, type Funnel, type ReadyForNext } from "@/data/team-board";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
-import { BoardLinks } from "@/features/board-frame";
+import { BoardLinks, SettingsLink } from "@/features/board-frame";
 import { Tile } from "@/features/board-tile";
 import { MovementTile, NotEnough } from "@/features/movement-tile";
 import { useHub } from "@/features/hub-context";
@@ -157,7 +157,7 @@ export function TeamBoardPage() {
           <p className="text-sm">This board needs your team's profiles (or a team pack) and {USAGE_FILE}. Everything stays in this browser tab.</p>
           <div className="flex flex-wrap items-center gap-3">
             {/* Same order on every board: your own first step, then the demo (decision 142). */}
-            <Button asChild><Link to="/explore" state={{ tab: "data" }}>Load your own files</Link></Button>
+            <Button asChild><Link to="/explore" state={{ tab: "data" }}>Load files</Link></Button>
             <Button variant="secondary" onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>
           </div>
           <p className="text-sm text-muted-foreground">The demo shows invented teams and people, so you can picture this board.</p>
@@ -168,9 +168,10 @@ export function TeamBoardPage() {
           <p className="text-sm">
             {choice.people === 0
               ? "Teams come from people's profiles, and none is loaded. Load profiles or a team pack in Files & data."
-              : `This board needs at least ${choice.floor} people with a profile (the Circle's "Hide teams with fewer than ${choice.floor} people"); ${people(choice.people)} loaded. Change in Settings.`}
+              : `This board needs at least ${choice.floor} people with a profile (the Circle's "Hide teams with fewer than ${choice.floor} people"); ${people(choice.people)} loaded. `}
+            {choice.people > 0 && <>Change in <SettingsLink />.</>}
           </p>
-          <Button asChild><Link to="/explore" state={{ tab: "data" }}>Load your own files</Link></Button>
+          <Button asChild><Link to="/explore" state={{ tab: "data" }}>Load files</Link></Button>
         </section>
       ) : (
         <>
@@ -194,7 +195,7 @@ export function TeamBoardPage() {
             <section aria-labelledby="no-usage-h" className="space-y-2 rounded-lg border border-amber-700 p-4">
               <h2 id="no-usage-h" className="text-base font-semibold tracking-tight">{state.activity.length ? "No one in this team is in the loaded usage export" : "Load the usage export to fill this board"}</h2>
               <p className="text-sm">Phases, who has started and who is ready for a next step come from {USAGE_FILE}. {state.activity.length ? "Load this team's export, or check in Files & data that its handles or work emails match the profiles." : "Load it in Files & data; it stays in this tab."}</p>
-              <Button asChild size="sm"><Link to="/explore" state={{ tab: "data" }}>Load your own files</Link></Button>
+              <Button asChild size="sm"><Link to="/explore" state={{ tab: "data" }}>Load files</Link></Button>
             </section>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">

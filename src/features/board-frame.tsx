@@ -15,6 +15,11 @@ export function BoardHeader({ b }: { b: BoardInfo }) {
   );
 }
 
+/** "Settings" as a link, for the sentences that say what to change there (Q2, F15). */
+export function SettingsLink() {
+  return <Link to="/explore" state={{ tab: "settings" }} className="underline underline-offset-4 hover:text-foreground">Settings</Link>;
+}
+
 export function BoardLinks({ current }: { current: BoardId }) {
   return (
     <nav aria-label="More" className="flex flex-wrap gap-3 print:hidden">
