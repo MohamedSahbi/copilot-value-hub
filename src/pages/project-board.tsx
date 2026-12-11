@@ -21,7 +21,7 @@ import { readUsageFile } from "@/data/read-usage";
 import { describeSkipped, skippedCount } from "@/data/schemas";
 import { MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { withRepoDays, withUsageFile } from "@/data/with-usage";
-import { BoardHeader, BoardLinks, SettingsLink } from "@/features/board-frame";
+import { BoardHeader, BoardLinks, DemoBar, SettingsLink } from "@/features/board-frame";
 import { DELIVERY_TITLE, DeliveryReview } from "@/features/delivery-tile";
 import { useHub } from "@/features/hub-context";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -352,13 +352,7 @@ export function ProjectBoardPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <BoardHeader b={b} />
 
-      {demo && (
-        <section aria-label="Demo" className="flex flex-wrap items-center gap-3 rounded-md border border-primary/50 bg-accent/60 px-4 py-3 text-sm">
-          <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p className="flex-1"><span className="font-medium">Demo.</span> These projects, repositories and people are invented. Anything you add yourself stays when you leave the demo.</p>
-          <Button variant="ghost" size="sm" onClick={() => commit(removeDemo)}>Leave the demo</Button>
-        </section>
-      )}
+      {demo && <DemoBar what="projects, repositories and people" onLeave={() => commit(removeDemo)} />}
 
       {blank && !editing ? (
         <section aria-labelledby="project-empty-h" className="space-y-3 rounded-lg border bg-muted/40 p-5">

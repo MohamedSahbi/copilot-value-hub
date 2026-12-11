@@ -1,6 +1,6 @@
 // DEP-01 "Phases: how much work people hand to AI": the same card on `/team` (one team) and `/value` (every team), so both boards
 // read the same (B3a). Usage is a diagnostic signal, never a target (spec section 8, rule 5).
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -25,13 +25,16 @@ export function NotEnough({ floor, what }: { floor: number; what: string }) {
   return <p className="text-sm"><span className="font-medium">Not enough data.</span> {`Fewer than ${floor} ${what}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people").`} Change in <SettingsLink />.</p>;
 }
 
-/** `every`: the card on `/value`, for every team in the Circle together; the baseline is the sum of the teams' own. */
-export function MovementTile({ m, floor, every }: { m: Movement; floor: number; every?: boolean }) {
+/**
+ * `every`: the card on `/value`, for every team in the Circle together; the baseline is the sum of the teams' own.
+ * `hero`: the board's answer card (`/team`); `children` go at its end, such as the line on what still fills the board.
+ */
+export function MovementTile({ m, floor, every, hero, children }: { m: Movement; floor: number; every?: boolean; hero?: boolean; children?: ReactNode }) {
   const who = every ? "every team together" : "this team";
   const [github, setGithub] = useState(false);
   const b = m.baseline;
   return (
-    <Tile id="movement" title="Phases: how much work people hand to AI" kpis={["DEP-01"]} label="Solid"
+    <Tile id="movement" hero={hero} title="Phases: how much work people hand to AI" kpis={["DEP-01"]} label="Solid"
       intro={`From 0 Not engaged to 4 Orchestrate, now (${day(m.windowStart)} to ${day(m.windowEnd)}) against ${every ? "the starting point for every team together" : "the team's baseline"}. People with Copilot use in those 28 days${every ? "" : "; the funnel below counts the others"}. ${DIAGNOSTIC}`}>
       {!m.people.ok ? <NotEnough floor={floor} what={`people in ${who} used Copilot in the 28 days`} /> : (
         <>
@@ -93,6 +96,7 @@ export function MovementTile({ m, floor, every }: { m: Movement; floor: number; 
           )}
         </>
       )}
+      {children}
       <HowCalculated>
         <li>A person's phase is the highest mode they used on 2 or more days in the 28 days: 1 completions or chat, 2 agent edits in the editor, 3 one kind of agent (Copilot CLI, the cloud agent or code review), 4 several kinds or the Copilot app.</li>
         <li>The median is the middle person's phase; phases are never averaged.</li>
