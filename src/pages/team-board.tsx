@@ -123,9 +123,9 @@ export function TeamBoardPage() {
   const choice = useMemo(() => teamChoice({ records: state.records, settings: state.settings }), [state.records, state.settings]);
   const [picked, setPicked] = useState<string | undefined>();
   // The demo opens on a team with a next step, so its first view shows what the board is for (Q2, F10).
-  const first = useMemo(() => (demo && !state.settings.circleTeam.trim()
+  const first = useMemo(() => (!picked && demo && !state.settings.circleTeam.trim()
     ? choice.units.find((u) => cardsFor(redSignals(teamBoard(state, u, choice.floor))).length > 0)?.key
-    : undefined) ?? choice.initial, [demo, state, choice]);
+    : undefined) ?? choice.initial, [picked, demo, state, choice]);
   const unit = choice.units.find((u) => u.key === picked) ?? choice.units.find((u) => u.key === first);
   const board = useMemo(() => (unit ? teamBoard(state, unit, choice.floor) : null), [state, unit, choice.floor]);
   const cards = board ? cardsFor(redSignals(board)) : [];

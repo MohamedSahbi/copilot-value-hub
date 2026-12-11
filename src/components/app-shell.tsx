@@ -35,7 +35,9 @@ export function AppShell() {
   const onWhatsNew = pathname === "/whats-new";
   const changeTheme = (t: Theme) => { setTheme(t); saveTheme(t); applyTheme(t); };
   // A message such as "Loaded …" is about the page it came from: close it when another page opens (Q2, F21).
-  useEffect(() => { toast.dismiss(); }, [pathname]);
+  // Not on the first page: a message that page shows as it opens (growth-plan.tsx) must stay (PR #73 review).
+  const shownPath = useRef(pathname);
+  useEffect(() => { if (shownPath.current !== pathname) { shownPath.current = pathname; toast.dismiss(); } }, [pathname]);
   // "Skip to content" opened in a new tab: move to the main area.
   useEffect(() => { showPendingAnchor((id) => id === "work"); }, []);
   // A new page replaces the link that had focus: move focus to the page's heading, so keyboard and screen reader
