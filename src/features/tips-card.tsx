@@ -22,6 +22,8 @@ const STATUS_TONE: Record<FeatureStatus, string> = {
   Practice: "border-border text-foreground",
 };
 const STATUS_LABEL: Record<FeatureStatus, string> = { GA: "Generally available", Preview: "Preview", New: "New: check it's enabled for you", Practice: "Practice" };
+/** "11 Dec 2026": the same in every locale's order of day and month. */
+const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const minutes = (m: number) => (m >= 60 ? `${m / 60} h` : `${m} min`);
 
 /**
@@ -71,7 +73,7 @@ export function TipsCard({ data, marks, profileId, onMarks, demo }: {
     : <span aria-hidden="true" className="mt-0.5 size-4 shrink-0" />;
 
   return (
-    <section aria-labelledby="me-tips-h" className="h-full space-y-3 rounded-lg border p-4 sm:p-5">
+    <section aria-labelledby="me-tips-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
       <div className="space-y-1">
         <h2 id="me-tips-h" className="text-base font-semibold">Your tips <span className="font-normal text-muted-foreground tabular-nums">({shown.length} of {picked.length})</span></h2>
         <p className="text-sm text-muted-foreground">
@@ -153,7 +155,7 @@ export function TipsCard({ data, marks, profileId, onMarks, demo }: {
           <li>Your files come first: when your usage export can tell, your answer to the same question isn't used. Usage counts the latest {USAGE_WINDOW_DAYS} days in your rows.</li>
           <li>A tip that suits your result also shows when you answered one step higher ("Weekly" or "Often true"), so every result gets next steps.</li>
           <li>Order: tips that suit your result first, then tips that fit the learning time you gave in More questions. Three show; one when last month wasn't typical.</li>
-          <li>Tip list {CATALOG_VERSION}, reviewed {new Date(CATALOG_REVIEWED).toLocaleDateString()} against the <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">GitHub Copilot changelog<span className="sr-only"> (opens in a new tab)</span></a>. A tip not reviewed for {REVIEW_DAYS} days shows "Needs review". Links open a GitHub Docs search so they don't break when pages move.</li>
+          <li>Tip list {CATALOG_VERSION}, reviewed {day(CATALOG_REVIEWED)} against the <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">GitHub Copilot changelog<span className="sr-only"> (opens in a new tab)</span></a>. A tip not reviewed for {REVIEW_DAYS} days shows "Needs review". Links open a GitHub Docs search so they don't break when pages move.</li>
         </ul>
       </HowCalculated>
       <LiveStatus>{status}</LiveStatus>
@@ -185,7 +187,7 @@ function TipDialog({ pick, onClose, onMark }: { pick?: PickedTip; onClose: () =>
             <p className="text-xs text-muted-foreground">
               <a href={docsUrl(tip.learn.query)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline underline-offset-4">
                 {tip.learn.label}<ExternalLink className="size-3" aria-hidden="true" /><span className="sr-only"> (GitHub Docs search, opens in a new tab)</span>
-              </a>{" "}· {tip.source}, reviewed {new Date(tip.reviewed).toLocaleDateString()}
+              </a>{" "}· {tip.source}, reviewed {day(tip.reviewed)}
             </p>
           </div>
           <DialogFooter>

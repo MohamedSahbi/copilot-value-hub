@@ -320,7 +320,7 @@ export function MePage() {
             fillNote={fluencyOn && !fluencyLoaded && !demo ? "Add your AI Fluency file in Your files to see your stage in each AI Fluency category here." : undefined}
             firstNote={change || demo ? undefined : `This is your first result. Keep it in your profile file below; next time, open the file here to see what changed. ${nextResultLine(latest.date, today())}`} />
           {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec), with the learning habit beside them. */}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 items-start">
             <div className="md:col-span-2">
               <TipsCard data={tipData!} marks={(sample ?? own)?.tipMarks ?? {}} profileId={own?.id} onMarks={own && !demo ? setMarks : undefined} demo={demo} />
             </div>
