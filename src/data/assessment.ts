@@ -762,6 +762,13 @@ const LENS: [string, string, string][] = [
   ["4", "3", "2"], ["3", "3", "3"], ["2", "3", "4"], ["4", "4", "3"], ["5", "5", "1"], ["3", "2", "4"], ["4", "3", "2"], ["2", "2", "5"],
   ["4", "4", "2"], ["3", "3", "3"], ["3", "3", "4"], ["4", "3", "2"],
 ];
+// "More questions" answers (question bank 3, ADR-0057): exp2 safe to experiment (1–5), exp3 hours a week fixing AI
+// output, exp4 hours a week set aside to learn, so `/team` shows EXP-02 to EXP-04 in the demo (B5b). Synthetic.
+const EXP: [string, string, string][] = [
+  ["4", "2-4", "1-2"], ["4", "1-2", "lt1"], ["3", "4-8", "0"], ["2", "1-2", "0"], ["4", "2-4", "lt1"], ["3", "lt1", "0"], ["5", "4-8", "2-4"], ["3", "1-2", "lt1"],
+  ["5", "8+", "1-2"], ["4", "2-4", "lt1"], ["2", "1-2", "0"], ["3", "lt1", "0"], ["4", "2-4", "0"], ["3", "1-2", "lt1"], ["5", "4-8", "1-2"], ["3", "1-2", "0"],
+  ["5", "2-4", "1-2"], ["4", "1-2", "lt1"], ["4", "2-4", "0"], ["3", "1-2", "lt1"],
+];
 const MINDSET: Record<number, [string, string]> = { 2: ["3", "2"], 5: ["2", "2"], 8: ["5", "4"], 11: ["3", "3"] };
 
 // The sample developer's two results on "Where am I with AI?" (DEMO_PROFILE_ID), a month apart: six quick questions
@@ -790,7 +797,7 @@ export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   bank: QUESTION_BANK_VERSION,
   ...(SAMPLE_CHECKS[`seed-${i + 1}`] ? { checks: SAMPLE_CHECKS[`seed-${i + 1}`], phaseGoal: { phase: 3 as const, set: "2026-11-28" } } : {}),
   ...(SAMPLE_SHARED[`seed-${i + 1}`] ? { sharedResult: SAMPLE_SHARED[`seed-${i + 1}`] } : {}),
-  answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
+  answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], exp2: EXP[i][0], exp3: EXP[i][1], exp4: EXP[i][2], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
 }));
 
 /**
