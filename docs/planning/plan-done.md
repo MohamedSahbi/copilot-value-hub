@@ -64,6 +64,12 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | O2 | Your files for `/me`: the O1 skill gets a second job (runs the AI Fluency command, gathers your profile file and older results into one folder, says to ask your admin for the usage export) and `/me` gets one "Load my files" button that sorts files by what is inside (decision 183) | O1 | 0042 | Done (PR #61): decisions 198–199, ADR-0055 |
 | O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs), Azure DevOps first, then GitHub; one agent skill that asks the setup questions, runs the script and checks the CSV (decision 182) | A0; V-06, V-07; D-03 answered (decision 182) | 0042 | Done (PR #59): ADR-0050 to ADR-0052, decisions 190–196 |
 
+## Quality
+
+| Step | What | Depends on | ADRs | Status |
+|---|---|---|---|---|
+| U1 | `/me` file loading (Q2, F3): one card that names every file `/me` takes and loads them at once, per-card buttons become "Add another", one green button per screen. Options as pictures first | Q2 | 0055, 0056 | Done: one "Your files" card (`feat/me-file-loading`, decision 211) |
+
 ## Closed Backlog items
 
 | Item | From | Suggested step |
@@ -196,3 +202,4 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | ~~A secret made on this page and saved in a pack gives way silently to a loaded pack with another secret; the earlier download then keeps a secret the page no longer uses. Tell the lead, or ask, before B3 sends codes out | PR #47 review round 2 | Done in B3b: the lead is told when a secret already used in a saved file gives way~~ |
 | ~~`/project`: credits in money (credits × the credit price) once a project has a price; today the tile shows AI credits only, behind "Costs per team" | B4, decision 188 | Done in B3b: at the one credit price typed on Investment~~ |
 | ~~Team packs sent on outside the Circle must leave project rosters out (they hold typed work emails), with the codes step | PR #60 review round 1 | Done in B3b: project rosters are empty in the copy~~ |
+| ~~`/me` empty has four file buttons and two green buttons; after answering, nine choices at the bottom; "Load my files" moves and changes style between states | Q2 (F3) | Done in U1: one "Your files" card, one green button per screen~~ |
