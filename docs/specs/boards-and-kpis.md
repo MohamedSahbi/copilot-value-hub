@@ -288,7 +288,7 @@ All items ask about the **last two weeks**. A person can retake it at most once 
 | Developing | High | Strengthen foundations | Smaller PRs, test-first habits, pair reviews; slow down before scaling up |
 | Developing | Early | Grow step by step | Mentoring and protected learning time; use AI to explain code before using it to write code |
 
-**Privacy.** Raw answers stay in the person's browser and their own profile file. A team pack may include the person's quadrant and stage only if they tick a consent box each time they share. The self-report vs telemetry comparison appears only in the person's own view.
+**Privacy.** Raw answers stay in the person's browser and their own profile file. A team pack may include the person's quadrant and stage only if they tick a consent box each time they share. _(11 Dec, B3c: the tick sits in the profile file dialog, unticked each time; the file and the pack the lead keeps then hold `sharedResult` (day, result, Fluency stage), never a copy sent on; `/team` shows counts per result from 3 or more who shared, or the Circle's team size if larger, never who. Decisions 213, 214.)_ The self-report vs telemetry comparison appears only in the person's own view.
 
 ## 8. Privacy and anti-gaming rules
 
