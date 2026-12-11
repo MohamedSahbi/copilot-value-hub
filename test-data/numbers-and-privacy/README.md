@@ -7,7 +7,7 @@
 | `fluency-work-laptop.json`, `fluency-home-laptop.json` | Two AI Fluency exports from two machines with the same stages |
 | `team-pack-costs-only-eur.json` | A team pack with costs for Customer Portal and Fleet Insights (EUR), no profiles, no settings |
 | `team-pack-costs-only-usd.json` | The same for Tools Connectivity, in USD |
-| `usage-customer-portal-no-credits.ndjson` | A usage export with no AI credits; `rnovak` has no code generations |
+| `usage-customer-portal-no-credits.ndjson` | A usage export with no AI credits; `dev-radek-sample` has no code generations |
 | `profile-without-handle.json` | A profile file with no GitHub handle (Robin Example) |
 
 ## 1. Two Fluency files, then remove them
@@ -24,7 +24,7 @@
 ## 3. Usage without credits
 
 1. Reload. **Files & data** › load the `.ndjson` file and `team-pack-costs-only-eur.json` together.
-2. In the usage table, `rnovak`'s code generations say **Not in the file**, not 0.
+2. In the usage table, `dev-radek-sample`'s code generations say **Not in the file**, not 0.
 3. **Investment**: Fleet Insights says no one is matched to the usage export (not every seat idle), the quadrant panel says which teams use self-reported usage, and the ROI range says this export has no AI credits.
 
 ## 4. Sections switched off

@@ -68,6 +68,14 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 
 | Item | From | Suggested step |
 |---|---|---|
+| ~~/me on a phone runs 660 px wide on a 412 px screen: the AI Fluency command's line keeps "Add your data" from shrinking, and the card covers "Open your profile file" so a tap can't reach it. Let the grid's cards shrink (`me.tsx`), and add a "no sideways scroll at phone size" check to the phone journeys (axe doesn't catch it) | Q2 (F1) | Done: the `/me` grids shrink, and every page is checked for sideways scroll at phone size~~ |
+| ~~Only `/value` links to the other boards: give every board the same bottom row (the other questions, then Reference, Files and data, Settings) | Q2 (F6) | Done: every board ends with the other boards, then Reference, Files & data, Settings~~ |
+| ~~One KPI (DEP-01), four card titles: "Your phase", "Movement between phases", "How much work people hand to AI", "Phases of the people on the project". Use one | Q2 (F7) | Done: "Phases: how much work people hand to AI" ("Your phase: …" on `/me`)~~ |
+| ~~`/project` "Time to first review … Up from 3.7 hours at the start": "up" reads as good for a longer wait. Say what it means ("longer than …"), as `/value` does | Q2 (F8) | Done: "The typical wait is longer than … at the start"~~ |
+| ~~The "Files and data" button opens the "Files & data" tab: one name | Q2 (F13) | Done: "Files & data" everywhere~~ |
+| ~~One action, four labels: "Load my files", "Load your own files", "Load files", "Choose files". One label | Q2 (F14) | Done: "Load files"; `/me`'s "Load my files" goes with U1~~ |
+| ~~`/team` "Change in Settings" is plain text; the same sentence on `/value` links | Q2 (F15) | Done: "Settings" links on every board~~ |
+| ~~Demo handles (`tbroz`, `lvesela`, `jsvoboda` …) look like real GitHub logins; ADR-0025 and `test-data/` use invented `-sample` handles. Check them and switch if any is a real account | Q2 (F22) | Done: the demo's handles are `dev-<name>-sample`~~ |
 | ~~Run `e2e/accessibility.spec.ts` at phone size too | PR #68 review round 1 | Done in Q2: every page at phone size, empty and with the demo~~ |
 | ~~Accessibility check for open dialogs, Settings and Files and data states, not only each page as it opens | PR #68 review round 1 | Done in Q2: Settings, Files & data, "Before you read this board" and "Save team pack"~~ |
 | ~~The Reference page leaves out the break-even "Detail" table, which holds "no ROI until r is set": put that rule in Part 3 in plain words | PR #46 review round 1 | Done in B3a: OUT-01 row and break-even text in Part 3~~ |

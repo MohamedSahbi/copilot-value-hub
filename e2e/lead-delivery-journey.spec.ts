@@ -38,7 +38,7 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
   await testInfo.attach("1-tile-before.png", { body: await tile.screenshot(), contentType: "image/png" });
 
   // Act: load the file where every file loads, with the same words the tile used.
-  await page.getByRole("link", { name: "Files and data" }).last().click();
+  await page.getByRole("link", { name: "Files & data" }).last().click();
   await load(page, "test-data/delivery-data/delivery-osprey.csv");
   await expect(page.getByTestId("delivery-loaded")).toContainText("Loaded: delivery data for 1 team, 6 weeks.");
   await openTeam(page);
@@ -57,7 +57,7 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
   await expect(page.getByTestId("first-review")).toContainText("8 hours median");
 
   // Under 20 merged PRs, review time says why it shows no number; PR size still shows.
-  await page.getByRole("link", { name: "Files and data" }).last().click();
+  await page.getByRole("link", { name: "Files & data" }).last().click();
   await page.getByRole("button", { name: "Remove delivery data" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByTestId("delivery-loaded")).toContainText("None loaded.");

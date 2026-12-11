@@ -21,7 +21,7 @@ import { readUsageFile } from "@/data/read-usage";
 import { describeSkipped, skippedCount } from "@/data/schemas";
 import { MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { withRepoDays, withUsageFile } from "@/data/with-usage";
-import { BoardHeader, BoardLinks } from "@/features/board-frame";
+import { BoardHeader, BoardLinks, SettingsLink } from "@/features/board-frame";
 import { DELIVERY_TITLE, DeliveryReview } from "@/features/delivery-tile";
 import { useHub } from "@/features/hub-context";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -52,13 +52,14 @@ const num = (x: number) => x.toLocaleString("en-GB", { maximumFractionDigits: 1 
 function Missing({ s, file, floor }: { s: Exclude<Shown<unknown>, { ok: true }>; file: string; floor: number }) {
   if (s.reason === "no-data") return <p className="text-sm"><span className="font-medium">No data loaded for this yet.</span> {`It comes from ${file}. Load it under "Files for this project" below.`}</p>;
   if (s.reason === "too-few-prs") return <p className="text-sm"><span className="font-medium">Not enough pull requests.</span> {`Fewer than ${MIN_MERGED_PRS} merged in the 28 days, so one pull request would move it a lot.`}</p>;
-  return <p className="text-sm"><span className="font-medium">Not enough people.</span> {`Fewer than ${floor} people on the roster used Copilot in the 28 days. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people"). Change in Settings.`}</p>;
+  return <p className="text-sm"><span className="font-medium">Not enough people.</span> {`Fewer than ${floor} people on the roster used Copilot in the 28 days. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people").`} Change in <SettingsLink />.</p>;
 }
 
-function change(now: number, base: number | null | undefined, fmt: (x: number) => string): string {
+/** `words`: what more and less mean, when "up" would read as good for something worse, like a longer wait (Q2, F8). */
+function change(now: number, base: number | null | undefined, fmt: (x: number) => string, words = ["Up from", "Down from"]): string {
   if (base === null || base === undefined) return "";
   const d = now - base;
-  return d === 0 ? ` Same as at the start (${fmt(base)}).` : ` ${d > 0 ? "Up" : "Down"} from ${fmt(base)} at the start.`;
+  return d === 0 ? ` Same as at the start (${fmt(base)}).` : ` ${d > 0 ? words[0] : words[1]} ${fmt(base)} at the start.`;
 }
 
 /** OUT-01 from the delivery file, for a project whose code GitHub's repository report doesn't cover (Azure Repos). */
@@ -154,7 +155,7 @@ function ReviewTile({ b }: { b: ProjectBoard }) {
       {s.ok ? (
         <>
           <p className="text-2xl font-semibold tracking-tight" data-testid="first-review">{num(s.value.median)} hours <span className="text-base font-normal">typical wait</span></p>
-          <p className="text-sm">{s.value.p90 === null ? "" : `On slow days, 1 in 10 waited ${num(s.value.p90)} hours or more.`}{b.baseline?.end !== b.now!.end && change(s.value.median, b.baseline?.values.first_review_h, (x) => `${num(x)} hours`)}</p>
+          <p className="text-sm">{s.value.p90 === null ? "" : `On slow days, 1 in 10 waited ${num(s.value.p90)} hours or more.`}{b.baseline?.end !== b.now!.end && change(s.value.median, b.baseline?.values.first_review_h, (x) => `${num(x)} hours`, ["The typical wait is longer than", "The typical wait is shorter than"])}</p>
         </>
       ) : <Missing s={s} file={REPO_FILE} floor={b.floor} />}
       <HowCalculated>
@@ -178,8 +179,8 @@ function DeliveryTile({ r, wide }: { r: ReviewAndSize | null; wide?: boolean }) 
 function PhasesTile({ b }: { b: ProjectBoard }) {
   const s = b.phases;
   return (
-    <Tile id="phases" title="Phases of the people on the project" kpis={["DEP-01"]} label="Solid"
-      intro={`How much work people on the roster hand to AI, from 0 Not engaged to 4 Orchestrate, in the 28 days. Counts only, never who. From ${USAGE_FILE}. ${DIAGNOSTIC}`}>
+    <Tile id="phases" title="Phases: how much work people hand to AI" kpis={["DEP-01"]} label="Solid"
+      intro={`People on the roster, from 0 Not engaged to 4 Orchestrate, in the 28 days. Counts only, never who. From ${USAGE_FILE}. ${DIAGNOSTIC}`}>
       {s.ok ? (
         <>
           <p className="text-2xl font-semibold tracking-tight" data-testid="project-median">{s.value.median === null ? "No phase" : `Median phase: ${PHASE_NAMES[s.value.median]}`}</p>
@@ -461,7 +462,7 @@ export function ProjectBoardPage() {
         </section>
       )}
 
-      <BoardLinks />
+      <BoardLinks current="project" />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { a11yIssues } from "./a11y";
 
 // Every page, empty and with the demo, in light and dark: no moderate, serious or critical accessibility issues.
@@ -38,17 +38,21 @@ for (const scheme of ["light", "dark"] as const) {
 }
 
 // At phone size (Pixel 7's 412 px width, in Chromium; the phone project runs only the journeys), every page, empty and with the demo, light only: the layout changes, the colours don't.
+// The page must not scroll sideways either: axe doesn't catch it, and a wide card can cover a button (Q2, F1).
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 test.describe("at phone size", () => {
   test.use({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
   for (const { name, path, demo: offersDemo } of PAGES) {
-    test(`${name} has no accessibility issues at phone size, empty and with the demo`, async ({ page }) => {
+    test(`${name} has no accessibility issues and no sideways scroll at phone size, empty and with the demo`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("main")).toBeVisible();
       expect(await a11yIssues(page), "empty").toEqual([]);
+      expect(await sideways(page), "empty: px of sideways scroll").toBe(0);
       if (!offersDemo) return;
       await page.getByRole("button", { name: "Try the demo" }).first().click();
       await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
       expect(await a11yIssues(page), "with the demo").toEqual([]);
+      expect(await sideways(page), "with the demo: px of sideways scroll").toBe(0);
     });
   }
 });

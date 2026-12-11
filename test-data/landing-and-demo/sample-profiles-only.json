@@ -4,7 +4,7 @@
   "profiles": [
     {
       "id": "seed-1",
-      "handle": "tbroz",
+      "handle": "dev-tomas-sample",
       "name": "Tomáš Brož",
       "role": "Developer",
       "department": "Commerce",
@@ -68,7 +68,7 @@
     },
     {
       "id": "seed-2",
-      "handle": "lvesela",
+      "handle": "dev-lucie-sample",
       "name": "Lucie Veselá",
       "role": "Developer",
       "department": "Commerce",
@@ -130,7 +130,7 @@
     },
     {
       "id": "seed-3",
-      "handle": "mholub",
+      "handle": "dev-marek-sample",
       "name": "Marek Holub",
       "role": "Tech lead",
       "department": "Commerce",
@@ -191,7 +191,7 @@
     },
     {
       "id": "seed-4",
-      "handle": "akrejci",
+      "handle": "dev-anna-sample",
       "name": "Anna Krejčí",
       "role": "Developer",
       "department": "Operations",
@@ -252,7 +252,7 @@
     },
     {
       "id": "seed-5",
-      "handle": "jpeeters",
+      "handle": "dev-jonas-sample",
       "name": "Jonas Peeters",
       "role": "Developer",
       "department": "Operations",
@@ -314,7 +314,7 @@
     },
     {
       "id": "seed-6",
-      "handle": "edvorakova",
+      "handle": "dev-eva-sample",
       "name": "Eva Dvořáková",
       "role": "Engineering manager",
       "department": "Operations",
@@ -371,7 +371,7 @@
     },
     {
       "id": "seed-7",
-      "handle": "pjanssens",
+      "handle": "dev-pieter-sample",
       "name": "Pieter Janssens",
       "role": "Developer",
       "department": "Devices",
@@ -430,7 +430,7 @@
     },
     {
       "id": "seed-8",
-      "handle": "sclaes",
+      "handle": "dev-sofie-sample",
       "name": "Sofie Claes",
       "role": "Developer",
       "department": "Devices",
@@ -485,7 +485,7 @@
     },
     {
       "id": "seed-9",
-      "handle": "oriha",
+      "handle": "dev-ondrej-sample",
       "name": "Ondřej Říha",
       "role": "Tech lead",
       "department": "Devices",
@@ -549,7 +549,7 @@
     },
     {
       "id": "seed-10",
-      "handle": "kmala",
+      "handle": "dev-katerina-sample",
       "name": "Kateřina Malá",
       "role": "Developer",
       "department": "Platform",
@@ -612,7 +612,7 @@
     },
     {
       "id": "seed-11",
-      "handle": "dwouters",
+      "handle": "dev-daan-sample",
       "name": "Daan Wouters",
       "role": "Developer",
       "department": "Platform",
@@ -674,7 +674,7 @@
     },
     {
       "id": "seed-12",
-      "handle": "hkovarova",
+      "handle": "dev-hana-sample",
       "name": "Hana Kovářová",
       "role": "Engineering VP / Director",
       "department": "Platform",
@@ -730,7 +730,7 @@
     },
     {
       "id": "seed-13",
-      "handle": "rnovak",
+      "handle": "dev-radek-sample",
       "name": "Radek Novák",
       "role": "Developer",
       "department": "Commerce",
@@ -787,7 +787,7 @@
     },
     {
       "id": "seed-14",
-      "handle": "lmaes",
+      "handle": "dev-lotte-sample",
       "name": "Lotte Maes",
       "role": "Developer",
       "department": "Operations",
@@ -847,7 +847,7 @@
     },
     {
       "id": "seed-15",
-      "handle": "jsvoboda",
+      "handle": "dev-jan-sample",
       "name": "Jan Svoboda",
       "role": "Developer",
       "department": "Platform",
@@ -907,7 +907,7 @@
     },
     {
       "id": "seed-16",
-      "handle": "psimkova",
+      "handle": "dev-petra-sample",
       "name": "Petra Šimková",
       "role": "Developer",
       "department": "Platform",
@@ -965,7 +965,7 @@
     },
     {
       "id": "seed-17",
-      "handle": "bverbeke",
+      "handle": "dev-bram-sample",
       "name": "Bram Verbeke",
       "role": "Developer",
       "department": "Commerce",
@@ -1022,7 +1022,7 @@
     },
     {
       "id": "seed-18",
-      "handle": "tduskova",
+      "handle": "dev-tereza-sample",
       "name": "Tereza Dušková",
       "role": "Developer",
       "department": "Operations",
@@ -1078,7 +1078,7 @@
     },
     {
       "id": "seed-19",
-      "handle": "wdesmet",
+      "handle": "dev-wout-sample",
       "name": "Wout De Smet",
       "role": "Developer",
       "department": "Platform",
@@ -1136,7 +1136,7 @@
     },
     {
       "id": "seed-20",
-      "handle": "phendrickx",
+      "handle": "dev-pieter-h-sample",
       "name": "Pieter Hendrickx",
       "role": "Developer",
       "department": "Platform",

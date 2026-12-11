@@ -32,19 +32,19 @@ export const BOARDS: BoardInfo[] = [
   {
     id: "team", path: "/team", question: "How is my team doing?", audience: "For team leads",
     opensOn: "How your team's journey with AI is going, and the next step.",
-    tiles: ["Movement between phases", "Who has started, and who is ready for a next step", "Time to first review, with PR size", "Reuse and community"],
+    tiles: ["Phases: how much work people hand to AI", "Who has started, and who is ready for a next step", "Time to first review, with PR size", "Reuse and community"],
     kpis: ["DEP-01", "ADO-01", "ADO-03", "OUT-03", "OUT-04", "EXP-05"],
   },
   {
     id: "value", path: "/value", question: "Is AI paying off?", audience: "For VPs and directors",
     opensOn: "Whether AI adds value for what you invest. Each number is the change since your starting point, then the level now.",
-    tiles: ["Work delivered per person a week", "Time to ship, with failed releases", "How much work people hand to AI", "Time people say they save", "Value stories", "Cost, break-even and return (when the Circle shows cost)"],
+    tiles: ["Work delivered per person a week", "Time to ship, with failed releases", "Phases: how much work people hand to AI", "Time people say they save", "Value stories", "Cost, break-even and return (when the Circle shows cost)"],
     kpis: ["OUT-01", "OUT-04", "OC-01", "OC-02", "DEP-01", "EXP-01", "OC-06", "INV-01", "INV-03"],
   },
   {
     id: "project", path: "/project", question: "How is AI helping my project?", audience: "For project leads",
     opensOn: "Whether AI helps this project deliver on time and on quality.",
-    tiles: ["Merged pull requests per person against the project's own start", "Share of pull requests an agent wrote", "Time to first review", "Phases of the people on the project", "Credits of people working here"],
+    tiles: ["Merged pull requests per person against the project's own start", "Share of pull requests an agent wrote", "Time to first review", "Phases: how much work people hand to AI", "Credits of people working here"],
     kpis: ["OUT-01", "OUT-02", "OUT-03", "DEP-01", "INV-05"],
   },
 ];

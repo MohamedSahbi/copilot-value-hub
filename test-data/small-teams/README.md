@@ -13,7 +13,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 ## 1. Two small teams combined
 
-1. On the landing page, **Choose files** › `department-12-9-3-2.json`, then open **Team board**.
+1. On the landing page, **Load files** › `department-12-9-3-2.json`, then open **Team board**.
 2. Under the filters: "2 teams under 5 people are combined. Change in Settings."
 3. **Score by team** has 3 rows: Ledger (12 people), Checkout (9) and **Small teams combined (2 teams, 5 people)**, with "Fraud Rules, Refunds" under it.
 4. The header says "26 of 26 responses": the total counts everyone.
@@ -52,7 +52,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 ## 7. A Circle from the files you load
 
-1. Open the app in a fresh private window. On the landing page, **Choose files** › both `profile-disputes-*-shared-at-5.json`.
+1. Open the app in a fresh private window. On the landing page, **Load files** › both `profile-disputes-*-shared-at-5.json`.
 2. A question asks: Use the Circle "Payments"? "These profiles were shared with "Payments": team level, teams with fewer than 5 people hidden. This page has no Circle yet."
 3. **Use Payments**: Settings › Your Circle shows the name Payments, team level and "Hide teams with fewer than 5 people". **Not now** leaves Settings as they were.
 4. With a Circle name already typed in Settings, loading the same files asks nothing and changes nothing.

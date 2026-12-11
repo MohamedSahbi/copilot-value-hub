@@ -32,7 +32,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 
 1. In a private window answer the six questions. Under **Keep your result** type a team (for example "Kite") and choose **Make my profile file**, then **Download profile file**.
 2. The dialog lists **Where am I with AI?: 1 result with your answers, kept in this file for your next visit**, with a tick to leave them out of a copy you send. **Download** saves a profile file with a `checks` list; untick first and the file has none.
-3. Load that file in **Files and data** (Open every view › Files & data), then **Save team pack**: the team pack has no `checks`.
+3. Load that file in **Files & data**, then **Save team pack**: the team pack has no `checks`.
 
 ## 5. A lead never gets a member's results
 

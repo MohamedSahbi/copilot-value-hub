@@ -310,11 +310,11 @@ function SeatBars({ rows, money }: { rows: TeamValue[]; money: (n: number) => st
         <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--viz-1)]" />Active</li>
         <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--viz-mid)]" />Paid, not active</li>
       </ul>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>Paid vs active seats per team</caption>
         <thead><tr><th scope="col">Team</th><th scope="col">Paid</th><th scope="col">Active</th><th scope="col">Idle</th><th scope="col">Idle cost</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.team}><th scope="row">{r.team}</th><td>{r.seats!.paid}</td><td>{r.seats!.active}</td><td>{r.seats!.idle}</td><td>{r.seats!.idleCost !== undefined ? money(r.seats!.idleCost) : "Licence price not typed"}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -398,11 +398,11 @@ function Scatter({ label, xLabel, yLabel, points, fmtX, fmtY, zeroY }: {
           </div>
         )}
       </div>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{label}</caption>
         <thead><tr><th scope="col">Team</th><th scope="col">{xLabel}</th><th scope="col">{yLabel}</th><th scope="col">Note</th></tr></thead>
         <tbody>{points.map((p) => <tr key={p.id}><th scope="row">{p.id}</th><td>{fmtX(p.x)}</td><td>{fmtY(p.y)}</td><td>{p.note}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </div>
   );
 }

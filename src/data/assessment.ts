@@ -690,7 +690,7 @@ export function fromRow(row: Record<string, unknown>, fallbackId: string): Respo
 
 // ---------- Sample responses ----------
 type Seed = [string, Role, string, string, string, string, string, Answers];
-const HANDLES = ["tbroz", "lvesela", "mholub", "akrejci", "jpeeters", "edvorakova", "pjanssens", "sclaes", "oriha", "kmala", "dwouters", "hkovarova", "rnovak", "lmaes", "jsvoboda", "psimkova", "bverbeke", "tduskova", "wdesmet", "phendrickx"];
+const HANDLES = ["dev-tomas-sample", "dev-lucie-sample", "dev-marek-sample", "dev-anna-sample", "dev-jonas-sample", "dev-eva-sample", "dev-pieter-sample", "dev-sofie-sample", "dev-ondrej-sample", "dev-katerina-sample", "dev-daan-sample", "dev-hana-sample", "dev-radek-sample", "dev-lotte-sample", "dev-jan-sample", "dev-petra-sample", "dev-bram-sample", "dev-tereza-sample", "dev-wout-sample", "dev-pieter-h-sample"];
 const seeds: Seed[] = [
   ["Tomáš Brož", "Developer", "Commerce", "Customer Portal", "Senior", "VS Code", "2026-11-18",
     { u1: "daily", u2: "4", u3: "cheaper", m1: "pertask", m2: "4", a1: ["completion", "chat", "agent", "review", "cli", "cloud"], a2: "yes", f1: "collaborator", f2: "strategist", f3: "collaborator", f4: "collaborator", f5: "collaborator", f6: "strategist", f7: "regular", d1: "4-8", d2: ["backlog", "tests"], d3: "4", d4: "2", r1: "recent", r2: "some", r3: "4", e1: "5", e2: "4", n1: "3", n2: "4", needs: ["instructions"], win: "Agent mode migrated our telemetry parser to the new schema in an afternoon.", pain: "" }],

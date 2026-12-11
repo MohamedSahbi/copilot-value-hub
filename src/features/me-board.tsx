@@ -304,8 +304,8 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
   return (
     <section aria-labelledby="me-phase-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
       <div className="space-y-1">
-        <h2 id="me-phase-h" className="text-base font-semibold">Your phase</h2>
-        <p className="text-sm text-muted-foreground">How much work you hand to AI, from 0 Not engaged to 4 Orchestrate, across the tools in your usage files.</p>
+        <h2 id="me-phase-h" className="text-base font-semibold">Your phase: how much work you hand to AI</h2>
+        <p className="text-sm text-muted-foreground">From 0 Not engaged to 4 Orchestrate, across the tools in your usage files.</p>
       </div>
       {askHandle && (
         <form className="flex flex-wrap items-end gap-3" aria-label="Your GitHub handle" onSubmit={(e) => { e.preventDefault(); const h = handle.trim().replace(/^@/, ""); if (h) onHandle(h); }}>
@@ -384,7 +384,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
           )}
           {otherUsage && (
             <p className="text-sm text-muted-foreground">
-              The usage on this page was loaded in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files and data</Link>: remove it there.
+              The usage on this page was loaded in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>: remove it there.
             </p>
           )}
           <FileButton label={usageFiles.length ? "Load another usage export" : "Load your usage export"} accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />

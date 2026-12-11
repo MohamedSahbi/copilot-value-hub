@@ -26,7 +26,7 @@ test("with nothing loaded, /team offers your own files first, then the demo, wit
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/#/team");
   await expect(page.getByRole("heading", { name: "Nothing is loaded yet" })).toBeVisible();
-  const own = await page.getByRole("link", { name: "Load your own files" }).boundingBox();
+  const own = await page.getByRole("link", { name: "Load files" }).boundingBox();
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
   await expectNoA11yIssues(page);
@@ -64,10 +64,10 @@ test("Try the demo fills the board in place: movement, funnel, playbook cards an
   // A row under N shows no number (AT-02): 4 of the 5 combined people use Copilot.
   await page.getByRole("combobox", { name: "Team" }).click();
   await page.getByRole("option", { name: /^Small teams combined/ }).click();
-  await expect(page.getByRole("region", { name: "Movement between phases" })).toContainText("Not enough data");
+  await expect(page.getByRole("region", { name: "Phases: how much work people hand to AI" })).toContainText("Not enough data");
   await expect(page.getByRole("region", { name: "Who has started" })).toContainText("Not enough data");
   // The hidden count never shows, not even in the "Not enough data" line (PR #51 review round 2).
-  for (const name of ["Movement between phases", "Who has started", "Ready for a next step"]) await expect(page.getByRole("region", { name })).not.toContainText("4 people");
+  for (const name of ["Phases: how much work people hand to AI", "Who has started", "Ready for a next step"]) await expect(page.getByRole("region", { name })).not.toContainText("4 people");
   await expect(page.getByTestId("not-started")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Leave the demo" }).click();

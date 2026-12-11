@@ -59,7 +59,7 @@ export function Landing({ circleName, onStart, onFiles, onDemo }: {
         <p className="mx-auto max-w-xl text-sm text-muted-foreground">
           Drop files here, or pick them: profile files your team sent you, a team pack you saved, or the GitHub Copilot usage export (NDJSON). Several at once is fine.
         </p>
-        <FileButton label="Choose files" multiple accept={HUB_FILES} icon={FileUp} variant="outline" onFiles={onFiles} />
+        <FileButton label="Load files" multiple accept={HUB_FILES} icon={FileUp} variant="outline" onFiles={onFiles} />
       </section>
 
       <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">

@@ -22,12 +22,12 @@ test("a developer loads their whole folder on /me in one pick, and keeps it when
   await load.locator('input[type="file"]').setInputFiles("test-data/load-my-files/copilot-value-hub-data");
   await page.getByRole("button", { name: "Yes, it's mine" }).click();
   await expect(page.getByText("Loaded your profile file (with 1 older result), 2 AI Fluency files and 1 usage export.")).toBeVisible();
-  await expect(page.getByText(/Not used on this page: 1 profile file of someone else, 1 team pack \(load it in Files and data\) and delivery\.csv\./)).toBeVisible();
+  await expect(page.getByText(/Not used on this page: 1 profile file of someone else, 1 team pack \(load it in Files & data\) and delivery\.csv\./)).toBeVisible();
 
   // Every card is filled: the newest result, the change since the older one, your phase and your AI Fluency files.
   await expect(page.getByRole("heading", { name: "Your result", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Change since last time" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Your phase", exact: true })).toContainText("Delegate");
+  await expect(page.getByRole("region", { name: "Your phase: how much work you hand to AI" })).toContainText("Delegate");
   const fluency = page.getByRole("region", { name: "Your AI Fluency file" });
   await expect(fluency.getByRole("button", { name: "Remove fluency-work-laptop.json" })).toBeVisible();
   await expect(fluency.getByRole("button", { name: "Remove fluency-home-laptop.json" })).toBeVisible();
@@ -43,5 +43,5 @@ test("a developer loads their whole folder on /me in one pick, and keeps it when
   await expect(page.getByRole("tabpanel")).toContainText("Rowan Example");
   await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Me", exact: true }).click();
   await expect(page.getByRole("region", { name: "Change since last time" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Your phase", exact: true })).toContainText("Delegate");
+  await expect(page.getByRole("region", { name: "Your phase: how much work you hand to AI" })).toContainText("Delegate");
 });

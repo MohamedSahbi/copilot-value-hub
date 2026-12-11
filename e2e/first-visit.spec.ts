@@ -52,7 +52,7 @@ test("what is loaded stays when you go back to the question and open another boa
   // The demo is loaded, so the team board shows it and no longer offers the demo.
   await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Movement between phases" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Phases: how much work people hand to AI" })).toBeVisible();
   await page.getByRole("combobox", { name: "Team" }).click();
   await expect(page.getByRole("option", { name: "Customer Portal" })).toBeVisible();
 });
@@ -129,4 +129,23 @@ test("the Circle question fills Your team, names other Circles, and Not now hold
   const circle = page.getByRole("region", { name: "Your Circle" });
   await expect(circle.getByLabel("Circle name")).toHaveValue("Payments");
   await expect(circle.getByLabel("Your team")).toHaveValue("Disputes");
+});
+
+// Q2 (F6, F8): every board ends with the same row, and /project says what a longer review wait means.
+test("every board ends with the other boards, then Reference, Files & data and Settings", async ({ page }) => {
+  const boards = [
+    { path: "/#/me", question: "Where am I with AI?" },
+    { path: "/#/team", question: "How is my team doing?" },
+    { path: "/#/value", question: "Is AI paying off?" },
+    { path: "/#/project", question: "How is AI helping my project?" },
+  ];
+  for (const { path, question } of boards) {
+    await page.goto(path);
+    const more = page.getByRole("navigation", { name: "More", exact: true });
+    const others = boards.filter((b) => b.question !== question).map((b) => b.question);
+    await expect(more.getByRole("link")).toHaveText([...others, "Reference", "Files & data", "Settings"]);
+  }
+  await page.goto("/#/project");
+  await page.getByRole("button", { name: "Try the demo" }).first().click();
+  await expect(page.getByTestId("tile-first-review")).toContainText("The typical wait is longer than 3.7 hours at the start.");
 });

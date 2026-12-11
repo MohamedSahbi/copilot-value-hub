@@ -63,7 +63,7 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   await page.screenshot({ path: test.info().outputPath("project-2-board.png"), fullPage: true });
 
   // Leave for Files and data: the files loaded here are listed there too. Then come back from the menu.
-  await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Files and data" }).click();
+  await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Files & data" }).click();
   await expect(page.getByText("repos-sample-org-aug-nov.ndjson").first()).toBeVisible();
   await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Project", exact: true }).click();
   await expect(page.getByTestId("throughput")).toHaveText("7 merged pull requests per person a week");
@@ -127,7 +127,7 @@ test("a project in Azure Repos gets time to first review and PR size from the de
   await expect(page.getByText(/one row per team, not per repository/)).toBeVisible();
 
   // Files and data lists it, and the way back keeps the board.
-  await page.getByRole("link", { name: "Files and data" }).first().click();
+  await page.getByRole("link", { name: "Files & data" }).first().click();
   await expect(page.getByTestId("delivery-loaded")).toContainText("Loaded:");
   await page.goto("/#/project");
   await expect(page.getByTestId("tile-delivery")).toBeVisible();

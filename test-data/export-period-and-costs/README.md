@@ -4,7 +4,7 @@
 
 | File | What it is |
 | --- | --- |
-| `usage-90-days.ndjson` | A usage export for two sample handles (`tbroz`, `lvesela`) from 1 September to 29 November 2026: 90 days |
+| `usage-90-days.ndjson` | A usage export for two sample handles (`dev-tomas-sample`, `dev-lucie-sample`) from 1 September to 29 November 2026: 90 days |
 | `team-pack-october-costs.json` | A costs-only team pack made on 31 October 2026, with 9 paid seats for Team Heron |
 | `team-pack-heron-cleared.json` | A costs-only team pack made on 6 December 2026 that clears Team Heron's costs |
 | `team-pack-costs-only-gbp.json` | A costs-only team pack in GBP for Data Platform: the third currency label |

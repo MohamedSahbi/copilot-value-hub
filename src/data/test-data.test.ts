@@ -31,9 +31,9 @@ describe("test-data/numbers-and-privacy", () => {
   });
   it("the usage file has no credits, and one person has no code generations", () => {
     const rows = summarizeMetrics(parseNdjson(readFileSync(new URL("usage-customer-portal-no-credits.ndjson", dir), "utf8")).lines);
-    expect(rows.map((r) => r.login).sort()).toEqual(["lvesela", "mholub", "rnovak", "tbroz"]);
+    expect(rows.map((r) => r.login).sort()).toEqual(["dev-lucie-sample", "dev-marek-sample", "dev-radek-sample", "dev-tomas-sample"]);
     expect(rows.every((r) => r.credits === undefined)).toBe(true);
-    expect(rows.find((r) => r.login === "rnovak")).not.toHaveProperty("generations");
+    expect(rows.find((r) => r.login === "dev-radek-sample")).not.toHaveProperty("generations");
   });
   it("the profile file has no handle", () => {
     const res = parseHubJson(json("profile-without-handle.json"), "t");

@@ -22,7 +22,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   // Nothing loaded: your own step first, then the demo (decision 142), and the files the board takes are named.
   await expect(page.getByRole("heading", { name: "Nothing is loaded yet" })).toBeVisible();
   await expect(page.getByText(/delivery file \(CSV/).first()).toBeVisible();
-  const own = await page.getByRole("link", { name: "Load your own files" }).boundingBox();
+  const own = await page.getByRole("link", { name: "Load files" }).boundingBox();
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
   await expectNoA11yIssues(page);
@@ -61,7 +61,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByRole("heading", { name: "Nothing is loaded yet" })).toBeVisible();
 
   // Own files, loaded in Files and data, the place every board points to.
-  await page.getByRole("link", { name: "Load your own files" }).click();
+  await page.getByRole("link", { name: "Load files" }).click();
   await page.locator('input[type="file"]').first().setInputFiles([
     "test-data/adapter-layer/team-pack-osprey-profiles.json",
     "test-data/team-board/usage-osprey-september.ndjson",
@@ -76,7 +76,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByTestId("headline-failures")).toContainText("Same");
   await expect(page.getByTestId("headline-saved")).toContainText("4 to 8 h");
   await expect(page.getByTestId("output")).toContainText("1.8 merged PRs a week per person, was 1.2");
-  await expect(page.getByTestId("tile-movement")).toContainText("How much work people hand to AI");
+  await expect(page.getByTestId("tile-movement")).toContainText("Phases: how much work people hand to AI");
 
   // A value story: typed as text, about a team, and removable.
   await expect(page.getByText("No story yet.")).toBeVisible();
@@ -103,7 +103,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
 
   // Leave by a related board and come back: nothing is lost.
-  await page.getByRole("navigation", { name: "Related boards" }).getByRole("link", { name: "How is my team doing?" }).click();
+  await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "How is my team doing?" }).click();
   await expect(h1).toHaveText("How is my team doing?");
   await page.getByRole("link", { name: "Value", exact: true }).click();
   // Scoped to the tile: the "Added …" toast can still show the same words.

@@ -32,11 +32,11 @@
 
 ## 2c. Profiles only
 
-1. On the landing page, **Choose files** › `sample-profiles-only.json`. The board shows the sample teams (with the Demo bar, as they are the demo's people), but Investment asks for the usage export and typed costs.
+1. On the landing page, **Load files** › `sample-profiles-only.json`. The board shows the sample teams (with the Demo bar, as they are the demo's people), but Investment asks for the usage export and typed costs.
 
 ## 3. Load files from the landing page
 
-1. On the landing page, click **Choose files** (or drag them onto the dashed area) and pick all four files in this folder.
+1. On the landing page, click **Load files** (or drag them onto the dashed area) and pick all four files in this folder.
 2. Files & data opens and says "Loaded 3 profiles, usage metrics for 3 users". The Team board shows Team Heron only; no Demo bar.
 3. Reload: the page is empty again (data stays in the tab only, ADR-0022).
 

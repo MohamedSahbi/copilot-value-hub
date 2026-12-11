@@ -117,14 +117,14 @@ export const GOAL_TIPS: Readonly<Record<Exclude<Phase, 0>, string>> = {
 };
 
 /**
- * The demo's sample developer's usage days (DEMO_PROFILE_ID, handle `lvesela`), only for `/me`, never in team views:
+ * The demo's sample developer's usage days (DEMO_PROFILE_ID, handle `dev-lucie-sample`), only for `/me`, never in team views:
  * Assist in the 28 days to 31 Oct 2026 (completions and chat), Pair in the 28 days to 28 Nov (agent edits on 4 days).
  * Synthetic.
  */
 export const DEMO_ME_ACTIVITY: readonly ToolActivityDay[] = (() => {
   const rows: ToolActivityDay[] = [];
   const day = (end: string, back: number) => minusDays(end, back);
-  for (let i = 0; i < 12; i++) rows.push({ person_key: "lvesela", tool: GITHUB_COPILOT, date: day("2026-10-31", i * 2), surfaces: i % 2 ? ["completion"] : ["completion", "chat"], credits_used: 2, vendor_phase: "Phase 1" });
-  for (let i = 0; i < 14; i++) rows.push({ person_key: "lvesela", tool: GITHUB_COPILOT, date: day("2026-11-28", i * 2), surfaces: i < 4 ? ["completion", "chat", "ide_agent"] : ["completion"], credits_used: i < 4 ? 9 : 3, vendor_phase: "Phase 1" });
+  for (let i = 0; i < 12; i++) rows.push({ person_key: "dev-lucie-sample", tool: GITHUB_COPILOT, date: day("2026-10-31", i * 2), surfaces: i % 2 ? ["completion"] : ["completion", "chat"], credits_used: 2, vendor_phase: "Phase 1" });
+  for (let i = 0; i < 14; i++) rows.push({ person_key: "dev-lucie-sample", tool: GITHUB_COPILOT, date: day("2026-11-28", i * 2), surfaces: i < 4 ? ["completion", "chat", "ide_agent"] : ["completion"], credits_used: i < 4 ? 9 : 3, vendor_phase: "Phase 1" });
   return rows;
 })();

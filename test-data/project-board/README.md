@@ -17,11 +17,11 @@
 4. Under **Files for this project**, click **Load files** and pick the repository report and both usage files. You should see:
    - **Merged pull requests per person a week** (the hero): "7 merged pull requests per person a week"; "140 merged in the 28 days, 5 people on the roster used Copilot. Up from 5 a week at the start."; "Starting point: 28 Aug 2026 to 24 Sept 2026". `kestrel-web` is not counted: it isn't in the project.
    - **Pull requests an agent wrote**: "37% of merged pull requests", "Up from 14% at the start."
-   - **Time to first review**: "3.5 hours typical wait", "On slow days, 1 in 10 waited 13 hours or more. Up from 3 hours at the start."
-   - **Phases of the people on the project**: "Median phase: Pair"; Assist 2, Pair 1, Delegate 1, Orchestrate 1. Counts only, no names.
+   - **Time to first review**: "3.5 hours typical wait", "On slow days, 1 in 10 waited 13 hours or more. The typical wait is longer than 3 hours at the start."
+   - **Phases: how much work people hand to AI**: "Median phase: Pair"; Assist 2, Pair 1, Delegate 1, Orchestrate 1. Counts only, no names.
    - **Credits of people working here**: "100 AI credits" and "No one on this roster is on another project here".
    - **Files for this project**: "Repository report: 2 of 2 repositories. Delivery file: none of the project's repositories yet. Usage export: 5 of 5 people on the roster found."
-5. Click **Files and data** at the bottom: the three files are listed there. Click **Project** in the menu: the board is as you left it.
+5. Click **Files & data** at the bottom: the three files are listed there. Click **Project** in the menu: the board is as you left it.
 
 ## 2. A person on two projects
 
@@ -36,11 +36,11 @@ Open **Settings**, switch off **Costs per team**, and go back to **Project**: th
 
 ## 4. The demo
 
-Reload, open **How is AI helping my project?** and click **Try the demo**. Two invented projects, "Checkout revamp" and "Fleet map", show every card; `jsvoboda` is on both, so each credits card shows only "About … AI credits". **Leave the demo** takes both projects away again.
+Reload, open **How is AI helping my project?** and click **Try the demo**. Two invented projects, "Checkout revamp" and "Fleet map", show every card; `dev-jan-sample` is on both, so each credits card shows only "About … AI credits". **Leave the demo** takes both projects away again.
 
 ## 5. Team pack
 
-With the Osprey project set up, go to **Files and data**, load `../adapter-layer/team-pack-osprey-profiles.json` (a team pack needs profiles; answer "Not now" if it asks about the Circle), then **Save team pack**, reload the page, and load the pack: the project, its repository days and its starting point come back. Phases and credits come back because the five people have profiles in the pack; roster people without a profile would lose their usage days (Backlog).
+With the Osprey project set up, go to **Files & data**, load `../adapter-layer/team-pack-osprey-profiles.json` (a team pack needs profiles; answer "Not now" if it asks about the Circle), then **Save team pack**, reload the page, and load the pack: the project, its repository days and its starting point come back. Phases and credits come back because the five people have profiles in the pack; roster people without a profile would lose their usage days (Backlog).
 
 ## 6. Code in Azure Repos: the delivery file
 

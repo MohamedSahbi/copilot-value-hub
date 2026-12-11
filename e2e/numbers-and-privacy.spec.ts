@@ -76,8 +76,8 @@ test("usage without credits: gaps are named, never shown as 0, idle seats or a s
   // Only a few people per team are in this export: show every team, so the seats chart has rows (ADR-0044).
   await showEveryTeam(page);
   const usage = page.getByRole("table", { name: "Usage metrics per GitHub user" });
-  // rnovak's export has no code generations: shown as missing, not 0.
-  await expect(usage.getByRole("row", { name: /rnovak/ })).toContainText("Not in the file");
+  // dev-radek-sample's export has no code generations: shown as missing, not 0.
+  await expect(usage.getByRole("row", { name: /dev-radek-sample/ })).toContainText("Not in the file");
 
   await page.getByRole("tab", { name: "Investment" }).click();
   await expect(page.getByRole("cell", { name: /Self-reported: no one in this team is matched to the usage export/ }).first()).toBeVisible();

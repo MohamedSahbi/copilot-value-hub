@@ -1,4 +1,4 @@
-// DEP-01 "Movement between phases": the same card on `/team` (one team) and `/value` (every team), so both boards
+// DEP-01 "Phases: how much work people hand to AI": the same card on `/team` (one team) and `/value` (every team), so both boards
 // read the same (B3a). Usage is a diagnostic signal, never a target (spec section 8, rule 5).
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
 import type { Movement } from "@/data/team-board";
 import { Tile } from "@/features/board-tile";
+import { SettingsLink } from "@/features/board-frame";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
 const DIAGNOSTIC = "Diagnostic signal, not a performance measure.";
@@ -21,17 +22,17 @@ const phaseName = (p: Phase | null | undefined) => (p === null || p === undefine
 
 /** A count under N: says what is missing and never prints the count itself (AT-02, PR #51 review round 2). */
 export function NotEnough({ floor, what }: { floor: number; what: string }) {
-  return <p className="text-sm"><span className="font-medium">Not enough data.</span> {`Fewer than ${floor} ${what}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people"). Change in Settings.`}</p>;
+  return <p className="text-sm"><span className="font-medium">Not enough data.</span> {`Fewer than ${floor} ${what}. Numbers show from ${floor} (the Circle's "Hide teams with fewer than ${floor} people").`} Change in <SettingsLink />.</p>;
 }
 
 /** `every`: the card on `/value`, for every team in the Circle together; the baseline is the sum of the teams' own. */
-export function MovementTile({ m, floor, every, title = "Movement between phases" }: { m: Movement; floor: number; every?: boolean; title?: string }) {
+export function MovementTile({ m, floor, every }: { m: Movement; floor: number; every?: boolean }) {
   const who = every ? "every team together" : "this team";
   const [github, setGithub] = useState(false);
   const b = m.baseline;
   return (
-    <Tile id="movement" title={title} kpis={["DEP-01"]} label="Solid"
-      intro={`How much work people hand to AI, from 0 Not engaged to 4 Orchestrate, now (${day(m.windowStart)} to ${day(m.windowEnd)}) against ${every ? "the starting point for every team together" : "the team's baseline"}. People with Copilot use in those 28 days${every ? "" : "; the funnel below counts the others"}. ${DIAGNOSTIC}`}>
+    <Tile id="movement" title="Phases: how much work people hand to AI" kpis={["DEP-01"]} label="Solid"
+      intro={`From 0 Not engaged to 4 Orchestrate, now (${day(m.windowStart)} to ${day(m.windowEnd)}) against ${every ? "the starting point for every team together" : "the team's baseline"}. People with Copilot use in those 28 days${every ? "" : "; the funnel below counts the others"}. ${DIAGNOSTIC}`}>
       {!m.people.ok ? <NotEnough floor={floor} what={`people in ${who} used Copilot in the 28 days`} /> : (
         <>
           <div className="space-y-1">

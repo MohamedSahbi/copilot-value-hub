@@ -15,8 +15,8 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
 
   // Synthetic usage export: one sample handle in capitals, one with an EMU-style ending, one stranger, one broken line.
   const ndjson = [
-    { user_login: "TBROZ", day: "2026-11-02", user_initiated_interaction_count: 3 },
-    { user_login: "lvesela_acme", day: "2026-11-02", used_chat: true },
+    { user_login: "DEV-TOMAS-SAMPLE", day: "2026-11-02", user_initiated_interaction_count: 3 },
+    { user_login: "dev-lucie-sample_acme", day: "2026-11-02", used_chat: true },
     { user_login: "zz-ghost", day: "2026-11-02", used_agent: true },
   ].map((l) => JSON.stringify(l)).join("\n") + "\nnot json\n";
   await page.locator('input[type="file"]').setInputFiles({ name: "usage.ndjson", mimeType: "application/x-ndjson", buffer: Buffer.from(ndjson) });
@@ -131,8 +131,8 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
-  await circle.getByLabel("You (the lead)").fill("@TBroz");
-  await circle.getByLabel("Your direct reports").fill("lvesela, mholub\nnobody-yet <b>");
+  await circle.getByLabel("You (the lead)").fill("@Dev-Tomas-Sample");
+  await circle.getByLabel("Your direct reports").fill("dev-lucie-sample, dev-marek-sample\nnobody-yet <b>");
   await circle.getByLabel("Your direct reports").blur();
   await expect(circle.getByText("Not GitHub handles or work emails, left out: <b>.")).toBeVisible();
   await circle.getByRole("switch", { name: "Count my own answers in the team average" }).click();
@@ -146,7 +146,7 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   await expect(page.getByTestId("waiting-for")).toContainText("Waiting for: nobody-yet");
   await expect(page.getByRole("rowheader", { name: /Tomáš Brož/ })).toContainText("Lead");
   await expect(page.getByText("Not in your Circle").first()).toBeVisible();
-  await page.getByRole("button", { name: "Add to Circle: akrejci" }).click();
+  await page.getByRole("button", { name: "Add to Circle: dev-anna-sample" }).click();
   await expect(page.getByTestId("waiting-for")).toContainText("3 of 4");
   await expectNoA11yIssues(page);
 
@@ -154,9 +154,9 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   await page.reload();
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
-  await expect(circle.getByLabel("You (the lead)")).toHaveValue("tbroz");
+  await expect(circle.getByLabel("You (the lead)")).toHaveValue("dev-tomas-sample");
   await expect(circle.getByLabel("Your direct reports")).toHaveValue("");
-  expect(await page.evaluate(() => localStorage.getItem("cvh:settings"))).not.toContain("lvesela");
+  expect(await page.evaluate(() => localStorage.getItem("cvh:settings"))).not.toContain("dev-lucie-sample");
   expect(errors).toEqual([]);
 });
 
