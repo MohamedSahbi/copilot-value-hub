@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { boardById } from "@/data/boards";
-import { shareBoxAfter, shareFromPercent, shareText } from "@/data/costs";
+import { HOURS_PER_YEAR, bandText, shareBoxAfter, shareFromPercent, shareText } from "@/data/costs";
 import { addDemo, hasDemo, nothingLoaded, removeDemo, shownCosts } from "@/data/demo";
 import { MIN_MERGED_PRS } from "@/data/delivery";
 import { MAX_STORIES, MONEY_MAX, VALUE_TYPES, cleanStory, mergeStories, storiesSummary, type ValueStory, type ValueType } from "@/data/stories";
@@ -303,13 +303,18 @@ function ShareInput({ share, onChange }: { share?: number; onChange: (v: number 
 function CostTile({ c, share, onShare }: { c: CostLine; share?: number; onShare: (v: number | undefined) => void }) {
   const cur = c.currency;
   return (
-    <Tile id="cost" wide title="Cost, break-even and return" kpis={["INV-01", "INV-03"]} label="Solid"
+    <Tile id="cost" wide title="Cost, break-even and return" kpis={["INV-01", "INV-03"]} label={c.estimated.length ? "Estimated" : "Solid"}
       intro={'Shown because "Costs per team" is on for this Circle. Seats, AI credits, training and practice this month, typed per team on Investment, for teams at or above the Circle\'s smallest team size.'}>
       {c.teams.length ? (
         <>
           <p className="text-2xl font-semibold tracking-tight" data-testid="cost-total">{money(c.total, cur)} <span className="text-base font-normal">this month, {c.teams.length} {c.teams.length === 1 ? "team" : "teams"}</span></p>
           {c.perPr !== null && <p className="text-sm" data-testid="cost-per-pr">{`About ${money(c.perPr, cur)} per merged PR (all PRs, not only those written with AI).`}</p>}
           <p className="text-sm" data-testid="break-even"><span className="font-medium">{`Break-even: ${num(c.breakEven)} ${num(c.breakEven) === "1" ? "hour" : "hours"}`}</span>{` saved per person a week covers this cost. ${c.above} of ${people(c.answered)} who answered say they save at least that.`}</p>
+          {c.estimated.length > 0 && (
+            <p className="text-sm" data-testid="cost-band">
+              <span className="font-medium">Estimated hourly cost</span>{` for ${c.estimated.map((e) => `${e.team} (${bandText(e.band, cur)} band)`).join(", ")}: a typical developer cost picked on Investment, not typed. It counts in training, practice, break-even and the return.`}
+            </p>
+          )}
           <div className="space-y-2 border-t pt-3">
             <p className="font-medium">Return on investment</p>
             <ShareInput share={share} onChange={onShare} />
@@ -318,12 +323,13 @@ function CostTile({ c, share, onShare }: { c: CostLine; share?: number; onShare:
             ) : <p className="text-sm" data-testid="roi-none">No return shows until you set the share: saved time isn't delivered work on its own.</p>}
           </div>
         </>
-      ) : <p className="text-sm"><span className="font-medium">No team has all it needs yet.</span> Each team needs its costs and an hourly cost on Investment, and enough people who answered how much time they save.</p>}
+      ) : <p className="text-sm"><span className="font-medium">No team has all it needs yet.</span> Each team needs its costs and an hourly cost on Investment (type it, or pick a typical developer cost there), and enough people who answered how much time they save.</p>}
       {c.left.length > 0 && <p className="text-sm text-muted-foreground">{`Not counted: ${c.left.map((l) => `${l.team} (${l.why})`).join("; ")}.`}</p>}
       <p className="text-sm print:hidden"><Link to="/explore" state={{ tab: "invest" }} className="underline underline-offset-4 hover:text-foreground">Type or change costs on Investment</Link></p>
       <HowCalculated>
         <li>Break-even = this month's cost ÷ (people who answered × 4.33 weeks × each team's hourly cost).</li>
         <li>Return = (hours saved × 4.33 × hourly cost × the share − cost) ÷ cost, for the low, typical and high answers. Only people who answered count; nobody is extrapolated.</li>
+        <li>A typical developer cost picked on Investment becomes an hourly cost: the yearly amount ÷ {HOURS_PER_YEAR.toLocaleString("en-GB")} working hours. Teams that use one are marked Estimated.</li>
         <li>Value stories are not added in: they would count some hours twice.</li>
       </HowCalculated>
     </Tile>

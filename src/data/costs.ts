@@ -44,6 +44,8 @@ export const COST_BANDS = [60_000, 90_000, 120_000, 160_000] as const;
 export const HOURS_PER_YEAR = 1600;
 /** The hourly cost of a yearly band, rounded to a whole amount: 120,000 a year is 75 an hour. */
 export const hourlyFromYear = (year: number): number => Math.round(year / HOURS_PER_YEAR);
+/** A band in words: "120,000 EUR a year". */
+export const bandText = (year: number, currency = ""): string => `${year.toLocaleString("en-GB")}${currency.trim() ? ` ${currency.trim()}` : ""} a year`;
 /** True when a team's hourly cost came from a band, not typed: it is shown as Estimated. */
 export const bandEstimated = (c: TeamCosts | undefined): boolean => !!c && c.hourlyBand !== undefined && c.hourlyCost === hourlyFromYear(c.hourlyBand);
 

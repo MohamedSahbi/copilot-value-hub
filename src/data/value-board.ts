@@ -5,7 +5,7 @@
 import type { HubSettings, Response } from "@/data/assessment";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import type { DeliveryRecord, ToolActivityDay } from "@/data/canonical";
-import type { Costs } from "@/data/costs";
+import { bandEstimated, type Costs } from "@/data/costs";
 import { DELIVERY_WEEKS, MIN_MERGED_PRS, median, teamRows } from "@/data/delivery";
 import { combineSmallTeams, groupFloor, type TeamUnit } from "@/data/floors";
 import type { HandleLink } from "@/data/matching";
@@ -71,6 +71,8 @@ export interface CostLine {
   value: Range;
   /** ROI range with the share of saved time that becomes delivered work. Null until the share is set (decision 119). */
   roi: Range | null;
+  /** Counted teams whose hourly cost came from a developer cost band, not typed (B3c): the numbers are Estimated. */
+  estimated: { team: string; band: number }[];
 }
 
 export interface ValueBoardInput {
@@ -190,7 +192,7 @@ export function costLine(input: ValueBoardInput, records: Response[], delivery: 
     team: r.team,
     why: !r.cost ? `missing ${r.missing.join(", ")}` : r.held.roi ? `fewer than ${floor} people answered how much time they save` : "no one answered how much time they save",
   }));
-  if (!counted.length) return { currency: input.costs.currency, total: 0, teams: [], left, breakEven: 0, above: 0, answered: 0, perPr: null, value: [0, 0, 0], roi: null };
+  if (!counted.length) return { currency: input.costs.currency, total: 0, teams: [], left, breakEven: 0, above: 0, answered: 0, perPr: null, value: [0, 0, 0], roi: null, estimated: [] };
   const total = sum(counted.map((r) => r.cost!.total));
   const hoursCost = sum(counted.map((r) => r.roi!.people * WEEKS_PER_MONTH * r.costs.hourlyCost!));
   const breakEven = total / hoursCost;
@@ -207,6 +209,7 @@ export function costLine(input: ValueBoardInput, records: Response[], delivery: 
   return {
     currency: input.costs.currency, total, teams: counted.map((r) => r.team), left, breakEven,
     above: hours.filter((h) => h[1] >= breakEven).length, answered: hours.length, perPr, value, roi,
+    estimated: counted.filter((r) => bandEstimated(r.costs)).map((r) => ({ team: r.team, band: r.costs.hourlyBand! })),
   };
 }
 

@@ -9,7 +9,8 @@ import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/as
 import { MONTH_DAYS, oldestExport, usagePeriod, type UserMetric } from "@/data/usage";
 import { demoCostsHidden, shownCosts } from "@/data/demo";
 import { DEF } from "@/data/definitions";
-import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
+import { COST_BANDS, COST_KEYS, HOURS_PER_YEAR, applyBand, bandEstimated, bandText, hourlyFromYear, type Costs, type TeamCosts } from "@/data/costs";
+import { Button } from "@/components/ui/button";
 import { missingText, teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
@@ -162,6 +163,7 @@ function CostInputs({ rows, costs, onCosts, noProfiles }: { rows: TeamValue[]; c
           Costs are loaded for {listOf(noProfiles)}, but no one from {noProfiles.length === 1 ? "that team" : "those teams"} has shared a profile on this page, so {noProfiles.length === 1 ? "it is" : "they are"} not shown. Load their profiles or team pack in Files &amp; data, or check that the team names match.
         </p>
       )}
+      <BandPicker rows={rows} costs={costs} onCosts={onCosts} />
       <div className="mt-4 space-y-4">
         {rows.map((r, ti) => (
           <fieldset key={r.team} className="rounded-md border p-3">
@@ -171,8 +173,10 @@ function CostInputs({ rows, costs, onCosts, noProfiles }: { rows: TeamValue[]; c
                 const id = `${base}-${ti}-${k}`;
                 return (
                   <div key={k} className="grid gap-1">
-                    <Label htmlFor={id} className="text-xs">{COST_LABEL[k].label}</Label>
-                    <CostInput id={id} value={r.costs[k]} hint={COST_LABEL[k].unit} onCommit={(v) => set(r.team, k, v)} />
+                    <Label htmlFor={id} className="text-xs">{COST_LABEL[k].label}{k === "hourlyCost" && bandEstimated(r.costs) && <EstimatedBadge />}</Label>
+                    <CostInput id={id} value={r.costs[k]} estimated={k === "hourlyCost" && bandEstimated(r.costs)}
+                      hint={k === "hourlyCost" && bandEstimated(r.costs) ? `${COST_LABEL[k].unit}, from the ${bandText(r.costs.hourlyBand!, costs.currency)} band` : COST_LABEL[k].unit}
+                      onCommit={(v) => set(r.team, k, v)} />
                   </div>
                 );
               })}
@@ -184,14 +188,57 @@ function CostInputs({ rows, costs, onCosts, noProfiles }: { rows: TeamValue[]; c
   );
 }
 
+function EstimatedBadge() {
+  return <Badge variant="outline" className="ml-1.5 border-amber-700 text-amber-900 dark:text-amber-200">Estimated</Badge>;
+}
+
+/**
+ * Cost quick start (B3c, decision 210): one row of yearly developer cost bands that fills the hourly cost of every team
+ * with none typed. Nothing is picked until the lead picks; typed numbers always win (ADR-0004, decision 201).
+ */
+function BandPicker({ rows, costs, onCosts }: { rows: TeamValue[]; costs: Costs; onCosts: (c: Costs) => void }) {
+  const teams = rows.map((r) => r.team);
+  const banded = rows.filter((r) => bandEstimated(r.costs));
+  const typed = rows.filter((r) => r.costs.hourlyCost !== undefined && !bandEstimated(r.costs));
+  // Every team typed its own: nothing to fill, so the picker stays out of the way.
+  if (typed.length === rows.length) return null;
+  const picked = banded.length && banded.every((r) => r.costs.hourlyBand === banded[0].costs.hourlyBand) ? banded[0].costs.hourlyBand : undefined;
+  const pick = (band: number | null) => {
+    const shown = shownCosts(costs);
+    const r = applyBand(shown, teams, band);
+    onCosts({ ...costs, teams: { ...costs.teams, ...Object.fromEntries(r.filled.map((t) => [t, r.costs.teams[t]])) }, updated: r.costs.updated });
+  };
+  return (
+    <div role="group" aria-labelledby="band-h" aria-describedby="band-d" className="mt-4 rounded-md border p-3" data-testid="cost-bands">
+      <p id="band-h" className="text-sm font-medium">No hourly cost yet? Pick a typical full cost of a developer</p>
+      <p id="band-d" className="max-w-prose text-xs text-muted-foreground">
+        Salary plus employer costs, per year{costs.currency.trim() ? `, in ${costs.currency.trim()}` : ""}. It fills the hourly cost of every team that has none typed; a team you type yourself keeps your number. An hour is a year ÷ {HOURS_PER_YEAR.toLocaleString("en-GB")} working hours (about 220 days of 7.3 hours). A modelling choice, not payroll data: ask finance for a better figure.
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {COST_BANDS.map((b) => (
+          <Button key={b} type="button" size="sm" variant={picked === b ? "default" : "outline"} aria-pressed={picked === b} onClick={() => pick(b)}>
+            {bandText(b, costs.currency)} · {hourlyFromYear(b)} an hour
+          </Button>
+        ))}
+        {banded.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => pick(null)}>Clear the band</Button>}
+      </div>
+      {banded.length > 0 && (
+        <p className="mt-2 text-xs" data-testid="band-filled">
+          Estimated from a band: {listOf(banded.map((r) => r.team))}.{typed.length > 0 && ` Kept as typed: ${listOf(typed.map((r) => r.team))}.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Keeps the typed text while editing and saves on blur, so "1." or an empty box doesn't jump around. */
-function CostInput({ id, value, hint, onCommit }: { id: string; value?: number; hint: string; onCommit: (v: string) => void }) {
+function CostInput({ id, value, hint, estimated, onCommit }: { id: string; value?: number; hint: string; estimated?: boolean; onCommit: (v: string) => void }) {
   const [text, setText] = useState(value === undefined ? "" : String(value));
   const [shown, setShown] = useState(value);
   if (shown !== value) { setShown(value); setText(value === undefined ? "" : String(value)); }
   return (
     <>
-      <Input id={id} type="number" inputMode="decimal" min={0} step="any" value={text} aria-describedby={`${id}-hint`}
+      <Input id={id} type="number" inputMode="decimal" min={0} step="any" value={text} aria-describedby={`${id}-hint`} className={estimated ? "border-amber-700" : undefined}
         onChange={(e) => setText(e.target.value)} onBlur={() => onCommit(text)} />
       <span id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</span>
     </>
