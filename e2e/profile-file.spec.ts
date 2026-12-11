@@ -124,7 +124,7 @@ test("settings are remembered after a refresh, and the invite carries switched-o
   await page.getByRole("switch", { name: /Model choice/ }).click();
   await page.getByLabel("Circle name").fill("Platform");
   await page.getByLabel("Circle name").blur();
-  await expect(page.getByLabel("Invite link")).toHaveValue(/&off=models$/);
+  await expect(page.getByLabel("Invite link")).toHaveValue(/&off=models&cost=0$/);
 
   await page.reload();
 
