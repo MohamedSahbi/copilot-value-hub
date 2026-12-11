@@ -322,7 +322,7 @@ export function MePage() {
           {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec), with the learning habit beside them. */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3 items-start">
             <div className="md:col-span-2">
-              <TipsCard data={tipData!} marks={(sample ?? own)?.tipMarks ?? {}} profileId={own?.id} onMarks={own && !demo ? setMarks : undefined} demo={demo} />
+              {tipData && <TipsCard data={tipData} marks={(sample ?? own)?.tipMarks ?? {}} profileId={own?.id} onMarks={own && !demo ? setMarks : undefined} demo={demo} />}
             </div>
             <LearningCard />
           </div>

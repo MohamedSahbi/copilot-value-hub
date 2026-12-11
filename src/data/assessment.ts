@@ -356,7 +356,7 @@ export interface Response {
   fluency?: FluencySummary[];
   /** The developer's own notes where they think the data is wrong (ADR-0018). */
   notes?: ContextNote[];
-  /** "Done" and "Skip" ticks on growth-plan tips (ADR-0022). Never saved in a team pack. */
+  /** "Done" and "Not for me" (`skip`) ticks on Your tips on `/me` (ADR-0022, ADR-0058). Never saved in a team pack. */
   tipMarks?: Record<string, TipMark>;
   /** The developer's own results on "Where am I with AI?", one per day (B1). For their own view only: never in a team pack. */
   checks?: SelfCheck[];

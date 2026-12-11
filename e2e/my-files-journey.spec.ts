@@ -3,7 +3,7 @@ import { expectNoA11yIssues } from "./a11y";
 import { fileRow, yourFiles } from "./your-files";
 
 // A developer's path with the kit's folder (decision 183): arrive on "Where am I with AI?", find how to fill the folder,
-// load it in one pick, see every card filled, go to Profile & tips and come back with nothing lost.
+// load it in one pick, see every card filled, go to Value and come back with nothing lost.
 
 test("a developer loads their whole folder on /me in one pick, and keeps it when they come back", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
