@@ -38,6 +38,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| `/explore`'s Team board and Investment still say "Change in Settings" as plain text (`board.tsx`, `investment.tsx`); the boards link it since Q2 (F15) | PR #70 review round 1 | B5 |
+| ADR-0037 and ADR-0055 still say "Files and data"; the app says "Files & data" since Q2 (F13). A wording-only edit, with the owner's OK and a decision-log line (ADR-0034) | PR #70 review round 1 | with the next ADR change |
 | Accessibility check in Firefox: axe crashes Firefox's page in CI on boards with data (11 Dec, Playwright 1.65), so `e2e/a11y.ts` skips it there. Try again after each Playwright update and remove the skip when it passes | PR #68 | when Playwright updates |
 | From a board, "Full self-assessment", "Profile & tips", "Files and data" and "Settings" open `/explore`, where no board is marked in the menu and nothing leads back. Add a "Back to …" link (the board's question) until B5 retires the tabs | Q2 (F2) | before B5 |
 | `/me` empty has four file buttons and two green buttons; after answering, nine choices at the bottom; "Load my files" moves and changes style between states | Q2 (F3) | U1 |
