@@ -59,7 +59,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0054](0054-who-counts-on-a-board.md) | Who counts on a board: your own IDs on `/me`, a typed roster on `/project` | Accepted | privacy, identity, projects |
 | [ADR-0055](0055-your-files-for-me-gathered-by-the-kit.md) | Your files for `/me` are gathered by the kit and loaded as one folder | Accepted, amended by ADR-0056 | data, agents, privacy, ux |
 | [ADR-0056](0056-one-your-files-card-on-me.md) | One "Your files" card on `/me` names and loads every file | Accepted | ux, data |
-| [ADR-0057](0057-ask-only-what-the-kpis-need.md) | `/me` asks only what the KPIs need; the 42 questions go | Accepted, amends ADR-0016 | data, ux, privacy |
+| [ADR-0057](0057-ask-only-what-the-kpis-need.md) | `/me` asks what the KPIs need and four questions of context; the 42 questions go | Accepted, amends ADR-0016 | data, ux, privacy |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)

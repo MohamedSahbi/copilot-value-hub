@@ -83,8 +83,8 @@ export type Lens = "confidence" | "trust" | "frustration" | "flow";
  * 3 (B5a, Q2 F4): `/me` question eb5 is worded positively ("My AI-assisted PRs pass review without major rework"
  * instead of "Reviewers rarely send my AI-assisted PRs back for rework"). Same direction on the same "Rarely true …
  * Always true" scale, so earlier answers compare directly. The 42 questions below are no longer asked on `/me`: it asks
- * only what the KPIs need beyond its 14 questions, in `more-questions.ts` (time saved `d1`/`d1x` as before, and the new
- * `exp2` to `exp4`). Profiles with older answers still load and read as before.
+ * what the KPIs need beyond its 14 questions and four of context, in `more-questions.ts` (time saved `d1`/`d1x`
+ * as before, the new `exp2` to `exp4`, and `c2`, `needs`, `win`, `pain` as before). Profiles with older answers still load and read as before.
  */
 export const QUESTION_BANK_VERSION = 3;
 

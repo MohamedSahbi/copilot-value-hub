@@ -1,7 +1,8 @@
 // "More questions" on `/me` (B5a, question bank 3): the only self-reported answers the 28 KPIs need beyond the 14
-// questions of "Where am I with AI?". Everything else comes from data: the usage export, the AI Fluency file, the
-// delivery file (Mohamed, 11 Dec: "better to be based on data"). Kept in the person's own profile file; team views read
-// them only as counts from 5 people (metric-definitions.md, EXP-01 to EXP-04).
+// questions of "Where am I with AI?" (EXP-01 to EXP-04), and four about the person's situation, so numbers sit next
+// to people's words and context (PRODUCT.md; Mohamed's pick B, 11 Dec, decision 218). Everything else comes from data:
+// the usage export, the AI Fluency file, the delivery file. Kept in the person's own profile file; team views read the
+// answers only as counts from 5 people, and the words without a name (metric-definitions.md).
 import { QUESTIONS, cleanAnswers, shownFor, type Answers, type Question } from "@/data/assessment";
 
 const HOUR_BANDS = [
@@ -31,15 +32,20 @@ export const MORE_QUESTIONS: readonly Question[] = [
     id: "exp4", section: "More questions", kind: "single", prompt: "In a typical week, how many hours do you have set aside to learn and practise AI tools?",
     options: [...HOUR_BANDS.slice(0, 4), { value: "4+", label: "More than 4 hours" }],
   },
+  // Your situation: context for the numbers, not a score. Same ids as before, so older profiles read the same.
+  { ...byId("c2"), section: "Your situation" },
+  { ...byId("needs"), section: "Your situation" },
+  { ...byId("win"), section: "Your situation" },
+  { ...byId("pain"), section: "Your situation" },
 ];
 
 const IDS = new Set(MORE_QUESTIONS.map((q) => q.id));
-/** Questions every person answers (the number under "More than 8 hours" is optional). */
+/** Questions every person answers: the four for the KPIs and "Was last month typical?". The rest are optional. */
 export const MORE_REQUIRED = MORE_QUESTIONS.filter((q) => !q.optional);
 
 /** The answers to these questions alone, as saved: a conditional answer whose condition no longer holds is dropped. */
 export function moreAnswers(answers: Answers): Answers {
-  const mine = Object.fromEntries(Object.entries(answers).filter(([k, v]) => IDS.has(k) && v !== "" && v !== undefined));
+  const mine = Object.fromEntries(Object.entries(answers).filter(([k, v]) => IDS.has(k) && v !== "" && v !== undefined && !(Array.isArray(v) && !v.length)));
   const shown = Object.fromEntries(Object.entries(mine).filter(([k]) => shownFor(MORE_QUESTIONS.find((q) => q.id === k)!, mine)));
   return cleanAnswers(shown);
 }

@@ -339,7 +339,10 @@ export function hasDemo(cur: DemoParts): boolean {
 }
 
 /** The demo developer's "More questions" answers (invented), only for `/me`, under the sample profile's own answers. */
-export const DEMO_ME_MORE: Readonly<Record<string, string>> = { d1: "2-4", exp2: "4", exp3: "1-2", exp4: "lt1" };
+export const DEMO_ME_MORE: Readonly<Record<string, string | string[]>> = {
+  d1: "2-4", exp2: "4", exp3: "1-2", exp4: "lt1", c2: "typical", needs: ["time", "reviews"],
+  win: "Test scaffolding for a new service in an hour.", pain: "The agent loses track in our large repo.",
+};
 
 /**
  * The demo developer's AI Fluency file (invented), only for `/me`, like `DEMO_ME_ACTIVITY`: never in team views, so the

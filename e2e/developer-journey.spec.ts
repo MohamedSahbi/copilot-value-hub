@@ -30,27 +30,33 @@ test("a developer answers, adds files and the more questions on /me, leaves and 
 
   // The four more questions, on this page (question bank 3): no second form elsewhere.
   const more = page.getByRole("region", { name: "More questions: your time and how it feels" });
-  await expect(more).toContainText("4 questions");
-  await more.getByRole("button", { name: "Answer 4 more questions" }).click();
+  await expect(more).toContainText("4 questions, then 4 about your situation (3 optional)");
+  await more.getByRole("button", { name: "Answer 8 more questions" }).click();
   await more.getByRole("radio", { name: "More than 8 hours" }).first().check();
   await more.getByRole("spinbutton").fill("12");
   await more.getByRole("radio", { name: "Agree", exact: true }).check();
   await more.getByRole("radiogroup").nth(2).getByRole("radio", { name: "1–2 hours" }).check();
   await more.getByRole("radiogroup").nth(3).getByRole("radio", { name: "Under 1 hour" }).check();
+  await expect(more.getByRole("heading", { name: "Your situation: context for your numbers, not a score" })).toBeVisible();
+  await more.getByRole("radio", { name: "Heavier on admin, meetings or support" }).check();
+  await more.getByRole("checkbox", { name: "Protected time to practise" }).check();
+  await more.getByRole("textbox").first().fill("Tests for a new service in an hour");
   await expectNoA11yIssues(page);
   await more.getByRole("button", { name: "Save my answers" }).click();
   await expect(more).toContainText("More than 8 hours (about 12 hours)");
+  await expect(more).toContainText('"Tests for a new service in an hour"');
+  await expect(more).not.toContainText("Biggest frustration");
   await expect(more.getByRole("link", { name: "Time saved" })).toBeVisible();
   await expectNoA11yIssues(page);
   await page.screenshot({ path: test.info().outputPath("me-joined.png"), fullPage: true });
 
-  // Keep it: the profile file made here holds the answers (4, and the number of hours under "More than 8 hours").
+  // Keep it: the profile file made here holds the answers (the five asked of everyone, the number of hours, what would help and a win).
   const keep = page.getByRole("region", { name: "Keep your result" });
   await keep.getByLabel("Your team").fill("Kite");
   await keep.getByLabel("Name (optional)").fill("Rowan Kite");
   await keep.getByRole("button", { name: "Make my profile file" }).click();
   await keep.getByRole("button", { name: "Download profile file" }).click();
-  await expect(page.getByRole("dialog")).toContainText("5, including any comments you wrote");
+  await expect(page.getByRole("dialog")).toContainText("8, including any comments you wrote");
   await page.keyboard.press("Escape");
 
   // Leave for another board and come back from the menu: the result and the answers are still there.
