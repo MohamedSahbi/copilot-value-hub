@@ -14,7 +14,7 @@ import {
   type Axis, type Change, type CheckItem, type CheckResult, type QuadrantId,
 } from "@/data/self-check";
 import { cn } from "@/lib/utils";
-import { GOAL_TIPS, goalUntil, toolName, type MyPhases, type PhaseGoal } from "@/data/my-phase";
+import { GOAL_TIPS, goalUntil, toolName, withoutPhaseNumber, type MyPhases, type PhaseGoal } from "@/data/my-phase";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
 import { mergeFluency, type FluencySummary } from "@/data/fluency";
@@ -343,7 +343,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle }: {
           <h3 className="text-sm font-semibold">GitHub's own label</h3>
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
             <dt className="text-muted-foreground">How GitHub classifies you</dt>
-            <dd>{t.vendorLabel ? <>{t.vendorLabel} <span className="text-muted-foreground">(GitHub's own scale, Phase 1 to 3, for your latest day, {readableDay(phases.windowEnd)}{t.mapping ? `; ${t.mapping}` : ""})</span></> : "No GitHub label in these days"}</dd>
+            <dd>{t.vendorLabel ? <>{withoutPhaseNumber(t.vendorLabel)} <span className="text-muted-foreground">(GitHub's own label for your latest day, {readableDay(phases.windowEnd)}{t.mapping ? `; ${t.mapping}` : ""})</span></> : "No GitHub label in these days"}</dd>
             <dt className="text-muted-foreground">AI credits used</dt>
             <dd>{t.credits === null ? "Not in your export" : <><span className="tabular-nums">{t.credits.toLocaleString("en-GB")}</span> in these 28 days: GitHub's unit for premium use, not money. Only you see this here.</>}</dd>
           </dl>
@@ -503,7 +503,7 @@ function OverallPhase({ phases, reach }: { phases: MyPhases; reach: NonNullable<
   const change = before === null ? "no earlier 28 days in your files" : before === phase ? "the same as the 28 days before" : `${phase > before ? "up" : "down"} from ${before} ${PHASE_NAMES[before]} the 28 days before`;
   return (
     <div className="space-y-3">
-      <p className="text-xl font-semibold tracking-tight">{phase} {PHASE_NAMES[phase]} <span className="text-sm font-normal text-muted-foreground">(phase {phase} of 4)</span></p>
+      <p className="text-xl font-semibold tracking-tight">{phase} {PHASE_NAMES[phase]} <span className="text-sm font-normal text-muted-foreground">(on a scale of 0 to 4)</span></p>
       <PhaseBar phase={phase} />
       <p className="text-sm">{PHASE_MEANING[phase]}{next !== null && <span className="text-muted-foreground"> Next: {next} {PHASE_NAMES[next]}.</span>}</p>
       <p className="text-xs text-muted-foreground">28 days to {readableDay(phases.windowEnd)} · {change} · your highest phase in any tool</p>

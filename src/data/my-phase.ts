@@ -128,3 +128,6 @@ export const DEMO_ME_ACTIVITY: readonly ToolActivityDay[] = (() => {
   for (let i = 0; i < 14; i++) rows.push({ person_key: "dev-lucie-sample", tool: GITHUB_COPILOT, date: day("2026-11-28", i * 2), surfaces: i < 4 ? ["completion", "chat", "ide_agent"] : ["completion"], credits_used: i < 4 ? 9 : 3, vendor_phase: "Phase 1" });
   return rows;
 })();
+
+/** GitHub's label without its own phase number ("Phase 1 · Code-first" becomes "Code-first"), so `/me`'s phase card holds one phase number: yours, on 0 to 4 (Q2, F20). */
+export const withoutPhaseNumber = (label: string) => label.replace(/^Phase \d+\s*·\s*/i, "");
