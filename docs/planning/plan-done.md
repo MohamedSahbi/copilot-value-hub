@@ -68,7 +68,7 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 
 | Step | What | Depends on | ADRs | Status |
 |---|---|---|---|---|
-| U1 | `/me` file loading (Q2, F3): one card that names every file `/me` takes and loads them at once, per-card buttons become "Add another", one green button per screen. Options as pictures first | Q2 | 0055 | Done: one "Your files" card (`feat/me-file-loading`, decision 211) |
+| U1 | `/me` file loading (Q2, F3): one card that names every file `/me` takes and loads them at once, per-card buttons become "Add another", one green button per screen. Options as pictures first | Q2 | 0055, 0056 | Done: one "Your files" card (`feat/me-file-loading`, decision 211) |
 
 ## Closed Backlog items
 

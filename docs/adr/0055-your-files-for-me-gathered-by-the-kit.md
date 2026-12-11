@@ -1,6 +1,6 @@
 # ADR-0055: Your files for `/me` are gathered by the kit and loaded as one folder
 
-- **Status:** Accepted, amended 2026-12-11 (decision 211)
+- **Status:** Accepted, amended by ADR-0056
 - **Date:** 2026-12-10
 - **Tags:** data, agents, privacy, ux
 - **Decision log:** items 183, 198, 199
@@ -15,7 +15,7 @@
   - It runs `npx -y @rajbos/ai-engineering-fluency fluency --json` (Node 22.14+) and keeps the output as `fluency-<computer>.json`: one file per computer, so a rerun replaces it and never counts twice.
   - Only after the person says yes, it reads the top of one folder they name (usually Downloads) and copies their profile files and a usage export, told apart by what is inside them, never by name. With `--handle`, a profile file with another handle (a colleague's, sent to a lead) stays where it is. Team packs always stay: they hold other people's answers.
   - It says that the usage export needs an org admin, and never tries to get it another way. It prints file kinds and counts only.
-- **"Load my files" on `/me`** takes the whole folder in one pick and sorts every file by its content. Hidden folders, CSV files and team packs are left out and named in one message. The newest profile file opens through the same checks as "Open your profile file" (the saved handle, or "Is this you?", ADR-0010); older files of the same profile (same id or handle) add their results; anyone else's are skipped and counted. AI Fluency files and usage exports load as their own buttons load them, through the same readers (ADR-0042). The button sits in "Your files", after the answer, in the same place in every state; that card names each file with one button per row for one file at a time, and the cards above only show what the files fill (decision 211).
+- **"Load my files" on `/me`** takes the whole folder in one pick and sorts every file by its content. Hidden folders, CSV files and team packs are left out and named in one message. The newest profile file opens through the same checks as "Open your profile file" (the saved handle, or "Is this you?", ADR-0010); older files of the same profile (same id or handle) add their results; anyone else's are skipped and counted. AI Fluency files and usage exports load as their own buttons load them, through the same readers (ADR-0042). The button sits under "Add your data" while a card waits for a file, and next to your profile file once none does; each card keeps its own one-file button.
 - Everything stays in memory (ADR-0022). Nothing new is stored in the browser.
 
 ## Consequences
