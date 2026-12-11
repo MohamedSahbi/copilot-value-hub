@@ -235,6 +235,15 @@ export function TeamBoardPage() {
           )}
           {board.noUsage && <div className="grid gap-4 lg:grid-cols-2"><ReviewTile r={delivery} />{shared && shared.shared > 0 && <SharedResultsTile s={shared} />}{saying}</div>}
 
+          {/* Cost lives on `/value` (ADR-0040; spec: `/team` shows no cost). With cost on, the lead gets there in one step, with this team picked. */}
+          {state.settings.costs && (
+            <section aria-labelledby="team-costs-h" className="space-y-2 rounded-lg border bg-card p-4" data-testid="team-costs">
+              <h2 id="team-costs-h" className="text-base font-semibold tracking-tight">This team's costs</h2>
+              <p className="text-sm text-muted-foreground">"Costs per team" is on for this Circle. Cost and return are on Is AI paying off?, next to what the team brings back.</p>
+              <Button asChild variant="outline" size="sm"><Link to="/value" state={{ team: unit.key }}>{`Type ${unit.label}'s costs and see its return`}</Link></Button>
+            </section>
+          )}
+
           <Playbook cards={cards} />
         </>
       )}
