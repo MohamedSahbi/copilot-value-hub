@@ -52,7 +52,7 @@ test("what is loaded stays when you go back to the question and open another boa
   // The demo is loaded, so the team board shows it and no longer offers the demo.
   await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Movement between phases" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Phases: how much work people hand to AI" })).toBeVisible();
   await page.getByRole("combobox", { name: "Team" }).click();
   await expect(page.getByRole("option", { name: "Customer Portal" })).toBeVisible();
 });

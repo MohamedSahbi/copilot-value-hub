@@ -25,7 +25,7 @@
    - **Same**, Releases that failed: "6% of releases failed, was 6%."
    - **4 to 8 h**, Time people say they save: "5 of 5 people answered."
 3. **Work delivered per person a week**: "36 merged in the 4 weeks by 1 team; 5 people used Copilot then", PR size "142 lines changed, typical, was 115" (rounded).
-4. **How much work people hand to AI**: Assist 3 at the start, 2 now; Delegate 0 then, 1 now. Counts only, no arrows.
+4. **Phases: how much work people hand to AI**: Assist 3 at the start, 2 now; Delegate 0 then, 1 now. Counts only, no arrows.
 5. **Value stories**: "No story yet." Click **Add a value story**, fill in a title, pick Osprey and a kind of value, type 1000 and 5000, and save. The story shows with "1,000 to 5,000". Click the bin to remove it.
 6. Click **Export one page**: the browser's print window opens with the board only (no menu or buttons). Cancel it.
 

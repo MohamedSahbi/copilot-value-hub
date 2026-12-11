@@ -76,7 +76,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByTestId("headline-failures")).toContainText("Same");
   await expect(page.getByTestId("headline-saved")).toContainText("4 to 8 h");
   await expect(page.getByTestId("output")).toContainText("1.8 merged PRs a week per person, was 1.2");
-  await expect(page.getByTestId("tile-movement")).toContainText("How much work people hand to AI");
+  await expect(page.getByTestId("tile-movement")).toContainText("Phases: how much work people hand to AI");
 
   // A value story: typed as text, about a team, and removable.
   await expect(page.getByText("No story yet.")).toBeVisible();

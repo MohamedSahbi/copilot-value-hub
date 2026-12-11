@@ -182,7 +182,7 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await page.goto("/#/me");
   await openOwnFile(page, "test-data/me-quick-pass/profile-dev-kite-two-results.json");
   await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
-  const phase = page.getByRole("region", { name: "Your phase", exact: true });
+  const phase = page.getByRole("region", { name: "Your phase: how much work you hand to AI" });
   await expect(phase).toContainText("Load a GitHub Copilot usage export");
   // Loaded right here, no trip to Files and data (Mohamed, 9 Dec).
   await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
@@ -254,7 +254,7 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
   await page.getByRole("button", { name: "Answer six questions" }).click();
   await answerAll(page, 2);
   await page.getByRole("button", { name: "See my result" }).click();
-  const phase = page.getByRole("region", { name: "Your phase", exact: true });
+  const phase = page.getByRole("region", { name: "Your phase: how much work you hand to AI" });
   await expect(phase).toContainText("The usage loaded here has several people");
   await expect(phase.getByLabel(/GitHub handle/)).toHaveCount(0);
   await expect(phase).not.toContainText("Delegate");
@@ -272,7 +272,7 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
 test("a usage export loaded on /me can be removed on its own, and another loaded, like the AI Fluency file (Mohamed, 9-10 Dec)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
-  const phase = page.getByRole("region", { name: "Your phase", exact: true });
+  const phase = page.getByRole("region", { name: "Your phase: how much work you hand to AI" });
   await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
   await expect(phase).toContainText("The usage loaded here has several people");
   await expect(phase.getByRole("button", { name: "Load another usage export" })).toBeVisible();

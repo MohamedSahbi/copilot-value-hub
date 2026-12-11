@@ -1,4 +1,4 @@
-// DEP-01 "Movement between phases": the same card on `/team` (one team) and `/value` (every team), so both boards
+// DEP-01 "Phases: how much work people hand to AI": the same card on `/team` (one team) and `/value` (every team), so both boards
 // read the same (B3a). Usage is a diagnostic signal, never a target (spec section 8, rule 5).
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -25,13 +25,13 @@ export function NotEnough({ floor, what }: { floor: number; what: string }) {
 }
 
 /** `every`: the card on `/value`, for every team in the Circle together; the baseline is the sum of the teams' own. */
-export function MovementTile({ m, floor, every, title = "Movement between phases" }: { m: Movement; floor: number; every?: boolean; title?: string }) {
+export function MovementTile({ m, floor, every }: { m: Movement; floor: number; every?: boolean }) {
   const who = every ? "every team together" : "this team";
   const [github, setGithub] = useState(false);
   const b = m.baseline;
   return (
-    <Tile id="movement" title={title} kpis={["DEP-01"]} label="Solid"
-      intro={`How much work people hand to AI, from 0 Not engaged to 4 Orchestrate, now (${day(m.windowStart)} to ${day(m.windowEnd)}) against ${every ? "the starting point for every team together" : "the team's baseline"}. People with Copilot use in those 28 days${every ? "" : "; the funnel below counts the others"}. ${DIAGNOSTIC}`}>
+    <Tile id="movement" title="Phases: how much work people hand to AI" kpis={["DEP-01"]} label="Solid"
+      intro={`From 0 Not engaged to 4 Orchestrate, now (${day(m.windowStart)} to ${day(m.windowEnd)}) against ${every ? "the starting point for every team together" : "the team's baseline"}. People with Copilot use in those 28 days${every ? "" : "; the funnel below counts the others"}. ${DIAGNOSTIC}`}>
       {!m.people.ok ? <NotEnough floor={floor} what={`people in ${who} used Copilot in the 28 days`} /> : (
         <>
           <div className="space-y-1">

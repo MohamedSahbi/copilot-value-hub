@@ -192,7 +192,7 @@ export function TeamBoardPage() {
           {board.noUsage ? (
             <section aria-labelledby="no-usage-h" className="space-y-2 rounded-lg border border-amber-700 p-4">
               <h2 id="no-usage-h" className="text-base font-semibold tracking-tight">{state.activity.length ? "No one in this team is in the loaded usage export" : "Load the usage export to fill this board"}</h2>
-              <p className="text-sm">Movement between phases, who has started and who is ready for a next step come from {USAGE_FILE}. {state.activity.length ? "Load this team's export, or check in Files and data that its handles or work emails match the profiles." : "Load it in Files and data; it stays in this tab."}</p>
+              <p className="text-sm">Phases, who has started and who is ready for a next step come from {USAGE_FILE}. {state.activity.length ? "Load this team's export, or check in Files and data that its handles or work emails match the profiles." : "Load it in Files and data; it stays in this tab."}</p>
               <Button asChild size="sm"><Link to="/explore" state={{ tab: "data" }}>Load your own files</Link></Button>
             </section>
           ) : (

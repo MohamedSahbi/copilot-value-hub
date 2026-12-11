@@ -403,7 +403,7 @@ export function ValueBoardPage() {
               <div className="grid gap-4 md:grid-cols-2">
                 {d && <OutputTile d={d} floor={v.floor} />}
                 {d && <ShipTile d={d} floor={v.floor} />}
-                {v.movement && <div className="md:col-span-2"><MovementTile m={v.movement} floor={v.floor} every title="How much work people hand to AI" /></div>}
+                {v.movement && <div className="md:col-span-2"><MovementTile m={v.movement} floor={v.floor} every /></div>}
               </div>
             </Section>
           )}

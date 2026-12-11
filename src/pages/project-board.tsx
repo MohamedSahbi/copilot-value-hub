@@ -178,8 +178,8 @@ function DeliveryTile({ r, wide }: { r: ReviewAndSize | null; wide?: boolean }) 
 function PhasesTile({ b }: { b: ProjectBoard }) {
   const s = b.phases;
   return (
-    <Tile id="phases" title="Phases of the people on the project" kpis={["DEP-01"]} label="Solid"
-      intro={`How much work people on the roster hand to AI, from 0 Not engaged to 4 Orchestrate, in the 28 days. Counts only, never who. From ${USAGE_FILE}. ${DIAGNOSTIC}`}>
+    <Tile id="phases" title="Phases: how much work people hand to AI" kpis={["DEP-01"]} label="Solid"
+      intro={`People on the roster, from 0 Not engaged to 4 Orchestrate, in the 28 days. Counts only, never who. From ${USAGE_FILE}. ${DIAGNOSTIC}`}>
       {s.ok ? (
         <>
           <p className="text-2xl font-semibold tracking-tight" data-testid="project-median">{s.value.median === null ? "No phase" : `Median phase: ${PHASE_NAMES[s.value.median]}`}</p>
