@@ -48,7 +48,8 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByTestId("break-even")).toContainText("Break-even:");
   await expect(page.getByTestId("roi-none")).toBeVisible();
   await page.getByRole("button", { name: "50%" }).click();
-  await expect(page.getByTestId("roi")).toContainText("Between");
+  await expect(page.getByTestId("roi")).toContainText(/^about [+−]?\d+%$/);
+  await expect(page.getByTestId("roi-range")).toContainText("spent brings back about");
   await expect(page.getByRole("button", { name: "50%" })).toHaveAttribute("aria-pressed", "true");
   await expectNoA11yIssues(page);
   await page.screenshot({ path: test.info().outputPath("value-3-cost.png"), fullPage: true });

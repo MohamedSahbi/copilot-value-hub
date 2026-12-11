@@ -17,6 +17,7 @@ import { BoardHeader, BoardLinks, DemoBar, SettingsLink } from "@/features/board
 import { Tile } from "@/features/board-tile";
 import { MovementTile, NotEnough } from "@/features/movement-tile";
 import { useHub } from "@/features/hub-context";
+import { sharedResults, type SharedResults } from "@/data/shared-results";
 import { countPage, track } from "@/lib/stats";
 
 // The team lead's board (step B2, spec "Boards": "How is our adoption journey going, and what is the next step?").
@@ -113,6 +114,27 @@ function ReviewTile({ r }: { r: ReviewAndSize | null }) {
   );
 }
 
+/** What people chose to share from "Where am I with AI?" (B3c): counts only, never who (spec section 7, ADR-0010). */
+function SharedResultsTile({ s }: { s: SharedResults }) {
+  return (
+    <Tile id="shared-results" title="Where people say they are" kpis={[]} label="Estimated"
+      intro={`From "Where am I with AI?" on each person's own page, only for people who ticked "Share my latest result with my lead" when they saved their profile file. ${s.shared} of ${people(s.members)} in this team shared. Self-reported: a start for a 1:1, not a score.`}>
+      {!s.results.length ? (
+        <p className="text-sm" data-testid="shared-results-few">Not enough shared yet: counts show once {s.needed} or more people share, so no one answer stands out.</p>
+      ) : (
+        <>
+          <table className="w-full text-sm">
+            <caption className="sr-only">People per result from "Where am I with AI?"</caption>
+            <thead><tr className="border-b text-left text-xs text-muted-foreground"><th scope="col" className="py-1 font-medium">Result</th><th scope="col" className="py-1 text-right font-medium">People</th></tr></thead>
+            <tbody>{s.results.map((x) => <tr key={x.id} className="border-b last:border-0"><th scope="row" className="py-1.5 text-left font-normal">{x.name}</th><td className="py-1.5 text-right tabular-nums">{x.n}</td></tr>)}</tbody>
+          </table>
+          {s.stages.length > 0 && <p className="text-sm text-muted-foreground">AI Fluency stage: {s.stages.map((x) => `${x.name} ${x.n}`).join(" · ")}</p>}
+        </>
+      )}
+    </Tile>
+  );
+}
+
 /** `/team`: how the team's journey with AI is going, and the next step (ADR-0038, ADR-0043, ADR-0044). */
 export function TeamBoardPage() {
   const b = boardById("team");
@@ -130,6 +152,7 @@ export function TeamBoardPage() {
   const board = useMemo(() => (unit ? teamBoard(state, unit, choice.floor) : null), [state, unit, choice.floor]);
   const cards = board ? cardsFor(redSignals(board)) : [];
   const delivery = useMemo(() => (unit ? reviewAndSize(state.delivery, unit.teams) : null), [state.delivery, unit]);
+  const shared = useMemo(() => (unit ? sharedResults(state.records, unit, choice.floor) : null), [state.records, unit, choice.floor]);
   const tryDemo = () => { commit(addDemo); track("demo-opened"); };
   const note = combinedNote(choice, choice.floor);
   // "Ready for a next step" is drawn only once it has a number; until then the hero says what fills it (DESIGN.md, Layout).
@@ -200,9 +223,11 @@ export function TeamBoardPage() {
               {board.funnel && <FunnelTile f={board.funnel} floor={choice.floor} />}
               {!readyWaits && <ReadyTile r={board.ready!} />}
               <ReviewTile r={delivery} />
+              {/* Not drawn until someone shares: the card would have nothing to show (DESIGN.md, "One hero per board"). */}
+              {shared && shared.shared > 0 && <SharedResultsTile s={shared} />}
             </div>
           )}
-          {board.noUsage && <div className="grid gap-4 lg:grid-cols-2"><ReviewTile r={delivery} /></div>}
+          {board.noUsage && <div className="grid gap-4 lg:grid-cols-2"><ReviewTile r={delivery} />{shared && shared.shared > 0 && <SharedResultsTile s={shared} />}</div>}
 
           <Playbook cards={cards} />
         </>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CHECK_ITEMS, QUADRANTS, QUICK_ITEMS, SHARPEN_ITEMS, axisScore, changeSince, mergeChecks, quadrantOf, resultOf, stageOf, tipParts, withAnswers,
+  CHECK_ITEMS, QUADRANTS, QUICK_ITEMS, SHARPEN_ITEMS, axisScore, changeSince, mergeChecks, quadrantOf, resultOf, sharedResultOf, stageOf, tipParts, withAnswers,
 } from "@/data/self-check";
 import { checksFromRows, selfCheckRows, surveyRows } from "@/data/adapters/profiles";
 import { forTeamPack } from "@/data/files";
@@ -162,5 +162,31 @@ describe("tipParts", () => {
       expect(`${title} ${body}`.trim()).toBe(t.trim());
     }
     expect(tipParts("Review one PR together. Slow down first.")).toEqual({ title: "Review one PR together.", body: "Slow down first." });
+  });
+});
+
+describe("the result shared with the lead (B3c, spec section 7)", () => {
+  const base = { id: "p1", submittedAt: "2026-11-28T09:00:00Z", name: "Dev A", role: "Developer", team: "Heron", answers: {} };
+  const all = (n: number) => Object.fromEntries(CHECK_ITEMS.map((i) => [i.id, n]));
+
+  it("takes the latest result's name and stage, never the answers", () => {
+    const shared = sharedResultOf([{ date: "2026-11-01", answers: all(0) }, { date: "2026-12-01", answers: all(4) }]);
+    expect(shared).toEqual({ date: "2026-12-01", quadrant: "lead", stage: "Strategist" });
+    expect(sharedResultOf([])).toBeUndefined();
+    expect(sharedResultOf([{ date: "2026-12-01", answers: {} }])).toBeUndefined();
+  });
+
+  it("is read from a profile file only when it names a known result and stage", () => {
+    const read = (x: unknown) => { const r = parseResponse(x); return r.ok ? r.value.sharedResult : "not read"; };
+    expect(read({ ...base, sharedResult: { date: "2026-12-01", quadrant: "agentic", stage: "Explorer" } })).toEqual({ date: "2026-12-01", quadrant: "agentic", stage: "Explorer" });
+    expect(read({ ...base, sharedResult: { date: "2026-12-01", quadrant: "boss", stage: "Explorer" } })).toBeUndefined();
+    expect(read({ ...base, sharedResult: { date: "2026-12-01", quadrant: "steps", stage: "<b>" } })).toEqual({ date: "2026-12-01", quadrant: "steps", stage: null });
+  });
+
+  it("stays in the team pack the lead keeps, while the answers stay out", () => {
+    const r = { ...SAMPLE_RESPONSES[0], checks: [{ date: "2026-12-01", answers: all(2) }], sharedResult: { date: "2026-12-01", quadrant: "agentic" as const, stage: "Collaborator" } };
+    const packed = forTeamPack(r);
+    expect(packed.sharedResult).toEqual(r.sharedResult);
+    expect(packed).not.toHaveProperty("checks");
   });
 });

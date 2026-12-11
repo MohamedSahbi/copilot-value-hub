@@ -154,6 +154,24 @@ export function quadrantOf(fluency: number, fundamentals: number): Quadrant {
   return QUADRANTS[strong ? (high ? "lead" : "agentic") : high ? "foundations" : "steps"];
 }
 
+/**
+ * What a person shares with their lead from "Where am I with AI?" when they tick it in the profile file dialog (B3c,
+ * spec section 7): the day, the result's name and the Fluency stage. Never the answers or the phase goal (D-10).
+ */
+export interface SharedResult {
+  date: string;
+  quadrant: QuadrantId;
+  stage: string | null;
+}
+
+export const STAGE_NAMES: readonly string[] = THRESHOLDS.stages.map((s) => s.name);
+
+/** The latest result as it is shared with the lead, or undefined when there is none with a result yet. */
+export function sharedResultOf(checks: readonly SelfCheck[] | undefined): SharedResult | undefined {
+  const last = checks?.length ? resultOf(checks[checks.length - 1]) : undefined;
+  return last?.quadrant ? { date: last.date, quadrant: last.quadrant.id, stage: last.stage } : undefined;
+}
+
 export function resultOf(check: SelfCheck): CheckResult {
   const fluency = axisScore(check.answers, "fluency");
   const fundamentals = axisScore(check.answers, "fundamentals");

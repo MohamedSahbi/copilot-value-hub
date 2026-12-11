@@ -127,6 +127,13 @@ describe("costLine: break-even and ROI with the share (ADR-0040, decisions 119 a
     const more = rows.map((r) => ({ ...r, prs_merged: 10 }));
     expect(costLine(base, hundred, more)!.perPr).toBeCloseTo(10000 / ((40 * 4.33) / 4), 6);
   });
+  it("names the teams whose hourly cost comes from a band (B3c)", () => {
+    expect(costLine(base, hundred, [])!.estimated).toEqual([]);
+    const banded = { ...costs, teams: { Alpha: { ...costs.teams.Alpha, hourlyCost: 75, hourlyBand: 120_000 } } };
+    const c = costLine({ ...base, costs: banded }, hundred, [])!;
+    expect(c.estimated).toEqual([{ team: "Alpha", band: 120_000 }]);
+    expect(c.breakEven).toBeCloseTo(10000 / (100 * 4.33 * 75), 6);
+  });
   it("shows nothing while Costs per team is off", () => {
     expect(costLine({ ...base, settings: { ...base.settings, costs: false } }, hundred, [])).toBeNull();
   });

@@ -119,7 +119,7 @@ The period is **one month**: every input is for one month, and the usage export 
 | AI credits | money per credit, or a money total | With the usage export, credits are counted from `ai_credits_used` and only the price is typed; without it, the month's credit total is typed |
 | Training hours | hours in the month | Hours spent in training |
 | Practice time | hours in the month | Protected practice hours |
-| Hourly cost | money per hour | Turns hours (training, practice, time saved) into money (decision 57). Without it there is no ROI |
+| Hourly cost | money per hour | Turns hours (training, practice, time saved) into money (decision 57). Without it there is no ROI. When none is typed, the lead can pick a typical full yearly cost of a developer (60,000, 90,000, 120,000 or 160,000 in the Circle's currency) and the hourly cost is that ÷ 1,600 working hours, rounded; every number that uses it is then labelled Estimated (B3c, decision 213) |
 | Currency | text label, for example EUR | Display only, no conversion |
 
 Typed inputs live in memory and in the team pack, never in browser storage (ADR-0022).

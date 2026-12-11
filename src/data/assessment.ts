@@ -4,7 +4,7 @@ import { DEFAULT_DEPARTMENT_FLOOR, DEFAULT_TEAM_FLOOR, isFloor, type Floor } fro
 import { cleanSuffix } from "@/data/matching";
 import { cleanHandle, cleanMembers, type Member } from "@/data/roster";
 export type { FluencySummary } from "@/data/fluency";
-import type { SelfCheck } from "@/data/self-check";
+import type { SelfCheck, SharedResult } from "@/data/self-check";
 import type { PhaseGoal } from "@/data/my-phase";
 
 // Question bank, scoring, tips and sample responses for the Copilot value self-assessment.
@@ -357,6 +357,11 @@ export interface Response {
   checks?: SelfCheck[];
   /** A private phase goal for the next 28 days, set on "Where am I with AI?" (D-10). For their own view only: never in a team pack. */
   phaseGoal?: PhaseGoal;
+  /**
+   * The latest result shared with the lead, only when the person ticked it while saving this file (B3c, spec section 7).
+   * Travels in the team pack the lead keeps; never in a copy sent on.
+   */
+  sharedResult?: SharedResult;
   /** The Circle and view the member saw when they saved the file. */
   sharedWith?: CircleSnapshot;
   /** Question bank version the answers were given against (ADR-0016). Missing means 1. */
@@ -763,6 +768,15 @@ const SAMPLE_CHECKS: Record<string, SelfCheck[]> = {
   ],
 };
 
+// Four of Customer Portal's five shared their latest result with their lead (B3c), so `/team` shows the counts in the
+// demo. The sample developer's matches their own results above. Synthetic.
+const SAMPLE_SHARED: Record<string, SharedResult> = {
+  "seed-1": { date: "2026-11-27", quadrant: "agentic", stage: "Collaborator" },
+  "seed-2": { date: "2026-11-28", quadrant: "foundations", stage: "Collaborator" },
+  "seed-3": { date: "2026-11-26", quadrant: "agentic", stage: "Explorer" },
+  "seed-17": { date: "2026-11-25", quadrant: "steps", stage: "Explorer" },
+};
+
 export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   id: `seed-${i + 1}`,
   handle: HANDLES[i],
@@ -770,6 +784,7 @@ export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   submittedAt: `${s[6]}T09:00:00.000Z`,
   bank: QUESTION_BANK_VERSION,
   ...(SAMPLE_CHECKS[`seed-${i + 1}`] ? { checks: SAMPLE_CHECKS[`seed-${i + 1}`], phaseGoal: { phase: 3 as const, set: "2026-11-28" } } : {}),
+  ...(SAMPLE_SHARED[`seed-${i + 1}`] ? { sharedResult: SAMPLE_SHARED[`seed-${i + 1}`] } : {}),
   answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
 }));
 
