@@ -27,6 +27,8 @@ const MENU = [
 
 /** Where a page can put a control in the sticky header, beside the theme switch. */
 export const HEADER_SLOT = "header-slot";
+/** The main area: skip links land here, and "On this page" lists its sections on pages without tabs. */
+export const MAIN_ID = "work";
 
 export function AppShell() {
   const [theme, setTheme] = useState<Theme>(readTheme);
@@ -97,7 +99,7 @@ export function AppShell() {
           <div className="ml-auto flex items-center gap-2"><div id={HEADER_SLOT} className="contents" /><ThemeSwitch value={theme} onChange={changeTheme} /></div>
         </div>
       </header>
-      <main id="work" tabIndex={-1} className="flex flex-1 flex-col scroll-mt-14 outline-none">
+      <main id={MAIN_ID} tabIndex={-1} className="flex flex-1 flex-col scroll-mt-14 outline-none">
         <div className="flex-1 animate-in fade-in duration-150 motion-reduce:animate-none">
           <Outlet />
         </div>
