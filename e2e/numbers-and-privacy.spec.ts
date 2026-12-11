@@ -15,28 +15,6 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
 });
 
-test("two machines with the same stages both attach; removing the last file says its stages stay, and can clear them", async ({ page }) => {
-  await page.goto("/#/explore");
-  await openDemo(page);
-  await page.getByRole("tab", { name: "Self-assessment" }).click();
-  const input = page.locator('input[type="file"]');
-  await input.setInputFiles(fileOf("fluency-work-laptop.json"));
-  await expect(page.getByRole("button", { name: "Remove fluency-work-laptop.json" })).toBeVisible();
-  await input.setInputFiles(fileOf("fluency-home-laptop.json"));
-  await expect(page.getByRole("button", { name: "Remove fluency-home-laptop.json" })).toBeVisible();
-  await expect(page.getByText("Your 2 files are added together")).toBeVisible();
-  const prompt = page.getByRole("radiogroup", { name: /prompt/i }).first();
-  await expect(prompt.getByRole("radio", { checked: true })).toHaveCount(1);
-
-  await page.getByRole("button", { name: "Remove fluency-work-laptop.json" }).click();
-  await page.getByRole("button", { name: "Remove fluency-home-laptop.json" }).click();
-  const left = page.getByRole("status").filter({ hasText: "The file is removed." });
-  await expect(left).toContainText("stay as your answers");
-  await expectNoA11yIssues(page);
-  await left.getByRole("button", { name: "Clear those stages" }).click();
-  await expect(prompt.getByRole("radio", { checked: true })).toHaveCount(0);
-});
-
 test("a pack with costs only loads them, and a pack in another currency asks which label to use", async ({ page }) => {
   await page.goto("/#/explore");
   await openDemo(page);

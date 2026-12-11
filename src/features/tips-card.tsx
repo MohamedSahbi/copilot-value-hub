@@ -151,6 +151,7 @@ export function TipsCard({ data, marks, profileId, onMarks, demo }: {
         <ul className="space-y-1.5">
           <li>Each tip has a rule on your data, for example "agent mode in your usage export, but no cloud agent". Only tips whose rule matches show, and each says which file or answer picked it.</li>
           <li>Your files come first: when your usage export can tell, your answer to the same question isn't used. Usage counts the latest {USAGE_WINDOW_DAYS} days in your rows.</li>
+          <li>A tip that suits your result also shows when you answered one step higher ("Weekly" or "Often true"), so every result gets next steps.</li>
           <li>Order: tips that suit your result first, then tips that fit the learning time you gave in More questions. Three show; one when last month wasn't typical.</li>
           <li>Tip list {CATALOG_VERSION}, reviewed {new Date(CATALOG_REVIEWED).toLocaleDateString()} against the <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">GitHub Copilot changelog<span className="sr-only"> (opens in a new tab)</span></a>. A tip not reviewed for {REVIEW_DAYS} days shows "Needs review". Links open a GitHub Docs search so they don't break when pages move.</li>
         </ul>

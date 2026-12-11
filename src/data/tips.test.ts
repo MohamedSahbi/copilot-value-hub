@@ -55,6 +55,12 @@ describe("pickTips", () => {
     // small-prs suits "foundations"; refresh-instructions (60 min) is longer than under an hour, so it goes last.
     expect(ids(d)).toEqual(["small-prs", "model-per-task", "practice-slot", "refresh-instructions"]);
   });
+  it("an answer one step higher picks a tip that suits the result", () => {
+    const d: TipData = { ...base, fluency: undefined, fluencyOn: false, check: { eb4: 2 } };
+    expect(ids(d)).toEqual([]);
+    expect(ids({ ...d, quadrant: "foundations" })).toEqual(["small-prs"]);
+    expect(ids({ ...d, quadrant: "lead" })).toEqual([]);
+  });
   it("leaves out ticked tips", () => {
     expect(ids(base, ["first-skill"])).toEqual([]);
   });
@@ -91,8 +97,9 @@ describe("test-data/me-tips", () => {
     const d: TipData = { check: check.answers, more: p.answers, days, fluencyOn: true, quadrant: r.quadrant?.id, fluencyScore: r.fluency };
     expect(r.quadrant?.name).toBe("Grow step by step");
     const picked = pickTips(d, new Set(Object.keys(p.tipMarks ?? {}))).map((x) => x.tip.id);
-    expect(picked.slice(0, 3)).toEqual(["small-prs", "tests-that-catch", "practice-slot"]);
-    expect(picked.slice(3).sort()).toEqual(["cli-terminal", "delegate-issue", "fluency-extension", "model-per-task", "review-first-pass", "review-together"]);
+    expect(picked.slice(0, 3)).toEqual(["context-first", "small-prs", "tests-that-catch"]);
+    expect(picked[3]).toBe("practice-slot");
+    expect(picked.slice(4).sort()).toEqual(["cli-terminal", "delegate-issue", "fluency-extension", "model-per-task", "review-first-pass", "review-together"]);
     // Without the usage file, code review comes from the answer instead.
     const answersOnly = pickTips({ ...d, days: [] }, new Set(["refresh-instructions"]));
     expect(answersOnly.find((x) => x.tip.id === "review-first-pass")?.reason.source).toBe("answer");

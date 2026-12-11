@@ -41,6 +41,11 @@ export interface TipData {
   quadrant?: QuadrantId;
   /** The latest result's agentic fluency score, 0 to 100. */
   fluencyScore?: number | null;
+  /**
+   * Set by `pickTips` for a tip that suits the result: an answer one step higher ("Weekly", "Often true") still picks
+   * it, so every result gets its next steps (spec section 7), not only people with low answers.
+   */
+  suits?: boolean;
 }
 
 export interface Tip {
@@ -73,8 +78,8 @@ export function usageOf(days: readonly ToolActivityDay[]): Usage | undefined {
 }
 
 const ans = (d: TipData, id: string): number | undefined => (Number.isInteger(d.check[id]) ? d.check[id] : undefined);
-/** "Never" or "Monthly" (fluency), "Rarely" or "Sometimes true" (fundamentals). */
-const low = (d: TipData, id: string) => { const v = ans(d, id); return v !== undefined && v <= 1; };
+/** "Never" or "Monthly" (fluency), "Rarely" or "Sometimes true" (fundamentals); one step higher for a tip that suits the result. */
+const low = (d: TipData, id: string) => { const v = ans(d, id); return v !== undefined && v <= (d.suits ? 2 : 1); };
 const stage = (d: TipData, qid: string) => d.fluency?.categories?.find((c) => c.qid === qid)?.stage;
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
@@ -261,9 +266,9 @@ export function pickTips(d: TipData, marked: ReadonlySet<string>): PickedTip[] {
   const time = typeof d.more.exp4 === "string" ? LEARN_MINUTES[d.more.exp4] : undefined;
   return TIPS.flatMap((tip, i) => {
     if (marked.has(tip.id)) return [];
-    const reason = tip.when(d, u);
-    if (!reason) return [];
     const fitsResult = !!d.quadrant && tip.fits.includes(d.quadrant);
+    const reason = tip.when({ ...d, suits: fitsResult }, u);
+    if (!reason) return [];
     // Unanswered time never pushes a tip down; "none" still allows a 30-minute first try.
     const fitsTime = time === undefined || tip.minutes <= Math.max(time, 30);
     return [{ tip, reason, fitsResult, fitsTime, rank: (fitsResult ? 0 : 2) + (fitsTime ? 0 : 1), i }];

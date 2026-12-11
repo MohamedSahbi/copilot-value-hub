@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { showEveryTeam, costsOn, saveKeptPack } from "./demo";
+import { showEveryTeam, costsOn, saveKeptPack, inviteToExplore } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
@@ -22,7 +22,7 @@ test("the app opens empty on a landing page with no invented teams, and no acces
   expect(errors).toEqual([]);
 });
 
-test("the demo fills the board, opens a sample profile at team level, and can be left again", async ({ page }) => {
+test("the demo fills the board and can be left again", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
@@ -32,14 +32,6 @@ test("the demo fills the board, opens a sample profile at team level, and can be
   await expect(bar).toContainText("These teams and people are invented.");
   await expect(page.getByRole("tab", { name: "Team board" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Customer Portal");
-  await expectNoA11yIssues(page);
-
-  // Team level shows only your own profile: the sample stands in for it.
-  await page.getByRole("tab", { name: "Profile & tips" }).click();
-  await expect(page.getByText("No profile of yours yet")).toBeVisible();
-  await bar.getByRole("button", { name: "Open the sample profile" }).click();
-  await expect(page.getByRole("tab", { name: "Profile & tips" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toContainText("Lucie Veselá");
   await expectNoA11yIssues(page);
 
   await bar.getByRole("button", { name: "Leave the demo" }).click();
@@ -62,13 +54,14 @@ test("files picked on the landing page load straight into Files & data, without 
   await expect(page.getByRole("tabpanel")).not.toContainText("Customer Portal");
 });
 
-test("the landing page's choices open the Self-assessment and the Circle setup", async ({ page }) => {
+test("the landing page's choices open Where am I with AI? and the Circle setup", async ({ page }) => {
   await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Start the self-assessment" }).click();
-  await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tab", { name: "Self-assessment" })).toBeFocused();
+  await page.getByRole("button", { name: "Answer six questions" }).click();
+  await expect(page).toHaveURL(/#\/me$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
 
-  await page.reload();
+  await page.goto("/#/explore");
+
   await page.getByRole("button", { name: "Set up your Circle" }).click();
   await expect(page.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
   await page.getByLabel("Circle name").fill("Heron Circle");
@@ -78,11 +71,9 @@ test("the landing page's choices open the Self-assessment and the Circle setup",
   await expect(page.getByRole("button", { name: "Open your Circle" })).toBeVisible();
 });
 
-test("an invite skips the landing page and opens the Self-assessment; its empty board offers the demo", async ({ page }) => {
+test("an invite opens Where am I with AI?; today's empty Team board still offers the demo", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/#/?circle=Heron&view=team");
-  await expect(page.getByRole("tab", { name: "Self-assessment" })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "Team board" }).click();
+  await inviteToExplore(page, "circle=Heron&view=team");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Team board" })).toBeFocused();

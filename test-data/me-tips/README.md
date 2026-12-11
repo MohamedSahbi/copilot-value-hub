@@ -9,12 +9,12 @@ Run `npm run dev` and open the app in a private window.
 ## 1. Your profile file alone
 
 1. Open `#/me`. In **Your files**, choose **Open your profile file** and pick `profile-dev-wren-tips.json` (**Yes, it's mine**).
-2. The result reads **Grow step by step**. Beside the learning habit, **Your tips (3 of 9)** lists:
+2. The result reads **Grow step by step**. Beside the learning habit, **Your tips (3 of 10)** lists the three that suit that result:
+   - **Give Copilot the right context before you ask**, tagged **Your answer**: "When the output is wrong, I…": Weekly. ("Weekly" counts here because the tip suits your result.)
    - **Keep each PR small enough to review in 30 minutes**, tagged **Your answer**: "My PRs are small enough for…": Sometimes true.
    - **Write the test first, so it catches a wrong answer**, tagged **Your answer**.
-   - **Book a fixed practice slot**, tagged **More questions**: "Time to learn and practise: under 1 hour a week."
    - Below them, **Refresh your repo's Copilot instructions** ticked and struck through, "Done: untick to bring it back."
-3. **Show 6 more tips** adds **Use Copilot code review as the first pass** (from your answer "Monthly"), **Review one AI-assisted PR together with a colleague** (More questions: 4–8 hours a week reviewing AI output), **Write down your model-per-task rule** and **Install the AI Engineering Fluency extension** ("No AI Fluency file loaded yet."), among others.
+3. **Show 7 more tips** adds **Book a fixed practice slot** first (**More questions**: "Time to learn and practise: under 1 hour a week."), then **Use Copilot code review as the first pass** (from your answer "Monthly"), **Review one AI-assisted PR together with a colleague** (More questions: 4–8 hours a week reviewing AI output), **Write down your model-per-task rule** and **Install the AI Engineering Fluency extension** ("No AI Fluency file loaded yet."), among others.
 4. Choose **How to try it · 30 min** on the first tip: a dialog shows the steps, "You'll know it worked when", a GitHub Docs link, **Not for me** and **Done**. Choose **Done**: the dialog closes and the tip moves to the done rows. Untick it: it comes back.
 5. Choose **Not for me** on another tip's dialog: the footer says "1 not for you: show"; **Bring back** returns it.
 6. **Download profile file**: its `tipMarks` hold your ticks.
