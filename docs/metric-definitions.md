@@ -236,17 +236,18 @@ These are the only KPIs the boards (ADR-0037) may show. They are not in the app 
 
 ### How to read every KPI
 
-Every KPI is shown with its value, label, window and quality pair together, and as a change against the scope's own baseline first.
+Every KPI shows its number, how sure it is, the days it covers and its **quality pair** together: the number to read beside it, so that more of one thing can't hide less of another (more pull requests next to how long their review takes). It shows first as a change against the same team's or project's own starting point (its **baseline**).
 
 - **Solid**: straight from a system export or billing record (a count, sum or median the source provides).
 - **Measured**: computed from system data, but relying on an aggregation or attribution choice.
 - **Estimated**: self-reported, typed in, forecast or modelled. A derived value takes the weakest label of its inputs.
-- **Active**: at least one day with any surface in the window. **Engaged**: phase 1 or higher, using a surface on 2 or more days in 28 (GitHub's rule).
-- **Phases**: 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate: how much work a person hands to AI, not skill. One universal scale for every tool (ADR-0043); vendor phases such as GitHub's `ai_adoption_phase` are a versioned translation beside it. Phases are ordered categories: never averaged; a person's overall phase is their reach, a team's single number the median.
+- **Surface**: one place where someone uses AI, such as completions, chat, agent edits in the editor, Copilot CLI, the cloud agent or code review.
+- **Active**: used any surface on at least one day in the window. **Engaged**: phase 1 or higher, using a surface on 2 or more days in 28 (GitHub's rule).
+- **Phases**: 0 Not engaged, 1 Assist, 2 Pair, 3 Delegate, 4 Orchestrate: how much work a person hands to AI, not skill. One universal scale for every tool (ADR-0043); a tool maker's own phases, such as GitHub's (Code-first, Agent-first, Multi-agent; the `ai_adoption_phase` field in its export), are translated to this scale and shown beside it. Phases are ordered categories: never averaged; a person's overall phase is their reach, a team's single number the median.
 - **Min people**: the Circle's minimum team size hides a team's own value (ADR-0044: 5 by default, a Circle can lower it; small teams are combined into one row); when a Circle lowers it, a value below the KPI's min people carries the **low confidence** label instead (ADR-0032). A minimum in merged PRs is different: a ratio over fewer PRs says "Not enough data", because too few events say little.
 - **No data is never zero**. A missing field gives "no data" and names the file that fills it.
-- **Baseline**: set on the scope's first import; trends compare a scope with itself or with a matched cohort, never rank scopes. Cross-team charts sort alphabetically, never by value.
-- **Evidence grades** (from the Evidence base): A randomised trial, B large telemetry study, C large survey, D case study or practitioner talk. Sessions S1 to S4 are the GitHub Universe 2026 talks.
+- **Baseline**: the starting point, set the first time a team's or project's files are loaded. Changes compare a team with its own baseline, or with a **matched cohort** (a group of similar people, such as the same phase, followed over the same weeks); teams are never ranked against each other. Charts across teams sort by name, never by value.
+- **Evidence grades** (from the Evidence base): A randomised trial, B large telemetry study, C large survey, D case study or practitioner talk. S1 to S4 in the Evidence column are four talks from GitHub Universe 2026, a yearly GitHub conference.
 - **Sources of data**: U Copilot usage export, F Fluency export, B billing report, S self-assessment or survey, M imported or typed (delivery system, value stories).
 
 ### Investment (shown only with the cost view on)
