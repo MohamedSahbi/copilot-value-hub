@@ -61,6 +61,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/me`'s handle form in **Your phase** shows only once usage is loaded: if people should save a handle first, add it to the profile row of **Your files** (decide with the "two phase numbers" row, F20) | PR #72 review round 1 | B5a |
 | While "More questions" is open on `/me`, its "Save my answers" is a second green button beside the result's next step. Fold the result's buttons while the form is open, or show the form on its own like the six questions | B5a PR 1 | B5a PR 2 |
 | `/team` and `/value`: count EXP-02 (safe to experiment), EXP-03 (AI management time) and EXP-04 (protected learning time) from the "More questions" answers in team packs, from 5 people | B5a PR 1 | B5b |
+| "More questions" on `/me` saves with any answer: decide whether it should ask for the five questions for everyone first, once PR 2 reworks the buttons | PR #75 review round 1 | B5a PR 2 |
+| Team views of the "More questions": enforce in code that EXP-02 to EXP-04 show only as counts from 5 people and that people's words (win, pain) show without a name, with a test; then the card can say so | PR #75 review round 1 | B5b |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
 | Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |
 | Demo delivery data: add a week where failed releases rise, so the "more" arrow on `/value` has a picture too | PR #64 review round 1 | if the demo is touched |

@@ -39,21 +39,22 @@ export function MoreQuestionsCard({ answers, demo, onSave }: { answers: Answers;
   );
   return (
     <Tile id="me-more" title="More questions: your time and how it feels" label="Estimated" kpis={["EXP-01", "EXP-02", "EXP-03", "EXP-04"]}
-      intro={`${kpis} questions, then ${SITUATION.length} about your situation (${SITUATION.filter((q) => q.optional).length} optional), about 2 minutes. Your answers stay in your profile file. When you share it, your team sees counts from 5 people and your words without your name, never your own answers.`}>
+      intro={`${kpis} questions, then ${SITUATION.length} about your situation (${SITUATION.filter((q) => q.optional).length} optional), about 2 minutes. Your answers stay in your profile file, and you choose whether to send it to your lead.`}>
       {editing ? (
         <form className="space-y-5" aria-label="More questions" onSubmit={(e) => { e.preventDefault(); onSave?.(moreAnswers(editing)); setEditing(null); }}>
           {MORE_QUESTIONS.filter((q) => shownFor(q, editing)).map((q) => (
             <div key={q.id} className="space-y-5">
-            {q.id === SITUATION[0].id && <h3 className="border-t pt-4 text-sm font-semibold">{SITUATION_TITLE}</h3>}
-            <div className={q.when ? "ml-4 space-y-2 border-l pl-4" : "space-y-2"}>
-              <p id={`q-${q.id}-label`} className="text-sm font-medium">{q.prompt}{q.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}</p>
-              <QuestionInput q={q} value={editing[q.id]} onChange={(v) => setEditing((a) => ({ ...a, [q.id]: v }))} />
-              {q.kind === "number" && <p id={`q-${q.id}-hint`} className="text-xs text-muted-foreground">{`Between ${q.min} and ${q.max}. Leave it empty if you're not sure; the range then counts 8 to 12 hours.`}</p>}
-            </div>
+              {q.id === SITUATION[0].id && <h3 className="border-t pt-4 text-sm font-semibold">{SITUATION_TITLE}</h3>}
+              <div className={q.when ? "ml-4 space-y-2 border-l pl-4" : "space-y-2"}>
+                <p id={`q-${q.id}-label`} className="text-sm font-medium">{q.prompt}{q.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}</p>
+                <QuestionInput q={q} value={editing[q.id]} onChange={(v) => setEditing((a) => ({ ...a, [q.id]: v }))} />
+                {q.kind === "number" && <p id={`q-${q.id}-hint`} className="text-xs text-muted-foreground">{`Between ${q.min} and ${q.max}. Leave it empty if you're not sure; the range then counts 8 to 12 hours.`}</p>}
+              </div>
             </div>
           ))}
           <div className="flex flex-wrap gap-3">
-            <Button type="submit">Save my answers</Button>
+            {/* Nothing answered: nothing to save (PR #75 review). */}
+            <Button type="submit" disabled={!Object.keys(moreAnswers(editing)).length}>Save my answers</Button>
             <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
           </div>
         </form>

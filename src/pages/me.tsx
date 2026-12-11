@@ -83,7 +83,8 @@ export function MePage() {
   // The demo shows an invented AI Fluency file, so its card is full rather than one line (Q2, F9).
   const fluencyFromProfile = sample ? (sample.fluency?.length ? sample.fluency : [...DEMO_ME_FLUENCY]) : ownFluency(state.records, ownIds, []);
   // "More questions" (B5a): your profile's answers, with any given in this tab before you made a profile. The demo's are invented.
-  const more = sample ? { ...DEMO_ME_MORE, ...moreAnswers(sample.answers) } : { ...moreAnswers(own?.answers ?? {}), ...myMore };
+  // With a profile open, its answers count (saving writes them there); the tab's are only for before you make one (PR #75 review).
+  const more = sample ? { ...DEMO_ME_MORE, ...moreAnswers(sample.answers) } : own ? moreAnswers(own.answers) : myMore;
   const saveMore = (answers: Record<string, string | string[]>) => {
     setMyMore(answers);
     if (own) commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === own.id ? { ...x, answers: withMoreAnswers(x.answers, answers), bank: QUESTION_BANK_VERSION } : x)) }));
