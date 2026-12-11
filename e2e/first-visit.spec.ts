@@ -99,7 +99,8 @@ test("Reference lists the 28 KPIs with formula, window, pair and evidence, in pl
 test("a board's KPI link opens Reference at that KPI, and a KPI anchor opened in a new tab lands there too", async ({ page }) => {
   await page.goto("/#/value");
   await page.getByRole("button", { name: "Try the demo" }).click();
-  await page.getByRole("link", { name: "OC-06" }).click();
+  // Cards name the KPI in words, not by its code (Q2, F11).
+  await page.getByRole("link", { name: "Value stories", exact: true }).click();
   await expect(page.getByRole("article", { name: /OC-06 Value stories/ })).toBeFocused();
   const fresh = await page.context().newPage();
   await fresh.goto("/#kpi-dep-01");

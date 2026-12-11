@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-11 (U1: Your files on `/me`). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
+Last updated: 2026-12-11 (U1: Your files on `/me`; rest of U2 for the boards). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -25,7 +25,7 @@ Mohamed chose the lean QA pack and a UX review, before B3c. No Selenium: Playwri
 |---|---|---|---|---|
 | Q1 | QA checks: the journeys and smoke tests also run on WebKit (Safari's engine), Firefox and a phone size; one shared accessibility check (axe) on every board, light and dark; CI fails on flaky tests and uploads the Playwright report and traces when it fails; a coverage report for unit tests | | 0026 | Done (PR #68) |
 | Q2 | UX review: walk each board (`/`, `/me`, `/team`, `/value`, `/project`, Reference, What's new) as a first-time user against `DESIGN.md` and `PRODUCT.md`, with screenshots; findings go to the Backlog with a suggested step | Q1 | | Done (PR #69) |
-| U2 | One name, one look (Q2): the Backlog rows marked U2. First part done with the Q2 fix-now items (`fix/q2-ux-findings`): F6, F7, F8, F13, F14 (`/me` keeps "Load my files", decision 211) and F15. Next: the rest, in one PR: the positive quick question, the shared hero style, KPI codes in words, one confidence pattern, plain words on Reference, column widths, `/me`'s two phase numbers, no card with nothing to show. Options as pictures first where the look changes | Q2 | 0037, 0038 | In progress |
+| U2 | One name, one look (Q2): the Backlog rows marked U2. Done in two PRs: the Q2 fix-now items (`fix/q2-ux-findings`: F6, F7, F8, F13, F14, F15) and `fix/boards-one-look` (F5, F9, F10, F11, F12, F16, F18, F19, F21, F23 on `/team`, `/project`, Reference and `DESIGN.md`). `/me`'s items (F4, F20, and F9's AI Fluency card) go with B5a | Q2 | 0037, 0038 | In review |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed
@@ -41,21 +41,15 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ADR-0037 and ADR-0055 still say "Files and data"; the app says "Files & data" since Q2 (F13). A wording-only edit, with the owner's OK and a decision-log line (ADR-0034) | PR #70 review round 1 | with the next ADR change |
 | Accessibility check in Firefox: axe crashes Firefox's page in CI on boards with data (11 Dec, Playwright 1.65), so `e2e/a11y.ts` skips it there. Try again after each Playwright update and remove the skip when it passes | PR #68 | when Playwright updates |
 | From a board, "Full self-assessment", "Profile & tips", "Files and data" and "Settings" open `/explore`, where no board is marked in the menu and nothing leads back. Add a "Back to …" link (the board's question) until B5 retires the tabs | Q2 (F2) | before B5 |
-| Quick question 6, "Reviewers rarely send my AI-assisted PRs back for rework", with "Rarely true … Always true" answers is a double negative: word it positively, as a new question bank version (ADR-0016) | Q2 (F4) | U2 |
-| `/team`'s hero and its empty "Nothing is loaded yet" card have no Quiet Wash fill, unlike `/me`, `/value` and `/project` | Q2 (F5) | U2 |
-| Cards with nothing to show are drawn: `/team` "Reuse and community" (no file fills it yet) and "Ready for a next step: Not enough data"; the demo's AI Fluency card on `/me` holds one line. Leave them out and let the hero name what fills them (`DESIGN.md`) | Q2 (F9) | U2 |
-| The `/team` demo opens on a team with no next step ("No signal needs attention right now"), so the board's promise never shows until you switch team | Q2 (F10) | if the demo is touched |
-| KPI codes (DEP-01, OUT-03 …) are the only words on the links beside card titles: give them visible words, or move them into "How this is calculated" | Q2 (F11) | U2 |
-| Confidence shows two ways: badges on cards, "How sure: …" text in the `/value` hero; the PR size tile mixes a card badge and an inline badge. One pattern, written in `DESIGN.md` | Q2 (F12) | U2 |
-| `/project` with files loaded elsewhere but no project skips "No project yet" (and its "Try the demo") and shows "Files for this project" before a project exists | Q2 (F16) | U2 |
+| Quick question 6, "Reviewers rarely send my AI-assisted PRs back for rework", with "Rarely true … Always true" answers is a double negative: word it positively, as a new question bank version (ADR-0016) | Q2 (F4) | B5a |
 | `/explore` is a second start page (Display title, "Assess yourself, about 10 minutes" beside `/me`'s six questions); "Set up a Circle" lives only there and in Settings | Q2 (F17) | B5 |
-| Reference, "How to read every KPI": plain words for "quality pair", "scope's own baseline", "surface", "matched cohort", "Sessions S1 to S4", `ai_adoption_phase` (in `docs/metric-definitions.md`) | Q2 (F18) | U2 |
-| Three column widths: boards 976 px, Start and Reference 848 px, `/explore` 1232 px (at 1280). Choose them on purpose and write them in `DESIGN.md` Layout | Q2 (F19) | U2 |
-| `/me` "3 Delegate (phase 3 of 4)" on a 0 to 4 scale, next to GitHub's "Phase 1 · Code-first": two phase numbers in one card. Say "on a scale of 0 to 4" and show GitHub's label without its number | Q2 (F20) | U2 |
-| The "Loaded …" message after loading files covers cards and stays when you move to another board | Q2 (F21) | later |
-| `DESIGN.md` says the demo bar offers "Open the sample profile"; only `/explore`'s does. Update `DESIGN.md` or add it on `/me` | Q2 (F23) | U2 |
+| `/me` "3 Delegate (phase 3 of 4)" on a 0 to 4 scale, next to GitHub's "Phase 1 · Code-first": two phase numbers in one card. Say "on a scale of 0 to 4" and show GitHub's label without its number | Q2 (F20) | B5a |
+| `/me`: the demo's AI Fluency card holds one line. Leave it out and let the hero say what fills it, as `/team` does since `fix/boards-one-look` | Q2 (F9) | B5a |
+| Three demo bars: `DemoBar` on `/team` and `/project`, its own copy on `/value` (left alone while B3c works there) and `/explore`'s. Use `DemoBar` everywhere | `fix/boards-one-look` | B5 |
+| `src/data/kpi-names.ts` repeats the 28 KPI names from `docs/metric-definitions.md` (a test keeps them equal): generate it from the document if Reference gets a build-time index | PR #73 review round 1 | if Reference changes |
+| Check whether `ConfidenceBadge` (`shared.tsx`) is still needed beside `HowSure` once the old tabs go | PR #73 review round 1 | B5 |
 | `/team` next step card: "the tip … in Profile & tips" names an old tab without a link | Q2 (F24) | B5 |
-| `/me`'s handle form in **Your phase** shows only once usage is loaded: if people should save a handle first, add it to the profile row of **Your files** (decide with U2's "two phase numbers" row) | PR #72 review round 1 | U2 |
+| `/me`'s handle form in **Your phase** shows only once usage is loaded: if people should save a handle first, add it to the profile row of **Your files** (decide with the "two phase numbers" row, F20) | PR #72 review round 1 | B5a |
 | An invite always sets "Costs per team" from its `cost=1` flag: a lead who opens their own older link (made before B3b, without the flag) switches cost off without being told. Keep the current value when the invite names the Circle already saved, or say so | PR #65 review round 1 | B3c |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
 | Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |

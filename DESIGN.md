@@ -163,7 +163,10 @@ Headings are short sentences in sentence case. Small eyebrow labels (label size,
 
 ## Layout
 
-- Content sits in a centred column, `max-w-7xl`, with 16 px side padding (24 px from `sm`).
+- Content sits in a centred column with 16 px side padding (24 px from `sm`). Two widths, chosen on purpose (Q2, F19):
+  - **Menu pages** (the boards and Reference): `max-w-5xl`, 976 px of content. Wide enough for two cards side by side, and the same for every page in the menu, so the column doesn't jump when you switch.
+  - **Reading pages** (Start and What's new): `max-w-4xl`, 848 px, centred, for one question or a list of releases. Paragraphs inside any page stay at `max-w-prose`.
+  - The header and footer span `max-w-7xl`. The old tabs at `/explore` also use it until B5 joins them to the boards.
 - A sticky 56 px header holds the name on the left and page controls ("On this page", theme switch) on the right: the top right is where the eye goes after the name (Z pattern).
 - Tabs under the header switch views; each view is a stack of cards with 16-24 px gaps.
 - **One hero per board** (Mohamed, 9 Dec, decision 181): a board opens with one full-width hero card, the only card with a Quiet Wash fill, giving the answer in Headline size with its number, its words and its source. Supporting cards sit two across from `md`. Cards that still wait for a setting come after the answer; a board that takes files names them all in one "Your files" card after the answer, in the same place in every state, and that card is the only place that loads or removes them (`/me`, ADR-0056). One green button per screen: the hero's step. A card with nothing to show yet is not drawn: the hero says in one line what will fill it. Never more than three plain full-width cards in a row.
@@ -181,11 +184,12 @@ Soft but not round: `--radius` is 0.5rem. Buttons and inputs use `md` (0.4rem), 
 ## Components
 
 - **Buttons**: 36 px high (`sm` 32 px, `lg` 40 px), medium weight, `md` corners. Primary is Growth Green; outline, secondary and ghost carry the rest; destructive only for removing data. Focus shows a 2 px outline in the ring colour, offset 2 px. One primary button per card. When a card offers your own next step and the demo, your step comes first as the primary button and **Try the demo** sits next to it as secondary, in that order everywhere.
-- **Cards and panels**: hairline border, `lg` corners, 16 px padding, a title (`h2`) and, under it, a one-line pencil-grey explanation of what the card shows and which file unlocks it.
+- **Cards and panels**: hairline border, `lg` corners, 16 px padding, a title (`h2`) and, under it, a one-line pencil-grey explanation of what the card shows and which file unlocks it. On a board card (`Tile`), the top right corner says how sure the number is ("How sure: [Measured]"), and the card ends with "Definition in Reference: Merged PRs per active developer", each KPI's name linking to its entry on Reference. KPI codes (DEP-01) appear only on Reference. Nothing sits between the intro and the number (owner's pick, 11 Dec: option E).
+- **How sure** (Q2, F12): confidence is the words "How sure:" followed by an outline badge (Solid, Measured or Estimated), once per card in its top right corner, and again under a number only where that number differs from the card (PR size is Solid on a Measured card) or where a hero holds numbers from several cards (`/value`'s "Since the start"). Never a badge without its words. "Low confidence · 3 people" stays an amber badge: it is a warning, not a grade.
 - **Inputs**: 36 px high, Control Edge border, labels above, help text below in pencil grey.
-- **Badges**: label size, pill-shaped (`full`). The component's default is the green fill; on screens they are almost always `outline`, or carry a status tint or score level. Confidence badges (Solid, Measured, Estimated, low head count) and score levels use them.
+- **Badges**: label size, pill-shaped (`full`). The component's default is the green fill; on screens they are almost always `outline`, or carry a status tint or score level. The low head count warning and score levels use them; Solid, Measured and Estimated always follow the words "How sure:" (see How sure).
 - **Score cell**: the level's pale fill and dark text; the overall score gets an inset outline instead of a different shape.
-- **Demo bar**: a quiet-wash strip with a green edge above the tabs while the demo is on, with "Open the sample profile" and "Leave the demo".
+- **Demo bar** (`DemoBar` in `board-frame.tsx`): a strip with a green edge under the board's heading while the demo is on. It says what the demo invents and offers "Leave the demo". `/explore`'s bar also offers "Open the sample profile", since only that page shows one profile.
 - **Change since the start** (`/value`, decision 204): a change says what it means in words, and an arrow shows only which way the number moved ("▼ 11% faster", "▲ 12% more", "1 point fewer"). Never red or green for better or worse. Usage and phases get counts and plain changes ("+3"), never arrows: they are signals, not targets.
 - **Empty states**: say what is missing, which file or step fills it, and offer the next action as a button (often "Try the demo").
 
