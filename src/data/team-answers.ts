@@ -12,8 +12,6 @@ import { latestPerPerson } from "@/data/value-chain";
 export const MIN_ANSWERS = 5;
 /** EXP-01 to EXP-04 cover a quarter: answers older than this many days before the team's newest answer are left out. */
 export const ANSWER_DAYS = 90;
-/** At most this many quotes show, so the card stays the size of the others. */
-export const MAX_WORDS = 4;
 
 const bands = (id: string) => QUESTIONS.find((q) => q.id === id)?.options?.map((o) => ({ value: o.value, label: o.label })) ?? [];
 /** `exp3` and `exp4` bands, as `/me` asks them (src/data/more-questions.ts). */
@@ -55,8 +53,6 @@ export interface Situation {
   needsFrom: number;
   /** Wins and frustrations, without who wrote them. */
   words: { kind: "win" | "pain"; text: string }[];
-  /** All words written, of which `words` shows up to MAX_WORDS. */
-  wordsTotal: number;
 }
 
 const str = (a: Answers, id: string) => (typeof a[id] === "string" ? (a[id] as string).trim() : "");
@@ -119,6 +115,6 @@ function situationOf(answers: Answers[]): Situation {
   return {
     light: { n: c2.filter((v) => v !== "typical").length, of: c2.length },
     needs, needsFrom: picks.filter((p) => p.length > 0).length,
-    words: words.slice(0, MAX_WORDS), wordsTotal: words.length,
+    words,
   };
 }

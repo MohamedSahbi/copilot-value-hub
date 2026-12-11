@@ -19,6 +19,8 @@ import { MovementTile, NotEnough } from "@/features/movement-tile";
 import { useHub } from "@/features/hub-context";
 import { sharedResults, type SharedResults } from "@/data/shared-results";
 import { countPage, track } from "@/lib/stats";
+import { teamAnswers } from "@/data/team-answers";
+import { HowPeopleFindIt, TheirSituation } from "@/features/team-answers-tiles";
 
 // The team lead's board (step B2, spec "Boards": "How is our adoption journey going, and what is the next step?").
 // Usage is a diagnostic signal, never a target (spec section 8, rule 5). Nothing here names or ranks a person.
@@ -153,6 +155,9 @@ export function TeamBoardPage() {
   const cards = board ? cardsFor(redSignals(board)) : [];
   const delivery = useMemo(() => (unit ? reviewAndSize(state.delivery, unit.teams) : null), [state.delivery, unit]);
   const shared = useMemo(() => (unit ? sharedResults(state.records, unit, choice.floor) : null), [state.records, unit, choice.floor]);
+  const answers = useMemo(() => (unit ? teamAnswers(state.records, unit) : null), [state.records, unit]);
+  // From "More questions" on `/me`: the four answers always show what fills them; the situation only once there is one.
+  const saying = answers && <><HowPeopleFindIt a={answers} />{answers.situation && <TheirSituation s={answers.situation} needed={answers.needed} />}</>;
   const tryDemo = () => { commit(addDemo); track("demo-opened"); };
   const note = combinedNote(choice, choice.floor);
   // "Ready for a next step" is drawn only once it has a number; until then the hero says what fills it (DESIGN.md, Layout).
@@ -225,9 +230,10 @@ export function TeamBoardPage() {
               <ReviewTile r={delivery} />
               {/* Not drawn until someone shares: the card would have nothing to show (DESIGN.md, "One hero per board"). */}
               {shared && shared.shared > 0 && <SharedResultsTile s={shared} />}
+              {saying}
             </div>
           )}
-          {board.noUsage && <div className="grid gap-4 lg:grid-cols-2"><ReviewTile r={delivery} />{shared && shared.shared > 0 && <SharedResultsTile s={shared} />}</div>}
+          {board.noUsage && <div className="grid gap-4 lg:grid-cols-2"><ReviewTile r={delivery} />{shared && shared.shared > 0 && <SharedResultsTile s={shared} />}{saying}</div>}
 
           <Playbook cards={cards} />
         </>

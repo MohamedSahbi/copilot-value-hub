@@ -30,7 +30,8 @@ export function Tile({ id, title, kpis, label, intro, hero, wide, children }: {
       </div>
       <p className="text-sm text-muted-foreground">{intro}</p>
       {children}
-      <p className="text-xs text-muted-foreground" data-testid="tile-meta"><KpiLinks kpis={kpis} /></p>
+      {/* A card with no KPI (context, such as people's words) has no definition to link. */}
+      {kpis.length > 0 && <p className="text-xs text-muted-foreground" data-testid="tile-meta"><KpiLinks kpis={kpis} /></p>}
     </section>
   );
 }

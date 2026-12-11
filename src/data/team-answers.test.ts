@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Answers, Response } from "@/data/assessment";
-import { MAX_WORDS, MIN_ANSWERS, teamAnswers } from "@/data/team-answers";
+import { MIN_ANSWERS, teamAnswers } from "@/data/team-answers";
 
 const person = (i: number, answers: Answers, extra: Partial<Response> = {}): Response => ({
   id: `p${i}`, handle: `dev-${i}`, name: `Person ${i}`, role: "Developer", department: "Dept", team: "Alpha", seniority: "Senior",
@@ -55,8 +55,7 @@ describe("teamAnswers: the team's More questions on /team (B5b, EXP-01 to EXP-04
     })), ALPHA);
     expect(t.situation?.light).toEqual({ n: 2, of: 6 });
     expect(t.situation?.needs).toEqual([{ label: "Protected time to practise", n: 6 }, { label: "Agent mode / CLI / coding agent workshop", n: 3 }]);
-    expect(t.situation?.wordsTotal).toBe(6);
-    expect(t.situation?.words).toHaveLength(MAX_WORDS);
+    expect(t.situation?.words).toHaveLength(6);
     expect(t.situation?.words[0]).toEqual({ kind: "win", text: "Win from 0" });
     // Nothing but the kind and the text: no name, role, handle or team travels with a quote.
     for (const w of t.situation!.words) expect(Object.keys(w).sort()).toEqual(["kind", "text"]);
