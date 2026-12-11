@@ -58,6 +58,9 @@ export function MePage() {
   const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency, myUsage, setMyUsage, myMore, setMyMore } = useHub();
   const [savedHandle, setSavedHandle] = useState(readSavedHandle);
   const [mode, setMode] = useState<Mode>("idle");
+  // "More questions" open: its form shows on its own, like the six questions, so one green button shows at a time.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const idle = mode === "idle" && !moreOpen;
   const resultHeading = useRef(false);
   const sharedId = (id: string) => !ownIds.has(id) && state.records.some((x) => x.id === id);
   const isOwnProfile = useOwnProfileCheck(sharedId, state.settings.handleSuffix);
@@ -106,6 +109,8 @@ export function MePage() {
   const canAgain = !latest || latest.date === today() || gap < 0 || gap >= SUGGESTED_GAP_DAYS;
   const canSharpen = !!latest?.provisional && gap >= 0 && gap < SUGGESTED_GAP_DAYS;
 
+  // The form shows on its own: bring it into view, as the six questions open at the top.
+  useEffect(() => { if (moreOpen) document.getElementById("me-more")?.scrollIntoView({ block: "start" }); }, [moreOpen]);
   // After answering, focus moves to the result, so a keyboard or screen reader user hears it.
   useEffect(() => {
     if (!resultHeading.current || mode !== "idle") return;
@@ -291,7 +296,7 @@ export function MePage() {
           intro={`Eight more questions about the last two weeks. They are added to your result from ${latest ? readableDay(latest.date) : "today"}.`} />
       )}
 
-      {mode === "idle" && !latest && (
+      {idle && !latest && (
         <section aria-labelledby="me-start-h" className="space-y-4 rounded-lg border bg-muted/40 p-5">
           <h2 id="me-start-h" className="text-lg font-semibold tracking-tight">Six quick questions</h2>
           <p className="text-sm">
@@ -309,7 +314,7 @@ export function MePage() {
         </section>
       )}
 
-      {latest && mode === "idle" && (
+      {latest && idle && (
         <>
           <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined}
             fillNote={fluencyOn && !fluencyLoaded && !demo ? "Add your AI Fluency file in Your files to see your stage in each AI Fluency category here." : undefined}
@@ -324,9 +329,9 @@ export function MePage() {
         </>
       )}
       {/* The answer first, then what sets it up (DESIGN.md, Layout): measured cards once they have data. */}
-      {mode === "idle" && phases && <PhaseCard {...phaseProps} />}
+      {idle && phases && <PhaseCard {...phaseProps} />}
       {/* Your goal and, with two results, the change: two across, so no long run of full-width cards (DESIGN.md). */}
-      {mode === "idle" && (latest || phases || demo) && (
+      {idle && (latest || phases || demo) && (
         <div className={cn("grid grid-cols-1 items-start gap-6", ((latest && change) || !latest) && "md:grid-cols-2")}>
           <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
             onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
@@ -334,19 +339,19 @@ export function MePage() {
           {!latest && <LearningCard />}
         </div>
       )}
-      {mode === "idle" && fluencyOn && fluencyLoaded && <FluencyCard fromProfile={fluencyFromProfile} files={fluencyFiles} demo={demo} />}
-      {mode === "idle" && (latest || demo) && <MoreQuestionsCard answers={more} demo={demo} onSave={demo ? undefined : saveMore} />}
+      {idle && fluencyOn && fluencyLoaded && <FluencyCard fromProfile={fluencyFromProfile} files={fluencyFiles} demo={demo} />}
+      {mode === "idle" && (latest || demo) && <MoreQuestionsCard answers={more} demo={demo} onSave={demo ? undefined : saveMore} onEditing={setMoreOpen} />}
       {/* Usage is loaded but your rows need a handle or your profile: the card asks, next to "Your files". */}
-      {mode === "idle" && !phases && phaseState !== "no-usage" && <PhaseCard {...phaseProps} />}
+      {idle && !phases && phaseState !== "no-usage" && <PhaseCard {...phaseProps} />}
       {/* The one place that names and loads every file (U1): after the answer, the same in every state (DESIGN.md). */}
-      {mode === "idle" && !demo && (
+      {idle && !demo && (
         <YourFilesCard own={own} results={checks.length} onFolder={(files) => void loadMyFiles(files)}
           openProfile={<OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} size="sm" />}
           fluency={fluencyOn ? { fromProfile: fluencyFromProfile.length, files: myFluency, onLoad: (f) => void loadFluency(f), onRemove: (i) => setMyFluency((cur) => cur.filter((_, k) => k !== i)) } : undefined}
           usage={{ files: shownUsage.map((f) => f.name), elsewhere: state.activity.length > 0 && !shownUsage.length, onLoad: (f) => void loadUsage(f), onRemove: removeUsage }} />
       )}
 
-      {!demo && (
+      {!demo && !moreOpen && (
         <section aria-labelledby="me-keep-h" className="space-y-3 rounded-lg border p-4 sm:p-5">
           <div className="space-y-1">
             <h2 id="me-keep-h" className="text-base font-semibold">{latest ? "Keep your result" : "More about you"}</h2>
@@ -358,10 +363,10 @@ export function MePage() {
           </div>
           {/* An invite set a Circle: say who sees what before anything is shared (ADR-0010). The form that said it is gone (B5a PR 2). */}
           {state.settings.circleName && (
-            <div className="rounded-md bg-muted p-3 text-sm">
-              <h3 className="font-medium">Who sees your answers</h3>
+            <section aria-labelledby="me-who-h" className="rounded-md bg-muted p-3 text-sm">
+              <h3 id="me-who-h" className="font-medium">Who sees your answers</h3>
               <p className="max-w-prose">{audienceText(state.settings.circleName, state.settings.visibility, state.settings.minTeam, state.settings.costs)}</p>
-            </div>
+            </section>
           )}
           {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} askHandle={!teamFile} onMake={makeProfile} />}
           {latest && own && (

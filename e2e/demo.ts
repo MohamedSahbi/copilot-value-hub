@@ -62,3 +62,18 @@ export async function saveKeptPack(page: Page) {
   await page.getByRole("button", { name: "Save team pack" }).click();
   await page.getByRole("dialog", { name: "Save team pack" }).getByRole("button", { name: "Save pack to keep" }).click();
 }
+
+/**
+ * Opens an invite link (`circle=…&view=…`) as a lead testing today's views would: the invite opens `/me` (B5a PR 2)
+ * and sets the Circle; then `/explore` opens on the Team board. `query` is the part after `#/?`.
+ */
+export async function inviteToExplore(page: Page, query: string) {
+  await page.goto(`/#/?${query}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
+  await page.evaluate(() => { location.hash = "#/explore"; });
+  const tabs = page.getByRole("tab", { name: "Team board" });
+  const circle = page.getByRole("button", { name: "Open your Circle" });
+  await expect(tabs.or(circle).first()).toBeVisible();
+  if (await circle.isVisible()) await circle.click();
+  await page.getByRole("tab", { name: "Team board" }).click();
+}

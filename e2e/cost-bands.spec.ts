@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { costsOn, openSampleProfiles } from "./demo";
+import { costsOn, openSampleProfiles, inviteToExplore } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // B3c: a typical developer cost fills the hourly cost of teams with none typed, marked Estimated (ADR-0004, decision 201).
@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a cost band fills only empty hourly costs, says Estimated, and a typed number wins", async ({ page }) => {
-  await page.goto("/#/?circle=Sample&view=team&cost=1");
+  await inviteToExplore(page, "circle=Sample&view=team&cost=1");
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   await page.getByLabel("Currency label").fill("EUR");

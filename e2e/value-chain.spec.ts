@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openSampleProfiles, showEveryTeam, costsOn } from "./demo";
+import { openSampleProfiles, showEveryTeam, costsOn, inviteToExplore } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("each chart says what unlocks it, and the Experience lens sits beside it", async ({ page }) => {
-  await page.goto("/#/?circle=Sample&view=team&cost=1");
+  await inviteToExplore(page, "circle=Sample&view=team&cost=1");
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const chain = page.getByRole("region", { name: "Value chain" });
@@ -27,7 +27,7 @@ test("each chart says what unlocks it, and the Experience lens sits beside it", 
 test("with the usage export and typed costs, seats, credits vs output and the ROI range appear (ADR-0004)", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/#/?circle=Sample&view=team&cost=1");
+  await inviteToExplore(page, "circle=Sample&view=team&cost=1");
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   const handles = ["dev-tomas-sample", "dev-lucie-sample", "dev-marek-sample", "dev-anna-sample", "dev-jonas-sample", "dev-eva-sample", "dev-pieter-sample", "dev-sofie-sample", "dev-ondrej-sample", "dev-katerina-sample", "dev-daan-sample", "dev-hana-sample", "dev-radek-sample", "dev-lotte-sample", "dev-jan-sample", "dev-petra-sample", "dev-bram-sample", "dev-tereza-sample", "dev-wout-sample", "dev-pieter-h-sample"];
@@ -65,7 +65,7 @@ test("training hours vs change in Fluency stage shows once people have two asses
     department: "Example Dept", team: "Example Team", seniority: "Senior", environment: "VS Code", answers: stages(s),
   });
   const rows = ["ex1", "ex2", "ex3"].flatMap((h) => [person(h, "2026-10-01", "explorer"), person(h, "2026-11-15", "collaborator")]);
-  await page.goto("/#/?circle=Sample&view=team&cost=1");
+  await inviteToExplore(page, "circle=Sample&view=team&cost=1");
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: "history.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(rows)) });
@@ -81,7 +81,7 @@ test("training hours vs change in Fluency stage shows once people have two asses
 });
 
 test("loading an older team pack keeps the newer costs typed here and says so", async ({ page }) => {
-  await page.goto("/#/?circle=Sample&view=team&cost=1");
+  await inviteToExplore(page, "circle=Sample&view=team&cost=1");
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Investment" }).click();
   const team = page.getByRole("group", { name: /Customer Portal/ });

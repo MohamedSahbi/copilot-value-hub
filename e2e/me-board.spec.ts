@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo, saveKeptPack } from "./demo";
+import { openDemo, saveKeptPack, inviteToExplore } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 import { fileRow, loadInRow } from "./your-files";
 
@@ -146,7 +146,7 @@ test("within a month of your latest result you can't start a new one, and your o
 test("a lead downloading a member's profile file never gets the member's results (PR #52 review)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   // A Circle where the lead sees each person, so Profile & tips opens someone else's profile.
-  await page.goto("/#/?circle=Kite&view=person");
+  await inviteToExplore(page, "circle=Kite&view=person");
   await page.getByRole("tab", { name: "Files & data" }).click();
   await page.locator('input[type="file"]').first().setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
   const ask = page.getByRole("alertdialog");

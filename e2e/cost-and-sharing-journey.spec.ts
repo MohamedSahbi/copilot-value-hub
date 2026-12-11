@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { expectNoA11yIssues } from "./a11y";
-import { openDemo } from "./demo";
+import { openDemo, inviteToExplore } from "./demo";
 
 // Step B3c: a developer shares their latest result with their lead (a tick each time), the lead sees counts on /team,
 // picks a typical developer cost on Investment, and /value marks the return Estimated. Test data: test-data/cost-and-sharing/.
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a developer shares their result with their lead only when they tick it, each time", async ({ page }) => {
   // Arrive: the lead's invite, then the developer's own profile file with two results.
-  await page.goto("/#/?circle=Harbour&view=team&min=5&cost=1");
+  await inviteToExplore(page, "circle=Harbour&view=team&min=5&cost=1");
   await openDemo(page);
   await page.getByRole("tab", { name: "Profile & tips" }).click();
   await page.locator('input[type="file"]').first().setInputFiles("test-data/me-quick-pass/profile-dev-kite-two-results.json");
