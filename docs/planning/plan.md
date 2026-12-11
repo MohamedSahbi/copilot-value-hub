@@ -55,6 +55,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | The "Loaded …" message after loading files covers cards and stays when you move to another board | Q2 (F21) | later |
 | `DESIGN.md` says the demo bar offers "Open the sample profile"; only `/explore`'s does. Update `DESIGN.md` or add it on `/me` | Q2 (F23) | U2 |
 | `/team` next step card: "the tip … in Profile & tips" names an old tab without a link | Q2 (F24) | B5 |
+| `/me`'s handle form in **Your phase** shows only once usage is loaded: if people should save a handle first, add it to the profile row of **Your files** (decide with U2's "two phase numbers" row) | PR #72 review round 1 | U2 |
 | An invite always sets "Costs per team" from its `cost=1` flag: a lead who opens their own older link (made before B3b, without the flag) switches cost off without being told. Keep the current value when the invite names the Circle already saved, or say so | PR #65 review round 1 | B3c |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
 | Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |

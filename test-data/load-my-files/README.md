@@ -20,7 +20,7 @@ Run `npm run dev` and open the app in a private window.
 5. **Your result** is from 30 Nov, **Change since last time** compares it with 2 Oct, **Your phase** reads **3 Delegate**, and **Your AI Fluency file** shows the stages. **Your files** stays where it was: every row reads "Loaded", the AI Fluency row lists both files with **Remove** and **Add another**, and the kit's steps fold away under **No folder yet? Fill it with your AI agent**.
 6. Go to **Profile & tips** and back with **Me** in the menu: everything is still there.
 
-With your handle saved on this device (type `rowan-kite` in **Your phase** first, in a new private window), step 3 is skipped: Rowan's files are picked by handle.
+With your handle saved on this device, step 3 is skipped: Rowan's files are picked by handle. To try it, in a new private window answer the six questions, then under **Keep your result** type a team and the handle `rowan-kite` and choose **Make my profile file**. Open `#/me` in a second tab of that window and load the folder.
 
 ## 2. The kit's script
 
