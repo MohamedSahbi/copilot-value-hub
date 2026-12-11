@@ -69,7 +69,7 @@ export function PillarRadar({ series, title, pillars }: { series: { key: RadarKe
       <Suspense fallback={<Skeleton className="mx-auto aspect-square max-h-80 w-full max-w-80" aria-hidden="true" />}>
         <RadarDrawing data={data} keys={series.map((x) => x.key)} />
       </Suspense>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{title}, scores 0 to 100</caption>
         <thead>
           <tr><th scope="col">Perspective</th>{series.map((s) => <th key={s.key} scope="col">{RADAR_SERIES[s.key].label}</th>)}</tr>
@@ -79,7 +79,7 @@ export function PillarRadar({ series, title, pillars }: { series: { key: RadarKe
             <tr key={p.id}><th scope="row">{p.label}</th>{series.map((s) => <td key={s.key}>{s.scores[p.id] ?? "No score"}</td>)}</tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </figure>
   );
 }

@@ -293,7 +293,7 @@ export function MePage() {
           <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined}
             firstNote={change || demo ? undefined : `This is your first result. Keep it in your profile file below; next time, open the file here to see what changed. ${nextResultLine(latest.date, today())}`} />
           {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec), with the learning habit beside them. */}
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div className="md:col-span-2"><TipsCard r={latest} /></div>
             <LearningCard />
           </div>
@@ -303,7 +303,7 @@ export function MePage() {
       {mode === "idle" && phases && <PhaseCard {...phaseProps} />}
       {/* Your goal and, with two results, the change: two across, so no long run of full-width cards (DESIGN.md). */}
       {mode === "idle" && (latest || phases || demo) && (
-        <div className={cn("grid items-start gap-6", ((latest && change) || !latest) && "md:grid-cols-2")}>
+        <div className={cn("grid grid-cols-1 items-start gap-6", ((latest && change) || !latest) && "md:grid-cols-2")}>
           <GoalCard goal={goal} current={phases?.reach?.phase} demo={demo} today={today()}
             onSet={(phase) => { setMyGoal({ phase, set: today() }); track("phase-goal-set"); }} onClear={() => setMyGoal(null)} />
           {latest && change && <ChangeCard change={change} latestDay={latest.date} today={today()} demo={demo} />}
@@ -319,7 +319,7 @@ export function MePage() {
             <p className="text-sm text-muted-foreground">Measured data from your own files, shown beside your answers and never merged with them.</p>
           </div>
           {!demo && loadMine(false)}
-          <div className={cn("grid items-start gap-6", !phases && fluencyOn && !fluencyLoaded && "md:grid-cols-2")}>
+          <div className={cn("grid grid-cols-1 items-start gap-6", !phases && fluencyOn && !fluencyLoaded && "md:grid-cols-2")}>
             {!phases && <PhaseCard {...phaseProps} />}
             {fluencyOn && !fluencyLoaded && <FluencyCard {...fluencyProps} />}
           </div>
