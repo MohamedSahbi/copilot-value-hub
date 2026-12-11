@@ -335,7 +335,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <FileButton label="Load files" multiple accept=".json,.ndjson,.jsonl,.csv" icon={FileUp} onFiles={(f) => void onFiles(f)} />
-        <SavePackDialog disabled={!own.records.length} costsOn={settings.costs} onKeep={() => {
+        <SavePackDialog empty={!own.records.length} demoOn={demoOn} costsOn={settings.costs} onKeep={() => {
           const secret = secretForFiles();
           download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, packExtra(secret)), null, 2), "application/json");
           announce("Team pack to keep downloaded.");
