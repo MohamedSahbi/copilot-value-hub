@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoA11yIssues } from "./a11y";
 import { loadInRow } from "./your-files";
 
 // A developer's whole path on one page (B5a, layout A picked by the owner on 11 Dec): arrive, answer, read the tips,
@@ -36,9 +37,12 @@ test("a developer answers, adds files and the more questions on /me, leaves and 
   await more.getByRole("radio", { name: "Agree", exact: true }).check();
   await more.getByRole("radiogroup").nth(2).getByRole("radio", { name: "1–2 hours" }).check();
   await more.getByRole("radiogroup").nth(3).getByRole("radio", { name: "Under 1 hour" }).check();
+  await expectNoA11yIssues(page);
   await more.getByRole("button", { name: "Save my answers" }).click();
   await expect(more).toContainText("More than 8 hours (about 12 hours)");
   await expect(more.getByRole("link", { name: "Time saved" })).toBeVisible();
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("me-joined.png"), fullPage: true });
 
   // Keep it: the profile file made here holds the answers (4, and the number of hours under "More than 8 hours").
   const keep = page.getByRole("region", { name: "Keep your result" });
@@ -66,4 +70,6 @@ test("the /me demo shows the invented developer's AI Fluency file and more answe
   const more = page.getByRole("region", { name: "More questions: your time and how it feels" });
   await expect(more).toContainText("2–4 hours");
   await expect(more.getByRole("button")).toHaveCount(0);
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("me-demo.png"), fullPage: true });
 });

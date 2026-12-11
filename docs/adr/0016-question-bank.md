@@ -1,6 +1,6 @@
 # ADR-0016: One versioned question bank, overridable with one JSON file
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0057 (question bank 3: `/me` asks only what the KPIs need)
 - **Date:** 2026-12-07
 - **Tags:** content, assessment
 - **Decision log:** items 19

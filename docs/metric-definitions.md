@@ -320,6 +320,8 @@ Experience is how people feel and learn; all of it is self-reported, so it is la
 | EXP-04 | Protected learning time: is leadership giving people slack? | Median hours a week | Quarter · 5 respondents | Estimated | DEP-01 | Anthropic RCT: 17% lower mastery when AI replaced understanding (A); S2: one firm took about a year to reach 95% AI-written code, and expecting normal speed meanwhile was a mistake (D) |
 | EXP-05 | Reuse and community: is adoption sustaining itself? | Shared skills or instruction files reused by 2+ teams; active champions; demos held | Quarter · none | Measured | ADO-01 | S4: 100+ contributors to a shared prompt library, "questioners became answerers" (D); Gartner value-risk flywheel: reuse is good momentum (C) |
 
+EXP-01 to EXP-04 are the only KPIs that need a person's own answer. `/me` asks them in "More questions" (question bank 3, ADR-0057): time saved (`d1`, `d1x`), "I feel safe to experiment and fail with AI in my team." on a 1 to 5 agree scale (`exp2`), hours a week reviewing, correcting or managing AI output (`exp3`, the same bands as time saved; EXP-03 counts 4–8 hours and more), and hours a week set aside to learn and practise AI tools (`exp4`: none, under 1, 1–2, 2–4, more than 4).
+
 ### Break-even and ROI range
 
 ROI is shown in two steps, break-even first, and only on the VP board with the cost view on. Both are already built (Part 2); ADR-0036 settles the two details that differed from the KPI review.

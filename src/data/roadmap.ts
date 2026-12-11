@@ -19,8 +19,8 @@ export const STAGE_LABELS: Record<RoadmapStage, { title: string; hint: string }>
 };
 
 export const ROADMAP: RoadmapItem[] = [
-  { stage: "now", title: "The same words and look on every board", detail: "One name for each card, button and file, and the same plain change words and card style, so the boards read as one app." },
-  { stage: "next", title: "One place for developers", detail: "Profile & tips and the full self-assessment move into Where am I with AI?, and the old tabs go, except Files & data and Settings." },
+  { stage: "now", title: "Tips from your own data", detail: "One tips card on Where am I with AI?, from your answers and your files, with Done ticks kept in your profile file. The old Self-assessment and Profile & tips go." },
+  { stage: "next", title: "One place for leads", detail: "The team board takes what the old Team board, Investment and Split metrics still do, so the old tabs can go, except Files & data and Settings." },
   { stage: "later", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
   { stage: "later", title: "More AI tools than Copilot", detail: "One phase scale for every tool, starting with a simple file any tool can fill." },
   { stage: "later", title: "Self-hosted Circles with shared storage", detail: "A company can keep its Circles in its own Azure storage with share links, and later with Entra ID sign-in." },
