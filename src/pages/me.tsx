@@ -71,7 +71,7 @@ export function MePage() {
   // would let anyone look up one person's phase and credits here (PR #54 review). A file with only your rows (your
   // slice from Split metrics) can use the handle typed or saved on this device.
   const teamFile = !sample && new Set(activity.map((d) => d.person_key)).size > 1;
-  const keys = sample ? new Set(["lvesela"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
+  const keys = sample ? new Set(["dev-lucie-sample"]) : myKeys([...ownProfiles(state.records, ownIds), ...(teamFile ? [] : [{ handle: savedHandle }])], suffix);
   const phases = myPhases(myDays(activity, keys, suffix));
   const phaseState: PhaseState = phases ? "phases" : !keys.size ? (teamFile ? "need-profile" : "no-id") : !activity.length ? "no-usage" : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);

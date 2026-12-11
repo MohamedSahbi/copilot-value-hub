@@ -36,7 +36,7 @@ Open **Settings**, switch off **Costs per team**, and go back to **Project**: th
 
 ## 4. The demo
 
-Reload, open **How is AI helping my project?** and click **Try the demo**. Two invented projects, "Checkout revamp" and "Fleet map", show every card; `jsvoboda` is on both, so each credits card shows only "About … AI credits". **Leave the demo** takes both projects away again.
+Reload, open **How is AI helping my project?** and click **Try the demo**. Two invented projects, "Checkout revamp" and "Fleet map", show every card; `dev-jan-sample` is on both, so each credits card shows only "About … AI credits". **Leave the demo** takes both projects away again.
 
 ## 5. Team pack
 

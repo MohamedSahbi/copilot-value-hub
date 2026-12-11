@@ -61,11 +61,11 @@ describe("demo usage and costs", () => {
   });
 
   it("leaves what the person loaded as it is, and takes back only its own parts", () => {
-    const mine: UserMetric = { login: "TBROZ", days: 5, activeDays: 5, usedAgent: false, usedChat: true, lastDay: "2026-11-05" };
+    const mine: UserMetric = { login: "DEV-TOMAS-SAMPLE", days: 5, activeDays: 5, usedAgent: false, usedChat: true, lastDay: "2026-11-05" };
     const costs: Costs = { currency: "USD", teams: { "Customer Portal": { paidSeats: 9 } }, updated: { "Customer Portal": "2026-12-01T00:00:00Z" } };
     const start = { records: [own], metrics: [mine], costs };
     const d = addDemo(start);
-    expect(d.metrics.filter((m) => m.login.toLowerCase() === "tbroz")).toEqual([mine]);
+    expect(d.metrics.filter((m) => m.login.toLowerCase() === "dev-tomas-sample")).toEqual([mine]);
     expect(d.costs.teams["Customer Portal"]).toEqual({ paidSeats: 9 });
     expect(d.costs.currency).toBe("USD");
     expect(removeDemo(d)).toEqual({ records: [own], metrics: [mine], costs });

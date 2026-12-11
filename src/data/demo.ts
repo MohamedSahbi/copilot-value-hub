@@ -53,7 +53,7 @@ const DAYS = 21;
 // Active days in the month by how often the person said they use Copilot (u1).
 const ACTIVE: Record<string, number> = { daily: 19, most: 15, weekly: 8, monthly: 3 };
 // One person has a seat but no usage row, so the demo shows an idle seat and an unmatched profile.
-const NO_USAGE = new Set(["psimkova"]);
+const NO_USAGE = new Set(["dev-petra-sample"]);
 
 /** One month of invented usage per sample handle, worked out from the person's own answers so the two agree. */
 export const DEMO_METRICS: readonly UserMetric[] = SAMPLE_RESPONSES.filter((r) => r.handle && !NO_USAGE.has(r.handle)).map((r, i) => {
@@ -82,7 +82,7 @@ const DEMO_FIRST = "2026-08-27";
 const DEMO_DAYS = 94;
 /** The day the movers start using their newest surface. Before it they work one phase lower. */
 const DEMO_SWITCH = "2026-09-30";
-const MOVERS = new Set(["lvesela", "jpeeters", "sclaes", "kmala", "rnovak", "tduskova", "wdesmet"]);
+const MOVERS = new Set(["dev-lucie-sample", "dev-jonas-sample", "dev-sofie-sample", "dev-katerina-sample", "dev-radek-sample", "dev-tereza-sample", "dev-wout-sample"]);
 const SURFACE_OF: Record<string, Surface> = { completion: "completion", chat: "chat", agent: "ide_agent", cli: "cli", cloud: "cloud_agent", review: "code_review_active", app: "app" };
 /** The surface a mover adds in October: the one that lifts their phase. */
 const NEWEST: readonly Surface[] = ["app", "cli", "code_review_active", "cloud_agent", "ide_agent"];
@@ -130,8 +130,8 @@ export const DEMO_ACTIVITY: readonly ToolActivityDay[] = SAMPLE_RESPONSES.filter
 // pull requests rise after October, and time to first review grows a little with them. No real repository or person.
 
 export const DEMO_PROJECTS: readonly Scope[] = [
-  { id: "project:checkout-revamp", kind: "project", name: "Checkout revamp", repos: ["demo-org/checkout-web", "demo-org/checkout-api"], members: ["tbroz", "lvesela", "mholub", "rnovak", "bverbeke", "jsvoboda"] },
-  { id: "project:fleet-map", kind: "project", name: "Fleet map", repos: ["demo-org/fleet-map"], members: ["jpeeters", "sclaes", "tduskova", "lmaes", "akrejci", "jsvoboda"] },
+  { id: "project:checkout-revamp", kind: "project", name: "Checkout revamp", repos: ["demo-org/checkout-web", "demo-org/checkout-api"], members: ["dev-tomas-sample", "dev-lucie-sample", "dev-marek-sample", "dev-radek-sample", "dev-bram-sample", "dev-jan-sample"] },
+  { id: "project:fleet-map", kind: "project", name: "Fleet map", repos: ["demo-org/fleet-map"], members: ["dev-jonas-sample", "dev-sofie-sample", "dev-tereza-sample", "dev-lotte-sample", "dev-anna-sample", "dev-jan-sample"] },
 ];
 const DEMO_PROJECT_IDS = new Set(DEMO_PROJECTS.map((p) => p.id));
 

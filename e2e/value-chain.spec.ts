@@ -30,7 +30,7 @@ test("with the usage export and typed costs, seats, credits vs output and the RO
   await page.goto("/#/?circle=Sample&view=team&cost=1");
   await openSampleProfiles(page);
   await page.getByRole("tab", { name: "Files & data" }).click();
-  const handles = ["tbroz", "lvesela", "mholub", "akrejci", "jpeeters", "edvorakova", "pjanssens", "sclaes", "oriha", "kmala", "dwouters", "hkovarova", "rnovak", "lmaes", "jsvoboda", "psimkova", "bverbeke", "tduskova", "wdesmet", "phendrickx"];
+  const handles = ["dev-tomas-sample", "dev-lucie-sample", "dev-marek-sample", "dev-anna-sample", "dev-jonas-sample", "dev-eva-sample", "dev-pieter-sample", "dev-sofie-sample", "dev-ondrej-sample", "dev-katerina-sample", "dev-daan-sample", "dev-hana-sample", "dev-radek-sample", "dev-lotte-sample", "dev-jan-sample", "dev-petra-sample", "dev-bram-sample", "dev-tereza-sample", "dev-wout-sample", "dev-pieter-h-sample"];
   const lines = handles.map((h, i) => JSON.stringify({ user_login: h, day: "2026-11-02", user_initiated_interaction_count: i % 5 ? 2 : 0, ai_credits_used: 3, loc_added_sum: 50 + i }));
   await page.locator('input[type="file"]').setInputFiles({ name: "usage.ndjson", mimeType: "application/x-ndjson", buffer: Buffer.from(lines.join("\n")) });
   await expect(page.getByRole("table", { name: "Usage metrics per GitHub user" })).toBeVisible();

@@ -145,7 +145,7 @@ test("a team pack saved during the demo holds only your own data, and leaving ke
   const lines = csv.trim().split(/\r?\n/);
   expect(lines).toHaveLength(4);
   expect(csv).toContain("Team Heron");
-  expect(csv).not.toMatch(/Customer Portal|tbroz|Lucie/);
+  expect(csv).not.toMatch(/Customer Portal|dev-tomas-sample|Lucie/);
   // A code for each person, never a handle or name (ADR-0045).
   expect(lines[0]).toMatch(/^code,/);
   expect(csv).not.toMatch(/kite-dev-sample|wren-dev-sample|lark-lead-sample/);

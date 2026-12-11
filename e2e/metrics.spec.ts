@@ -44,9 +44,9 @@ test("a lead whose own handle is on the reports list is told it counts as Lead",
   await openDemo(page);
   await page.getByRole("tab", { name: "Settings" }).click();
   const circle = page.getByRole("region", { name: "Your Circle" });
-  await circle.getByLabel("You (the lead)").fill("tbroz");
+  await circle.getByLabel("You (the lead)").fill("dev-tomas-sample");
   await circle.getByLabel("You (the lead)").blur();
-  await circle.getByLabel("Your direct reports").fill("tbroz, lvesela");
+  await circle.getByLabel("Your direct reports").fill("dev-tomas-sample, dev-lucie-sample");
   await circle.getByLabel("Your direct reports").blur();
   await expect(circle.getByText("Your own handle is on the list: it counts as Lead, not as a report.")).toBeVisible();
   await page.getByRole("tab", { name: "Team board" }).click();
