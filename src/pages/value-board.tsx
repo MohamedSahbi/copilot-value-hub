@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
 import { FolderOpen, PlayCircle, Plus, Printer, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,8 @@ function day(iso: string): string {
 }
 const num = (x: number, digits = 1) => x.toLocaleString("en-GB", { maximumFractionDigits: digits });
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** A return with its sign: "+44%", "−7%", "0%". */
+const signedPct = (x: number) => { const n = Math.round(x * 100); return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}%`; };
 const days = (hours: number) => `${num(hours / 24)} days`;
 const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 const prsWord = (x: number) => `${num(x)} merged pull requests (PRs) a week`;
@@ -307,8 +310,28 @@ function CostTile({ c, share, onShare }: { c: CostLine; share?: number; onShare:
       intro={'Shown because "Costs per team" is on for this Circle. Seats, AI credits, training and practice this month, typed per team on Investment, for teams at or above the Circle\'s smallest team size.'}>
       {c.teams.length ? (
         <>
-          <p className="text-2xl font-semibold tracking-tight" data-testid="cost-total">{money(c.total, cur)} <span className="text-base font-normal">this month, {c.teams.length} {c.teams.length === 1 ? "team" : "teams"}</span></p>
-          {c.perPr !== null && <p className="text-sm" data-testid="cost-per-pr">{`About ${money(c.perPr, cur)} per merged PR (all PRs, not only those written with AI).`}</p>}
+          {/* Cost and return side by side: the two numbers a VP asks for first (decision 216). */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">This month costs</p>
+              <p className="text-2xl font-semibold tracking-tight" data-testid="cost-total">{money(c.total, cur)}</p>
+              <p className="text-xs text-muted-foreground">
+                {c.teams.length} {c.teams.length === 1 ? "team" : "teams"}
+                {c.perPr !== null && <span data-testid="cost-per-pr">{` · about ${money(c.perPr, cur)} per merged PR (all PRs, not only those written with AI)`}</span>}
+              </p>
+            </div>
+            <div className="rounded-md border p-3" data-testid="roi-box">
+              <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">It brings back<Badge variant="outline" className="border-amber-700 text-amber-900 dark:text-amber-200">Estimated</Badge></p>
+              {c.roi ? (
+                <>
+                  <p className="text-2xl font-semibold tracking-tight" data-testid="roi">about {signedPct(c.roi[1])}</p>
+                  <p className="text-xs" data-testid="roi-range">
+                    {`${money(100, cur)} spent brings back about ${money(Math.max(0, 100 * (1 + c.roi[1])), cur)} of delivered work. From ${signedPct(c.roi[0])} if people save the least they said${c.roi[0] < 0 ? " (a loss)" : ""} to ${signedPct(c.roi[2])} if they save the most, from the hours people say they save.`}
+                  </p>
+                </>
+              ) : <p className="text-sm" data-testid="roi-none">Set the share below to see the return: saved time isn't delivered work on its own.</p>}
+            </div>
+          </div>
           <p className="text-sm" data-testid="break-even"><span className="font-medium">{`Break-even: ${num(c.breakEven)} ${num(c.breakEven) === "1" ? "hour" : "hours"}`}</span>{` saved per person a week covers this cost. ${c.above} of ${people(c.answered)} who answered say they save at least that.`}</p>
           {c.estimated.length > 0 && (
             <p className="text-sm" data-testid="cost-band">
@@ -316,11 +339,7 @@ function CostTile({ c, share, onShare }: { c: CostLine; share?: number; onShare:
             </p>
           )}
           <div className="space-y-2 border-t pt-3">
-            <p className="font-medium">Return on investment</p>
             <ShareInput share={share} onChange={onShare} />
-            {c.roi ? (
-              <p className="text-sm" data-testid="roi">{`Between ${pct(c.roi[0])} and ${pct(c.roi[2])}, about ${pct(c.roi[1])}. `}<span className="text-muted-foreground">How sure: Estimated, from the hours people say they save.</span></p>
-            ) : <p className="text-sm" data-testid="roi-none">No return shows until you set the share: saved time isn't delivered work on its own.</p>}
           </div>
         </>
       ) : <p className="text-sm"><span className="font-medium">No team has all it needs yet.</span> Each team needs its costs and an hourly cost on Investment (type it, or pick a typical developer cost there), and enough people who answered how much time they save.</p>}

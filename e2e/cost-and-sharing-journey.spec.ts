@@ -80,6 +80,11 @@ test("a lead sees counts of shared results, picks a typical developer cost, and 
   await expect(cost).toContainText("Estimated");
   await expect(page.getByTestId("cost-band")).toContainText("Osprey (90,000 EUR a year band)");
   await expect(cost.getByRole("link", { name: "Type or change costs on Investment" })).toBeVisible();
+  // Cost and return side by side (decision 216): the return shows once the share is set.
+  await expect(page.getByTestId("roi-none")).toContainText("Set the share below to see the return");
+  await cost.getByRole("button", { name: "50%" }).click();
+  await expect(page.getByTestId("roi")).toHaveText(/^about [+−]?\d+%$/);
+  await expect(page.getByTestId("roi-range")).toContainText("100 EUR spent brings back about");
   await cost.screenshot({ path: test.info().outputPath("b3c-4-value-cost.png") });
   expect(errors).toEqual([]);
 });
