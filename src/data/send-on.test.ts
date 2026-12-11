@@ -9,7 +9,7 @@ import type { UserMetric } from "@/data/usage";
 
 const secret = "e".repeat(64);
 const people: Response[] = [
-  { ...SAMPLE_RESPONSES[0], handle: "kite_acme", email: "kite@example.com", notes: [{ about: "usage", text: "I was on leave" }], fluency: [{ fileName: "kite-laptop.json", machine: "Kite's laptop", importedAt: "2026-11-01T00:00:00Z" }] },
+  { ...SAMPLE_RESPONSES[0], sharedResult: { date: "2026-12-01", quadrant: "agentic", stage: "Collaborator" }, handle: "kite_acme", email: "kite@example.com", notes: [{ about: "usage", text: "I was on leave" }], fluency: [{ fileName: "kite-laptop.json", machine: "Kite's laptop", importedAt: "2026-11-01T00:00:00Z" }] },
   { ...SAMPLE_RESPONSES[1], handle: undefined, email: "wren@example.com" },
   { ...SAMPLE_RESPONSES[2], handle: undefined, email: undefined },
 ];
@@ -35,6 +35,8 @@ describe("a team pack sent on (ADR-0045, AT-11)", () => {
     expect(pack).not.toHaveProperty("costs");
     expect(pack).not.toHaveProperty("secret");
     expect(pack).not.toHaveProperty("stories");
+    // The result someone shared with their lead stays with that lead (B3c).
+    expect(text).not.toContain("sharedResult");
     expect(pack.settings.visibility).toBe("team");
     for (const k of ["lead", "members", "handleSuffix", "costs"]) expect(pack.settings).not.toHaveProperty(k);
     expect(pack.leftOut).toBe(1);

@@ -4,7 +4,7 @@ import { DEFAULT_DEPARTMENT_FLOOR, DEFAULT_TEAM_FLOOR, isFloor, type Floor } fro
 import { cleanSuffix } from "@/data/matching";
 import { cleanHandle, cleanMembers, type Member } from "@/data/roster";
 export type { FluencySummary } from "@/data/fluency";
-import type { SelfCheck } from "@/data/self-check";
+import type { SelfCheck, SharedResult } from "@/data/self-check";
 import type { PhaseGoal } from "@/data/my-phase";
 
 // Question bank, scoring, tips and sample responses for the Copilot value self-assessment.
@@ -357,6 +357,11 @@ export interface Response {
   checks?: SelfCheck[];
   /** A private phase goal for the next 28 days, set on "Where am I with AI?" (D-10). For their own view only: never in a team pack. */
   phaseGoal?: PhaseGoal;
+  /**
+   * The latest result shared with the lead, only when the person ticked it while saving this file (B3c, spec section 7).
+   * Travels in the team pack the lead keeps; never in a copy sent on.
+   */
+  sharedResult?: SharedResult;
   /** The Circle and view the member saw when they saved the file. */
   sharedWith?: CircleSnapshot;
   /** Question bank version the answers were given against (ADR-0016). Missing means 1. */

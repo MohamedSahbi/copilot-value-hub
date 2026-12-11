@@ -8,7 +8,7 @@ import type { FluencySummary } from "@/data/fluency";
 import { COST_KEYS, stampTime, type Costs, type TeamCosts } from "@/data/costs";
 import { SURFACES, isDay } from "@/data/canonical";
 import { emailKey } from "@/data/matching";
-import { CHECK_IDS, isAnswer, mergeChecks } from "@/data/self-check";
+import { CHECK_IDS, QUADRANTS, STAGE_NAMES, isAnswer, mergeChecks, type QuadrantId } from "@/data/self-check";
 
 // Our CSP allows no eval (ADR-0028). Without this, zod probes `new Function` once and Firefox reports the blocked
 // probe as an error in the console. Parsing works the same, without the compiled fast path.
@@ -153,6 +153,12 @@ export const ResponseSchema = z.object({
   }),
   // A private phase goal (D-10): a phase from 1 to 4 and the day it was set. Anything else is dropped.
   phaseGoal: z.object({ phase: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), set: z.string().refine(isDay) }).optional().catch(undefined),
+  // The result shared with the lead (B3c): a day, a known result and a known stage. Anything else is dropped.
+  sharedResult: z.object({
+    date: z.string().refine(isDay),
+    quadrant: z.string().refine((q): q is QuadrantId => Object.hasOwn(QUADRANTS, q)).transform((q) => q as QuadrantId),
+    stage: z.string().refine((x) => STAGE_NAMES.includes(x)).nullable().catch(null),
+  }).optional().catch(undefined),
   sharedWith: CircleSnapshotSchema.optional().catch(undefined),
   bank: z.number().int().min(1).max(99).optional().catch(undefined),
 });

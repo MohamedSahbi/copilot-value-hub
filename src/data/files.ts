@@ -177,6 +177,7 @@ export function profileFile(r: Response, circle?: CircleSnapshot) {
 /**
  * A profile as it goes into a team pack: the developer's tip ticks (ADR-0022), their results on "Where am I with
  * AI?" (spec section 7: raw answers stay with the person) and their phase goal (D-10) are their own and stay out.
+ * The result they ticked to share with their lead (`sharedResult`, B3c) stays in.
  */
 export function forTeamPack(r: Response): Response {
   const { tipMarks: _marks, checks: _checks, phaseGoal: _goal, ...rest } = r;
