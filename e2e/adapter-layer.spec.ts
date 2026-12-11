@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoA11yIssues } from "./a11y";
-import { saveKeptPack } from "./demo";
+import { saveKeptPack, costsOn, openCostForm } from "./demo";
 
 // A0a: the usage export goes through the adapter. The file list says where GitHub's phase differs, the first load
 // sets a team's baseline, the team pack keeps it with the Circle's secret, and the long-export note names the oldest file.
@@ -38,7 +38,8 @@ test("a usage export: phase differences, fields not read, a baseline, and both k
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(pack.secret);
 });
 
-test("the long-export note names the oldest export", async ({ page }) => {
+test("the long-export note above the costs on /value names the oldest export", async ({ page }) => {
+  await costsOn(page);
   await page.goto("/#/explore");
   const input = page.locator('input[type="file"]').first();
   await input.setInputFiles(`${DIR}/team-pack-osprey-profiles.json`);
@@ -47,7 +48,7 @@ test("the long-export note names the oldest export", async ({ page }) => {
   await expect(page.getByTestId("file-history").getByRole("listitem")).toHaveCount(2);
   await input.setInputFiles(`${DIR}/usage-osprey-november.ndjson`);
   await expect(page.getByTestId("file-history").getByRole("listitem")).toHaveCount(3);
-  await page.getByRole("tab", { name: "Investment" }).click();
+  await openCostForm(page);
   const note = page.getByTestId("period-note");
   await expect(note).toContainText("57 days (2026-10-03 to 2026-11-28)");
   await expect(page.getByTestId("oldest-export")).toHaveText("usage-osprey-october.ndjson");

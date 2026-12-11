@@ -83,7 +83,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByText("No story yet.")).toBeVisible();
   await page.getByRole("button", { name: "Add a value story" }).click();
   await page.getByLabel("Title").fill("Test gaps closed by an agent");
-  await page.getByRole("combobox", { name: "Team" }).click();
+  await page.getByTestId("story-form").getByRole("combobox", { name: "Team" }).click();
   await page.getByRole("option", { name: "Osprey" }).click();
   await page.getByRole("combobox", { name: "Kind of value" }).click();
   await page.getByRole("option", { name: "Quality" }).click();

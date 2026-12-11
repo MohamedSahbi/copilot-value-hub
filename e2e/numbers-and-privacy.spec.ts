@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { openDemo, openSampleProfiles, showEveryTeam, costsOn } from "./demo";
+import { openDemo, openSampleProfiles, showEveryTeam, costsOn, openCostForm } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
@@ -10,10 +10,6 @@ test.beforeEach(({ page }) => costsOn(page));
 // Uses the hand-check files in test-data/numbers-and-privacy/ (see its README).
 const DIR = "test-data/numbers-and-privacy/";
 const fileOf = (name: string) => ({ name, mimeType: name.endsWith(".ndjson") ? "application/x-ndjson" : "application/json", buffer: readFileSync(DIR + name) });
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 test("a pack with costs only loads them, and a pack in another currency asks which label to use", async ({ page }) => {
   await page.goto("/#/explore");
@@ -30,7 +26,7 @@ test("a pack with costs only loads them, and a pack in another currency asks whi
   await expect(ask).toContainText("Costs are not converted");
   await expectNoA11yIssues(page, '[role="alertdialog"]');
   await ask.getByRole("button", { name: "Keep EUR" }).click();
-  await page.getByRole("tab", { name: "Investment" }).click();
+  await openCostForm(page);
   await expect(page.getByLabel("Currency label")).toHaveValue("EUR");
 });
 
@@ -42,7 +38,7 @@ test("two packs in different currencies loaded together on a fresh page also ask
   const ask = page.getByRole("alertdialog", { name: "Costs in EUR and USD. Which label should this page use?" });
   await expect(ask).toBeVisible();
   await ask.getByRole("button", { name: "Use USD" }).click();
-  await page.getByRole("tab", { name: "Investment" }).click();
+  await openCostForm(page);
   await expect(page.getByLabel("Currency label")).toHaveValue("USD");
 });
 
@@ -57,24 +53,8 @@ test("usage without credits: gaps are named, never shown as 0, idle seats or a s
   // dev-radek-sample's export has no code generations: shown as missing, not 0.
   await expect(usage.getByRole("row", { name: /dev-radek-sample/ })).toContainText("Not in the file");
 
-  await page.getByRole("tab", { name: "Investment" }).click();
-  await expect(page.getByRole("cell", { name: /Self-reported: no one in this team is matched to the usage export/ }).first()).toBeVisible();
-  const chain = page.getByRole("region", { name: "Value chain" });
-  await expect(chain.getByText(/No one matched in Fleet Insights\. Active seats can't be counted/)).toBeVisible();
-  await expect(page.getByRole("table", { name: "Paid vs active seats per team" }).getByRole("row", { name: /Fleet Insights/ })).toHaveCount(0);
-  const roi = page.getByRole("region", { name: "Return on investment, as a range" });
-  await expect(roi.getByText(/this usage export has no AI credits, so the credit price can't be used/)).toBeVisible();
+  // The cost form says, per team, why it isn't counted yet: never a 0 or a silent fallback.
+  await openCostForm(page);
+  await expect(page.getByTestId("cost-form")).toContainText("this usage export has no AI credits, so the credit price can't be used");
   await expectNoA11yIssues(page);
-});
-
-test("switching Experience and AI fluency off takes their lens and stage change out of the value chain (ADR-0015)", async ({ page }) => {
-  await page.goto("/#/explore");
-  await openDemo(page);
-  await page.getByRole("tab", { name: "Settings" }).click();
-  await page.getByRole("switch", { name: /^Experience/ }).click();
-  await page.getByRole("switch", { name: /^AI fluency/ }).click();
-  await page.getByRole("tab", { name: "Investment" }).click();
-  const chain = page.getByRole("region", { name: "Value chain" });
-  await expect(chain.getByText("AI fluency is switched off for this Circle (Settings), so there is no change in stage to show.")).toBeVisible();
-  await expect(chain.getByText(/I feel confident using Copilot/)).toHaveCount(0);
 });
