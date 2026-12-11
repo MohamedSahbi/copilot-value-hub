@@ -117,3 +117,4 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/project` credits: let the lead choose a split other than equal for people on several projects (the "about" figure rests on our choice) | PR #60 review round 1 | later |
 | Check the repository report's field names against a real `repos-1-day` export when an organisation admin supplies one (checked against GitHub's docs and example schema only) | PR #60 review round 1 | Mohamed |
 | `/project` roster: say how many entries were typed twice or matched the same login (`rosterLogins` keeps the first silently) | PR #60 review round 1 | later |
+| Release notes check: confirm an item removed from Coming next appears in the release history or the open release PR, so a PR can't remove the wrong item | PR #67 review round 1 | if drift comes back |
