@@ -61,6 +61,13 @@ describe("teamAnswers: the team's More questions on /team (B5b, EXP-01 to EXP-04
     for (const w of t.situation!.words) expect(Object.keys(w).sort()).toEqual(["kind", "text"]);
   });
 
+  it("gates the light month and what would help on their own: 5 answered the numbers, only 4 gave those", () => {
+    const t = teamAnswers(team(5, (i): Answers => (i === 0 ? { c2: "" } : { needs: i === 1 ? [] : ["time"] })), ALPHA);
+    expect(t.safe).not.toBeNull();
+    expect(t.situation?.light).toBeNull();
+    expect(t.situation?.needs).toEqual([]);
+  });
+
   it("says no one answered rather than zero", () => {
     const t = teamAnswers([person(1, { c2: "typical" })], ALPHA);
     expect(t).toMatchObject({ answered: 0, window: null, saved: null });

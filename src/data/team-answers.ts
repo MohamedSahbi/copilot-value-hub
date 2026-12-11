@@ -45,9 +45,9 @@ export interface TeamAnswers {
 }
 
 export interface Situation {
-  /** Whose last month was not typical (`c2`): admin, leave or new. */
-  light: Count;
-  /** "What would help most?", most picked first, at most three, ties in the question's order. */
+  /** Whose last month was not typical (`c2`): admin, leave or new. Null under MIN_ANSWERS answers to it. */
+  light: Count | null;
+  /** "What would help most?", most picked first, at most three, ties in the question's order. Empty under MIN_ANSWERS people who picked. */
   needs: { label: string; n: number }[];
   /** How many people picked anything under "What would help most?". */
   needsFrom: number;
@@ -102,10 +102,11 @@ export function teamAnswers(records: readonly Response[], unit: Pick<TeamUnit, "
 }
 
 function situationOf(answers: Answers[]): Situation {
-  const c2 = answers.map((a) => str(a, "c2")).filter(Boolean);
+  const c2 = gate(answers, "c2", Boolean);
   const helpOptions = bands("needs");
-  const picks = answers.map((a) => (Array.isArray(a.needs) ? a.needs : []));
-  const needs = helpOptions.map((o) => ({ label: o.label, n: picks.filter((p) => p.includes(o.value)).length }))
+  const picks = answers.map((a) => (Array.isArray(a.needs) ? a.needs : [])).filter((p) => p.length > 0);
+  // The same rule as the numbers: under 5 people who picked, a count could point at one person.
+  const needs = picks.length < MIN_ANSWERS ? [] : helpOptions.map((o) => ({ label: o.label, n: picks.filter((p) => p.includes(o.value)).length }))
     .filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
   // Sorted by text, not by person, then wins and frustrations taken in turn: the order can't be matched to a profile.
   const said = (kind: "win" | "pain") => answers.map((a) => str(a, kind)).filter(Boolean).sort((a, b) => a.localeCompare(b)).map((text) => ({ kind, text }));
@@ -113,8 +114,8 @@ function situationOf(answers: Answers[]): Situation {
   const pains = said("pain");
   const words = Array.from({ length: Math.max(wins.length, pains.length) }, (_, i) => [wins[i], pains[i]]).flat().filter((w) => !!w);
   return {
-    light: { n: c2.filter((v) => v !== "typical").length, of: c2.length },
-    needs, needsFrom: picks.filter((p) => p.length > 0).length,
+    light: c2 && { n: c2.filter((v) => v !== "typical").length, of: c2.length },
+    needs, needsFrom: picks.length,
     words,
   };
 }

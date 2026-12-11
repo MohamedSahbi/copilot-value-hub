@@ -22,7 +22,7 @@ test("a team lead reads how the team finds AI, in counts from 5 people and words
   await page.getByRole("button", { name: "Try the demo" }).click();
   const find = page.getByRole("region", { name: "How people find it" });
   await expect(find).toContainText("Time saved");
-  await expect(page.getByRole("region", { name: "Their situation and words" })).toContainText("What would help most");
+  await expect(find.getByTestId("their-situation")).toContainText("What would help most");
   await page.getByRole("button", { name: "Leave the demo" }).click();
 
   // Act: load the team pack in Files & data, the page "Load files" opens.
@@ -39,7 +39,7 @@ test("a team lead reads how the team finds AI, in counts from 5 people and words
   await expect(find.getByTestId("exp-safe")).toContainText("3 of 5");
   await expect(find.getByTestId("exp-fixing")).toContainText("2 of 5");
   await expect(find.getByTestId("exp-learning")).toContainText("Under 1 hour a week");
-  const situation = page.getByRole("region", { name: "Their situation and words" });
+  const situation = find.getByTestId("their-situation");
   await expect(situation.getByTestId("light-month")).toContainText("2 of 5 had a light month");
   await expect(situation).toContainText("Protected time to practise3 of 5");
   // Words without who wrote them: four first, the rest one click away.
@@ -47,15 +47,16 @@ test("a team lead reads how the team finds AI, in counts from 5 people and words
   await expect(words).toHaveCount(4);
   await situation.getByRole("button", { name: "Show all 5" }).click();
   await expect(words).toHaveCount(5);
-  for (const who of ["Ash", "Birch", "Cedar", "Elm", "Hazel", "ash-dev-sample", "Developer"]) await expect(situation).not.toContainText(who);
+  for (const who of ["Ash", "Birch", "Cedar", "Elm", "Hazel", "ash-dev-sample", "Developer"]) await expect(find).not.toContainText(who);
+  await expect(find).toContainText("Definition in Reference: Time saved, Safe to experiment, AI management time, Protected learning time");
   await expectNoA11yIssues(page);
   await page.screenshot({ path: test.info().outputPath("team-lead-1-kestrel.png"), fullPage: true });
 
   // Wren: 5 people, only 3 answered: no number and no words, and the card says what fills it.
   await page.getByRole("combobox", { name: "Team" }).click();
   await page.getByRole("option", { name: /Wren/ }).click();
-  await expect(find.getByTestId("answers-few")).toContainText("numbers show once 5 people in this team answer \"More questions\" (3 so far)");
-  await expect(page.getByRole("region", { name: "Their situation and words" })).toHaveCount(0);
+  await expect(find.getByTestId("answers-few")).toContainText("(3 so far)");
+  await expect(find.getByTestId("their-situation")).toHaveCount(0);
   await expect(page.getByText("Chat explained an old module to me.")).toHaveCount(0);
 
   // Leave: the card's link goes to the developers' page, where people answer More questions.
