@@ -36,6 +36,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| Accessibility check in Firefox: axe crashes Firefox's page in CI on boards with data (11 Dec, Playwright 1.65), so `e2e/a11y.ts` skips it there. Try again after each Playwright update and remove the skip when it passes | PR #68 | when Playwright updates |
 | Run `e2e/accessibility.spec.ts` at phone size too, once CI shows what the four browser projects cost in time | PR #68 review round 1 | Q2 |
 | Accessibility check for open dialogs, Settings and Files and data states, not only each page as it opens | PR #68 review round 1 | Q2 |
 | An invite always sets "Costs per team" from its `cost=1` flag: a lead who opens their own older link (made before B3b, without the flag) switches cost off without being told. Keep the current value when the invite names the Circle already saved, or say so | PR #65 review round 1 | B3c |
