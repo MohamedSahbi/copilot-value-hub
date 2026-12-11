@@ -155,7 +155,7 @@ function ReviewTile({ b }: { b: ProjectBoard }) {
       {s.ok ? (
         <>
           <p className="text-2xl font-semibold tracking-tight" data-testid="first-review">{num(s.value.median)} hours <span className="text-base font-normal">typical wait</span></p>
-          <p className="text-sm">{s.value.p90 === null ? "" : `On slow days, 1 in 10 waited ${num(s.value.p90)} hours or more.`}{b.baseline?.end !== b.now!.end && change(s.value.median, b.baseline?.values.first_review_h, (x) => `${num(x)} hours`, ["Longer than", "Shorter than"])}</p>
+          <p className="text-sm">{s.value.p90 === null ? "" : `On slow days, 1 in 10 waited ${num(s.value.p90)} hours or more.`}{b.baseline?.end !== b.now!.end && change(s.value.median, b.baseline?.values.first_review_h, (x) => `${num(x)} hours`, ["The typical wait is longer than", "The typical wait is shorter than"])}</p>
         </>
       ) : <Missing s={s} file={REPO_FILE} floor={b.floor} />}
       <HowCalculated>
