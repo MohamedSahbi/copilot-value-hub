@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { openDemo, saveKeptPack } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
+import { fileRow, loadInRow } from "./your-files";
 
 // Step B1, first PR: "Where am I with AI?" (`/me`): six quick questions, the result, Sharpen, the change, the profile file.
 
-/** "Open your profile file" on /me: the page has other file buttons too (your usage export, your AI Fluency file). */
+/** "Open your profile file" in "Your files" on /me. */
 async function openOwnFile(page: Page, path: string) {
-  await page.getByRole("region", { name: "Been here before?" }).locator('input[type="file"]').setInputFiles(path);
+  await loadInRow(page, "Your profile file", path);
 }
 
 async function answerAll(page: Page, pick: number) {
@@ -183,10 +184,12 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await openOwnFile(page, "test-data/me-quick-pass/profile-dev-kite-two-results.json");
   await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
   const phase = page.getByRole("region", { name: "Your phase: how much work you hand to AI" });
-  await expect(phase).toContainText("Load a GitHub Copilot usage export");
+  // No usage yet: the card is not drawn; "Your files" names the file (DESIGN.md, U1).
+  await expect(phase).toHaveCount(0);
+  await expect(fileRow(page, "GitHub Copilot usage export")).toContainText("Not loaded");
   // Loaded right here, no trip to Files and data (Mohamed, 9 Dec).
-  await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
-  await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
+  await expect(fileRow(page, "GitHub Copilot usage export").getByRole("button", { name: "Add one usage export" })).toBeVisible();
+  await loadInRow(page, "GitHub Copilot usage export", "test-data/me-phase/usage-kite-october-november.ndjson");
   await expect(page.getByText("Loaded usage from usage-kite-october-november.ndjson.")).toBeVisible();
 
   // Your phase first, on the 0 to 4 scale; then by tool; then GitHub's own label, on its own (Mohamed, 10 Dec).
@@ -266,25 +269,28 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
   await expect(phase).toContainText("The usage loaded here has several people");
   await expect(phase).not.toContainText("Delegate");
   // Loaded in Files and data, it is removed there: /me says so instead of a dead end.
-  await expect(phase).toContainText("The usage on this page was loaded in Files & data: remove it there.");
+  await expect(fileRow(page, "GitHub Copilot usage export")).toContainText("Loaded in Files & data: remove it there.");
 });
 
-test("a usage export loaded on /me can be removed on its own, and another loaded, like the AI Fluency file (Mohamed, 9-10 Dec)", async ({ page }) => {
+test("a usage export loaded in Your files can be removed on its own, and another added, like the AI Fluency file (Mohamed, 9-10 Dec)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
   const phase = page.getByRole("region", { name: "Your phase: how much work you hand to AI" });
-  await phase.locator('input[type="file"]').setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
+  const usage = fileRow(page, "GitHub Copilot usage export");
+  await loadInRow(page, "GitHub Copilot usage export", "test-data/me-phase/usage-kite-october-november.ndjson");
   await expect(phase).toContainText("The usage loaded here has several people");
-  await expect(phase.getByRole("button", { name: "Load another usage export" })).toBeVisible();
-  await phase.locator('input[type="file"]').setInputFiles("test-data/agent-edits/usage-agent-mode-and-edits.ndjson");
-  await expect(phase.getByRole("listitem")).toHaveCount(2);
+  await expect(usage.getByRole("button", { name: "Add another usage export" })).toBeVisible();
+  await loadInRow(page, "GitHub Copilot usage export", "test-data/agent-edits/usage-agent-mode-and-edits.ndjson");
+  const loaded = usage.getByRole("list", { name: "Usage exports loaded here" }).getByRole("listitem");
+  await expect(loaded).toHaveCount(2);
   // Each file has its own Remove: taking one off keeps the other.
-  await phase.getByRole("button", { name: "Remove usage-agent-mode-and-edits.ndjson" }).click();
-  await expect(phase.getByRole("listitem")).toHaveCount(1);
-  await expect(phase).toContainText("usage-kite-october-november.ndjson");
-  await phase.getByRole("button", { name: "Remove usage-kite-october-november.ndjson" }).click();
-  await expect(phase).not.toContainText("several people");
-  await expect(phase.getByRole("button", { name: "Load your usage export" })).toBeVisible();
+  await usage.getByRole("button", { name: "Remove usage-agent-mode-and-edits.ndjson" }).click();
+  await expect(loaded).toHaveCount(1);
+  await expect(usage).toContainText("usage-kite-october-november.ndjson");
+  await usage.getByRole("button", { name: "Remove usage-kite-october-november.ndjson" }).click();
+  await expect(phase).toHaveCount(0);
+  await expect(usage).toContainText("Not loaded");
+  await expect(usage.getByRole("button", { name: "Add one usage export" })).toBeVisible();
   // Check contrast once the older toasts have faded out (only three show), not halfway through.
   const hidden = page.locator('[data-sonner-toast][data-visible="false"]');
   await expect(hidden).toHaveCount(1);
@@ -295,25 +301,28 @@ test("a usage export loaded on /me can be removed on its own, and another loaded
 test("the tips come right after the result, and your AI Fluency file loads on /me and goes in your profile file", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
-  // Your files can load before the questions too.
-  const fluency = page.getByRole("region", { name: "Your AI Fluency file" });
-  await expect(fluency).toContainText("Get your file: run this in a terminal");
+  // Your files can load before the questions too; the row says how to make the AI Fluency file.
+  const row = fileRow(page, "AI Fluency file");
+  await row.getByRole("button", { name: "How to make it" }).click();
+  await expect(row).toContainText("Get your file: run this in a terminal");
   await page.getByRole("button", { name: "Answer six questions" }).click();
   await answerAll(page, 2);
   await page.getByRole("button", { name: "See my result" }).click();
   const order = await page.locator("main h2").allTextContents();
   expect(order.indexOf("What to try next")).toBe(order.indexOf("Your result") + 1);
 
-  // Waiting for a file, the card sits in "Add your data"; once loaded, it joins the answers (decision 181).
-  const addData = page.getByRole("region", { name: "Add your data" });
-  await expect(addData.getByRole("region", { name: "Your AI Fluency file" })).toBeVisible();
-  await fluency.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/fluency-work-laptop.json");
-  await expect(addData.getByRole("region", { name: "Your AI Fluency file" })).toHaveCount(0);
+  // With nothing to show, the card is not drawn; once loaded, it joins the answers, before "Your files" (DESIGN.md).
+  const fluency = page.getByRole("region", { name: "Your AI Fluency file" });
+  await expect(fluency).toHaveCount(0);
+  await loadInRow(page, "AI Fluency file", "test-data/numbers-and-privacy/fluency-work-laptop.json");
   await expect(fluency).toContainText("Overall:");
   await expect(fluency).toContainText("Coaching tips from the extension");
-  await expect(fluency.getByRole("button", { name: /Remove/ })).toHaveCount(1);
+  const after = await page.locator("main h2").allTextContents();
+  expect(after.indexOf("Your AI Fluency file")).toBeLessThan(after.indexOf("Your files"));
+  await expect(row.getByRole("button", { name: /Remove/ })).toHaveCount(1);
+  await expect(row.getByRole("button", { name: "Add another AI Fluency file" })).toBeVisible();
   // The same file twice is refused.
-  await fluency.locator('input[type="file"]').setInputFiles("test-data/numbers-and-privacy/fluency-work-laptop.json");
+  await loadInRow(page, "AI Fluency file", "test-data/numbers-and-privacy/fluency-work-laptop.json");
   await expect(page.getByText(/is already loaded/)).toBeVisible();
   await expectNoA11yIssues(page);
 

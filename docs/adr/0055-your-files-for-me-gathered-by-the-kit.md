@@ -1,6 +1,6 @@
 # ADR-0055: Your files for `/me` are gathered by the kit and loaded as one folder
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0056
 - **Date:** 2026-12-10
 - **Tags:** data, agents, privacy, ux
 - **Decision log:** items 183, 198, 199

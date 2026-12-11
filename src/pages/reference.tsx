@@ -123,7 +123,7 @@ export function ReferencePage() {
     } else showPendingAnchor((id) => id.startsWith("kpi-") || id.startsWith("ref-"));
   }, [selected]);
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8 sm:px-6">
       <div className="space-y-2">
         <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">Reference</h1>
         <p className="max-w-prose text-muted-foreground">

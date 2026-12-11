@@ -21,7 +21,7 @@ import { readUsageFile } from "@/data/read-usage";
 import { describeSkipped, skippedCount } from "@/data/schemas";
 import { MAX_USAGE_MB, tooBig } from "@/data/usage";
 import { withRepoDays, withUsageFile } from "@/data/with-usage";
-import { BoardHeader, BoardLinks, SettingsLink } from "@/features/board-frame";
+import { BoardHeader, BoardLinks, DemoBar, SettingsLink } from "@/features/board-frame";
 import { DELIVERY_TITLE, DeliveryReview } from "@/features/delivery-tile";
 import { useHub } from "@/features/hub-context";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -352,18 +352,15 @@ export function ProjectBoardPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <BoardHeader b={b} />
 
-      {demo && (
-        <section aria-label="Demo" className="flex flex-wrap items-center gap-3 rounded-md border border-primary/50 bg-accent/60 px-4 py-3 text-sm">
-          <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p className="flex-1"><span className="font-medium">Demo.</span> These projects, repositories and people are invented. Anything you add yourself stays when you leave the demo.</p>
-          <Button variant="ghost" size="sm" onClick={() => commit(removeDemo)}>Leave the demo</Button>
-        </section>
-      )}
+      {demo && <DemoBar what="projects, repositories and people" onLeave={() => commit(removeDemo)} />}
 
-      {blank && !editing ? (
+      {/* No project yet: the same first card whether or not files were loaded elsewhere (Q2, F16). */}
+      {list.length === 0 && !editing ? (
         <section aria-labelledby="project-empty-h" className="space-y-3 rounded-lg border bg-muted/40 p-5">
           <h2 id="project-empty-h" className="text-lg font-semibold tracking-tight">No project yet</h2>
-          <p className="text-sm">Set up your project: its repositories and the people working on it. Then load {REPO_FILE} for pull requests, and {USAGE_FILE} for phases and credits. Everything stays in this browser tab.</p>
+          <p className="text-sm">{blank
+            ? <>Set up your project: its repositories and the people working on it. Then load {REPO_FILE} for pull requests, and {USAGE_FILE} for phases and credits. Everything stays in this browser tab.</>
+            : "Set up your project: its repositories and the people working on it. The files you already loaded fill it once you name its repositories and people."}</p>
           <div className="flex flex-wrap items-center gap-3">
             {/* Same order on every board: your own first step, then the demo (decision 142). */}
             <Button onClick={() => setEditing(draftOf())}><Plus aria-hidden="true" />Set up a project</Button>
@@ -373,7 +370,7 @@ export function ProjectBoardPage() {
         </section>
       ) : editing || !scope ? (
         <ProjectForm key={editing?.id ?? "new"} draft={editing ?? draftOf()} floor={floor} onSave={save}
-          onCancel={editing && (list.length || !blank) ? () => setEditing(null) : undefined}
+          onCancel={editing ? () => setEditing(null) : undefined}
           onRemove={editing?.id ? async () => {
             const id = editing.id!;
             if (!(await confirm({ title: `Remove the project "${editing.name.trim()}"?`, description: "Its repositories, roster and starting point go from this tab. Loaded files stay.", destructive: true, confirmLabel: "Remove" }))) return;
@@ -429,7 +426,7 @@ export function ProjectBoardPage() {
         </>
       )}
 
-      {!blank && (
+      {scope && (
         <section aria-labelledby="project-files-h" className="space-y-3 rounded-lg border bg-card p-4">
           <h2 id="project-files-h" className="text-base font-semibold tracking-tight">Files for this project</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -437,15 +434,13 @@ export function ProjectBoardPage() {
             <li>{`${USAGE_FILE[0].toUpperCase()}${USAGE_FILE.slice(1)}`}: phases and credits of the people on the roster.</li>
             <li>{`${DELIVERY_FILE[0].toUpperCase()}${DELIVERY_FILE.slice(1)}`}: time to first review and pull request size, from GitHub or Azure Repos. Your AI agent makes it with the delivery kit; it has no names in it.</li>
           </ul>
-          {scope && (
-            <p className="text-sm" data-testid="repos-loaded">
-              {`Repository report: ${board!.reposLoaded.length ? `${board!.reposLoaded.length} of ${scope.repos.length} repositories` : "none of the project's repositories yet"}.`}
-              {notLoaded.length > 0 && board!.reposLoaded.length > 0 && ` Not in it: ${notLoaded.join(", ")}.`}
-              {` Delivery file: ${inDelivery ? `${inDelivery} of ${scope.repos.length} repositories` : "none of the project's repositories yet"}.`}
-              {` Usage export: ${board!.matched === null ? `fewer than ${board!.floor}` : board!.matched} of ${people(scope.members.length)} on the roster found.`}
-              {" "}If your code is in Azure Repos, the GitHub report has no pull requests for it: the delivery file covers that.
-            </p>
-          )}
+          <p className="text-sm" data-testid="repos-loaded">
+            {`Repository report: ${board!.reposLoaded.length ? `${board!.reposLoaded.length} of ${scope.repos.length} repositories` : "none of the project's repositories yet"}.`}
+            {notLoaded.length > 0 && board!.reposLoaded.length > 0 && ` Not in it: ${notLoaded.join(", ")}.`}
+            {` Delivery file: ${inDelivery ? `${inDelivery} of ${scope.repos.length} repositories` : "none of the project's repositories yet"}.`}
+            {` Usage export: ${board!.matched === null ? `fewer than ${board!.floor}` : board!.matched} of ${people(scope.members.length)} on the roster found.`}
+            {" "}If your code is in Azure Repos, the GitHub report has no pull requests for it: the delivery file covers that.
+          </p>
           <FileButton label="Load files" multiple accept=".ndjson,.jsonl,.csv" icon={FileUp} variant="outline" onFiles={(f) => void loadFiles(f)} />
         </section>
       )}

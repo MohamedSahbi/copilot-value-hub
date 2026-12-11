@@ -14,7 +14,7 @@ import { MIN_MERGED_PRS } from "@/data/delivery";
 import { MAX_STORIES, MONEY_MAX, VALUE_TYPES, cleanStory, mergeStories, storiesSummary, type ValueStory, type ValueType } from "@/data/stories";
 import { relChange, valueBoard, type CostLine, type Delivered, type TimeSaved, type ValueShown } from "@/data/value-board";
 import { BoardHeader, BoardLinks, SettingsLink } from "@/features/board-frame";
-import { Tile } from "@/features/board-tile";
+import { HowSure, Tile } from "@/features/board-tile";
 import { useHub } from "@/features/hub-context";
 import { KitDownload } from "@/features/kit";
 import { MovementTile } from "@/features/movement-tile";
@@ -107,7 +107,7 @@ function Hero({ d, list, missing }: { d: Delivered | null; list: Headline[]; mis
               <p className="text-2xl font-semibold tracking-tight tabular-nums"><Arrow dir={h.arrow} />{h.big}</p>
               <p className="font-medium">{h.label}</p>
               <p className="text-sm text-muted-foreground">{h.detail}</p>
-              <p className="text-xs text-muted-foreground">How sure: {h.label2}</p>
+              <HowSure label={h.label2} />
             </li>
           ))}
         </ul>
