@@ -56,3 +56,9 @@ export async function costsOn(page: Page) {
     if (!localStorage.getItem("cvh:settings")) localStorage.setItem("cvh:settings", JSON.stringify({ costs: true }));
   });
 }
+
+/** Opens "Save team pack" and saves the pack the lead keeps (decision 205). Wrap in `Promise.all` with the download event. */
+export async function saveKeptPack(page: Page) {
+  await page.getByRole("button", { name: "Save team pack" }).click();
+  await page.getByRole("dialog", { name: "Save team pack" }).getByRole("button", { name: "Save pack to keep" }).click();
+}

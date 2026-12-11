@@ -3,7 +3,7 @@ import { EMPTY_COSTS, currencyChoices, hasCostsOrClears, mergeCosts, type Costs 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
-import { Download, FileUp, Link2Off, Package, Trash2 } from "lucide-react";
+import { Download, FileUp, Link2Off, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { EmptyState } from "@/components/states";
 import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
-import { enabledPillars, overall, scoreResponse, toRow, type HubSettings, type Response } from "@/data/assessment";
+import { enabledPillars, overall, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
 import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
 import { cleanSuffix, emailKey, handleKey, matchUsage, personKey, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
@@ -31,6 +31,8 @@ import { mergeActivity, mergeRepoActivity, type DeliveryRecord, type RepoActivit
 import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery } from "@/data/delivery";
 import { MAX_STORIES, mergeStories, type ValueStory } from "@/data/stories";
 import { newSecret, pickSecret } from "@/data/circle-code";
+import { csvRowsToSendOn, packToSendOn } from "@/data/send-on";
+import { SavePackDialog } from "@/features/save-pack-dialog";
 import { activityForPack, teamScopes, type Scope } from "@/data/scope";
 import { withRepoDays, withUsage } from "@/data/with-usage";
 import { phaseNotes } from "@/data/usage-notes";
@@ -45,14 +47,19 @@ export interface HubState {
   activity: ToolActivityDay[]; scopes: Scope[]; secret?: string;
   /** Repository days from GitHub's repository-level report, for `/project` (B4). No person in them. */
   repoActivity: RepoActivityDay[];
-  /** Team-week delivery rows from the delivery file (O1). Memory only; not in the team pack yet. */
+  /** Team-week delivery rows from the delivery file (O1). Memory only, and in both team packs (B3b). */
   delivery: DeliveryRecord[];
   /** Value stories (OC-06, B3a): typed on `/value`, in memory and the team pack the lead keeps. */
   stories: ValueStory[];
   /** True while the secret was made on this page and never loaded: a secret from a pack then replaces it (ADR-0045). */
   secretMadeHere?: boolean;
+  /** True once the secret went into a saved file (a pack or the CSV export), so replacing it is said out loud. */
+  secretUsed?: boolean;
 }
 export type Commit = (change: (s: HubState) => HubState) => boolean;
+
+/** Profiles with no GitHub handle and no work email have nothing to make a code from, so they stay out of what is sent on. */
+const leftOutText = (n: number) => `${n} ${n === 1 ? "profile has" : "profiles have"} no GitHub handle or work email, so ${n === 1 ? "it was" : "they were"} left out: there is nothing to make a code from.`;
 
 function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
   const keys = new Set(add.map((m) => m.login.toLowerCase()));
@@ -157,6 +164,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
           if (res.scopes) newScopes = [...newScopes.filter((s) => !res.scopes!.some((n) => n.id === s.id)), ...res.scopes];
           if (res.secret) packSecrets.push(res.secret);
           if (res.stories) newStories = mergeStories(newStories, res.stories);
+          if (res.delivery) newDelivery = mergeDelivery(newDelivery, res.delivery);
           // Several packs at once merge in turn: the newest costs per team win, whatever the order.
           if (packCosts) {
             newCosts = mergeCosts(newCosts ?? EMPTY_COSTS, packCosts, res.createdAt).costs;
@@ -255,6 +263,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
       // and never loaded gives way to the pack's. Packs with another secret are named, never used silently.
       const picked = pickSecret(cur, packSecrets);
       if (picked.other) secretNote = "a team pack from another Circle or an older setup has another Circle secret; this page keeps its own, so codes made later follow this page's";
+      if (picked.replacedUsed) secretNote = "the team pack you loaded has your Circle's secret, so this page uses it from now on. Files you saved earlier on this page used a new one: their codes won't match. Save them again";
       return {
         ...withRepoDays(used.next, newRepos),
         records,
@@ -267,6 +276,7 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
         stories: mergeStories(cur.stories, newStories),
         secret: picked.secret,
         secretMadeHere: picked.madeHere,
+        secretUsed: picked.secret === cur.secret ? cur.secretUsed : false,
       };
     });
     if (ok) {
@@ -308,24 +318,46 @@ export function DataView({ state, commit, onOpenProfile, realProfiles, incoming,
   // Exports hold only the person's own data, never the demo's invented people, usage or costs.
   const demoOn = hasDemo(state);
   const own = demoOn ? removeDemo(state) : state;
+  // The Circle's secret is made the first time a file with codes or a pack is saved, and kept in the pack from then on
+  // (ADR-0045). It is marked as used, so a pack loaded later with another secret can say the earlier files no longer match.
+  const secretForFiles = () => {
+    const secret = state.secret ?? newSecret();
+    commit((cur) => (cur.secret ? (cur.secretUsed ? cur : { ...cur, secretUsed: true }) : { ...cur, secret, secretMadeHere: true, secretUsed: true }));
+    return state.secret ?? secret;
+  };
+  const packExtra = (secret: string) => {
+    const teams = new Set(own.records.map((r) => r.team.trim().toLowerCase()));
+    const scopes = teamScopes(own.records, state.scopes, settings.handleSuffix).filter((s) => s.kind !== "team" || s.baseline || teams.has(s.name.toLowerCase()));
+    return { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), repoActivity: own.repoActivity, scopes, secret, stories: own.stories, delivery: own.delivery };
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <FileButton label="Load files" multiple accept=".json,.ndjson,.jsonl,.csv" icon={FileUp} onFiles={(f) => void onFiles(f)} />
-        <Button variant="outline" disabled={!own.records.length} onClick={() => {
-          // The Circle's secret is made the first time a pack is saved, and kept in it from then on (ADR-0045).
-          const secret = state.secret ?? newSecret();
-          if (!state.secret) commit((cur) => (cur.secret ? cur : { ...cur, secret, secretMadeHere: true }));
-          const teams = new Set(own.records.map((r) => r.team.trim().toLowerCase()));
-          const scopes = teamScopes(own.records, state.scopes, settings.handleSuffix).filter((s) => s.kind !== "team" || s.baseline || teams.has(s.name.toLowerCase()));
-          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, { activity: activityForPack(own.activity, own.records, settings.handleSuffix, state.handleLinks), repoActivity: own.repoActivity, scopes, secret, stories: own.stories }), null, 2), "application/json");
-          announce("Team pack downloaded.");
+        <SavePackDialog disabled={!own.records.length} costsOn={settings.costs} onKeep={() => {
+          const secret = secretForFiles();
+          download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, packExtra(secret)), null, 2), "application/json");
+          announce("Team pack to keep downloaded.");
           track("team-pack-downloaded");
-        }}><Package aria-hidden="true" />Save team pack</Button>
-        <Button variant="outline" disabled={!own.records.length} onClick={() => {
-          download(`self-assessments-${name}-${today()}.csv`, toCsv(own.records.map(toRow) as Record<string, unknown>[]), "text/csv");
-        }}><Download aria-hidden="true" />Export CSV</Button>
+        }} onSendOn={() => void (async () => {
+          const secret = secretForFiles();
+          const pack = await packToSendOn({ records: own.records, metrics: own.metrics, settings, handleLinks: state.handleLinks, costs: own.costs, extra: packExtra(secret) }, secret);
+          const { leftOut, ...file } = pack;
+          download(`team-pack-to-send-on-${name}-${today()}.json`, JSON.stringify(file, null, 2), "application/json");
+          announce(`Team pack to send on downloaded: a code for each person, no names.${leftOut ? ` ${leftOutText(leftOut)}` : ""}`);
+          if (leftOut) toast.warning(leftOutText(leftOut));
+          track("team-pack-sent-on-downloaded");
+        })()} />
+        <Button variant="outline" disabled={!own.records.length} onClick={() => void (async () => {
+          const secret = secretForFiles();
+          const rows = await csvRowsToSendOn(own.records, secret);
+          download(`self-assessments-${name}-${today()}.csv`, toCsv(rows), "text/csv");
+          const leftOut = own.records.length - rows.length;
+          announce(`CSV downloaded: a code for each person, no names or typed answers.${leftOut ? ` ${leftOutText(leftOut)}` : ""}`);
+          if (leftOut) toast.warning(leftOutText(leftOut));
+          track("csv-exported");
+        })()}><Download aria-hidden="true" />Export CSV</Button>
         <div className="ml-auto"><StorageNote /></div>
       </div>
       <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, GitHub's repository report (NDJSON, for projects), the delivery file (CSV) and CSV exports. Several files at once.</p>

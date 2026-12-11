@@ -36,7 +36,7 @@ test("a developer loads their whole folder on /me in one pick, and keeps it when
   await expect(page.getByRole("region", { name: "Keep your result" }).getByRole("button", { name: "Load my files" })).toBeVisible();
 
   await expectNoA11yIssues(page);
-  await page.screenshot({ path: "test-results/my-files-journey-loaded.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("my-files-journey-loaded.png"), fullPage: true });
 
   // Leave for Profile & tips and come back from the menu: everything is still there.
   await page.getByRole("region", { name: "Keep your result" }).getByRole("link", { name: "Profile & tips" }).click();

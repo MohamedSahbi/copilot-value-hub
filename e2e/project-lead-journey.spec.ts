@@ -26,7 +26,7 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
   await expectNoA11yIssues(page);
-  await page.screenshot({ path: "test-results/project-1-empty.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("project-1-empty.png"), fullPage: true });
 
   // Set up with four people: under 5, the board says how many it needs and shows no number.
   await page.getByRole("button", { name: "Set up a project" }).click();
@@ -57,10 +57,10 @@ test("a project lead sets up a project, loads its files on the board, leaves and
   await expect(page.getByTestId("agent-share")).toHaveText("37% of merged pull requests");
   await expect(page.getByTestId("first-review")).toHaveText("3.5 hours typical wait");
   await expect(page.getByTestId("project-median")).toHaveText("Median phase: Pair");
-  await expect(page.getByTestId("credits")).toHaveText("100 to 100 AI credits, about 100");
+  await expect(page.getByTestId("credits")).toHaveText("100 AI credits");
   await expect(page.getByTestId("repos-loaded")).toContainText("Repository report: 2 of 2 repositories. Delivery file: none of the project's repositories yet. Usage export: 5 of 5 people on the roster found.");
   await expectNoA11yIssues(page);
-  await page.screenshot({ path: "test-results/project-2-board.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("project-2-board.png"), fullPage: true });
 
   // Leave for Files and data: the files loaded here are listed there too. Then come back from the menu.
   await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Files and data" }).click();
@@ -120,7 +120,7 @@ test("a project in Azure Repos gets time to first review and PR size from the de
   // No usage export or GitHub report yet: no hero number is made up.
   await expect(page.getByTestId("tile-throughput")).toHaveCount(0);
   await expectNoA11yIssues(page);
-  await page.screenshot({ path: "test-results/project-6-azure-delivery.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("project-6-azure-delivery.png"), fullPage: true });
 
   // A team-level delivery file can't be split by repository: the board says so.
   await files.locator('input[type="file"]').setInputFiles(["test-data/delivery-data/delivery-osprey.csv"]);

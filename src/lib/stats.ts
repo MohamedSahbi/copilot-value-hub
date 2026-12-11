@@ -37,6 +37,8 @@ export const EVENTS = [
   "fluency-attached",
   "usage-export-loaded",
   "team-pack-downloaded",
+  "team-pack-sent-on-downloaded",
+  "csv-exported",
   "files-loaded",
   "invite-link-copied",
   "invite-opened",

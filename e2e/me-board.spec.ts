@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openDemo } from "./demo";
+import { openDemo, saveKeptPack } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Step B1, first PR: "Where am I with AI?" (`/me`): six quick questions, the result, Sharpen, the change, the profile file.
@@ -102,7 +102,7 @@ test("your result goes in your own profile file, never in a team pack", async ({
   // The profile made on /me is loaded in this tab: a team pack saved now leaves its results out.
   await page.getByRole("link", { name: "Files and data" }).click();
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
-  const [pack] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
+  const [pack] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const teamPack = JSON.parse(readFileSync((await pack.path())!, "utf8")) as { profiles: Record<string, unknown>[] };
   expect(teamPack.profiles).toHaveLength(1);
   expect(teamPack.profiles[0]).not.toHaveProperty("checks");
@@ -238,7 +238,7 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await page.getByRole("link", { name: "Files and data" }).click();
   await expect(page.getByRole("tab", { name: "Files & data" })).toHaveAttribute("aria-selected", "true");
   await page.locator('input[type="file"]').first().setInputFiles(filePath);
-  const [pack] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save team pack" }).click()]);
+  const [pack] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const teamPack = JSON.parse(readFileSync((await pack.path())!, "utf8")) as { profiles: Record<string, unknown>[] };
   expect(teamPack.profiles.length).toBeGreaterThan(0);
   for (const p of teamPack.profiles) { expect(p).not.toHaveProperty("phaseGoal"); expect(p).not.toHaveProperty("checks"); }

@@ -26,7 +26,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   const demo = await page.getByRole("button", { name: "Try the demo" }).boundingBox();
   expect(own!.x).toBeLessThan(demo!.x);
   await expectNoA11yIssues(page);
-  await page.screenshot({ path: "test-results/value-1-empty.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("value-1-empty.png"), fullPage: true });
 
   // The demo stays on this board: four changes in words, the three sections, and cost off by default (ADR-0040).
   await page.getByRole("button", { name: "Try the demo" }).click();
@@ -39,7 +39,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByTestId("cost-off")).toBeVisible();
   await expect(page.getByText("EUR this month")).toHaveCount(0);
   await expectNoA11yIssues(page);
-  await page.screenshot({ path: "test-results/value-2-demo.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("value-2-demo.png"), fullPage: true });
 
   // Turn cost on in Settings, come back by the menu: break-even shows, and no return until the share is set (AT-07).
   await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Settings" }).click();
@@ -51,7 +51,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await expect(page.getByTestId("roi")).toContainText("Between");
   await expect(page.getByRole("button", { name: "50%" })).toHaveAttribute("aria-pressed", "true");
   await expectNoA11yIssues(page);
-  await page.screenshot({ path: "test-results/value-3-cost.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("value-3-cost.png"), fullPage: true });
   await page.getByLabel("Share of saved time that becomes delivered work").fill("120");
   await expect(page.getByText("Type a whole number from 1 to 100.")).toBeVisible();
   await expect(page.getByTestId("roi")).toHaveCount(0);
@@ -96,7 +96,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   // Let the toast finish fading in, so axe checks its real colours.
   await expect(page.locator("[data-sonner-toast]").first()).toHaveCSS("opacity", "1");
   await expectNoA11yIssues(page);
-  await page.screenshot({ path: "test-results/value-4-own-files.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("value-4-own-files.png"), fullPage: true });
 
   // Export one page: the browser's print window.
   await page.getByRole("button", { name: "Export one page" }).click();
@@ -106,7 +106,8 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   await page.getByRole("navigation", { name: "Related boards" }).getByRole("link", { name: "How is my team doing?" }).click();
   await expect(h1).toHaveText("How is my team doing?");
   await page.getByRole("link", { name: "Value", exact: true }).click();
-  await expect(page.getByText("Test gaps closed by an agent")).toBeVisible();
+  // Scoped to the tile: the "Added …" toast can still show the same words.
+  await expect(page.getByTestId("tile-stories").getByText("Test gaps closed by an agent")).toBeVisible();
   await expect(page.getByTestId("headline-output")).toContainText("50% more");
   await page.getByRole("button", { name: "Remove the story \"Test gaps closed by an agent\"" }).click();
   await expect(page.getByText("No story yet.")).toBeVisible();

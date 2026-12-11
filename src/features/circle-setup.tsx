@@ -124,7 +124,7 @@ export function CircleSetup({ settings, profileCount, records = [], onChange, on
     if (t !== settings.circleTeam && onChange({ ...settings, circleTeam: t })) onStatus(t ? "Team name saved." : "Team name removed.");
     setTeam(t);
   };
-  const link = clean ? inviteLink(window.location.href, { name: clean, team: settings.circleTeam, visibility: settings.visibility, minTeam: settings.minTeam, off: (Object.keys(settings.enabled) as (keyof typeof settings.enabled)[]).filter((k) => !settings.enabled[k]) }) : "";
+  const link = clean ? inviteLink(window.location.href, { name: clean, team: settings.circleTeam, visibility: settings.visibility, minTeam: settings.minTeam, costs: settings.costs, off: (Object.keys(settings.enabled) as (keyof typeof settings.enabled)[]).filter((k) => !settings.enabled[k]) }) : "";
 
   const saveName = () => {
     if (clean !== settings.circleName && onChange({ ...settings, circleName: clean })) onStatus(clean ? "Circle name saved." : "Circle name removed.");
