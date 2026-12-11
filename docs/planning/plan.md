@@ -26,7 +26,7 @@ Mohamed chose the lean QA pack and a UX review, before B3c. No Selenium: Playwri
 | Q1 | QA checks: the journeys and smoke tests also run on WebKit (Safari's engine), Firefox and a phone size; one shared accessibility check (axe) on every board, light and dark; CI fails on flaky tests and uploads the Playwright report and traces when it fails; a coverage report for unit tests | | 0026 | Done (PR #68) |
 | Q2 | UX review: walk each board (`/`, `/me`, `/team`, `/value`, `/project`, Reference, What's new) as a first-time user against `DESIGN.md` and `PRODUCT.md`, with screenshots; findings go to the Backlog with a suggested step | Q1 | | In review (`docs/ux-review-findings`) |
 | U1 | `/me` file loading (Q2, F3): one card that names every file `/me` takes and loads them at once, per-card buttons become "Add another", one green button per screen. Options as pictures first | Q2 | 0055 | |
-| U2 | One name, one look (Q2): the Backlog rows marked U2, in one or two PRs: one title per KPI, one label per action, the shared hero style, links to the other boards on every board, plain change words, no card with nothing to show. Options as pictures first where the look changes | Q2 | 0037, 0038 | |
+| U2 | One name, one look (Q2): the Backlog rows marked U2, in two PRs, first F7, F13, F14 and F6 (wording and links, no new look), then the rest: one title per KPI, one label per action, the shared hero style, links to the other boards on every board, plain change words, no card with nothing to show. Options as pictures first where the look changes | Q2 | 0037, 0038 | |
 
 ## Source material
 - `Copilot_Value_Hub_MVP_Plan.md` v2.5 (6 Dec 2026): starting point only, every decision is being re-discussed

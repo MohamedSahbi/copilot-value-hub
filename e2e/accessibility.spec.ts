@@ -37,7 +37,7 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
-// At phone size (Pixel 7's width), every page, empty and with the demo, light only: the layout changes, the colours don't.
+// At phone size (Pixel 7's 412 px width, in Chromium; the phone project runs only the journeys), every page, empty and with the demo, light only: the layout changes, the colours don't.
 test.describe("at phone size", () => {
   test.use({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
   for (const { name, path, demo: offersDemo } of PAGES) {
@@ -54,7 +54,8 @@ test.describe("at phone size", () => {
 });
 
 // What only shows after a click: the Settings and Files & data tabs with the demo, and two dialogs ("Before you read
-// this board" with the demo; "Save team pack" with a team pack loaded, since the demo can't be saved).
+// this board" with the demo; "Save team pack" with a team pack loaded, since the demo can't be saved). A dialog is
+// checked on its own (`[role="dialog"]`): the page behind it is checked above, and is inert while it is open.
 for (const scheme of ["light", "dark"] as const) {
   test(`Settings, Files & data and the board guide (${scheme}) have no accessibility issues`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
