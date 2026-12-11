@@ -132,3 +132,16 @@ test("a project in Azure Repos gets time to first review and PR size from the de
   await page.goto("/#/project");
   await expect(page.getByTestId("tile-delivery")).toBeVisible();
 });
+
+test("with files loaded elsewhere but no project yet, /project still starts with No project yet and the demo (Q2, F16)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
+  await page.goto("/#/explore");
+  await page.locator('input[type="file"]').first().setInputFiles("test-data/charts/team-pack-two-assessments.json");
+  await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Project", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "No project yet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Files for this project" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Set up a project" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", { name: "No project yet" })).toBeVisible();
+});
