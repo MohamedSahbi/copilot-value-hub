@@ -240,7 +240,7 @@ export function TeamBoardPage() {
             <section aria-labelledby="team-costs-h" className="space-y-2 rounded-lg border bg-card p-4" data-testid="team-costs">
               <h2 id="team-costs-h" className="text-base font-semibold tracking-tight">This team's costs</h2>
               <p className="text-sm text-muted-foreground">"Costs per team" is on for this Circle. Cost and return are on Is AI paying off?, next to what the team brings back.</p>
-              <Button asChild variant="outline" size="sm"><Link to="/value" state={{ team: unit.key }}>{`Type ${unit.label}'s costs and see its return`}</Link></Button>
+              <Button asChild variant="outline" size="sm"><Link to="/value" state={{ team: unit.key }}>{unit.combined ? "Type these teams' costs and see their return" : `Type ${unit.label}'s costs and see its return`}</Link></Button>
             </section>
           )}
 

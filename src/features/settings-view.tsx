@@ -49,9 +49,8 @@ export function SettingsView({ settings, profileCount, records, onChange }: { se
         <h2 id="lead-h" className="mb-1 font-semibold">Leader tools</h2>
         <ul className="divide-y">
           {([
-            ["leaderCheck", "Before you read this board", "Three situations shown once on the Team board and Investment view"],
             ["mindsetQuestions", "Leader mindset statements", "2 extra questions for leaders, scored under Time & enablement"],
-            ["costs", "Costs per team", "Off by default. Licences, credits, training and hourly cost on Investment, the seats and return on investment charts, and the cost line on Is AI paying off? Members who open your Circle's invite after you turn this on are told \"Your lead can see cost for this team\": send it to them again."],
+            ["costs", "Costs per team", "Off by default. Licences, credits, training and hourly cost, typed per team on Is AI paying off?, with the cost, break-even and return there Members who open your Circle's invite after you turn this on are told \"Your lead can see cost for this team\": send it to them again."],
           ] as const).map(([key, label, hint]) => (
             <li key={key} className="flex items-center justify-between gap-4 py-3">
               <Label htmlFor={`sw-${key}`} className="flex flex-col items-start gap-0.5 font-normal">

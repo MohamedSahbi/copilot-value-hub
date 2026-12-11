@@ -405,7 +405,7 @@ export interface HubSettings {
   members: Member[];
   /** Whether the lead's own profile counts in the team averages (ADR-0033). */
   countLead: boolean;
-  /** Costs per team on Investment: the inputs and every chart that uses them. Off = no money on the page. */
+  /** Costs per team, typed on `/value`: the inputs and every number that uses them. Off = no money on the page. */
   costs: boolean;
 }
 export const SECTION_TOGGLES: { key: SectionKey; label: string }[] = [

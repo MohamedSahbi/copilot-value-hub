@@ -348,7 +348,7 @@ export function deliveryOutput(rows: readonly DeliveryRecord[], repos: readonly 
 }
 
 /**
- * The credit price for a project's money line: the price per AI credit typed on Investment, when every team that has
+ * The credit price for a project's money line: the price per AI credit typed on `/value`, when every team that has
  * one typed the same price. A project's people can come from several teams, so two prices give no money line.
  */
 export function projectCreditPrice(costs: Costs): number | null {
