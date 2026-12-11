@@ -22,6 +22,13 @@ export async function openDemo(page: Page) {
     // Wait for the page that was open to draw again, so a test's next step never races the change back.
     await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
     if (/^#\/explore\b/.test(hash)) await expect(page.getByRole("tab", { name: "Files & data" })).toBeVisible();
+    // The app moves focus to the new page's heading (or open tab) once it draws (`app-shell.tsx`): wait for that,
+    // so a test that then moves focus itself (the skip link) isn't overtaken by it.
+    await expect.poll(() => page.evaluate(() => {
+      const main = document.getElementById("work");
+      const active = document.activeElement;
+      return !!main && !!active && active !== main && main.contains(active);
+    })).toBe(true);
     if (open) await page.getByRole("tab", { name: open, exact: true }).click();
   }
 }
