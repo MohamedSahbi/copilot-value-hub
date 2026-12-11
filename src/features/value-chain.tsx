@@ -13,7 +13,7 @@ import { COST_KEYS, type Costs, type TeamCosts } from "@/data/costs";
 import { missingText, teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 
-const COST_LABEL: Record<keyof TeamCosts, { label: string; unit: string }> = {
+const COST_LABEL: Record<(typeof COST_KEYS)[number], { label: string; unit: string }> = {
   paidSeats: { label: "Paid seats", unit: "seats" },
   licencePrice: { label: "Licence price", unit: "per seat per month" },
   creditPrice: { label: "Price per AI credit", unit: "used with the usage export" },
