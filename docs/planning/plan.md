@@ -69,6 +69,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/value`: a team picker (or department) next to the every-team view, once VPs ask for it; today the board shows every team together | B3a | if asked |
 | Delivery kit: `rework_rate` and `share_new_work` (ADR-0052), with Azure Boards and Jira for work items | O1, V-06 | after O1 |
 | Delivery kit, Azure DevOps: count from leaving draft once a documented field gives that time (votes and PR sizes were checked on a real project on 10 Dec, ADR-0050) | O1 | before relying on Azure DevOps review times |
+| `/team` "How people find it": show per question how many answered, so a lead sees how close a hidden number is to 5 | PR #78 review round 1 | Later |
+| `/value`: the team's EXP-02 to EXP-04 next to the return, only if Mohamed wants it (the spec gives `/value` EXP-01 only) | PR #78 review round 1 | Later |
 | `/team` "Time to first review, with PR size": show the change against the team's own baseline first (ADR-0038), and adoption beside it so review time is never read as a team score (ADR-0019) | PR #59 review round 1 | B5b |
 | Delivery kit: a way to leave out review bots that comment like people in Azure DevOps (for example a list of accounts in the settings file) | O1 | if users ask |
 | Your phase is the highest in any tool (ADR-0043): one cloud agent run can make you Delegate. With the per-tool list on `/me` this shows more; look at a minimum number of days per phase if people find it flatters (Mohamed agreed, 10 Dec) | decision 200 | after A0c |
