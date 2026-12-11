@@ -31,7 +31,10 @@ export interface CircleInvite {
   minTeam: Floor;
   /** Sections the lead switched off (ADR-0015), so members see the same questions. */
   off: string[];
-  /** True when the lead turned "Costs per team" on, so members are told openly (ADR-0040, ADR-0010). */
+  /**
+   * True when the lead turned "Costs per team" on, so members are told openly (ADR-0040, ADR-0010); false when off.
+   * Undefined for a link made before B3c, which did not say when cost was off: it keeps the value saved for that Circle.
+   */
   costs?: boolean;
 }
 
@@ -48,8 +51,10 @@ export function readInvite(search: string): CircleInvite | null {
   const min = Number(params.get("min"));
   // Section keys only: unknown ones are dropped later by `normalizeSettings`.
   const off = [...new Set((params.get("off") ?? "").split(",").filter((k) => /^[a-z]{1,20}$/.test(k)))].slice(0, 12);
-  return { name, team: cleanCircleName(params.get("team")), visibility: view, minTeam: isFloor(min) ? min : DEFAULT_TEAM_FLOOR, off, costs: params.get("cost") === "1" };
+  return { name, team: cleanCircleName(params.get("team")), visibility: view, minTeam: isFloor(min) ? min : DEFAULT_TEAM_FLOOR, off, costs: costFlag(params.get("cost")) };
 }
+
+const costFlag = (v: string | null): boolean | undefined => (v === "1" ? true : v === "0" ? false : undefined);
 
 /** Builds the link a lead sends to their Circle. `base` is the page address without the hash. */
 export function inviteLink(base: string, invite: CircleInvite): string {
@@ -57,7 +62,8 @@ export function inviteLink(base: string, invite: CircleInvite): string {
   if (invite.off.length) params.set("off", invite.off.join(","));
   const team = cleanCircleName(invite.team);
   if (team) params.set("team", team);
-  if (invite.costs) params.set("cost", "1");
+  // Always said, on or off, so a link without it is known to be an older one (B3c).
+  params.set("cost", invite.costs ? "1" : "0");
   return `${base.split("#")[0]}#/?${params.toString()}`;
 }
 

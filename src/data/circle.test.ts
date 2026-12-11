@@ -17,7 +17,7 @@ describe("Circle name", () => {
 describe("invite link", () => {
   it("round-trips the name, the view and the smallest group through the hash query", () => {
     const link = inviteLink("https://example.org/hub/index.html#/old?circle=x", { name: "Platform & Data", team: "", visibility: "person", minTeam: 3, off: [] });
-    expect(link).toBe("https://example.org/hub/index.html#/?circle=Platform+%26+Data&view=person&min=3");
+    expect(link).toBe("https://example.org/hub/index.html#/?circle=Platform+%26+Data&view=person&min=3&cost=0");
     expect(readInvite(link.split("#/")[1])).toEqual({ name: "Platform & Data", team: "", visibility: "person", minTeam: 3, off: [], costs: false });
   });
 
@@ -32,7 +32,10 @@ describe("invite link", () => {
     const link = inviteLink("https://example.org/", { name: "P", team: "", visibility: "team", minTeam: 5, off: [], costs: true });
     expect(link).toContain("cost=1");
     expect(readInvite(link.split("#/")[1])?.costs).toBe(true);
-    expect(readInvite("?circle=P&view=team")?.costs).toBe(false);
+    expect(readInvite("?circle=P&view=team")?.costs).toBeUndefined();
+    const off = inviteLink("https://example.org/", { name: "P", team: "", visibility: "team", minTeam: 5, off: [], costs: false });
+    expect(off).toContain("cost=0");
+    expect(readInvite(off.split("#/")[1])?.costs).toBe(false);
     expect(audienceText("P", "team", 5, true)).toContain("Your lead can see cost for this team");
     expect(audienceText("P", "person", 5, true)).toContain("never per person");
     expect(audienceText("P", "team", 5)).not.toContain("cost");
@@ -53,7 +56,7 @@ describe("invite link", () => {
     expect(readInvite("?circle=Platform")).toBeNull();
     expect(readInvite("?circle=Platform&view=all")).toBeNull();
     expect(readInvite("?circle=%20%20&view=team")).toBeNull();
-    expect(readInvite("circle=Platform&view=team")).toEqual({ name: "Platform", team: "", visibility: "team", minTeam: 5, off: [], costs: false });
+    expect(readInvite("circle=Platform&view=team")).toEqual({ name: "Platform", team: "", visibility: "team", minTeam: 5, off: [], costs: undefined });
   });
 });
 
