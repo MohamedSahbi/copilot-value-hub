@@ -47,6 +47,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | `/explore` is a second start page (Display title, "Assess yourself, about 10 minutes" beside `/me`'s six questions); "Set up a Circle" lives only there and in Settings | Q2 (F17) | B5 |
 | `/me` "3 Delegate (phase 3 of 4)" on a 0 to 4 scale, next to GitHub's "Phase 1 · Code-first": two phase numbers in one card. Say "on a scale of 0 to 4" and show GitHub's label without its number | Q2 (F20) | B5a |
 | `/me`: the demo's AI Fluency card holds one line. Leave it out and let the hero say what fills it, as `/team` does since `fix/boards-one-look` | Q2 (F9) | B5a |
+| Three demo bars: `DemoBar` on `/team` and `/project`, its own copy on `/value` (left alone while B3c works there) and `/explore`'s. Use `DemoBar` everywhere | `fix/boards-one-look` | B5 |
 | `/team` next step card: "the tip … in Profile & tips" names an old tab without a link | Q2 (F24) | B5 |
 | An invite always sets "Costs per team" from its `cost=1` flag: a lead who opens their own older link (made before B3b, without the flag) switches cost off without being told. Keep the current value when the invite names the Circle already saved, or say so | PR #65 review round 1 | B3c |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
