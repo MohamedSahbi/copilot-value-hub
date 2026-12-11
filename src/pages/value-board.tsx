@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { FolderOpen, PlayCircle, Plus, Printer, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +21,10 @@ import { KitDownload } from "@/features/kit";
 import { MovementTile } from "@/features/movement-tile";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
 import { countPage, track } from "@/lib/stats";
+import { teamChoice } from "@/data/team-board";
+import { countedRecords } from "@/data/roster";
+import { teamValues } from "@/data/value-chain";
+import { CostForm } from "@/features/cost-form";
 
 // The VP board (step B3a, spec "Boards" and "Cost view"; layout D, decision 204): a strip of changes since the start
 // in plain words, then "What changed", "What people say" and "What it costs". Output and quality come from the
@@ -303,11 +307,11 @@ function ShareInput({ share, onChange }: { share?: number; onChange: (v: number 
   );
 }
 
-function CostTile({ c, share, onShare }: { c: CostLine; share?: number; onShare: (v: number | undefined) => void }) {
+function CostTile({ c, share, onShare, scope }: { c: CostLine; share?: number; onShare: (v: number | undefined) => void; scope?: string }) {
   const cur = c.currency;
   return (
-    <Tile id="cost" wide title="Cost, break-even and return" kpis={["INV-01", "INV-03"]} label={c.estimated.length ? "Estimated" : "Solid"}
-      intro={'Shown because "Costs per team" is on for this Circle. Seats, AI credits, training and practice this month, typed per team on Investment, for teams at or above the Circle\'s smallest team size.'}>
+    <Tile id="cost" wide title={`Cost, break-even and return${scope ? ` · ${scope}` : ""}`} kpis={["INV-01", "INV-03"]} label={c.estimated.length ? "Estimated" : "Solid"}
+      intro={'Shown because "Costs per team" is on for this Circle. Seats, AI credits, training and practice this month, typed per team below, for teams at or above the Circle\'s smallest team size.'}>
       {c.teams.length ? (
         <>
           {/* Cost and return side by side: the two numbers a VP asks for first (decision 216). */}
@@ -335,20 +339,19 @@ function CostTile({ c, share, onShare }: { c: CostLine; share?: number; onShare:
           <p className="text-sm" data-testid="break-even"><span className="font-medium">{`Break-even: ${num(c.breakEven)} ${num(c.breakEven) === "1" ? "hour" : "hours"}`}</span>{` saved per person a week covers this cost. ${c.above} of ${people(c.answered)} who answered say they save at least that.`}</p>
           {c.estimated.length > 0 && (
             <p className="text-sm" data-testid="cost-band">
-              <span className="font-medium">Estimated hourly cost</span>{` for ${c.estimated.map((e) => `${e.team} (${bandText(e.band, cur)} band)`).join(", ")}: a typical developer cost picked on Investment, not typed. It counts in training, practice, break-even and the return.`}
+              <span className="font-medium">Estimated hourly cost</span>{` for ${c.estimated.map((e) => `${e.team} (${bandText(e.band, cur)} band)`).join(", ")}: a typical developer cost picked below, not typed. It counts in training, practice, break-even and the return.`}
             </p>
           )}
           <div className="space-y-2 border-t pt-3">
             <ShareInput share={share} onChange={onShare} />
           </div>
         </>
-      ) : <p className="text-sm"><span className="font-medium">No team has all it needs yet.</span> Each team needs its costs and an hourly cost on Investment (type it, or pick a typical developer cost there), and enough people who answered how much time they save.</p>}
+      ) : <p className="text-sm"><span className="font-medium">No team has all it needs yet.</span> Each team needs its costs and an hourly cost below (type it, or pick a typical developer cost), and enough people who answered how much time they save.</p>}
       {c.left.length > 0 && <p className="text-sm text-muted-foreground">{`Not counted: ${c.left.map((l) => `${l.team} (${l.why})`).join("; ")}.`}</p>}
-      <p className="text-sm print:hidden"><Link to="/explore" state={{ tab: "invest" }} className="underline underline-offset-4 hover:text-foreground">Type or change costs on Investment</Link></p>
       <HowCalculated>
         <li>Break-even = this month's cost ÷ (people who answered × 4.33 weeks × each team's hourly cost).</li>
         <li>Return = (hours saved × 4.33 × hourly cost × the share − cost) ÷ cost, for the low, typical and high answers. Only people who answered count; nobody is extrapolated.</li>
-        <li>A typical developer cost picked on Investment becomes an hourly cost: the yearly amount ÷ {HOURS_PER_YEAR.toLocaleString("en-GB")} working hours. Teams that use one are marked Estimated.</li>
+        <li>A typical developer cost picked below becomes an hourly cost: the yearly amount ÷ {HOURS_PER_YEAR.toLocaleString("en-GB")} working hours. Teams that use one are marked Estimated.</li>
         <li>Value stories are not added in: they would count some hours twice.</li>
       </HowCalculated>
     </Tile>
@@ -372,7 +375,23 @@ export function ValueBoardPage() {
   const demo = hasDemo(state);
   const blank = nothingLoaded(state) && state.activity.length === 0 && state.delivery.length === 0 && state.stories.length === 0;
   const costs = useMemo(() => shownCosts(state.costs), [state.costs]);
-  const v = useMemo(() => valueBoard({ ...state, costs }), [state, costs]);
+  // The team picker (B5b): "All teams", or one row of `/team`, so a lead with several teams sees their own. `/team`'s
+  // costs link opens this page with its team picked.
+  const choice = useMemo(() => teamChoice({ records: state.records, settings: state.settings }), [state.records, state.settings]);
+  const asked = (useLocation().state as { team?: unknown } | null)?.team;
+  const [picked, setPicked] = useState<string>(typeof asked === "string" ? asked : "all");
+  const unit = choice.units.find((u) => u.key === picked);
+  const v = useMemo(() => valueBoard({ ...state, costs }, unit?.teams), [state, costs, unit]);
+  const costRows = useMemo(() => {
+    const counted = countedRecords([...state.records], state.settings).filter((r) => !unit || unit.teams.includes(r.team.trim()));
+    return teamValues(counted, [...state.metrics], costs, state.settings).rows;
+  }, [state.records, state.metrics, state.settings, costs, unit]);
+  // Teams with costs but no profile on the page (a costs-only pack loaded first): say so, never drop them silently.
+  const noProfiles = useMemo(() => {
+    const known = new Set(state.records.map((r) => r.team));
+    return unit ? [] : Object.keys(costs.teams).filter((t) => Object.keys(costs.teams[t]).length > 0 && !known.has(t)).sort();
+  }, [state.records, costs, unit]);
+  const setCosts = (c: typeof state.costs) => commit((cur) => ({ ...cur, costs: c }));
   const d = v.delivered;
   const list = headlines(d, v.timeSaved);
   const teams = useMemo(() => [...new Set(state.records.map((r) => r.team.trim()).filter(Boolean))].sort(), [state.records]);
@@ -421,6 +440,23 @@ export function ValueBoardPage() {
         </section>
       ) : (
         <>
+          {choice.units.length > 0 && (
+            <div className="flex flex-wrap items-end gap-4 print:hidden">
+              <div className="grid gap-1">
+                <Label htmlFor="value-team" className="text-xs text-muted-foreground">Team</Label>
+                <Select value={unit ? unit.key : "all"} onValueChange={setPicked}>
+                  <SelectTrigger id="value-team" size="sm" className="min-w-56" aria-label="Team"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All teams</SelectItem>
+                    {choice.units.map((u) => <SelectItem key={u.key} value={u.key}>{u.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-sm text-muted-foreground">{unit ? `${unit.combined ? `${unit.teams.join(", ")} · ` : ""}${v.people} ${v.people === 1 ? "person" : "people"} with a profile` : `Every team together · ${v.people} ${v.people === 1 ? "person" : "people"} with a profile`}</p>
+            </div>
+          )}
+          <p className="hidden text-sm print:block">{unit ? `Team: ${unit.label}` : "All teams"}</p>
+
           <Hero d={d} list={list} missing={missing} />
 
           {(d || v.movement) && (
@@ -436,7 +472,7 @@ export function ValueBoardPage() {
           <Section id="say-h" title="What people say">
             <div className="grid gap-4 md:grid-cols-2">
               <SavedTile t={v.timeSaved} floor={v.floor} />
-              <StoriesTile stories={state.stories} teams={teams} currency={costs.currency} onAdd={addStory} onRemove={removeStory} />
+              <StoriesTile stories={unit ? state.stories.filter((x) => unit.teams.includes(x.team.trim())) : state.stories} teams={unit ? unit.teams : teams} currency={costs.currency} onAdd={addStory} onRemove={removeStory} />
             </div>
           </Section>
 
@@ -445,10 +481,15 @@ export function ValueBoardPage() {
               <p className="rounded-lg border p-4 text-sm" data-testid="cost-off">
                 Cost is off for this Circle, so no cost shows here. A lead who turns on "Costs per team" in <Link to="/explore" state={{ tab: "settings" }} className="underline underline-offset-4 hover:text-foreground">Settings</Link> sees this month's cost, break-even hours and the return, for teams of {v.floor} people or more.
               </p>
-            ) : v.cost ? <CostTile c={v.cost} share={costs.share} onShare={setShare} /> : (
+            ) : v.cost ? <CostTile c={v.cost} share={costs.share} onShare={setShare} scope={unit?.label} /> : (
               <p className="rounded-lg border p-4 text-sm" data-testid="cost-none">
-                No costs typed yet. Type each team's seats, credits, training and hourly cost on <Link to="/explore" state={{ tab: "invest" }} className="underline underline-offset-4 hover:text-foreground">Investment</Link>.
+                No costs typed yet. Type each team's seats, credits, training and hourly cost below.
               </p>
+            )}
+            {state.settings.costs && (
+              <div className="mt-4">
+                <CostForm rows={costRows} title={unit ? `Costs for ${unit.label}, this month` : "Costs per team, this month"} costs={state.costs} onCosts={setCosts} noProfiles={noProfiles} floor={v.floor} />
+              </div>
             )}
           </Section>
 
@@ -463,7 +504,7 @@ export function ValueBoardPage() {
           <section aria-labelledby="value-privacy-h" className="space-y-2 rounded-lg border bg-card p-4 break-inside-avoid">
             <h2 id="value-privacy-h" className="flex items-center gap-2 text-base font-semibold tracking-tight"><ShieldCheck className="size-4" aria-hidden="true" />Who sees what</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm">
-              <li>{`Totals for every team together, never one person, and nothing under ${v.floor} people.`}</li>
+              <li>{`Totals for ${unit ? "this team" : "every team together"}, never one person, and nothing under ${v.floor} people.`}</li>
               <li>Phases and usage are signals to help, never targets.</li>
               <li>Files stay in this browser tab. Nothing leaves it unless you save a team pack or export this page.</li>
             </ul>
