@@ -1,6 +1,6 @@
 # Plan
 
-Last updated: 2026-12-11 (U1: Your files on `/me`; rest of U2 for the boards). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
+Last updated: 2026-12-11 (B5a PR 1: one page for developers on `/me`, four more questions; U1, U2 and B3c moved to plan-done.md). Finished steps and closed Backlog items are in [plan-done.md](plan-done.md).
 
 ## Boards (agreed 8 Dec 2026)
 
@@ -13,7 +13,6 @@ The next stage replaces the seven tabs with four boards built from the 28 KPIs (
 | A0a | Adapter layer, part 1 (decision 143): one adapter interface and canonical rows for the GitHub usage export; universal phase per tool with the GitHub mapping as versioned data and a count of people where GitHub's phase differs; `Scope` with the baseline in the team pack; the Circle's secret and `personCode` (used in B3, decision 146); V-01 to V-03 answered (decision 144) with a coverage note; the oldest-export note and the panel notes in `definitions.ts` (from the Backlog) | D0 | 0038, 0039, 0042, 0043, 0045 | Done (PR #47) |
 | A0b-1 | Adapter layer, part 2, PR 1 (decision 155): one person, many IDs inside a Circle: an optional work email on the Self-assessment and in the profile file, the reports list takes a handle, an email or both per person, matching on either (decision 157); V-17 answered (decision 154) | A0a | 0045 | Done (PR #49) |
 | A0c | Claude Code reader (decision 156): an adapter for Claude Code usage, matched by work email. Needs a sample export first (Admin API or OpenTelemetry) | A0b-1; a sample from Mohamed | 0042, 0043, 0045 | |
-| B3c | Cost quick start (developer cost bands, labelled Estimated, never prefilled) and sharing the `/me` result with the lead (a consent tick each time), split from B3b (decision 207). Mockups first | B3b | 0004, 0040 | In progress (`feat/cost-quick-start-and-sharing`) |
 | B5 | Retire `/explore`: the old tabs go, except Files and data and Settings. Split in three for the beta: B5a, B5b, B5c (decision 212) | B1, B3, B4 | 0037 | See First beta |
 
 ## Quality (agreed 10 Dec 2026)
@@ -24,7 +23,6 @@ Mohamed chose the lean QA pack and a UX review, before B3c. No Selenium: Playwri
 |---|---|---|---|---|
 | Q1 | QA checks: the journeys and smoke tests also run on WebKit (Safari's engine), Firefox and a phone size; one shared accessibility check (axe) on every board, light and dark; CI fails on flaky tests and uploads the Playwright report and traces when it fails; a coverage report for unit tests | | 0026 | Done (PR #68) |
 | Q2 | UX review: walk each board (`/`, `/me`, `/team`, `/value`, `/project`, Reference, What's new) as a first-time user against `DESIGN.md` and `PRODUCT.md`, with screenshots; findings go to the Backlog with a suggested step | Q1 | | Done (PR #69) |
-| U2 | One name, one look (Q2): the Backlog rows marked U2. Done in two PRs: the Q2 fix-now items (`fix/q2-ux-findings`: F6, F7, F8, F13, F14, F15) and `fix/boards-one-look` (F5, F9, F10, F11, F12, F16, F18, F19, F21, F23 on `/team`, `/project`, Reference and `DESIGN.md`). `/me`'s items (F4, F20, and F9's AI Fluency card) go with B5a | Q2 | 0037, 0038 | In review |
 
 ## First beta (agreed 11 Dec 2026)
 
@@ -32,10 +30,7 @@ Mohamed wants a first beta where every board works together, so people can be in
 
 | Step | What | Depends on | ADRs | Status |
 |---|---|---|---|---|
-| U1 | `/me` file loading | Q2 | 0055 | Done (PR #72) |
-| B3c | Cost quick start and sharing the `/me` result with your lead, plus the invite cost-flag row from PR #65 (row in Boards) | U1, B3b | 0004, 0040 | Done (PR #74) |
-| U2 | The rest of one name, one look (row in Quality), without the `/me` items (F4, F20, F23, `/me`'s part of F9: they go with B5a). Also F10 (the `/team` demo opens on a team with a next step) and F21 (the "Loaded …" message) | Q2 | 0037, 0038 | Done (PR #73) |
-| B5a | One place for developers: Profile & tips and the full self-assessment join `/me` (growth plan tips, AI Fluency detail, tip ticks), with the U2 `/me` items. Decide first whether the 42 old questions stay as "more questions" that reuse the `/me` answers, or go (Backlog row "Two question sets") | B3c, U2 | 0016, 0037 | |
+| B5a | One place for developers on `/me`, in two PRs (decision 219). PR 1 (`feat/one-place-for-developers`): layout A (decision 217), "More questions" with the four answers the KPIs need (EXP-01 to EXP-04) and four about your situation (question bank 3, decision 218), the AI Fluency card in the demo, F4, F20, F9; the links to the old tabs go. PR 2: one "Your tips" card on `/me` that reads only the 14 answers and the files (usage export, AI Fluency file), with Done and "Not for me" ticks in the profile file; the 42-question Self-assessment and Profile & tips leave `/explore`, and invite links open `/me` | B3c, U2 | 0016, 0037, 0057 | PR 1 in review |
 | B5b | One place for leads: `/team` takes what the old Team board, Investment and Split metrics still do; the same ROI rule as `/value`; value chain with small teams combined; "One hero per board" on `/team`; a lead journey test (`e2e/team-lead-journey.spec.ts`) | B3c, U2 | 0037, 0038, 0040 | |
 | B5c | Retire `/explore`: Files & data and Settings become their own pages with the board menu; Files & data pages its tables at 10 rows (a choice of 20) with a search box, and takes the files "Load my files" sorts; "Set up a Circle" easy to find. A frozen copy of the last release before B5c stays at `/copilot-value-hub/classic/` for comparison: the Pages workflow builds that pinned tag once more, it is not in the menu, What's new and the tester guide link it as "the old version", and it is removed after the beta feedback | B5a, B5b | 0007, 0037 | |
 | BETA | Beta kit: a Beta label, a "Give feedback" link (the repo is private, so testers can't open issues), a one-page tester guide (demo first, then your own files), a fresh walk through every board as in Q2; then the release | B5c | 0024, 0028 | |
@@ -58,15 +53,16 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | ADR-0037 and ADR-0055 still say "Files and data"; the app says "Files & data" since Q2 (F13). A wording-only edit, with the owner's OK and a decision-log line (ADR-0034) | PR #70 review round 1 | with the next ADR change |
 | Accessibility check in Firefox: axe crashes Firefox's page in CI on boards with data (11 Dec, Playwright 1.65), so `e2e/a11y.ts` skips it there. Try again after each Playwright update and remove the skip when it passes | PR #68 | when Playwright updates |
 | From a board, "Full self-assessment", "Profile & tips", "Files and data" and "Settings" open `/explore`, where no board is marked in the menu and nothing leads back. Add a "Back to …" link (the board's question) until B5 retires the tabs | Q2 (F2) | not built: B5c removes `/explore` (decision 212) |
-| Quick question 6, "Reviewers rarely send my AI-assisted PRs back for rework", with "Rarely true … Always true" answers is a double negative: word it positively, as a new question bank version (ADR-0016) | Q2 (F4) | B5a |
 | `/explore` is a second start page (Display title, "Assess yourself, about 10 minutes" beside `/me`'s six questions); "Set up a Circle" lives only there and in Settings | Q2 (F17) | B5c |
-| `/me` "3 Delegate (phase 3 of 4)" on a 0 to 4 scale, next to GitHub's "Phase 1 · Code-first": two phase numbers in one card. Say "on a scale of 0 to 4" and show GitHub's label without its number | Q2 (F20) | B5a |
-| `/me`: the demo's AI Fluency card holds one line. Leave it out and let the hero say what fills it, as `/team` does since `fix/boards-one-look` | Q2 (F9) | B5a |
 | Three demo bars: `DemoBar` on `/team` and `/project`, its own copy on `/value` (left alone while B3c works there) and `/explore`'s. Use `DemoBar` everywhere | `fix/boards-one-look` | B5 |
 | `src/data/kpi-names.ts` repeats the 28 KPI names from `docs/metric-definitions.md` (a test keeps them equal): generate it from the document if Reference gets a build-time index | PR #73 review round 1 | if Reference changes |
 | Check whether `ConfidenceBadge` (`shared.tsx`) is still needed beside `HowSure` once the old tabs go | PR #73 review round 1 | B5 |
 | `/team` next step card: "the tip … in Profile & tips" names an old tab without a link | Q2 (F24) | B5b |
 | `/me`'s handle form in **Your phase** shows only once usage is loaded: if people should save a handle first, add it to the profile row of **Your files** (decide with the "two phase numbers" row, F20) | PR #72 review round 1 | B5a |
+| While "More questions" is open on `/me`, its "Save my answers" is a second green button beside the result's next step. Fold the result's buttons while the form is open, or show the form on its own like the six questions | B5a PR 1 | B5a PR 2 |
+| `/team` and `/value`: count EXP-02 (safe to experiment), EXP-03 (AI management time) and EXP-04 (protected learning time) from the "More questions" answers in team packs, from 5 people | B5a PR 1 | B5b |
+| "More questions" on `/me` saves with any answer: decide whether it should ask for the five questions for everyone first, once PR 2 reworks the buttons | PR #75 review round 1 | B5a PR 2 |
+| Team views of the "More questions": enforce in code that EXP-02 to EXP-04 show only as counts from 5 people and that people's words (win, pain) show without a name, with a test; then the card can say so | PR #75 review round 1 | B5b |
 | `/value` "Export one page": check it really fits one page with a long list of value stories (fold the list, or print the summary only) | PR #64 review round 1 | B5 |
 | Investment (old tab) shows ROI per team with no share of saved time, while `/value` shows no return until the share is set: apply the same rule when B5 joins them, so the old tab never shows a number `/value` refuses | PR #64 review round 1 | B5 |
 | Demo delivery data: add a week where failed releases rise, so the "more" arrow on `/value` has a picture too | PR #64 review round 1 | if the demo is touched |
@@ -143,7 +139,6 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 | Your credits by model on `/me` (spec: "own credits by model"): the usage export has no split by model, so `/me` shows one total; add the split when a file has one | B1b, decision 175 | later |
 | Several GitHub handles per person: a personal handle, a company one, and for consultants one per client company. Today a profile holds one handle and one work email (ADR-0045), so usage under another handle counts as someone else, and `/me` finds only one. Decide how a person lists more IDs, how a lead sees one person once (not three), and how a consultant keeps each client's Circle apart (privacy: one client must never see another's usage) | Mohamed (9 Dec) | ADR, then A0c or later |
 | One place for developers: B5 joins Profile & tips (growth plan tips, AI Fluency detail, tip ticks) and the full self-assessment into `/me`, so there are no two apps side by side. Until then `/me` links to both (Mohamed chose links for now, decision 180) | Mohamed (9 Dec) | B5 |
-| Two question sets: `/me` asks 14 questions (spec section 7), the old Self-assessment 42 (ADR-0016). Decide whether the 42 stay (as "more questions" on `/me`, reusing your 14 answers) or go in B5, so a person is never asked the same thing twice | Mohamed (9 Dec) | ADR, before B5a |
 | Same check for leads: `/team` and the old Team board, Investment and Split metrics do overlapping jobs. List what each board still sends people to the old tabs for, and bring it over or link it from the card that needs it | Mohamed (9 Dec) | B5 |
 | A Playwright journey test for leads (`/team`), like `e2e/developer-journey.spec.ts`; fix each dead end or second wording found (project: `e2e/project-lead-journey.spec.ts` since B4, value: `e2e/vp-journey.spec.ts` since B3a) | Mohamed (9 Dec) | B5 |
 | Apply "One hero per board" (DESIGN.md, Layout) to `/team` when it is next touched (`/project` has it since B4, `/value` since B3a) | PR #57 review round 1 | B5b |

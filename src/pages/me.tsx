@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ClipboardList, PlayCircle, UserRound } from "lucide-react";
-import { Link } from "react-router-dom";
+import { PlayCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ROLES, QUESTION_BANK_VERSION, type Response } from "@/data/assessment";
 import { boardById } from "@/data/boards";
-import { DEMO_PROFILE_ID, addDemo, nothingLoaded, removeDemo } from "@/data/demo";
+import { DEMO_ME_FLUENCY, DEMO_ME_MORE, DEMO_PROFILE_ID, addDemo, nothingLoaded, removeDemo } from "@/data/demo";
+import { moreAnswers, withMoreAnswers } from "@/data/more-questions";
+import { MoreQuestionsCard } from "@/features/more-questions-card";
 import { checksFromRows, selfCheckRows } from "@/data/adapters/profiles";
 import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetween, mergeChecks, resultOf, withAnswers } from "@/data/self-check";
 import { BoardHeader, BoardLinks } from "@/features/board-frame";
@@ -48,7 +49,7 @@ const today = () => {
  */
 export function MePage() {
   const b = boardById("me");
-  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency, myUsage, setMyUsage } = useHub();
+  const { state, commit, ownIds, setOwnIds, myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency, myUsage, setMyUsage, myMore, setMyMore } = useHub();
   const [savedHandle, setSavedHandle] = useState(readSavedHandle);
   const [mode, setMode] = useState<Mode>("idle");
   const resultHeading = useRef(false);
@@ -79,7 +80,17 @@ export function MePage() {
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   // AI Fluency (ADR-0005), when the Circle has it on: your own profiles' files and those loaded here. The demo shows only its own.
   const fluencyOn = state.settings.enabled.fluency;
-  const fluencyFromProfile = sample ? sample.fluency ?? [] : ownFluency(state.records, ownIds, []);
+  // The demo shows an invented AI Fluency file, so its card is full rather than one line (Q2, F9).
+  const fluencyFromProfile = sample ? (sample.fluency?.length ? sample.fluency : [...DEMO_ME_FLUENCY]) : ownFluency(state.records, ownIds, []);
+  // "More questions" (B5a): your profile's answers, with any given in this tab before you made a profile. The demo's are invented.
+  // With a profile open, its answers count (saving writes them there); the tab's are only for before you make one (PR #75 review).
+  const more = sample ? { ...DEMO_ME_MORE, ...moreAnswers(sample.answers) } : own ? moreAnswers(own.answers) : myMore;
+  const saveMore = (answers: Record<string, string | string[]>) => {
+    setMyMore(answers);
+    if (own) commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === own.id ? { ...x, answers: withMoreAnswers(x.answers, answers), bank: QUESTION_BANK_VERSION } : x)) }));
+    track("more-questions-answered");
+    toast.success(own ? "Saved in your profile. Download your profile file to keep it." : "Saved in this tab. Make your profile file below to keep it.");
+  };
   const change = changeSince(checks);
   // At most one result a month (spec section 7): within a month of the latest, you can sharpen it or redo it on its
   // own day, but not start a new one.
@@ -122,7 +133,7 @@ export function MePage() {
   const makeProfile = (p: { team: string; name: string; handle: string }) => {
     const r: Response = {
       id: `r-${Date.now().toString(36)}`, submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
-      role: ROLES[0], department: "Unassigned", team: p.team, seniority: "", environment: "", answers: {}, bank: QUESTION_BANK_VERSION,
+      role: ROLES[0], department: "Unassigned", team: p.team, seniority: "", environment: "", answers: moreAnswers(myMore), bank: QUESTION_BANK_VERSION,
       checks: mergeChecks(checks), ...(goal ? { phaseGoal: goal } : {}), ...(fluencyOn && myFluency.length ? { fluency: [...myFluency] } : {}),
     };
     if (p.handle) { saveHandle(p.handle); setSavedHandle(readSavedHandle()); }
@@ -284,6 +295,7 @@ export function MePage() {
       {latest && mode === "idle" && (
         <>
           <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined}
+            fillNote={fluencyOn && !fluencyLoaded && !demo ? "Add your AI Fluency file in Your files to see your stage in each AI Fluency category here." : undefined}
             firstNote={change || demo ? undefined : `This is your first result. Keep it in your profile file below; next time, open the file here to see what changed. ${nextResultLine(latest.date, today())}`} />
           {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec), with the learning habit beside them. */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -304,6 +316,7 @@ export function MePage() {
         </div>
       )}
       {mode === "idle" && fluencyOn && fluencyLoaded && <FluencyCard fromProfile={fluencyFromProfile} files={fluencyFiles} demo={demo} />}
+      {mode === "idle" && (latest || demo) && <MoreQuestionsCard answers={more} demo={demo} onSave={demo ? undefined : saveMore} />}
       {/* Usage is loaded but your rows need a handle or your profile: the card asks, next to "Your files". */}
       {mode === "idle" && !phases && phaseState !== "no-usage" && <PhaseCard {...phaseProps} />}
       {/* The one place that names and loads every file (U1): after the answer, the same in every state (DESIGN.md). */}
@@ -329,16 +342,6 @@ export function MePage() {
             <ProfileFileDialog r={own} settings={state.settings} canEdit
               onUpdate={(r) => commit((cur) => ({ ...cur, records: cur.records.map((x) => (x.id === r.id ? r : x)) }))} />
           )}
-          {/* Links until B5 joins today's views into this page (Mohamed, 9 Dec). */}
-          <div className="space-y-2 border-t pt-3">
-            <p className="text-sm text-muted-foreground">
-              The full self-assessment (more questions about your work, time and value) and Profile & tips are on their own pages for now. The full self-assessment starts with your name, team and AI Fluency file from here.
-            </p>
-            <nav aria-label="Other pages about you" className="flex flex-wrap gap-3">
-              <Button variant="outline" asChild><Link to="/explore" state={{ tab: "fill" }}><ClipboardList aria-hidden="true" />Full self-assessment</Link></Button>
-              <Button variant="outline" asChild><Link to="/explore" state={{ tab: "profile", ...(own ? { profile: own.id } : {}) }}><UserRound aria-hidden="true" />Profile & tips</Link></Button>
-            </nav>
-          </div>
         </section>
       )}
 

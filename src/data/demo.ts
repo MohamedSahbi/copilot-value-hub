@@ -1,4 +1,5 @@
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
+import type { FluencySummary } from "@/data/fluency";
 import { hasCosts, mergeCosts, sameCurrency, type Costs, type TeamCosts } from "@/data/costs";
 import type { UserMetric } from "@/data/usage";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
@@ -336,3 +337,26 @@ export function removeDemo<T extends DemoParts>(cur: T): T {
 export function hasDemo(cur: DemoParts): boolean {
   return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || !!cur.repoActivity?.some((d) => DEMO_REPO_SET.has(d)) || !!cur.delivery?.some((d) => DEMO_DELIVERY_SET.has(d)) || !!cur.stories?.some((s) => DEMO_STORY_SET.has(s)) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
 }
+
+/** The demo developer's "More questions" answers (invented), only for `/me`, under the sample profile's own answers. */
+export const DEMO_ME_MORE: Readonly<Record<string, string | string[]>> = {
+  d1: "2-4", exp2: "4", exp3: "1-2", exp4: "lt1", c2: "typical", needs: ["time", "reviews"],
+  win: "Test scaffolding for a new service in an hour.", pain: "The agent loses track in our large repo.",
+};
+
+/**
+ * The demo developer's AI Fluency file (invented), only for `/me`, like `DEMO_ME_ACTIVITY`: never in team views, so the
+ * demo's team numbers don't change (B5a, Q2 F9). Shows the AI Fluency card as a real file fills it.
+ */
+export const DEMO_ME_FLUENCY: readonly FluencySummary[] = [{
+  fileName: "fluency-demo-laptop.json", machine: "Work laptop (invented)", importedAt: "2026-11-28T09:00:00.000Z", format: "cli-fluency",
+  generatedAt: "2026-11-28T08:30:00.000Z", overallStage: 2, overallLabel: "Explorer",
+  categories: [
+    { qid: "f1", name: "Prompt engineering", stage: 3, evidence: [], tips: [] },
+    { qid: "f2", name: "Context engineering", stage: 2, evidence: [], tips: [{ text: "Add a copilot-instructions.md so every session starts with your conventions.", links: [] }] },
+    { qid: "f3", name: "Agentic work", stage: 2, evidence: [], tips: [{ text: "Hand one small, well-described issue to the coding agent this week.", links: [] }] },
+    { qid: "f4", name: "Tool usage", stage: 2, evidence: [], tips: [] },
+    { qid: "f5", name: "Customisation", stage: 1, evidence: [], tips: [] },
+    { qid: "f6", name: "Workflow integration", stage: 2, evidence: [], tips: [] },
+  ],
+}];

@@ -1,7 +1,6 @@
 // The parts of "Where am I with AI?" (`/me`, step B1): six quick questions, the result on two axes, the change since
 // the result before, one or two tips, and keeping the result in your own profile file. Private to the person.
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { ArrowDown, ArrowUp, ExternalLink, Minus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,11 +13,12 @@ import {
   type Axis, type Change, type CheckItem, type CheckResult, type QuadrantId,
 } from "@/data/self-check";
 import { cn } from "@/lib/utils";
-import { GOAL_TIPS, goalUntil, toolName, type MyPhases, type PhaseGoal } from "@/data/my-phase";
+import { GOAL_TIPS, goalUntil, toolName, withoutPhaseNumber, type MyPhases, type PhaseGoal } from "@/data/my-phase";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import { PHASE_MEANING, PHASE_NAMES, type Phase } from "@/data/phases";
 import { mergeFluency, type FluencySummary } from "@/data/fluency";
 import { FluencyFileSummary } from "@/features/fluency-view";
+import { HowSure, KpiLinks } from "@/features/board-tile";
 
 /** A day as people read it, for example "28 Nov 2026". */
 export function readableDay(day: string): string {
@@ -106,8 +106,10 @@ function axisLevel(axis: Axis, r: CheckResult): string {
 }
 
 /** The latest result: where you are on the two axes, and how sure it is. */
-export function ResultCard({ r, demo, firstNote, onSharpen, onAgain }: {
+export function ResultCard({ r, demo, firstNote, fillNote, onSharpen, onAgain }: {
   r: CheckResult; demo: boolean;
+  /** What fills a card that is not drawn yet, in one line (DESIGN.md: no empty cards; Q2, F9). */
+  fillNote?: string;
   /** With only one result: what to do to see a change next time (no empty "Change since last time" card). */
   firstNote?: string;
   onSharpen?: () => void; onAgain?: () => void;
@@ -124,7 +126,7 @@ export function ResultCard({ r, demo, firstNote, onSharpen, onAgain }: {
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant="outline" className="border-amber-700 text-amber-900 dark:text-amber-200">Estimated: your own view</Badge>
+          <HowSure label="Estimated" />
           {r.provisional && <Badge variant="outline">First result: {r.answered} of {CHECK_ITEMS.length} questions</Badge>}
         </div>
       </div>
@@ -152,6 +154,7 @@ export function ResultCard({ r, demo, firstNote, onSharpen, onAgain }: {
         <div className="md:w-80"><QuadrantGrid current={r.quadrant.id} /></div>
       </div>
       {firstNote && <p className="text-sm">{firstNote}</p>}
+      {fillNote && <p className="text-sm text-muted-foreground">{fillNote}</p>}
       <Collapsible>
         <CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="-ml-2">How this is calculated</Button></CollapsibleTrigger>
         <CollapsibleContent className="space-y-2 text-sm text-muted-foreground">
@@ -295,7 +298,11 @@ export function PhaseCard({ phases, state, demo, canType, onHandle }: {
   return (
     <section aria-labelledby="me-phase-h" className="space-y-4 rounded-lg border p-4 sm:p-5">
       <div className="space-y-1">
-        <h2 id="me-phase-h" className="text-base font-semibold">Your phase: how much work you hand to AI</h2>
+        {/* The card pattern of the boards (PR #73): how sure in the top right corner, the definition at the foot. */}
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 id="me-phase-h" className="text-base font-semibold">Your phase: how much work you hand to AI</h2>
+          {phases && <HowSure label="Measured" />}
+        </div>
         <p className="text-sm text-muted-foreground">From 0 Not engaged to 4 Orchestrate, across the tools in your usage files.</p>
       </div>
       {askHandle && (
@@ -343,7 +350,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle }: {
           <h3 className="text-sm font-semibold">GitHub's own label</h3>
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
             <dt className="text-muted-foreground">How GitHub classifies you</dt>
-            <dd>{t.vendorLabel ? <>{t.vendorLabel} <span className="text-muted-foreground">(GitHub's own scale, Phase 1 to 3, for your latest day, {readableDay(phases.windowEnd)}{t.mapping ? `; ${t.mapping}` : ""})</span></> : "No GitHub label in these days"}</dd>
+            <dd>{t.vendorLabel ? <>{withoutPhaseNumber(t.vendorLabel)} <span className="text-muted-foreground">(GitHub's own label for your latest day, {readableDay(phases.windowEnd)}{t.mapping ? `; ${t.mapping}` : ""})</span></> : "No GitHub label in these days"}</dd>
             <dt className="text-muted-foreground">AI credits used</dt>
             <dd>{t.credits === null ? "Not in your export" : <><span className="tabular-nums">{t.credits.toLocaleString("en-GB")}</span> in these 28 days: GitHub's unit for premium use, not money. Only you see this here.</>}</dd>
           </dl>
@@ -353,7 +360,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle }: {
       {phases && (
         <p className="text-xs text-muted-foreground">
           {demo ? "The demo's invented developer. " : ""}A diagnostic signal, not a performance measure. It sits beside your self-assessment result and is never merged with it.{" "}
-          <Link to={{ pathname: "/reference", search: "?kpi=DEP-01" }} className="underline underline-offset-4 hover:text-foreground">How phases are counted</Link>
+          <KpiLinks kpis={["DEP-01"]} />
         </p>
       )}
     </section>
@@ -503,7 +510,7 @@ function OverallPhase({ phases, reach }: { phases: MyPhases; reach: NonNullable<
   const change = before === null ? "no earlier 28 days in your files" : before === phase ? "the same as the 28 days before" : `${phase > before ? "up" : "down"} from ${before} ${PHASE_NAMES[before]} the 28 days before`;
   return (
     <div className="space-y-3">
-      <p className="text-xl font-semibold tracking-tight">{phase} {PHASE_NAMES[phase]} <span className="text-sm font-normal text-muted-foreground">(phase {phase} of 4)</span></p>
+      <p className="text-xl font-semibold tracking-tight">{phase} {PHASE_NAMES[phase]} <span className="text-sm font-normal text-muted-foreground">(on a scale of 0 to 4)</span></p>
       <PhaseBar phase={phase} />
       <p className="text-sm">{PHASE_MEANING[phase]}{next !== null && <span className="text-muted-foreground"> Next: {next} {PHASE_NAMES[next]}.</span>}</p>
       <p className="text-xs text-muted-foreground">28 days to {readableDay(phases.windowEnd)} · {change} · your highest phase in any tool</p>

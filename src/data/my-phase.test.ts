@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ToolActivityDay } from "@/data/canonical";
-import { DEMO_ME_ACTIVITY, goalUntil, myDays, myKeys, myPhases } from "@/data/my-phase";
+import { DEMO_ME_ACTIVITY, goalUntil, myDays, myKeys, myPhases, withoutPhaseNumber } from "@/data/my-phase";
 import { forTeamPack } from "@/data/files";
 import { parseResponse } from "@/data/schemas";
 
@@ -65,5 +65,12 @@ describe("one person under two IDs (ADR-0045, PR #54 review)", () => {
     const r = myPhases(days)!;
     expect(r.tools).toHaveLength(1);
     expect(r.tools[0]).toMatchObject({ phase: 3, activeDays: 2, credits: 5 });
+  });
+});
+
+describe("withoutPhaseNumber (Q2, F20)", () => {
+  it("drops GitHub's own phase number and keeps labels without one", () => {
+    expect(withoutPhaseNumber("Phase 1 · Code-first")).toBe("Code-first");
+    expect(withoutPhaseNumber("Chat-first users")).toBe("Chat-first users");
   });
 });

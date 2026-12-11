@@ -30,7 +30,7 @@ export const CHECK_ITEMS: readonly CheckItem[] = [
   { id: "eb2", spec: "B2", axis: "fundamentals", quick: false, text: "I break a problem into steps and decide the design before generating code." },
   { id: "eb3", spec: "B3", axis: "fundamentals", quick: false, text: "I write or ask for tests that would catch a wrong answer, not just tests that pass." },
   { id: "eb4", spec: "B4", axis: "fundamentals", quick: true, text: "My PRs are small enough for a colleague to review in under 30 minutes." },
-  { id: "eb5", spec: "B5", axis: "fundamentals", quick: true, text: "Reviewers rarely send my AI-assisted PRs back for rework." },
+  { id: "eb5", spec: "B5", axis: "fundamentals", quick: true, text: "My AI-assisted PRs pass review without major rework." },
   { id: "eb6", spec: "B6", axis: "fundamentals", quick: false, text: "I notice when generated code breaks an architecture rule or a security practice." },
 ];
 

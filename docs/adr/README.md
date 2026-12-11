@@ -19,7 +19,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0013](0013-department-roll-up.md) | Department view rolls up several teams | Accepted | scope, analytics |
 | [ADR-0014](0014-splitting-usage-data-per-team.md) | Splitting the enterprise usage export per team in the browser | Accepted | data, admin |
 | [ADR-0015](0015-sections-on-or-off.md) | Sections can be switched on or off per Circle | Accepted | configuration |
-| [ADR-0016](0016-question-bank.md) | One versioned question bank, overridable with one JSON file | Accepted | content, assessment |
+| [ADR-0016](0016-question-bank.md) | One versioned question bank, overridable with one JSON file | Accepted, amended by ADR-0057 | content, assessment |
 | [ADR-0017](0017-tips.md) | Tips live in the repo, are checked monthly, and copy out as a checklist | Accepted | content, growth |
 | [ADR-0018](0018-developer-profile-file.md) | The developer's profile file: full preview, editable self-assessment, context notes | Accepted | privacy, data, ux |
 | [ADR-0019](0019-trust-model.md) | Trust model: a coaching tool, not an audit tool | Accepted | security, data, ethics |
@@ -59,6 +59,7 @@ Read this index first, then open only the ADRs you need. One file per decision; 
 | [ADR-0054](0054-who-counts-on-a-board.md) | Who counts on a board: your own IDs on `/me`, a typed roster on `/project` | Accepted | privacy, identity, projects |
 | [ADR-0055](0055-your-files-for-me-gathered-by-the-kit.md) | Your files for `/me` are gathered by the kit and loaded as one folder | Accepted, amended by ADR-0056 | data, agents, privacy, ux |
 | [ADR-0056](0056-one-your-files-card-on-me.md) | One "Your files" card on `/me` names and loads every file | Accepted | ux, data |
+| [ADR-0057](0057-ask-only-what-the-kpis-need.md) | `/me` asks what the KPIs need and four questions of context; the 42 questions go | Accepted, amends ADR-0016 | data, ux, privacy |
 
 ## Open, to be decided later
 - Self-hosted storage layout: one storage account or several, Circles per department (ADR-0009)

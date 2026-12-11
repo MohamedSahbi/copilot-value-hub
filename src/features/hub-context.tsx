@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { DEFAULT_SETTINGS, normalizeSettings, type HubSettings, type Response } from "@/data/assessment";
+import { DEFAULT_SETTINGS, normalizeSettings, type Answers, type HubSettings, type Response } from "@/data/assessment";
 import { mergeChecks, type SelfCheck } from "@/data/self-check";
 import { isSample } from "@/data/demo";
 import type { PhaseGoal } from "@/data/my-phase";
@@ -49,6 +49,9 @@ export interface Hub {
   setMyGoal: (goal: PhaseGoal | null | undefined) => void;
   /** AI Fluency files loaded on "Where am I with AI?" in this tab: they go in your profile file when you make or download it. Memory only. */
   myFluency: readonly FluencySummary[];
+  /** "More questions" answered on "Where am I with AI?" before a profile exists in this tab (B5a). Memory only. */
+  myMore: Answers;
+  setMyMore: (answers: Answers) => void;
   /** Usage files loaded on "Where am I with AI?" in this tab, so each can be removed on its own. Memory only. */
   myUsage: readonly LoadedUsage[];
   setMyUsage: (change: (cur: readonly LoadedUsage[]) => readonly LoadedUsage[]) => void;
@@ -137,8 +140,9 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [myChecks, setMyChecks] = useState<readonly SelfCheck[]>([]);
   const [myGoal, setMyGoal] = useState<PhaseGoal | null | undefined>(undefined);
   const [myFluency, setMyFluency] = useState<readonly FluencySummary[]>([]);
+  const [myMore, setMyMore] = useState<Answers>({});
   const [myUsage, setMyUsage] = useState<readonly LoadedUsage[]>([]);
-  const hub: Hub = { myUsage, setMyUsage, state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency };
+  const hub: Hub = { myUsage, setMyUsage, state, commit, ownIds, setOwnIds, circleOfferDeclined, declineCircleOffer: () => setDeclined(true), myChecks, setMyChecks, myGoal, setMyGoal, myFluency, setMyFluency, myMore, setMyMore };
   return <HubContext.Provider value={hub}>{children}</HubContext.Provider>;
 }
 

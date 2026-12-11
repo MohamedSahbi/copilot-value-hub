@@ -53,6 +53,7 @@ export const EVENTS = [
   "my-files-loaded",
   "value-story-added",
   "value-page-printed",
+  "more-questions-answered",
 ] as const;
 export type EventName = (typeof EVENTS)[number];
 

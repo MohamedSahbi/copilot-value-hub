@@ -193,7 +193,7 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await expect(page.getByText("Loaded usage from usage-kite-october-november.ndjson.")).toBeVisible();
 
   // Your phase first, on the 0 to 4 scale; then by tool; then GitHub's own label, on its own (Mohamed, 10 Dec).
-  await expect(phase).toContainText("3 Delegate (phase 3 of 4)");
+  await expect(phase).toContainText("3 Delegate (on a scale of 0 to 4)");
   await expect(phase.getByRole("list", { name: "Phases, 0 to 4" }).locator('[aria-current="step"]')).toHaveText("3 Delegate");
   await expect(phase).toContainText("Next: 4 Orchestrate.");
   await expect(phase).toContainText("28 days to 30 Nov 2026 · up from 1 Assist the 28 days before · your highest phase in any tool");
@@ -203,7 +203,7 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await expect(tools.getByRole("listitem").first().locator('[title="4 Orchestrate"]')).toHaveCount(1);
   await expect(tools).toContainText("Claude Code");
   await expect(tools).toContainText("Not counted yet");
-  await expect(phase).toContainText("Phase 1 · Code-first (GitHub's own scale, Phase 1 to 3, for your latest day, 30 Nov 2026; GitHub phases, May 2026)");
+  await expect(phase).toContainText("Code-first (GitHub's own label for your latest day, 30 Nov 2026; GitHub phases, May 2026)");
   await expect(phase).not.toContainText(/differ/);
   await expect(phase).toContainText("45 in these 28 days");
   await expectNoA11yIssues(page);

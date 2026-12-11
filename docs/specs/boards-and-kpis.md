@@ -272,7 +272,7 @@ All items ask about the **last two weeks**. A person can retake it at most once 
 | B2 | I break a problem into steps and decide the design before generating code |
 | B3 | I write or ask for tests that would catch a wrong answer, not just tests that pass |
 | B4 | My PRs are small enough for a colleague to review in under 30 minutes |
-| B5 | Reviewers rarely send my AI-assisted PRs back for rework |
+| B5 | My AI-assisted PRs pass review without major rework (question bank 3; before: "Reviewers rarely send my AI-assisted PRs back for rework") |
 | B6 | I notice when generated code breaks an architecture rule or a security practice |
 
 **Quick pass** _(8 Dec, ADR-0037)_: a first visit asks F1, F2, F6, B1, B4 and B5 and shows a provisional result; "Sharpen this result" asks the rest. D-05 confirms or swaps the six. _(9 Dec, B1a, decision 166: the six and the thresholds as drafted, marked initial, in `src/data/self-check.ts`; question ids `af1`–`af8`, `eb1`–`eb6` (decision 169).)_
@@ -287,6 +287,8 @@ All items ask about the **last two weeks**. A person can retake it at most once 
 | Strong | Early | Go agentic | Agent mode on a real ticket, one cloud agent task, a peer demo |
 | Developing | High | Strengthen foundations | Smaller PRs, test-first habits, pair reviews; slow down before scaling up |
 | Developing | Early | Grow step by step | Mentoring and protected learning time; use AI to explain code before using it to write code |
+
+_(11 Dec, B5a, ADR-0057: `/me` also asks "More questions", the four answers the KPIs need (EXP-01 to EXP-04, question bank 3) and four about the person's situation (typical month; optional: what would help, biggest win, biggest frustration). The 42 questions of the old Self-assessment are no longer asked.)_
 
 **Privacy.** Raw answers stay in the person's browser and their own profile file. A team pack may include the person's quadrant and stage only if they tick a consent box each time they share. _(11 Dec, B3c: the tick sits in the profile file dialog, unticked each time; the file and the pack the lead keeps then hold `sharedResult` (day, result, Fluency stage), never a copy sent on; `/team` shows counts per result from 3 or more who shared, or the Circle's team size if larger, never who. Decisions 213, 214.)_ The self-report vs telemetry comparison appears only in the person's own view.
 

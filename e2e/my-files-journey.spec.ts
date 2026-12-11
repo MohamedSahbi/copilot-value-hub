@@ -48,9 +48,8 @@ test("a developer loads their whole folder on /me in one pick, and keeps it when
   await expectNoA11yIssues(page);
   await page.screenshot({ path: test.info().outputPath("my-files-journey-loaded.png"), fullPage: true });
 
-  // Leave for Profile & tips and come back from the menu: everything is still there.
-  await page.getByRole("region", { name: "Keep your result" }).getByRole("link", { name: "Profile & tips" }).click();
-  await expect(page.getByRole("tabpanel")).toContainText("Rowan Example");
+  // Leave for another board and come back from the menu: everything is still there.
+  await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Value" }).click();
   await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Me", exact: true }).click();
   await expect(page.getByRole("region", { name: "Change since last time" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Your phase: how much work you hand to AI" })).toContainText("Delegate");

@@ -64,17 +64,26 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | O2 | Your files for `/me`: the O1 skill gets a second job (runs the AI Fluency command, gathers your profile file and older results into one folder, says to ask your admin for the usage export) and `/me` gets one "Load my files" button that sorts files by what is inside (decision 183) | O1 | 0042 | Done (PR #61): decisions 198–199, ADR-0055 |
 | O1 | Outcome import kit: CSV templates and a small `gh` / Azure DevOps script producing team-week delivery rows (no person IDs), Azure DevOps first, then GitHub; one agent skill that asks the setup questions, runs the script and checks the CSV (decision 182) | A0; V-06, V-07; D-03 answered (decision 182) | 0042 | Done (PR #59): ADR-0050 to ADR-0052, decisions 190–196 |
 | B3b | Sharing rules for what leaves the Circle (decisions 202, 205, 206): "Save team pack" asks who the file is for; a copy to send on and the CSV export carry codes (ADR-0045, AT-11), no secret, list of reports, project rosters or typed text; packs carry no costs while "Costs per team" is off; members told "Your lead can see cost for this team" through the invite; delivery rows in both packs; `/project` credits in money and OUT-01 from the delivery file | B3a | 0040, 0045 | Done (PR #65) |
+| B3c | Cost quick start (developer cost bands, labelled Estimated, never prefilled) and sharing the `/me` result with the lead (a consent tick each time), split from B3b (decision 207). Mockups first | B3b | 0004, 0040 | In progress (`feat/cost-quick-start-and-sharing`) |
 
 ## Quality
 
 | Step | What | Depends on | ADRs | Status |
 |---|---|---|---|---|
 | U1 | `/me` file loading (Q2, F3): one card that names every file `/me` takes and loads them at once, per-card buttons become "Add another", one green button per screen. Options as pictures first | Q2 | 0055, 0056 | Done: one "Your files" card (`feat/me-file-loading`, decision 211) |
+| U2 | One name, one look (Q2): the Backlog rows marked U2. Done in two PRs: the Q2 fix-now items (`fix/q2-ux-findings`: F6, F7, F8, F13, F14, F15) and `fix/boards-one-look` (F5, F9, F10, F11, F12, F16, F18, F19, F21, F23 on `/team`, `/project`, Reference and `DESIGN.md`). `/me`'s items (F4, F20, and F9's AI Fluency card) go with B5a | Q2 | 0037, 0038 | In review |
+| U1 | `/me` file loading | Q2 | 0055 | Done (PR #72) |
+| B3c | Cost quick start and sharing the `/me` result with your lead, plus the invite cost-flag row from PR #65 (row in Boards) | U1, B3b | 0004, 0040 | Done (PR #74) |
+| U2 | The rest of one name, one look (row in Quality), without the `/me` items (F4, F20, F23, `/me`'s part of F9: they go with B5a). Also F10 (the `/team` demo opens on a team with a next step) and F21 (the "Loaded …" message) | Q2 | 0037, 0038 | Done (PR #73) |
 
 ## Closed Backlog items
 
 | Item | From | Suggested step |
 |---|---|---|
+| ~~Quick question 6, "Reviewers rarely send my AI-assisted PRs back for rework", with "Rarely true … Always true" answers is a double negative: word it positively, as a new question bank version (ADR-0016)~~ Done in B5a (PR 1): question bank 3 words it "My AI-assisted PRs pass review without major rework" | Q2 (F4) | B5a |
+| ~~`/me` "3 Delegate (phase 3 of 4)" on a 0 to 4 scale, next to GitHub's "Phase 1 · Code-first": two phase numbers in one card. Say "on a scale of 0 to 4" and show GitHub's label without its number~~ Done in B5a (PR 1) | Q2 (F20) | B5a |
+| ~~`/me`: the demo's AI Fluency card holds one line. Leave it out and let the hero say what fills it, as `/team` does since `fix/boards-one-look`~~ Done in B5a (PR 1): the demo shows an invented file; without one the result says what fills it | Q2 (F9) | B5a |
+| ~~Two question sets: `/me` asks 14 questions (spec section 7), the old Self-assessment 42 (ADR-0016). Decide whether the 42 stay (as "more questions" on `/me`, reusing your 14 answers) or go in B5, so a person is never asked the same thing twice~~ Decided 11 Dec (decision 218): the 42 go; `/me` asks the 4 the KPIs need and 4 about your situation | Mohamed (9 Dec) | ADR, before B5a |
 | ~~/me on a phone runs 660 px wide on a 412 px screen: the AI Fluency command's line keeps "Add your data" from shrinking, and the card covers "Open your profile file" so a tap can't reach it. Let the grid's cards shrink (`me.tsx`), and add a "no sideways scroll at phone size" check to the phone journeys (axe doesn't catch it) | Q2 (F1) | Done: the `/me` grids shrink, and every page is checked for sideways scroll at phone size~~ |
 | ~~Only `/value` links to the other boards: give every board the same bottom row (the other questions, then Reference, Files and data, Settings) | Q2 (F6) | Done: every board ends with the other boards, then Reference, Files & data, Settings~~ |
 | ~~One KPI (DEP-01), four card titles: "Your phase", "Movement between phases", "How much work people hand to AI", "Phases of the people on the project". Use one | Q2 (F7) | Done: "Phases: how much work people hand to AI" ("Your phase: …" on `/me`)~~ |
