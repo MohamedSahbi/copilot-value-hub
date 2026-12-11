@@ -5,7 +5,7 @@
 import type { HubSettings, Response } from "@/data/assessment";
 import { GITHUB_COPILOT } from "@/data/adapters/github-copilot";
 import type { DeliveryRecord, ToolActivityDay } from "@/data/canonical";
-import { bandEstimated, type Costs } from "@/data/costs";
+import { bandOf, type Costs } from "@/data/costs";
 import { DELIVERY_WEEKS, MIN_MERGED_PRS, median, teamRows } from "@/data/delivery";
 import { combineSmallTeams, groupFloor, type TeamUnit } from "@/data/floors";
 import type { HandleLink } from "@/data/matching";
@@ -209,7 +209,7 @@ export function costLine(input: ValueBoardInput, records: Response[], delivery: 
   return {
     currency: input.costs.currency, total, teams: counted.map((r) => r.team), left, breakEven,
     above: hours.filter((h) => h[1] >= breakEven).length, answered: hours.length, perPr, value, roi,
-    estimated: counted.filter((r) => bandEstimated(r.costs)).map((r) => ({ team: r.team, band: r.costs.hourlyBand! })),
+    estimated: counted.flatMap((r) => { const band = bandOf(r.costs); return band === undefined ? [] : [{ team: r.team, band }]; }),
   };
 }
 

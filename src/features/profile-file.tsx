@@ -120,7 +120,7 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
               <span><span className="font-medium">Share my latest result with my lead:</span> {QUADRANTS[shareable.quadrant].name}{shareable.stage ? `, Fluency stage ${shareable.stage}` : ""} ({readableDay(shareable.date)})</span>
             </Label>
             <p className="pl-6 text-xs text-muted-foreground">
-              Only these words go, also into your lead's team pack. Not your answers, not your phase goal. On the team board your lead sees how many people in your team share each result, never who, and only once {Math.max(circle?.minTeam ?? 1, MIN_SHARED)} or more have shared. Asked each time you download: leave it unticked to stop sharing.
+              Only these words go, also into your lead's team pack, even in a copy without your results. Not your answers, not your phase goal. On the team board your lead sees how many people in your team share each result, never who, and only once {Math.max(circle?.minTeam ?? 1, MIN_SHARED)} or more have shared. Asked each time you download: leave it unticked to stop sharing.
             </p>
           </div>
         )}

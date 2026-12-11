@@ -46,8 +46,10 @@ export const HOURS_PER_YEAR = 1600;
 export const hourlyFromYear = (year: number): number => Math.round(year / HOURS_PER_YEAR);
 /** A band in words: "120,000 EUR a year". */
 export const bandText = (year: number, currency = ""): string => `${year.toLocaleString("en-GB")}${currency.trim() ? ` ${currency.trim()}` : ""} a year`;
+/** The band a team's hourly cost came from, or undefined when it was typed (or the band no longer matches it). */
+export const bandOf = (c: TeamCosts | undefined): number | undefined => (c?.hourlyBand !== undefined && c.hourlyCost === hourlyFromYear(c.hourlyBand) ? c.hourlyBand : undefined);
 /** True when a team's hourly cost came from a band, not typed: it is shown as Estimated. */
-export const bandEstimated = (c: TeamCosts | undefined): boolean => !!c && c.hourlyBand !== undefined && c.hourlyCost === hourlyFromYear(c.hourlyBand);
+export const bandEstimated = (c: TeamCosts | undefined): boolean => bandOf(c) !== undefined;
 
 /**
  * Fills the hourly cost of every team that has none typed with a yearly band, stamped like typed costs; teams with a

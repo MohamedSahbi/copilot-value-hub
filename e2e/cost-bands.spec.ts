@@ -32,6 +32,11 @@ test("a cost band fills only empty hourly costs, says Estimated, and a typed num
   await expectNoA11yIssues(page);
   await bands.screenshot({ path: "test-results/b3c-cost-bands.png" });
 
+  // Clicking into the box and out again keeps the band's Estimated (PR #74 review).
+  await other.getByLabel("Hourly cost").focus();
+  await other.getByLabel("Hourly cost").blur();
+  await expect(other.getByText("Estimated")).toBeVisible();
+
   // Typing over the band makes it the lead's own number again.
   await other.getByLabel("Hourly cost").fill("80");
   await other.getByLabel("Hourly cost").blur();

@@ -9,7 +9,7 @@ import { QUESTIONS, type HubSettings, type Lens, type Response } from "@/data/as
 import { MONTH_DAYS, oldestExport, usagePeriod, type UserMetric } from "@/data/usage";
 import { demoCostsHidden, shownCosts } from "@/data/demo";
 import { DEF } from "@/data/definitions";
-import { COST_BANDS, COST_KEYS, HOURS_PER_YEAR, applyBand, bandEstimated, bandText, hourlyFromYear, type Costs, type TeamCosts } from "@/data/costs";
+import { COST_BANDS, COST_KEYS, HOURS_PER_YEAR, applyBand, bandEstimated, bandOf, bandText, hourlyFromYear, type Costs, type TeamCosts } from "@/data/costs";
 import { Button } from "@/components/ui/button";
 import { missingText, teamValues, voicesFor, type LensCount, type TeamValue } from "@/data/value-chain";
 import { ConfidenceBadge, HowCalculated } from "@/features/shared";
@@ -141,6 +141,8 @@ function CostInputs({ rows, costs, onCosts, noProfiles }: { rows: TeamValue[]; c
     // Start from what is on screen: a demo team hidden under another label starts empty, so its invented EUR numbers never come back.
     const base = shownCosts(costs).teams;
     const cur = { ...((Object.hasOwn(base, team) ? base[team] : undefined) ?? {}) };
+    // Leaving a box without changing it changes nothing: a band's hourly cost stays Estimated (PR #74 review).
+    if (n === cur[key] || (n === undefined && cur[key] === undefined)) return;
     if (n === undefined || !Number.isFinite(n) || n < 0) delete cur[key]; else cur[key] = n;
     // An hourly cost typed by hand is the lead's own number, no longer the band's estimate (B3c).
     if (key === "hourlyCost") delete cur.hourlyBand;
@@ -175,7 +177,7 @@ function CostInputs({ rows, costs, onCosts, noProfiles }: { rows: TeamValue[]; c
                   <div key={k} className="grid gap-1">
                     <Label htmlFor={id} className="text-xs">{COST_LABEL[k].label}{k === "hourlyCost" && bandEstimated(r.costs) && <EstimatedBadge />}</Label>
                     <CostInput id={id} value={r.costs[k]} estimated={k === "hourlyCost" && bandEstimated(r.costs)}
-                      hint={k === "hourlyCost" && bandEstimated(r.costs) ? `${COST_LABEL[k].unit}, from the ${bandText(r.costs.hourlyBand!, costs.currency)} band` : COST_LABEL[k].unit}
+                      hint={k === "hourlyCost" && bandOf(r.costs) !== undefined ? `${COST_LABEL[k].unit}, from the ${bandText(bandOf(r.costs)!, costs.currency)} band` : COST_LABEL[k].unit}
                       onCommit={(v) => set(r.team, k, v)} />
                   </div>
                 );

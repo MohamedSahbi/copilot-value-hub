@@ -37,6 +37,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| `/value` cost card: a label per line (seats and credits Solid; training, practice, break-even and the return Estimated when a team uses a cost band) instead of the whole card turning Estimated | PR #74 review round 1 | B5b |
+| A cost band picked with no currency label reads "120,000 a year" with no currency: ask for the label when a band is picked | PR #74 review round 1 | B5b |
 | `/explore`'s Team board and Investment still say "Change in Settings" as plain text (`board.tsx`, `investment.tsx`); the boards link it since Q2 (F15) | PR #70 review round 1 | B5 |
 | ADR-0037 and ADR-0055 still say "Files and data"; the app says "Files & data" since Q2 (F13). A wording-only edit, with the owner's OK and a decision-log line (ADR-0034) | PR #70 review round 1 | with the next ADR change |
 | Accessibility check in Firefox: axe crashes Firefox's page in CI on boards with data (11 Dec, Playwright 1.65), so `e2e/a11y.ts` skips it there. Try again after each Playwright update and remove the skip when it passes | PR #68 | when Playwright updates |
