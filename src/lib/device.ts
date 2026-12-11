@@ -12,7 +12,7 @@ export function saveHandle(h: string, storage?: Storage): void {
   try { if (h) (storage ?? localStorage).setItem(HANDLE_KEY, h); } catch { /* the handle is a convenience only */ }
 }
 
-/** The lead typed their own handle in Circle setup: remember it for the Self-assessment too, unless this browser already has one. */
+/** The lead typed their own handle in Circle setup: remember it for `/me` too, unless this browser already has one. */
 export function rememberLeadHandle(h: string, storage?: Storage): void {
   if (h && !readSavedHandle(storage)) saveHandle(h, storage);
 }

@@ -232,7 +232,7 @@ export function TeamFluencyPanel({ records, floor }: { records: Response[]; floo
     return (
       <section aria-labelledby="tflu-h" className="rounded-lg border bg-card p-4">
         <h2 id="tflu-h" className="mb-1 font-semibold">From AI Fluency files</h2>
-        <p className="text-sm text-muted-foreground">{share} people attached a file. {withFile.length === 0 ? "Attach one on the Self-assessment to see this view." : `This view appears from ${floor} files: this Circle hides teams with fewer than ${floor} people.`}</p>
+        <p className="text-sm text-muted-foreground">{share} people attached a file. {withFile.length === 0 ? "Each person adds theirs in Your files on Where am I with AI?, then shares their profile file." : `This view appears from ${floor} files: this Circle hides teams with fewer than ${floor} people.`}</p>
       </section>
     );
   }

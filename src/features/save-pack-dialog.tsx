@@ -41,7 +41,7 @@ export function SavePackDialog({ empty, demoOn, costsOn, onKeep, onSendOn }: { e
         {empty && (
           <p role="note" className="rounded-md border border-amber-700 p-3 text-sm text-amber-900 dark:text-amber-200" data-testid="pack-empty">
             {demoOn ? "Nothing of your own to save yet: a team pack never holds the demo's invented people. " : "Nothing to save yet. "}
-            Load your team's profile files or a team pack with Load files, or fill in the self-assessment, then save here.
+            Load your team's profile files or a team pack with Load files, or answer the questions on Where am I with AI?, then save here.
           </p>
         )}
         <div className="grid gap-3 md:grid-cols-2">

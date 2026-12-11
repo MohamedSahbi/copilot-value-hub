@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ROLES, QUESTION_BANK_VERSION, type Response } from "@/data/assessment";
 import { boardById } from "@/data/boards";
+import { audienceText } from "@/data/circle";
 import { DEMO_ME_FLUENCY, DEMO_ME_MORE, DEMO_PROFILE_ID, addDemo, nothingLoaded, removeDemo } from "@/data/demo";
 import { moreAnswers, withMoreAnswers } from "@/data/more-questions";
 import { MoreQuestionsCard } from "@/features/more-questions-card";
@@ -16,7 +17,7 @@ import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakePr
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
 import { YourFilesCard } from "@/features/my-files-card";
-import { OpenOwnProfile, useOwnProfileCheck } from "@/features/profile-view";
+import { OpenOwnProfile, useOwnProfileCheck } from "@/features/own-profile";
 import { readSavedHandle, saveHandle } from "@/lib/device";
 import { countPage, track } from "@/lib/stats";
 import { cn } from "@/lib/utils";
@@ -337,6 +338,13 @@ export function MePage() {
                 : "Been here before? Open your profile file in Your files to see your last result and, after you answer again, what changed."}
             </p>
           </div>
+          {/* An invite set a Circle: say who sees what before anything is shared (ADR-0010). The form that said it is gone (B5a PR 2). */}
+          {state.settings.circleName && (
+            <div className="rounded-md bg-muted p-3 text-sm">
+              <h3 className="font-medium">Who sees your answers</h3>
+              <p className="max-w-prose">{audienceText(state.settings.circleName, state.settings.visibility, state.settings.minTeam, state.settings.costs)}</p>
+            </div>
+          )}
           {latest && !own && <MakeProfileForm team={state.settings.circleTeam} handle={readSavedHandle()} askHandle={!teamFile} onMake={makeProfile} />}
           {latest && own && (
             <ProfileFileDialog r={own} settings={state.settings} canEdit

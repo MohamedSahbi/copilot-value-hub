@@ -5,7 +5,7 @@ import { expectNoA11yIssues } from "./a11y";
 // (`#/?circle=…&team=…`) names a Circle and a team, so no part of it may ever be sent.
 const PUBLIC = "http://localhost:4174";
 const TABS: [string, string][] = [
-  ["Team board", "/team-board"], ["Investment", "/investment"], ["Self-assessment", "/self-assessment"], ["Profile & tips", "/profile-and-tips"],
+  ["Team board", "/team-board"], ["Investment", "/investment"],
   ["Split metrics", "/split-metrics"], ["Settings", "/settings"], ["Files & data", "/files-and-data"],
 ];
 

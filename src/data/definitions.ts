@@ -11,8 +11,6 @@ export const DEF = {
   level: "Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80 and over Great. Fixed lines chosen for this tool, not a benchmark.",
   selfReported: "Self-reported. It shows how people experience Copilot today, not how well they perform.",
   lowConfidence: "Teams under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything.",
-  sinceLast: "\"Since last time\" compares with your previous assessment under the same GitHub handle.",
-  fairest: "The fairest comparison is you against your own next assessment. Colleagues have different work, roles and months.",
   priorities: "The three perspectives with the lowest average in the current selection.",
   below60: "\"Below 60\" counts people whose own score is under 60, so you see if it is a few people or most of the team.",
   needs: "Most requested support counts the \"What would help most?\" answers.",

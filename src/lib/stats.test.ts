@@ -46,7 +46,7 @@ describe("GoatCounter statistics (ADR-0024)", () => {
   it("sends nothing without a site code (self-hosted builds)", () => {
     setStatsForTest({ code: undefined });
     countPage("settings");
-    track("assessment-saved");
+    track("profile-file-opened");
     expect(sent).toEqual([]);
   });
 
