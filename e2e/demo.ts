@@ -19,6 +19,9 @@ export async function openDemo(page: Page) {
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   if (!/^#\/team\b/.test(hash)) {
     await page.evaluate((h) => { location.hash = h || "#/"; }, hash);
+    // Wait for the page that was open to draw again, so a test's next step never races the change back.
+    await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+    if (/^#\/explore\b/.test(hash)) await expect(page.getByRole("tab", { name: "Files & data" })).toBeVisible();
     if (open) await page.getByRole("tab", { name: open, exact: true }).click();
   }
 }
