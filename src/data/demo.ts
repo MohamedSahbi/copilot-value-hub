@@ -338,6 +338,9 @@ export function hasDemo(cur: DemoParts): boolean {
   return inDemo(cur.records) || cur.metrics.some(isDemoMetric) || !!cur.activity?.some(isDemoDay) || !!cur.repoActivity?.some((d) => DEMO_REPO_SET.has(d)) || !!cur.delivery?.some((d) => DEMO_DELIVERY_SET.has(d)) || !!cur.stories?.some((s) => DEMO_STORY_SET.has(s)) || Object.keys(cur.costs.teams).some((t) => isDemoTeam(cur.costs, t));
 }
 
+/** The demo developer's "More questions" answers (invented), only for `/me`, under the sample profile's own answers. */
+export const DEMO_ME_MORE: Readonly<Record<string, string>> = { d1: "2-4", exp2: "4", exp3: "1-2", exp4: "lt1" };
+
 /**
  * The demo developer's AI Fluency file (invented), only for `/me`, like `DEMO_ME_ACTIVITY`: never in team views, so the
  * demo's team numbers don't change (B5a, Q2 F9). Shows the AI Fluency card as a real file fills it.
