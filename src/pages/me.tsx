@@ -222,7 +222,7 @@ export function MePage() {
     let usage = 0;
     for (const file of sorted.usage) if (await loadUsage(file, true)) usage++;
     if (usage) done.push(countOf(usage, "usage export", "usage exports"));
-    if (sorted.teampacks.length) notHere.push(`${countOf(sorted.teampacks.length, "team pack", "team packs")} (load ${sorted.teampacks.length === 1 ? "it" : "them"} in Files and data)`);
+    if (sorted.teampacks.length) notHere.push(`${countOf(sorted.teampacks.length, "team pack", "team packs")} (load ${sorted.teampacks.length === 1 ? "it" : "them"} in Files & data)`);
     notHere.push(...sorted.other);
     track("my-files-loaded");
     if (done.length) toast.success(`Loaded ${listOf(done)}.`);
@@ -358,7 +358,7 @@ export function MePage() {
         </section>
       )}
 
-      <BoardLinks />
+      <BoardLinks current="me" />
     </div>
   );
 }

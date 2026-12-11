@@ -461,7 +461,7 @@ export function ProjectBoardPage() {
         </section>
       )}
 
-      <BoardLinks />
+      <BoardLinks current="project" />
     </div>
   );
 }

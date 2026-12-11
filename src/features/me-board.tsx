@@ -384,7 +384,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle, onLoad, usag
           )}
           {otherUsage && (
             <p className="text-sm text-muted-foreground">
-              The usage on this page was loaded in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files and data</Link>: remove it there.
+              The usage on this page was loaded in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>: remove it there.
             </p>
           )}
           <FileButton label={usageFiles.length ? "Load another usage export" : "Load your usage export"} accept=".ndjson,.jsonl" variant="outline" icon={FileUp} onFiles={(f) => onLoad(f[0])} />

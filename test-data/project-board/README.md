@@ -21,7 +21,7 @@
    - **Phases: how much work people hand to AI**: "Median phase: Pair"; Assist 2, Pair 1, Delegate 1, Orchestrate 1. Counts only, no names.
    - **Credits of people working here**: "100 AI credits" and "No one on this roster is on another project here".
    - **Files for this project**: "Repository report: 2 of 2 repositories. Delivery file: none of the project's repositories yet. Usage export: 5 of 5 people on the roster found."
-5. Click **Files and data** at the bottom: the three files are listed there. Click **Project** in the menu: the board is as you left it.
+5. Click **Files & data** at the bottom: the three files are listed there. Click **Project** in the menu: the board is as you left it.
 
 ## 2. A person on two projects
 
@@ -40,7 +40,7 @@ Reload, open **How is AI helping my project?** and click **Try the demo**. Two i
 
 ## 5. Team pack
 
-With the Osprey project set up, go to **Files and data**, load `../adapter-layer/team-pack-osprey-profiles.json` (a team pack needs profiles; answer "Not now" if it asks about the Circle), then **Save team pack**, reload the page, and load the pack: the project, its repository days and its starting point come back. Phases and credits come back because the five people have profiles in the pack; roster people without a profile would lose their usage days (Backlog).
+With the Osprey project set up, go to **Files & data**, load `../adapter-layer/team-pack-osprey-profiles.json` (a team pack needs profiles; answer "Not now" if it asks about the Circle), then **Save team pack**, reload the page, and load the pack: the project, its repository days and its starting point come back. Phases and credits come back because the five people have profiles in the pack; roster people without a profile would lose their usage days (Backlog).
 
 ## 6. Code in Azure Repos: the delivery file
 

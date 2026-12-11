@@ -103,7 +103,7 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
 
   // Leave by a related board and come back: nothing is lost.
-  await page.getByRole("navigation", { name: "Related boards" }).getByRole("link", { name: "How is my team doing?" }).click();
+  await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "How is my team doing?" }).click();
   await expect(h1).toHaveText("How is my team doing?");
   await page.getByRole("link", { name: "Value", exact: true }).click();
   // Scoped to the tile: the "Added …" toast can still show the same words.

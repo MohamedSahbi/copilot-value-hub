@@ -1,8 +1,9 @@
-// What every board shares (ADR-0037): its heading, and the links to Reference, Files and data, and Settings.
+// What every board shares (ADR-0037): its heading, and one bottom row: the other boards, then Reference, Files & data
+// and Settings (Q2, F6).
 import { Link } from "react-router-dom";
 import { BookOpen, FolderOpen, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { BoardInfo } from "@/data/boards";
+import { BOARDS, type BoardId, type BoardInfo } from "@/data/boards";
 
 export function BoardHeader({ b }: { b: BoardInfo }) {
   return (
@@ -14,13 +15,13 @@ export function BoardHeader({ b }: { b: BoardInfo }) {
   );
 }
 
-export function BoardLinks() {
+export function BoardLinks({ current }: { current: BoardId }) {
   return (
-    <nav aria-label="More" className="flex flex-wrap gap-3">
+    <nav aria-label="More" className="flex flex-wrap gap-3 print:hidden">
+      {BOARDS.filter((b) => b.id !== current).map((b) => <Button key={b.id} variant="outline" asChild><Link to={b.path}>{b.question}</Link></Button>)}
       <Button variant="outline" asChild><Link to="/reference"><BookOpen aria-hidden="true" />Reference</Link></Button>
-      <Button variant="outline" asChild><Link to="/explore" state={{ tab: "data" }}><FolderOpen aria-hidden="true" />Files and data</Link></Button>
+      <Button variant="outline" asChild><Link to="/explore" state={{ tab: "data" }}><FolderOpen aria-hidden="true" />Files & data</Link></Button>
       <Button variant="outline" asChild><Link to="/explore" state={{ tab: "settings" }}><Settings aria-hidden="true" />Settings</Link></Button>
-      <Button variant="ghost" asChild><Link to="/">Ask another question</Link></Button>
     </nav>
   );
 }

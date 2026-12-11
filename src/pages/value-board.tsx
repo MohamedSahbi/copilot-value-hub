@@ -430,7 +430,7 @@ export function ValueBoardPage() {
           {!d && (
             <section aria-labelledby="kit-h" className="space-y-2 rounded-lg border p-4 text-sm print:hidden">
               <h2 id="kit-h" className="text-base font-semibold tracking-tight">Make the delivery file</h2>
-              <p>Your AI agent makes it with the delivery kit, from Azure DevOps or GitHub. It has teams and weeks in it, no names. Then load it in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files and data</Link>.</p>
+              <p>Your AI agent makes it with the delivery kit, from Azure DevOps or GitHub. It has teams and weeks in it, no names. Then load it in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</p>
               <KitDownload />
             </section>
           )}
@@ -446,12 +446,13 @@ export function ValueBoardPage() {
         </>
       )}
 
-      <nav aria-label="Related boards" className="flex flex-wrap items-center gap-3 print:hidden">
-        {!blank && <Button onClick={exportPage}><Printer aria-hidden="true" />Export one page</Button>}
-        {(["team", "project", "me"] as const).map((id) => <Button key={id} variant="outline" asChild><Link to={`/${id}`}>{boardById(id).question}</Link></Button>)}
-      </nav>
-      {!blank && <p className="text-sm text-muted-foreground print:hidden">"Export one page" opens your browser's print window: pick "Save as PDF" to keep it or send it on.</p>}
-      <div className="print:hidden"><BoardLinks /></div>
+      {!blank && (
+        <div className="space-y-2 print:hidden">
+          <Button onClick={exportPage}><Printer aria-hidden="true" />Export one page</Button>
+          <p className="text-sm text-muted-foreground">"Export one page" opens your browser's print window: pick "Save as PDF" to keep it or send it on.</p>
+        </div>
+      )}
+      <BoardLinks current="value" />
       <p className="hidden text-xs text-muted-foreground print:block">{`From Copilot Value Hub, ${day(new Date().toISOString().slice(0, 10))}. Numbers come from the files loaded in that browser tab.`}</p>
     </div>
   );
