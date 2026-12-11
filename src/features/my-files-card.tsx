@@ -50,8 +50,8 @@ const ADMIN = "The usage export needs an org admin: ask yours, or your lead, for
 
 /**
  * "Load my files" (decision 183): the folder the kit fills, `copilot-value-hub-data/me`, in one pick. The page sorts the
- * files by what is inside them. While nothing is loaded, the kit's skill comes first, as steps 1 and 2 (Mohamed, 11 Dec);
- * after that it folds away under "No folder yet?".
+ * files by what is inside them. Until the kit's files (AI Fluency, usage) are in, its skill comes first, as steps 1 and 2
+ * (Mohamed, 11 Dec); after that it folds away under "No folder yet?". A profile file alone doesn't fold it: the kit is still needed.
  */
 function LoadMyFiles({ onFiles, first }: { onFiles: (files: File[]) => void; first: boolean }) {
   const button = (
@@ -107,7 +107,7 @@ export function YourFilesCard({ own, results, openProfile, fluency, usage, onFol
           Measured data from your own files, shown beside your answers and never merged with them. Your browser may say it will "upload" them: they stay in this tab and never reach your lead.
         </p>
       </div>
-      <LoadMyFiles onFiles={onFolder} first={!own && !fluencyLoaded && !usage.files.length && !usage.elsewhere} />
+      <LoadMyFiles onFiles={onFolder} first={!fluencyLoaded && !usage.files.length && !usage.elsewhere} />
       <ul className="divide-y rounded-md border" aria-label="Files this page takes, one at a time">
         <FileRow name="Your profile file" loaded={!!own} action={openProfile}
           detail={own
