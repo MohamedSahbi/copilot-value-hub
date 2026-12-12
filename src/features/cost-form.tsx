@@ -2,6 +2,7 @@
 // cost card it fills. A form, never a ranking: each team shows only its inputs and whether it counts yet, no cost total
 // per team (spec section 8, rule 4; ADR-0040). Moved from Investment on `/explore`, which B5b retires.
 import { useId, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,27 +78,48 @@ export function CostForm({ rows, title, costs, onCosts, noProfiles, floor, metri
       ) : (
         <>
           <BandPicker rows={rows} costs={costs} onCosts={onCosts} />
-          <div className="space-y-4">
+          {/* Many teams fold, one line each with the status in words, so ten teams stay short (Mohamed's pick A, 12 Dec).
+              One team, picked above, shows its boxes open. */}
+          {rows.length > 1 && <p className="text-xs text-muted-foreground" data-testid="cost-counted">{rows.filter((r) => status(r, floor).ok).length} of {rows.length} teams counted. Open a team to type its costs.</p>}
+          <div className={rows.length > 1 ? "space-y-2" : "space-y-4"}>
             {rows.map((r, ti) => {
               const s = status(r, floor);
-              return (
+              const statusLine = <span className={`text-sm ${s.ok ? "text-primary" : "text-amber-900 dark:text-amber-200"}`} data-testid="cost-status">{s.text}</span>;
+              const people = <span className="font-normal text-muted-foreground">· {r.n} {r.n === 1 ? "person" : "people"}</span>;
+              const boxes = (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {COST_KEYS.map((k) => {
+                    const id = `${base}-${ti}-${k}`;
+                    return (
+                      <div key={k} className="grid gap-1">
+                        <Label htmlFor={id} className="text-xs">{COST_LABEL[k].label}{k === "hourlyCost" && bandEstimated(r.costs) && <EstimatedBadge />}</Label>
+                        <CostInput id={id} value={r.costs[k]} estimated={k === "hourlyCost" && bandEstimated(r.costs)}
+                          hint={k === "hourlyCost" && bandOf(r.costs) !== undefined ? `${COST_LABEL[k].unit}, from the ${bandText(bandOf(r.costs)!, costs.currency)} band` : COST_LABEL[k].unit}
+                          onCommit={(v) => set(r.team, k, v)} />
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+              if (rows.length === 1) return (
                 <fieldset key={r.team} className="rounded-md border p-3">
-                  <legend className="px-1 text-sm font-medium">{r.team} <span className="font-normal text-muted-foreground">· {r.n} {r.n === 1 ? "person" : "people"}</span></legend>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {COST_KEYS.map((k) => {
-                      const id = `${base}-${ti}-${k}`;
-                      return (
-                        <div key={k} className="grid gap-1">
-                          <Label htmlFor={id} className="text-xs">{COST_LABEL[k].label}{k === "hourlyCost" && bandEstimated(r.costs) && <EstimatedBadge />}</Label>
-                          <CostInput id={id} value={r.costs[k]} estimated={k === "hourlyCost" && bandEstimated(r.costs)}
-                            hint={k === "hourlyCost" && bandOf(r.costs) !== undefined ? `${COST_LABEL[k].unit}, from the ${bandText(bandOf(r.costs)!, costs.currency)} band` : COST_LABEL[k].unit}
-                            onCommit={(v) => set(r.team, k, v)} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <p className={`mt-2 text-sm ${s.ok ? "text-primary" : "text-amber-900 dark:text-amber-200"}`} data-testid="cost-status">{s.text}</p>
+                  <legend className="px-1 text-sm font-medium">{r.team} {people}</legend>
+                  {boxes}
+                  <p className="mt-2">{statusLine}</p>
                 </fieldset>
+              );
+              return (
+                <details key={r.team} className="group rounded-md border" data-testid="cost-team">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-3 py-2 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
+                    <span className="text-sm font-medium">{r.team} {people}</span>
+                    <span className="sm:ml-auto">{statusLine}</span>
+                  </summary>
+                  <fieldset className="px-3 pb-3">
+                    <legend className="sr-only">{r.team} · {r.n} {r.n === 1 ? "person" : "people"}</legend>
+                    {boxes}
+                  </fieldset>
+                </details>
               );
             })}
           </div>

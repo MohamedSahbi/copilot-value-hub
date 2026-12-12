@@ -98,6 +98,16 @@ export async function inviteToExplore(page: Page, query: string) {
 export async function openCostForm(page: Page) {
   await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Value", exact: true }).click();
   await expect(page.getByTestId("cost-form")).toBeVisible();
+  await openCostTeams(page);
+}
+
+/** With several teams, each team's boxes fold under one line (decision 226): open every folded team. */
+export async function openCostTeams(page: Page) {
+  const teams = page.getByTestId("cost-team");
+  for (let i = 0; i < await teams.count(); i++) {
+    const team = teams.nth(i);
+    if (!(await team.evaluate((d: HTMLDetailsElement) => d.open))) await team.locator("summary").click();
+  }
 }
 
 /** Back to a tab on `/explore` from a board, by the board's own "Files & data" link, keeping what is loaded. */

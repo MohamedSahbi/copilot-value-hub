@@ -94,5 +94,15 @@ test("a lead picks their team on /value: the cost card and the form show that te
   await page.getByRole("combobox", { name: "Team" }).click();
   await page.getByRole("option", { name: "All teams", exact: true }).click();
   await expect(form.getByRole("heading", { name: "Costs per team, this month" })).toBeVisible();
-  expect(await form.getByRole("group").count()).toBeGreaterThan(1);
+  // Many teams fold to one line each, with the status in words still showing (decision 226).
+  const teams = form.getByTestId("cost-team");
+  expect(await teams.count()).toBeGreaterThan(1);
+  await expect(form.getByTestId("cost-counted")).toContainText(/^\d+ of \d+ teams counted\. Open a team to type its costs\.$/);
+  await expect(teams.first().getByTestId("cost-status")).toBeVisible();
+  const seats = teams.first().getByLabel("Paid seats", { exact: true });
+  await expect(seats).toBeHidden();
+  await teams.first().locator("summary").click();
+  await expect(seats).toBeVisible();
+  await expectNoA11yIssues(page);
+  await page.screenshot({ path: test.info().outputPath("b5b-costs-folded.png"), fullPage: true });
 });
