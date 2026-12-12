@@ -1,0 +1,226 @@
+{
+  "schema": "cvh.teampack/2",
+  "createdAt": "2026-12-06T00:00:00.000Z",
+  "profiles": [
+    {
+      "id": "kestrel-1",
+      "handle": "ash-dev-sample",
+      "name": "Ash Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-01T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "d1": "2-4",
+        "exp2": "5",
+        "exp3": "1-2",
+        "exp4": "1-2",
+        "c2": "typical",
+        "needs": [
+          "time",
+          "agent"
+        ],
+        "win": "The agent drafted our migration scripts in an afternoon."
+      }
+    },
+    {
+      "id": "kestrel-2",
+      "handle": "birch-dev-sample",
+      "name": "Birch Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-02T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "d1": "1-2",
+        "exp2": "4",
+        "exp3": "4-8",
+        "exp4": "0",
+        "c2": "admin",
+        "needs": [
+          "time"
+        ],
+        "pain": "Reviewing agent pull requests eats my Fridays."
+      }
+    },
+    {
+      "id": "kestrel-3",
+      "handle": "cedar-dev-sample",
+      "name": "Cedar Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-03T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "d1": "4-8",
+        "exp2": "4",
+        "exp3": "2-4",
+        "exp4": "lt1",
+        "c2": "typical",
+        "needs": [
+          "instructions",
+          "time"
+        ],
+        "win": "Repo instructions cut the back-and-forth with chat."
+      }
+    },
+    {
+      "id": "kestrel-4",
+      "handle": "elm-dev-sample",
+      "name": "Elm Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-04T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "d1": "lt1",
+        "exp2": "2",
+        "exp3": "lt1",
+        "exp4": "0",
+        "c2": "new",
+        "needs": [
+          "champion"
+        ],
+        "pain": "I don't know which model to pick for a task."
+      }
+    },
+    {
+      "id": "kestrel-5",
+      "handle": "hazel-dev-sample",
+      "name": "Hazel Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-05T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "d1": "2-4",
+        "exp2": "3",
+        "exp3": "8+",
+        "exp4": "lt1",
+        "c2": "typical",
+        "needs": [
+          "agent"
+        ],
+        "win": "Tests for the billing service in one sitting."
+      }
+    },
+    {
+      "id": "kestrel-6",
+      "handle": "larch-dev-sample",
+      "name": "Larch Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Kestrel",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-06T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "c2": "typical"
+      }
+    },
+    {
+      "id": "wren-1",
+      "handle": "maple-dev-sample",
+      "name": "Maple Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Wren",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-02T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "d1": "1-2",
+        "exp2": "4",
+        "exp3": "1-2",
+        "exp4": "0",
+        "c2": "typical",
+        "win": "Chat explained an old module to me."
+      }
+    },
+    {
+      "id": "wren-2",
+      "handle": "oak-dev-sample",
+      "name": "Oak Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Wren",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-03T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "d1": "2-4",
+        "exp2": "5",
+        "exp3": "2-4",
+        "exp4": "lt1",
+        "c2": "away"
+      }
+    },
+    {
+      "id": "wren-3",
+      "handle": "rowan-dev-sample",
+      "name": "Rowan Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Wren",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-04T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "d1": "lt1",
+        "exp2": "3",
+        "exp3": "lt1",
+        "exp4": "0",
+        "c2": "typical"
+      }
+    },
+    {
+      "id": "wren-4",
+      "handle": "willow-dev-sample",
+      "name": "Willow Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Wren",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-05T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "c2": "typical"
+      }
+    },
+    {
+      "id": "wren-5",
+      "handle": "yew-dev-sample",
+      "name": "Yew Sample",
+      "role": "Developer",
+      "department": "Lakeside",
+      "team": "Wren",
+      "seniority": "Senior",
+      "environment": "VS Code",
+      "submittedAt": "2026-12-06T09:00:00.000Z",
+      "bank": 3,
+      "answers": {
+        "c2": "typical"
+      }
+    }
+  ]
+}
