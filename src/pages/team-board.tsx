@@ -111,7 +111,7 @@ function ReviewTile({ r }: { r: ReviewAndSize | null }) {
   return (
     <Tile id="review" title={DELIVERY_TITLE} kpis={["OUT-03", "OUT-04"]} label={r?.review ? "Measured" : undefined}
       intro="Whether review is becoming the bottleneck, next to how big PRs are. From the delivery file: per team and week, merged PRs, lines changed per PR and the hours until someone other than its author first reviews it.">
-      <DeliveryReview r={r} who="team" load={<>Load the file in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</>} />
+      <DeliveryReview r={r} who="team" load={<>Load the file in <Link to="/files" className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</>} />
     </Tile>
   );
 }
@@ -176,7 +176,7 @@ export function TeamBoardPage() {
           <p className="text-sm">This board needs your team's profiles (or a team pack) and {USAGE_FILE}. Everything stays in this browser tab.</p>
           <div className="flex flex-wrap items-center gap-3">
             {/* Same order on every board: your own first step, then the demo (decision 142). */}
-            <Button asChild><Link to="/explore" state={{ tab: "data" }}>Load files</Link></Button>
+            <Button asChild><Link to="/files">Load files</Link></Button>
             <Button variant="secondary" onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>
           </div>
           <p className="text-sm text-muted-foreground">The demo shows invented teams and people, so you can picture this board.</p>
@@ -190,7 +190,7 @@ export function TeamBoardPage() {
               : `This board needs at least ${choice.floor} people with a profile (the Circle's "Hide teams with fewer than ${choice.floor} people"); ${people(choice.people)} loaded. `}
             {choice.people > 0 && <>Change in <SettingsLink />.</>}
           </p>
-          <Button asChild><Link to="/explore" state={{ tab: "data" }}>Load files</Link></Button>
+          <Button asChild><Link to="/files">Load files</Link></Button>
         </section>
       ) : (
         <>
@@ -214,7 +214,7 @@ export function TeamBoardPage() {
             <section aria-labelledby="no-usage-h" className="space-y-2 rounded-lg border border-amber-700 p-4">
               <h2 id="no-usage-h" className="text-base font-semibold tracking-tight">{state.activity.length ? "No one in this team is in the loaded usage export" : "Load the usage export to fill this board"}</h2>
               <p className="text-sm">Phases, who has started and who is ready for a next step come from {USAGE_FILE}. {state.activity.length ? "Load this team's export, or check in Files & data that its handles or work emails match the profiles." : "Load it in Files & data; it stays in this tab."}</p>
-              <Button asChild size="sm"><Link to="/explore" state={{ tab: "data" }}>Load files</Link></Button>
+              <Button asChild size="sm"><Link to="/files">Load files</Link></Button>
             </section>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">

@@ -433,7 +433,7 @@ export function ValueBoardPage() {
           <p className="text-sm">This board needs {DELIVERY_FILE} for work delivered, time to ship and failed releases; {PROFILES} for the time people say they save; and {USAGE_FILE} for phases. Everything stays in this browser tab.</p>
           <div className="flex flex-wrap items-center gap-3">
             {/* Same order on every board: your own first step, then the demo (decision 142). */}
-            <Button asChild><Link to="/explore" state={{ tab: "data" }}><FolderOpen aria-hidden="true" />Load files</Link></Button>
+            <Button asChild><Link to="/files"><FolderOpen aria-hidden="true" />Load files</Link></Button>
             <Button variant="secondary" onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>
           </div>
           <p className="text-sm text-muted-foreground">The demo shows invented teams, numbers and stories, so you can picture this board.</p>
@@ -479,7 +479,7 @@ export function ValueBoardPage() {
           <Section id="cost-h" title="What it costs">
             {!state.settings.costs ? (
               <p className="rounded-lg border p-4 text-sm" data-testid="cost-off">
-                Cost is off for this Circle, so no cost shows here. A lead who turns on "Costs per team" in <Link to="/explore" state={{ tab: "settings" }} className="underline underline-offset-4 hover:text-foreground">Settings</Link> sees this month's cost, break-even hours and the return, for teams of {v.floor} people or more.
+                Cost is off for this Circle, so no cost shows here. A lead who turns on "Costs per team" in <Link to="/settings" className="underline underline-offset-4 hover:text-foreground">Settings</Link> sees this month's cost, break-even hours and the return, for teams of {v.floor} people or more.
               </p>
             ) : v.cost ? <CostTile c={v.cost} share={costs.share} onShare={setShare} scope={unit?.label} /> : (
               <p className="rounded-lg border p-4 text-sm" data-testid="cost-none">
@@ -496,7 +496,7 @@ export function ValueBoardPage() {
           {!d && (
             <section aria-labelledby="kit-h" className="space-y-2 rounded-lg border p-4 text-sm print:hidden">
               <h2 id="kit-h" className="text-base font-semibold tracking-tight">Make the delivery file</h2>
-              <p>Your AI agent makes it with the delivery kit, from Azure DevOps or GitHub. It has teams and weeks in it, no names. Then load it in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</p>
+              <p>Your AI agent makes it with the delivery kit, from Azure DevOps or GitHub. It has teams and weeks in it, no names. Then load it in <Link to="/files" className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</p>
               <KitDownload />
             </section>
           )}

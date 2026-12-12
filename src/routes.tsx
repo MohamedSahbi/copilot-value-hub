@@ -1,11 +1,13 @@
 import { Suspense, lazy, type ReactElement } from "react";
+import { Navigate } from "react-router-dom";
 import { HomeIcon, type LucideIcon } from "lucide-react";
-import { HomePage } from "@/pages/home";
 import { FirstVisitPage } from "@/pages/first-visit";
 import { MePage } from "@/pages/me";
 import { TeamBoardPage } from "@/pages/team-board";
 import { ProjectBoardPage } from "@/pages/project-board";
 import { ValueBoardPage } from "@/pages/value-board";
+import { FilesPage } from "@/pages/files";
+import { SettingsPage } from "@/pages/settings";
 import { LoadingState } from "@/components/states";
 
 // Loads on first visit, so the app's first screen does not carry the release history.
@@ -29,13 +31,16 @@ export interface AppRoute {
 // map over `routes` (e.g. filter to entries with a `label`) so the router and
 // the nav can never drift out of sync. `not-found` is wired in App.tsx.
 export const routes: AppRoute[] = [
-  // The first visit asks one question; each answer opens a board (ADR-0037). Today's tabs stay at /explore until the boards replace them.
+  // The first visit asks one question; each answer opens a board (ADR-0037). Files & data and Settings sit beside the boards (B5c).
   { path: "/", element: <FirstVisitPage />, label: "Home", icon: HomeIcon },
   { path: "me", element: <MePage /> },
   { path: "team", element: <TeamBoardPage /> },
   { path: "value", element: <ValueBoardPage /> },
   { path: "project", element: <ProjectBoardPage /> },
-  { path: "explore", element: <HomePage /> },
+  { path: "files", element: <FilesPage /> },
+  { path: "settings", element: <SettingsPage /> },
+  // `/explore` held the old tabs until B5c: an old bookmark opens Files & data, its last default tab.
+  { path: "explore", element: <Navigate to="/files" replace /> },
   { path: "reference", element: <Suspense fallback={<LoadingState />}><ReferencePage /></Suspense> },
   { path: "whats-new", element: <Suspense fallback={<LoadingState />}><WhatsNewPage /></Suspense> },
 ];

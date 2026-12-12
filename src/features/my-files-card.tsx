@@ -132,7 +132,7 @@ export function YourFilesCard({ own, results, openProfile, fluency, usage, onFol
           <LoadedList label="Usage exports loaded here" names={usage.files} onRemove={(i) => usage.onRemove(usage.files[i])} />
           {usage.elsewhere && (
             <p className="text-xs text-muted-foreground">
-              Loaded in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>: remove it there.
+              Loaded in <Link to="/files" className="underline underline-offset-4 hover:text-foreground">Files & data</Link>: remove it there.
             </p>
           )}
         </FileRow>

@@ -1,5 +1,5 @@
 // What every board shares (ADR-0037): its heading with "On this page", and one bottom row: the other boards, then Reference, Files & data
-// and Settings (Q2, F6).
+// and Settings (Q2, F6). Files & data and Settings are pages of their own since B5c, with the same frame.
 import { Link } from "react-router-dom";
 import { BookOpen, FolderOpen, PlayCircle, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,17 @@ import { BOARDS, type BoardId, type BoardInfo } from "@/data/boards";
 
 /** The board's heading. It also brings "On this page" (top right), so every board lists its sections. */
 export function BoardHeader({ b }: { b: BoardInfo }) {
+  return <PageHeader audience={b.audience} title={b.question} intro={b.opensOn} />;
+}
+
+/** The same heading for the pages next to the boards (Files & data, Settings). */
+export function PageHeader({ audience, title, intro }: { audience: string; title: string; intro: string }) {
   return (
     <div className="space-y-2">
       <OnThisPage />
-      <p className="text-sm text-muted-foreground">{b.audience}</p>
-      <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">{b.question}</h1>
-      <p className="text-muted-foreground">{b.opensOn}</p>
+      <p className="text-sm text-muted-foreground">{audience}</p>
+      <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">{title}</h1>
+      <p className="text-muted-foreground">{intro}</p>
     </div>
   );
 }
@@ -31,16 +36,21 @@ export function DemoBar({ what, onLeave }: { what: string; onLeave: () => void }
 
 /** "Settings" as a link, for the sentences that say what to change there (Q2, F15). */
 export function SettingsLink() {
-  return <Link to="/explore" state={{ tab: "settings" }} className="underline underline-offset-4 hover:text-foreground">Settings</Link>;
+  return <Link to="/settings" className="underline underline-offset-4 hover:text-foreground">Settings</Link>;
 }
 
-export function BoardLinks({ current }: { current: BoardId }) {
+/** "Files & data" as a link, for the sentences that say what to load there. */
+export function FilesLink() {
+  return <Link to="/files" className="underline underline-offset-4 hover:text-foreground">Files & data</Link>;
+}
+
+export function BoardLinks({ current }: { current: BoardId | "files" | "settings" }) {
   return (
     <nav aria-label="More" className="flex flex-wrap gap-3 print:hidden">
       {BOARDS.filter((b) => b.id !== current).map((b) => <Button key={b.id} variant="outline" asChild><Link to={b.path}>{b.question}</Link></Button>)}
       <Button variant="outline" asChild><Link to="/reference"><BookOpen aria-hidden="true" />Reference</Link></Button>
-      <Button variant="outline" asChild><Link to="/explore" state={{ tab: "data" }}><FolderOpen aria-hidden="true" />Files & data</Link></Button>
-      <Button variant="outline" asChild><Link to="/explore" state={{ tab: "settings" }}><Settings aria-hidden="true" />Settings</Link></Button>
+      {current !== "files" && <Button variant="outline" asChild><Link to="/files"><FolderOpen aria-hidden="true" />Files & data</Link></Button>}
+      {current !== "settings" && <Button variant="outline" asChild><Link to="/settings"><Settings aria-hidden="true" />Settings</Link></Button>}
     </nav>
   );
 }
