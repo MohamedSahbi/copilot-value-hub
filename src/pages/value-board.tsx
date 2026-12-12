@@ -14,7 +14,7 @@ import { addDemo, hasDemo, nothingLoaded, removeDemo, shownCosts } from "@/data/
 import { MIN_MERGED_PRS } from "@/data/delivery";
 import { MAX_STORIES, MONEY_MAX, VALUE_TYPES, cleanStory, mergeStories, storiesSummary, type ValueStory, type ValueType } from "@/data/stories";
 import { relChange, valueBoard, type CostLine, type Delivered, type TimeSaved, type ValueShown } from "@/data/value-board";
-import { BoardHeader, BoardLinks, SettingsLink } from "@/features/board-frame";
+import { BoardHeader, BoardLinks, SettingsLink, DemoBar } from "@/features/board-frame";
 import { HowSure, Tile } from "@/features/board-tile";
 import { useHub } from "@/features/hub-context";
 import { KitDownload } from "@/features/kit";
@@ -419,13 +419,7 @@ export function ValueBoardPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6 print:max-w-none print:p-0">
       <BoardHeader b={b} />
 
-      {demo && (
-        <section aria-label="Demo" className="flex flex-wrap items-center gap-3 rounded-md border border-primary/50 bg-accent/60 px-4 py-3 text-sm">
-          <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p className="flex-1"><span className="font-medium">Demo.</span> These teams, numbers and stories are invented. Anything you add yourself stays when you leave the demo.</p>
-          <Button variant="ghost" size="sm" className="print:hidden" onClick={() => commit(removeDemo)}>Leave the demo</Button>
-        </section>
-      )}
+      {demo && <DemoBar what="teams, numbers and stories" onLeave={() => commit(removeDemo)} />}
 
       {blank ? (
         <section aria-labelledby="value-empty-h" className="space-y-3 rounded-lg border bg-muted/40 p-5">
