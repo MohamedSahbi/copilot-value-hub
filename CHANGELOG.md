@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.5](https://github.com/MohamedSahbi/copilot-value-hub/compare/v0.1.4...v0.1.5) (2026-12-12)
+
+
+### Features
+
+* Files & data and Settings get their own pages, and the old tab page goes ([#82](https://github.com/MohamedSahbi/copilot-value-hub/issues/82)) ([8ffb08e](https://github.com/MohamedSahbi/copilot-value-hub/commit/8ffb08eb6c86403d23ceef3b965ba66383999769))
+* one page for developers on /me, with the questions the KPIs need ([#75](https://github.com/MohamedSahbi/copilot-value-hub/issues/75)) ([ac4aaa8](https://github.com/MohamedSahbi/copilot-value-hub/commit/ac4aaa8f21062d24ef6cbe973f04f8d81579c03a))
+* show on /team how people find working with AI, from 5 answers, words without a name ([#78](https://github.com/MohamedSahbi/copilot-value-hub/issues/78)) ([8fca1ee](https://github.com/MohamedSahbi/copilot-value-hub/commit/8fca1ee2b124b6f8e733355db96acaeb391684b9))
+* type each team's costs on /value, with a team picker ([#80](https://github.com/MohamedSahbi/copilot-value-hub/issues/80)) ([bf50096](https://github.com/MohamedSahbi/copilot-value-hub/commit/bf50096547833f9a335cbcd1160b514c30ae83e0))
+* Your tips card on /me from your answers and files; old Self-assessment goes ([#79](https://github.com/MohamedSahbi/copilot-value-hub/issues/79)) ([efd361f](https://github.com/MohamedSahbi/copilot-value-hub/commit/efd361f24f790aee75d09d4f1665a8ff7f7d03cf))
+
+
+### Bug Fixes
+
+* show "On this page" on every board, so long boards are easy to move around ([#76](https://github.com/MohamedSahbi/copilot-value-hub/issues/76)) ([17b2856](https://github.com/MohamedSahbi/copilot-value-hub/commit/17b2856b4bc18d655d9599a07db34c9e5a65865e))
+
 ## [0.1.4](https://github.com/MohamedSahbi/copilot-value-hub/compare/v0.1.3...v0.1.4) (2026-12-11)
 
 
