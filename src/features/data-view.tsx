@@ -504,7 +504,7 @@ export function DataView({ state, commit, realProfiles, onDemo, split, initial =
               </TableBody>
             </Table>
           </div>
-          <TablePager id="resp-pages" shown={profileRows.shown} size={profileRows.size} query={profileRows.query} what="profiles" onPage={profileRows.setPage} onSize={profileRows.setSize} />
+          <TablePager id="resp-pages" shown={profileRows.shown} all={profileRows.all} size={profileRows.size} query={profileRows.query} what="profiles" onPage={profileRows.setPage} onSize={profileRows.setSize} />
         </>)}
       </section>
 
@@ -551,7 +551,7 @@ export function DataView({ state, commit, realProfiles, onDemo, split, initial =
               </HowCalculated>
             </div>
           </div>
-          <TablePager id="met-pages" shown={metricRows.shown} size={metricRows.size} query={metricRows.query} what="users" onPage={metricRows.setPage} onSize={metricRows.setSize} />
+          <TablePager id="met-pages" shown={metricRows.shown} all={metricRows.all} size={metricRows.size} query={metricRows.query} what="users" onPage={metricRows.setPage} onSize={metricRows.setSize} />
         </>)}
       </section>
       {metrics.length > 0 && (

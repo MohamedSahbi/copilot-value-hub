@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { openDemo, openSampleProfiles, showEveryTeam, costsOn, openCostForm } from "./demo";
+import { openDemo, openSampleProfiles, showEveryTeam, costsOn, openCostForm, openFilesAndData, openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040).
@@ -12,9 +12,9 @@ const DIR = "test-data/numbers-and-privacy/";
 const fileOf = (name: string) => ({ name, mimeType: name.endsWith(".ndjson") ? "application/x-ndjson" : "application/json", buffer: readFileSync(DIR + name) });
 
 test("a pack with costs only loads them, and a pack in another currency asks which label to use", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await openDemo(page);
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFilesAndData(page);
   const input = page.locator('input[type="file"]');
   await input.setInputFiles(fileOf("team-pack-costs-only-eur.json"));
   // No settings in the pack: the page's Circle settings stay as they are.
@@ -31,9 +31,9 @@ test("a pack with costs only loads them, and a pack in another currency asks whi
 });
 
 test("two packs in different currencies loaded together on a fresh page also ask (PR #27 review)", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await openDemo(page);
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFilesAndData(page);
   await page.locator('input[type="file"]').setInputFiles([fileOf("team-pack-costs-only-eur.json"), fileOf("team-pack-costs-only-usd.json")]);
   const ask = page.getByRole("alertdialog", { name: "Costs in EUR and USD. Which label should this page use?" });
   await expect(ask).toBeVisible();
@@ -43,12 +43,13 @@ test("two packs in different currencies loaded together on a fresh page also ask
 });
 
 test("usage without credits: gaps are named, never shown as 0, idle seats or a silent fallback", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await openSampleProfiles(page);
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFilesAndData(page);
   await page.locator('input[type="file"]').setInputFiles([fileOf("usage-customer-portal-no-credits.ndjson"), fileOf("team-pack-costs-only-eur.json")]);
   // Only a few people per team are in this export: show every team, so the seats chart has rows (ADR-0044).
   await showEveryTeam(page);
+  await openFileSection(page, "Usage export");
   const usage = page.getByRole("table", { name: "Usage metrics per GitHub user" });
   // dev-radek-sample's export has no code generations: shown as missing, not 0.
   await expect(usage.getByRole("row", { name: /dev-radek-sample/ })).toContainText("Not in the file");

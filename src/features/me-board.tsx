@@ -291,7 +291,7 @@ export function PhaseCard({ phases, state, demo, canType, onHandle }: {
         </form>
       )}
       {state === "need-profile" && (
-        <p className="text-sm">The usage loaded here has several people or IDs, so your phase comes only from the GitHub handle or work email in your own profile. Open your profile file in "Your files" below, or add a file with only your rows (your lead can make it in Split metrics).</p>
+        <p className="text-sm">The usage loaded here has several people or IDs, so your phase comes only from the GitHub handle or work email in your own profile. Open your profile file in "Your files" below, or add a file with only your rows (your lead can make it in Files & data › Split per team).</p>
       )}
       {state === "no-rows" && <p className="text-sm">The usage loaded on this page has no rows with your handle or work email.</p>}
       {phases?.reach && <OverallPhase phases={phases} reach={phases.reach} />}

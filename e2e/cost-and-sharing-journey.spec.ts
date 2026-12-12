@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { expectNoA11yIssues } from "./a11y";
-import { openCostForm } from "./demo";
+import { openCostForm, openFileSection } from "./demo";
 import { loadInRow } from "./your-files";
 
 // Step B3c: a developer shares their latest result with their lead (a tick each time), the lead sees counts on /team,
@@ -46,8 +46,9 @@ test("a lead sees counts of shared results, picks a typical developer cost, and 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   // Arrive: the pack the lead keeps. Five people shared their result; the team has no hourly cost typed.
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/team-pack-harbour-shared-results.json`);
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(5)");
 
   // /team: counts per result, never names.

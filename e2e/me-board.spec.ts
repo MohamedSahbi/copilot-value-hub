@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { saveKeptPack } from "./demo";
+import { saveKeptPack, openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 import { fileRow, loadInRow } from "./your-files";
 
@@ -104,7 +104,8 @@ test("your result goes in your own profile file, never in a team pack", async ({
   expect(Object.keys(file.profile.checks[0].answers).sort()).toEqual(["af1", "af2", "af6", "eb1", "eb4", "eb5"]);
 
   // The profile made on /me is loaded in this tab: a team pack saved now leaves its results out.
-  await page.getByRole("link", { name: "Files & data" }).click();
+  await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Files & data" }).click();
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
   const [pack] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const teamPack = JSON.parse(readFileSync((await pack.path())!, "utf8")) as { profiles: Record<string, unknown>[] };
@@ -206,8 +207,8 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
   await expect(goal.getByRole("button", { name: "Set goal" })).toBeVisible();
 
   // A team pack made from the file that has the goal leaves it out (PR #54 review).
-  await page.getByRole("link", { name: "Files & data" }).click();
-  await expect(page.getByRole("tab", { name: "Files & data" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Files & data" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Files & data" })).toBeVisible();
   await page.locator('input[type="file"]').first().setInputFiles(filePath);
   const [pack] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const teamPack = JSON.parse(readFileSync((await pack.path())!, "utf8")) as { profiles: Record<string, unknown>[] };
@@ -217,8 +218,9 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
 
 test("with a team's usage file, /me uses only your own profile's IDs, never a typed handle (PR #54 review)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
+  await openFileSection(page, "All files");
   await expect(page.getByTestId("file-history")).toContainText("usage for 2 users");
   await page.getByRole("link", { name: "Copilot Value Hub" }).click();
   await page.getByRole("link", { name: /Where am I with AI\?/ }).click();
@@ -306,7 +308,7 @@ test("the tips come right after the result, and your AI Fluency file loads on /m
 });
 
 test("the menu on every page brings you back to /me, also from today's views (decision 179)", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   const menu = page.getByRole("navigation", { name: "Boards" });
   await menu.getByRole("link", { name: "Me", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();

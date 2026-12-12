@@ -14,7 +14,7 @@ export function usePagedRows<T>(rows: readonly T[], text: (row: T) => readonly (
   const found = search(rows, query, text);
   const shown = pageOf(found, page, size);
   return {
-    query, size, shown,
+    query, size, shown, all: rows.length,
     setQuery: (q: string) => { setQuery(q); setPage(0); },
     setSize: (s: PageSize) => { setSize(s); setPage(0); },
     setPage,
@@ -36,15 +36,17 @@ export function TableSearch({ id, label, placeholder, value, onChange }: { id: s
  * Under a table: which rows show, rows per page, and the previous and next page. `what` names the rows ("profiles").
  * A search that finds nothing says so, so an empty table is never a mystery.
  */
-export function TablePager<T>({ id, shown, size, query, what, onPage, onSize }: {
-  id: string; shown: Page<T>; size: PageSize; query: string; what: string; onPage: (p: number) => void; onSize: (s: PageSize) => void;
+export function TablePager<T>({ id, shown, all, size, query, what, onPage, onSize }: {
+  id: string; shown: Page<T>; all: number; size: PageSize; query: string; what: string; onPage: (p: number) => void; onSize: (s: PageSize) => void;
 }) {
   // Short tables need neither the count nor the buttons.
   if (shown.total <= PAGE_SIZES[0] && !query) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
       <p aria-live="polite" className="tabular-nums">
-        {shown.total === 0 ? `No ${what} match "${query}".` : `Showing ${shown.from}–${shown.to} of ${shown.total} ${what}${query ? ` that match "${query}"` : ""}`}
+        {!query ? `Showing ${shown.from}–${shown.to} of ${shown.total} ${what}`
+          : shown.total === 0 ? `No ${what} match "${query}".`
+          : `${shown.total} of ${all} ${what} match "${query}"${shown.pages > 1 ? `, showing ${shown.from}–${shown.to}` : ""}`}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Label htmlFor={`${id}-size`} className="text-xs font-normal text-muted-foreground">Rows per page</Label>

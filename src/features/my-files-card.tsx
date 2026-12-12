@@ -128,11 +128,11 @@ export function YourFilesCard({ own, results, openProfile, fluency, usage, onFol
         )}
         <FileRow name="GitHub Copilot usage export" loaded={usage.files.length > 0 || usage.elsewhere}
           action={<FileButton label={usage.files.length ? "Add another" : "Add one"} srLabel="usage export" accept=".ndjson,.jsonl" variant="outline" size="sm" icon={FileUp} onFiles={(x) => usage.onLoad(x[0])} />}
-          detail="Your phase, from an NDJSON file. Only an org admin can download it: your lead can give you a file with only your rows, from Split metrics.">
+          detail="Your phase, from an NDJSON file. Only an org admin can download it: your lead can give you a file with only your rows, from Files & data › Split per team.">
           <LoadedList label="Usage exports loaded here" names={usage.files} onRemove={(i) => usage.onRemove(usage.files[i])} />
           {usage.elsewhere && (
             <p className="text-xs text-muted-foreground">
-              Loaded in <Link to="/files" className="underline underline-offset-4 hover:text-foreground">Files & data</Link>: remove it there.
+              Loaded in <Link to="/files" state={{ section: "usage" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>: remove it there.
             </p>
           )}
         </FileRow>

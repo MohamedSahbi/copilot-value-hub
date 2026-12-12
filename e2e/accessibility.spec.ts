@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { a11yIssues } from "./a11y";
-import { costsOn, demoFromLanding, openCostForm, openFilesAndData } from "./demo";
+import { costsOn, openCostForm, openFilesAndData, openFileSection } from "./demo";
 
 // Every page, empty and with the demo, in light and dark: no moderate, serious or critical accessibility issues.
 // One place for the check, so a new board only needs a line in PAGES. `demo`: the empty page offers "Try the demo".
@@ -12,12 +12,9 @@ const PAGES = [
   { name: "/project", demo: true, path: "/#/project" },
   { name: "Reference", demo: false, path: "/#/reference" },
   { name: "What's new", demo: false, path: "/#/whats-new" },
-  { name: "Explore", demo: true, path: "/#/explore" },
+  { name: "Files & data", demo: true, path: "/#/files" },
+  { name: "Settings", demo: false, path: "/#/settings" },
 ];
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 for (const scheme of ["light", "dark"] as const) {
   for (const { name, path, demo: offersDemo } of PAGES) {
@@ -70,27 +67,25 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-// What only shows after a click: the Settings and Files & data tabs with the demo, and the "Save team pack" dialog
-// with a team pack loaded, since the demo can't be saved. A dialog is
-// checked on its own (`[role="dialog"]`): the page behind it is checked above, and is inert while it is open.
+// What only shows after a click: Settings with the demo on, and the "Save team pack" dialog with a team pack loaded,
+// since the demo can't be saved. A dialog is checked on its own (`[role="dialog"]`): the page behind it is checked
+// above, and is inert while it is open.
 for (const scheme of ["light", "dark"] as const) {
-  test(`Settings and Files & data with the demo (${scheme}) have no accessibility issues`, async ({ page }) => {
+  test(`Settings with the demo (${scheme}) has no accessibility issues`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/#/explore");
-    await demoFromLanding(page);
-    await openFilesAndData(page);
-    for (const tab of ["Settings", "Files & data"]) {
-      await page.getByRole("tab", { name: tab, exact: true }).click();
-      await expect(page.getByRole("tab", { name: tab, exact: true })).toHaveAttribute("aria-selected", "true");
-      expect(await a11yIssues(page), tab).toEqual([]);
-    }
+    await page.goto("/#/files");
+    await page.getByRole("button", { name: "Try the demo" }).click();
+    await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+    expect(await a11yIssues(page), "Settings").toEqual([]);
   });
 
   test(`Save team pack dialog (${scheme}) has no accessibility issues`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/#/explore");
+    await page.goto("/#/files");
     await page.locator('input[type="file"]').first().setInputFiles("test-data/adapter-layer/team-pack-osprey-profiles.json");
-    await page.getByRole("tab", { name: "Files & data" }).click();
+    await openFilesAndData(page);
+    await openFileSection(page, "Profiles");
     await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(5)");
     await page.getByRole("button", { name: "Save team pack" }).click();
     const save = page.getByRole("dialog", { name: "Save team pack" });

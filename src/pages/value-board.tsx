@@ -496,7 +496,7 @@ export function ValueBoardPage() {
           {!d && (
             <section aria-labelledby="kit-h" className="space-y-2 rounded-lg border p-4 text-sm print:hidden">
               <h2 id="kit-h" className="text-base font-semibold tracking-tight">Make the delivery file</h2>
-              <p>Your AI agent makes it with the delivery kit, from Azure DevOps or GitHub. It has teams and weeks in it, no names. Then load it in <Link to="/files" className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</p>
+              <p>Your AI agent makes it with the delivery kit, from Azure DevOps or GitHub. It has teams and weeks in it, no names. Then load it in <Link to="/files" state={{ section: "delivery" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</p>
               <KitDownload />
             </section>
           )}

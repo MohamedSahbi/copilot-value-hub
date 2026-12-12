@@ -4,7 +4,9 @@ Synthetic files for checking a feature by hand, in the running app (`npm run dev
 
 ## The app starts empty
 
-The app opens with nothing loaded, on "Start with your question" (step B0). Today's tabs are under **Open every view** (`#/explore`). When a README says "the built-in sample" or starts on a tab, click **Try the demo** first (after every reload too): on the question page it opens the tabs with the demo. An invite link skips the question; its empty Team board offers **Try the demo** as well.
+The app opens with nothing loaded, on "Start with your question" (step B0). When a README says "the built-in sample", click **Try the demo** first (after every reload too). An invite link skips the question; its empty Team board offers **Try the demo** as well.
+
+**Since B5c:** `/explore` and its tabs are gone. **Files & data** and **Settings** are pages in the menu, and the old **Split metrics** tab is the last card of Files & data ("Split the company usage export per team"). Where an older README says "the Files & data tab" or "the Settings tab", open that page from the menu.
 
 **Since B5a PR 2 (ADR-0058):** the old **Self-assessment** and **Profile & tips** tabs are gone. An invite link opens **Where am I with AI?** (`#/me`), and your own profile file opens there in **Your files**. Steps in older folders that use those tabs no longer apply; `me-tips/` shows the way it works now.
 
@@ -26,10 +28,10 @@ Keep the files small: a handful of people and teams is enough to show the behavi
 |---|---|---|
 | Profile file (`cvh.profile/…`) | Files & data › Load files, or Where am I with AI? › Your files › Open your profile file | JSON |
 | Team pack (`cvh.teampack/…`) | Files & data › Load files | JSON |
-| GitHub usage export | Files & data › Load files, Split metrics, or Where am I with AI? › Your phase | NDJSON (`.ndjson`, `.jsonl`) |
+| GitHub usage export | Files & data › Load files (or its "Split the company usage export per team" card), or Where am I with AI? › Your phase | NDJSON (`.ndjson`, `.jsonl`) |
 | GitHub repository report (`repos-1-day`) | How is AI helping my project? › Files for this project, or Files & data › Load files | NDJSON (`.ndjson`, `.jsonl`) |
 | Delivery file (team-week rows, no names) | Files & data › Load files | CSV with `team_key,week_start,…` |
-| AI Fluency export | Where am I with AI? › Your files | JSON |
+| AI Fluency export | Where am I with AI? › Your files, or Files & data › Load files (it goes to your own page) | JSON |
 | Direct reports or a handle list | Pasted in Settings › Your Circle, or in Split metrics | Text, one handle per line (`.txt`) |
 
 The quickest way to make a profile file or team pack in the current format is to fill the app in by hand and save it, then edit the handles and numbers.

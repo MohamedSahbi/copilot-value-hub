@@ -1,63 +1,65 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Waits until the page has drawn: `/explore`'s tabs, or a "Try the demo" button. An invite opens via a redirect. */
+/** Waits until the page has drawn: its heading, or a "Try the demo" button. An invite opens via a redirect. */
 async function settled(page: Page) {
-  await expect(page.getByRole("tab", { name: "Files & data" }).or(page.getByRole("button", { name: "Try the demo" })).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 }).or(page.getByRole("button", { name: "Try the demo" })).first()).toBeVisible();
+}
+
+/** Goes to a page by the address hash only, so what is loaded stays, and waits until it has drawn. */
+async function goHash(page: Page, hash: string) {
+  await page.evaluate((h) => { location.hash = h; }, hash);
+  await settled(page);
 }
 
 /**
  * Loads the demo's invented teams and people. The app starts empty, so tests that need a filled board call this
  * after opening the page. It takes the demo from `/team` (the board that offers it when empty), then returns to the
- * page and the `/explore` tab that were open. Everything stays in memory: only the address hash changes.
+ * page that was open. Everything stays in memory: only the address hash changes.
  */
 export async function openDemo(page: Page) {
   await settled(page);
   const hash = await page.evaluate(() => location.hash);
-  const open = (await page.getByRole("tab").count()) ? await page.getByRole("tab", { selected: true }).textContent() : null;
-  if (!/^#\/team\b/.test(hash)) await page.evaluate(() => { location.hash = "#/team"; });
+  if (!/^#\/team\b/.test(hash)) await goHash(page, "#/team");
   await page.getByRole("button", { name: "Try the demo" }).first().click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
   if (!/^#\/team\b/.test(hash)) {
-    await page.evaluate((h) => { location.hash = h || "#/"; }, hash);
-    // Wait for the page that was open to draw again, so a test's next step never races the change back.
-    await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
-    if (/^#\/explore\b/.test(hash)) await expect(page.getByRole("tab", { name: "Files & data" })).toBeVisible();
-    // The app moves focus to the new page's heading (or open tab) once it draws (`app-shell.tsx`): wait for that,
+    await goHash(page, hash || "#/");
+    // The app moves focus to the new page's heading once it draws (`app-shell.tsx`): wait for that,
     // so a test that then moves focus itself (the skip link) isn't overtaken by it.
     await expect.poll(() => page.evaluate(() => {
       const main = document.getElementById("work");
       const active = document.activeElement;
       return !!main && !!active && active !== main && main.contains(active);
     })).toBe(true);
-    if (open) await page.getByRole("tab", { name: open, exact: true }).click();
   }
 }
 
 /**
  * Loads only the demo's people, as a team pack, without the demo's usage export and costs. For tests that check
- * what the boards say when those are missing. Works from the landing page and from any tab.
+ * what the boards say when those are missing. Works from any page and returns to it.
  */
 export async function openSampleProfiles(page: Page) {
   await settled(page);
-  const open = (await page.getByRole("tab").count()) ? await page.getByRole("tab", { selected: true }).textContent() : null;
-  if (open) await page.getByRole("tab", { name: "Files & data" }).click();
+  const hash = await page.evaluate(() => location.hash);
+  if (!/^#\/files\b/.test(hash)) await goHash(page, "#/files");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/landing-and-demo/sample-profiles-only.json");
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(20)");
-  if (open && open !== "Files & data") await page.getByRole("tab", { name: open, exact: true }).click();
+  if (!/^#\/files\b/.test(hash)) await goHash(page, hash || "#/");
 }
 
 /**
  * Sets "Hide teams with fewer than N people" to 1 in Settings, so every team shows on its own (ADR-0044). For tests
  * about something else that load teams under 5 people, such as Team Heron (3) or the demo's Tools Connectivity (3).
- * Works from any tab and returns to it.
+ * Works from any page and returns to it.
  */
 export async function showEveryTeam(page: Page) {
-  const open = await page.getByRole("tab", { selected: true }).textContent();
-  await page.getByRole("tab", { name: "Settings" }).click();
+  const hash = await page.evaluate(() => location.hash);
+  if (!/^#\/settings\b/.test(hash)) await goHash(page, "#/settings");
   await page.getByRole("combobox", { name: /^Hide teams with fewer than/ }).click();
   await page.getByRole("option", { name: /^1 \(show every team/ }).click();
   await expect(page.getByRole("combobox", { name: "Show every team" })).toBeVisible();
-  if (open && open !== "Settings") await page.getByRole("tab", { name: open, exact: true }).click();
+  if (!/^#\/settings\b/.test(hash)) await goHash(page, hash || "#/");
 }
 
 /**
@@ -78,17 +80,13 @@ export async function saveKeptPack(page: Page) {
 
 /**
  * Opens an invite link (`circle=…&view=…`) as a lead would: the invite opens `/me` (B5a PR 2) and sets the Circle;
- * then `/explore` opens on Files & data. `query` is the part after `#/?`.
+ * then Files & data opens. `query` is the part after `#/?`.
  */
-export async function inviteToExplore(page: Page, query: string) {
+export async function inviteToFiles(page: Page, query: string) {
   await page.goto(`/#/?${query}`);
   await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();
-  await page.evaluate(() => { location.hash = "#/explore"; });
-  const tabs = page.getByRole("tab", { name: "Files & data" });
-  const circle = page.getByRole("button", { name: "Open your Circle" });
-  await expect(tabs.or(circle).first()).toBeVisible();
-  if (await circle.isVisible()) await circle.click();
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await goHash(page, "#/files");
+  await expect(page.getByRole("heading", { level: 1, name: "Files & data" })).toBeVisible();
 }
 
 /**
@@ -110,23 +108,31 @@ export async function openCostTeams(page: Page) {
   }
 }
 
-/** Back to a tab on `/explore` from a board, by the board's own "Files & data" link, keeping what is loaded. */
-export async function openExploreTab(page: Page, tab: "Files & data" | "Settings" | "Split metrics") {
-  await page.getByRole("link", { name: "Files & data" }).last().click();
-  await page.getByRole("tab", { name: tab, exact: true }).click();
+/** Opens Files & data or Settings from a board, by the board's own link in its bottom row, keeping what is loaded. */
+export async function openPageFromBoard(page: Page, name: "Files & data" | "Settings") {
+  await page.getByRole("navigation", { name: "More" }).getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-/** Opens Files & data on `/explore` from anywhere, by the address hash only, so what is loaded stays. */
-export async function openFilesAndData(page: Page) {
-  const tab = page.getByRole("tab", { name: "Files & data" });
-  if (!(await tab.isVisible())) await page.evaluate(() => { location.hash = "#/explore"; });
+/** The kinds of file in Files & data's side list (decision 227). */
+export type FileSectionName = "All files" | "Profiles" | "Usage export" | "AI Fluency" | "Delivery data" | "Repository report" | "Split per team";
+
+/** Opens one kind of file in Files & data's side list. */
+export async function openFileSection(page: Page, name: FileSectionName) {
+  const tab = page.getByRole("tablist", { name: "Kinds of file" }).getByRole("tab", { name: new RegExp(`^${name}`) });
   await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
 }
 
-/** "Try the demo" on the `/explore` landing page: it opens `/team` (B5b). Waits until that board has drawn. */
-export async function demoFromLanding(page: Page) {
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  await expect(page).toHaveURL(/#\/team$/);
-  await expect(page.getByRole("heading", { level: 1, name: "How is my team doing?" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+/** Opens Files & data from anywhere, by the address hash only, so what is loaded stays; then one kind of file, if named. */
+export async function openFilesAndData(page: Page, section?: FileSectionName) {
+  if (!/^#\/files\b/.test(await page.evaluate(() => location.hash))) await goHash(page, "#/files");
+  await expect(page.getByRole("heading", { level: 1, name: "Files & data" })).toBeVisible();
+  if (section) await openFileSection(page, section);
+}
+
+/** Opens Settings from anywhere, by the address hash only, so what is loaded stays. */
+export async function openSettings(page: Page) {
+  if (!/^#\/settings\b/.test(await page.evaluate(() => location.hash))) await goHash(page, "#/settings");
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 }

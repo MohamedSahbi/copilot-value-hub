@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openFilesAndData, openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 const DIR = "test-data/file-history";
@@ -8,10 +9,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("Files & data lists each loaded file with what it added, newest first, and the list can be cleared", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles([
     `${DIR}/profile-finch-dev-sample.json`, `${DIR}/usage-team-finch-one-broken-line.ndjson`, `${DIR}/broken-profile.json`, `${DIR}/team-pack-newer-version.json`,
   ]);
+  await openFileSection(page, "All files");
   const list = page.getByTestId("file-history");
   await expect(page.getByRole("heading", { name: /^Files loaded in this tab/ })).toContainText("(4)");
   let items = list.getByRole("listitem");
@@ -37,29 +39,33 @@ test("Files & data lists each loaded file with what it added, newest first, and 
   // Clearing the list removes nothing else: the profile stays.
   await page.getByRole("button", { name: "Clear this list" }).click();
   await expect(list).toHaveCount(0);
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
 });
 
 test("the file list is not kept after a reload", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/profile-finch-dev-sample.json`);
+  await openFileSection(page, "All files");
   await expect(page.getByTestId("file-history").getByRole("listitem")).toHaveCount(1);
   const stored = await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage));
   expect(stored).not.toContain("profile-finch-dev-sample");
   await page.reload();
+  await openFileSection(page, "All files");
   await expect(page.getByTestId("file-history")).toHaveCount(0);
 });
 
-test("a slice loaded from Split metrics shows in the list", async ({ page }) => {
-  await page.goto("/#/explore");
+test("a slice loaded from Split per team shows in the list", async ({ page }) => {
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/profile-finch-dev-sample.json`);
-  await page.getByRole("tab", { name: "Split metrics" }).click();
-  await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/usage-team-finch-one-broken-line.ndjson`);
+  await openFilesAndData(page, "Split per team");
+  await page.getByRole("region", { name: "Split the company usage export per team" }).locator('input[type="file"]').setInputFiles(`${DIR}/usage-team-finch-one-broken-line.ndjson`);
   await page.getByRole("button", { name: "Use handles from responses" }).click();
   await page.getByRole("button", { name: "Load slice into this board" }).click();
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFileSection(page, "All files");
+  await openFileSection(page, "All files");
   const top = page.getByTestId("file-history").getByRole("listitem").first();
   await expect(top).toContainText("usage-team-finch-one-broken-line.ndjson");
-  await expect(top).toContainText("Split metrics");
+  await expect(top).toContainText("Split per team");
   await expect(top).toContainText("a slice: usage for 1 user");
 });

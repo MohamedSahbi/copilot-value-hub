@@ -5,12 +5,12 @@ import { expectNoA11yIssues } from "./a11y";
 
 /** Loads files in Files & data, then opens `/team` through the app, so what is loaded stays (it lives in memory). */
 async function loadThenOpenTeam(page: Page, files: string[]) {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   for (const f of files) {
     await page.locator('input[type="file"]').first().setInputFiles(f);
     // Loading a team pack may ask first (the Circle question or a change of view): answer "Not now" / keep.
     const offer = page.getByRole("alertdialog");
-    await expect(offer.or(page.getByRole("heading", { name: /^Profiles/ })).first()).toBeVisible();
+    await expect(offer.or(page.getByTestId("file-history")).first()).toBeVisible();
     if (await offer.isVisible()) await offer.getByRole("button").first().click();
     await expect(page.getByText(f.split("/").pop()!).first()).toBeVisible();
   }

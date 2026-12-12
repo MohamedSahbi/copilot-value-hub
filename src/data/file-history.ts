@@ -13,7 +13,7 @@ export interface FileEntry {
   outcome: FileOutcome;
   /** What it added, or why it was not loaded, in plain words. */
   detail: string;
-  /** Where it was loaded: Files & data (and the landing page), or Split metrics. */
+  /** Where it was loaded: Files & data, or its Split per team entry. */
   from: "files" | "split";
 }
 

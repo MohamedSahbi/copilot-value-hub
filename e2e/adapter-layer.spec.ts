@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoA11yIssues } from "./a11y";
-import { saveKeptPack, costsOn, openCostForm } from "./demo";
+import { saveKeptPack, costsOn, openCostForm, openFilesAndData, openFileSection } from "./demo";
 
 // A0a: the usage export goes through the adapter. The file list says where GitHub's phase differs, the first load
 // sets a team's baseline, the team pack keeps it with the Circle's secret, and the long-export note names the oldest file.
@@ -11,12 +11,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a usage export: phase differences, fields not read, a baseline, and both kept in the team pack", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   const input = page.locator('input[type="file"]').first();
   await input.setInputFiles(`${DIR}/team-pack-osprey-profiles.json`);
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(5)");
   await input.setInputFiles(`${DIR}/usage-osprey-november.ndjson`);
   await expect(page.getByRole("status").filter({ hasText: "a baseline for Osprey" }).first()).toBeAttached();
+
+  await openFileSection(page, "All files");
 
   const item = page.getByTestId("file-history").getByRole("listitem").filter({ hasText: "usage-osprey-november.ndjson" });
   await expect(item).toContainText("usage for 5 users");
@@ -40,13 +43,16 @@ test("a usage export: phase differences, fields not read, a baseline, and both k
 
 test("the long-export note above the costs on /value names the oldest export", async ({ page }) => {
   await costsOn(page);
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   const input = page.locator('input[type="file"]').first();
   await input.setInputFiles(`${DIR}/team-pack-osprey-profiles.json`);
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(5)");
   await input.setInputFiles(`${DIR}/usage-osprey-october.ndjson`);
+  await openFileSection(page, "All files");
   await expect(page.getByTestId("file-history").getByRole("listitem")).toHaveCount(2);
   await input.setInputFiles(`${DIR}/usage-osprey-november.ndjson`);
+  await openFileSection(page, "All files");
   await expect(page.getByTestId("file-history").getByRole("listitem")).toHaveCount(3);
   await openCostForm(page);
   const note = page.getByTestId("period-note");
@@ -55,16 +61,17 @@ test("the long-export note above the costs on /value names the oldest export", a
   await expect(note).toContainText("(2026-10-03 to 2026-10-27)");
 });
 
-test("a slice from Split metrics goes through the adapter too: the team gets its baseline", async ({ page }) => {
-  await page.goto("/#/explore");
+test("a slice from Split per team goes through the adapter too: the team gets its baseline", async ({ page }) => {
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/team-pack-osprey-profiles.json`);
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(5)");
-  await page.getByRole("tab", { name: "Split metrics" }).click();
-  await page.locator('input[type="file"]').first().setInputFiles(`${DIR}/usage-osprey-november.ndjson`);
+  await openFilesAndData(page, "Split per team");
+  await page.getByRole("region", { name: "Split the company usage export per team" }).locator('input[type="file"]').setInputFiles(`${DIR}/usage-osprey-november.ndjson`);
   await page.getByRole("button", { name: "Use handles from responses" }).click();
   await page.getByRole("button", { name: "Load slice into this board" }).click();
   await expect(page.getByRole("status").filter({ hasText: "a baseline for Osprey" }).first()).toBeAttached();
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFilesAndData(page);
   const [download] = await Promise.all([page.waitForEvent("download"), saveKeptPack(page)]);
   const pack = JSON.parse(await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString("utf8"))) as {
     scopes: { name: string; baseline?: { values: Record<string, number | null> } }[]; activity: unknown[];

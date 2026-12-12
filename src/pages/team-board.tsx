@@ -111,7 +111,7 @@ function ReviewTile({ r }: { r: ReviewAndSize | null }) {
   return (
     <Tile id="review" title={DELIVERY_TITLE} kpis={["OUT-03", "OUT-04"]} label={r?.review ? "Measured" : undefined}
       intro="Whether review is becoming the bottleneck, next to how big PRs are. From the delivery file: per team and week, merged PRs, lines changed per PR and the hours until someone other than its author first reviews it.">
-      <DeliveryReview r={r} who="team" load={<>Load the file in <Link to="/files" className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</>} />
+      <DeliveryReview r={r} who="team" load={<>Load the file in <Link to="/files" state={{ section: "delivery" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</>} />
     </Tile>
   );
 }

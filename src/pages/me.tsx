@@ -155,7 +155,7 @@ export function MePage() {
   // only the IDs in your own profile count (decision 175).
   // `quiet`: "Load my files" says what it loaded in one message instead of one per file. Returns true when loaded.
   const loadUsage = async (file: File, quiet = false): Promise<boolean> => {
-    if (tooBig(file, MAX_USAGE_MB)) { toast.error(`${file.name} is larger than ${MAX_USAGE_MB} MB. Ask your lead for a file with only your rows (Split metrics).`); return false; }
+    if (tooBig(file, MAX_USAGE_MB)) { toast.error(`${file.name} is larger than ${MAX_USAGE_MB} MB. Ask your lead for a file with only your rows (Files & data › Split per team).`); return false; }
     try {
       const res = await readUsageFile(file);
       if (!res.rows) { toast.error(`${file.name} has no user rows. Pick a GitHub Copilot usage export (NDJSON).`); return false; }

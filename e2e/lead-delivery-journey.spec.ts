@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // A team lead's path with the delivery file (step O1, consistency rule of 9 Dec): arrive on the team board, find the
@@ -21,7 +22,7 @@ async function openTeam(page: Page) {
 
 test("a team lead gets the delivery kit on the tile, loads the file, sees review time and PR size, leaves and comes back", async ({ page, request }, testInfo) => {
   // Arrive: the team and its usage are loaded, the delivery file is not yet.
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await load(page, "test-data/adapter-layer/team-pack-osprey-profiles.json");
   await load(page, "test-data/team-board/usage-osprey-september.ndjson");
   await openTeam(page);
@@ -40,6 +41,7 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
   // Act: load the file where every file loads, with the same words the tile used.
   await page.getByRole("link", { name: "Files & data" }).last().click();
   await load(page, "test-data/delivery-data/delivery-osprey.csv");
+  await openFileSection(page, "Delivery data");
   await expect(page.getByTestId("delivery-loaded")).toContainText("Loaded: delivery data for 1 team, 6 weeks.");
   await openTeam(page);
   await expect(tile).toContainText("4 weeks, 2 Nov 2026 to 29 Nov 2026: 26 merged PRs.");
@@ -58,10 +60,13 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
 
   // Under 20 merged PRs, review time says why it shows no number; PR size still shows.
   await page.getByRole("link", { name: "Files & data" }).last().click();
+  await openFileSection(page, "Delivery data");
   await page.getByRole("button", { name: "Remove delivery data" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+  await openFileSection(page, "Delivery data");
   await expect(page.getByTestId("delivery-loaded")).toContainText("None loaded.");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await openFileSection(page, "All files");
   await load(page, "test-data/delivery-data/delivery-osprey-few-prs.csv");
   await openTeam(page);
   await expect(page.getByTestId("first-review")).toContainText("Not enough data. Fewer than 20 merged PRs in the 4 weeks");
