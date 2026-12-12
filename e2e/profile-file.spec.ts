@@ -25,9 +25,6 @@ const openOwn = (page: Page, data: unknown) => fileRow(page, "Your profile file"
 /** From today's views to `/me` without a reload, so what is loaded stays. */
 const toMe = (page: Page) => page.evaluate(() => { location.hash = "#/me"; });
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 test("a developer opens their own file at team level, ticks a tip, adds a note and sees everything before downloading (ADR-0018, ADR-0022)", async ({ page }) => {
   // The invite opens Where am I with AI? (B5a PR 2).
@@ -120,7 +117,7 @@ test("forget me clears what this browser keeps and everything loaded (ADR-0022)"
   await page.waitForLoadState("load");
   // Nothing is left, so the page starts again from the landing page.
   await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
-  const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("cvh:") && k !== "cvh:leader-check-seen"));
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("cvh:")));
   expect(kept).toEqual([]);
 });
 

@@ -8,9 +8,6 @@ import { loadInRow } from "./your-files";
 // picks a typical developer cost on /value, and /value marks the return Estimated. Test data: test-data/cost-and-sharing/.
 const DIR = "test-data/cost-and-sharing";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 test("a developer shares their result with their lead only when they tick it, each time", async ({ page }) => {
   // Arrive: the lead's invite, then the developer's own profile file with two results.

@@ -75,7 +75,6 @@ test.describe("Circle and visibility", () => {
 });
 
 test("the skip link moves to the main area, not to 'Page not found'", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/files");
   await openDemo(page);
   await page.getByRole("link", { name: "Skip to content" }).focus();

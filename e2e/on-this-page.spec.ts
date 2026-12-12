@@ -5,7 +5,6 @@ import { BOARDS } from "../src/data/boards";
 // The list of boards comes from the app, so a new board is checked too. It comes with the board heading (BoardHeader).
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 

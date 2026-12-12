@@ -2,9 +2,6 @@ import { expect, test } from "@playwright/test";
 import { openDemo } from "./demo";
 import { a11yIssues } from "./a11y";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 test("What's new opens from the footer in a new tab, and the app's tab keeps what is loaded", async ({ page, context }) => {
   await page.goto("/#/files");

@@ -6,9 +6,6 @@ import { saveKeptPack, costsOn, openCostForm, openFilesAndData, openFileSection 
 // sets a team's baseline, the team pack keeps it with the Circle's secret, and the long-export note names the oldest file.
 const DIR = "test-data/adapter-layer";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 test("a usage export: phase differences, fields not read, a baseline, and both kept in the team pack", async ({ page }) => {
   await page.goto("/#/files");

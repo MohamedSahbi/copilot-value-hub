@@ -13,7 +13,6 @@ const ROSTER = ["pine-dev-sample", "moss-dev-sample", "fern-dev-sample", "reed-d
 test("a project lead sets up a project, loads its files on the board, leaves and comes back with nothing lost", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/");
   await page.getByRole("link", { name: /How is AI helping my project\?/ }).click();
   const h1 = page.getByRole("heading", { level: 1 });
@@ -71,7 +70,6 @@ test("a project lead sets up a project, loads its files on the board, leaves and
 });
 
 test("the demo pictures two projects, with a person on both, and leaves nothing behind", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/project");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
@@ -87,7 +85,6 @@ test("the demo pictures two projects, with a person on both, and leaves nothing 
 });
 
 test("with Costs per team off, credits don't show and the board says where to turn them on", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/project");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Settings" }).click();
@@ -98,7 +95,6 @@ test("with Costs per team off, credits don't show and the board says where to tu
 });
 
 test("a project in Azure Repos gets time to first review and PR size from the delivery file, loaded on the board", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/project");
   await page.getByRole("button", { name: "Set up a project" }).click();
   await page.getByLabel("Project name").fill("Osprey on Azure");
@@ -135,7 +131,6 @@ test("a project in Azure Repos gets time to first review and PR size from the de
 });
 
 test("with files loaded elsewhere but no project yet, /project still starts with No project yet and the demo (Q2, F16, F21)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/charts/team-pack-two-assessments.json");
   await expect(page.locator("[data-sonner-toast]").getByText(/^Loaded /)).toBeVisible();
