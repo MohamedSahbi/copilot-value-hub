@@ -42,7 +42,7 @@ export function WhatsNewPage() {
           <Link to="/" className="underline underline-offset-4 hover:text-foreground">Open the app</Link>
         </p>
         {OLD_VERSION && (
-          <p className="text-sm text-muted-foreground" data-testid="old-version">
+          <p className="text-sm text-muted-foreground">
             Want to compare? <OutLink href={OLD_VERSION}>Open the old version</OutLink> (the version before the beta). It stays until the beta feedback is in.
           </p>
         )}
