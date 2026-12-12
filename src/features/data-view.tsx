@@ -116,7 +116,7 @@ export function DataView({ state, commit, realProfiles, onDemo, split, initial =
   };
   // Profiles that a usage login can still be paired with: those with a handle and no usage row yet.
   const pairable = match.unmatchedProfiles.filter((r) => handleKey(r.handle));
-  // Every file this page takes, what is loaded from it, and which boards it fills (B5c, "Your files").
+  // Every file this page takes, what is loaded from it, and which boards it fills (B5c, "All files").
   const nothingYet = nothingLoaded(state) && !state.delivery.length && !state.repoActivity.length;
   const fluencyCount = ownFluency(records, ownIds, myFluency).length;
   const repoCount = new Set(state.repoActivity.map((d) => d.repo_key)).size;
@@ -162,6 +162,8 @@ export function DataView({ state, commit, realProfiles, onDemo, split, initial =
     const notes: string[] = [];
     // Per file for "Files loaded in this tab": what it added, and every reason, without the file name.
     const read: { file: File; added: Added; reasons: string[] }[] = [];
+    // AI Fluency files this load adds, so one load of several files keeps the per-machine limit.
+    const fluencyBatch: ReturnType<typeof extractFluency>[] = [];
     for (const [fi, file] of files.entries()) {
       const lower = file.name.toLowerCase();
       const added: Added = {};
@@ -188,9 +190,10 @@ export function DataView({ state, commit, realProfiles, onDemo, split, initial =
           // An AI Fluency file is about one person: it goes to your own page, as "Load my files" there does (B5c).
           if (kindOfText(text) === "fluency") {
             const f = extractFluency(JSON.parse(text), file.name);
-            const have = ownFluency(records, ownIds, myFluency);
+            const have = [...ownFluency(records, ownIds, myFluency), ...fluencyBatch];
             if (have.some((x) => sameExport(x, f))) { note("this AI Fluency file is already loaded"); continue; }
             if (have.length >= MAX_MACHINES) { problem(`up to ${MAX_MACHINES} AI Fluency files, one per machine`); continue; }
+            fluencyBatch.push(f);
             setMyFluency((cur) => (cur.some((x) => sameExport(x, f)) ? cur : [...cur, f]));
             added.fluency = true;
             track("fluency-attached");
