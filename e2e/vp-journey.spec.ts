@@ -9,7 +9,6 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    localStorage.setItem("cvh:leader-check-seen", "1");
     (window as unknown as { printed: number }).printed = 0;
     window.print = () => { (window as unknown as { printed: number }).printed += 1; };
   });
@@ -116,7 +115,6 @@ test("a VP reads the demo, sets the share of saved time, then loads their own fi
 });
 
 test("the printed page leaves out the menu and the buttons", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/value");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.emulateMedia({ media: "print" });

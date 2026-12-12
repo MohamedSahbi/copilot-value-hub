@@ -57,6 +57,10 @@ export interface CostLine {
   currency: string;
   /** INV-01: the month's cost of the teams that count. */
   total: number;
+  /** The part of `total` from seats and AI credits: typed, so always Solid (decision 228). */
+  seatsAndCredits: number;
+  /** The part of `total` from training and practice hours × each team's hourly cost: Estimated when a team uses a band. */
+  trainingAndPractice: number;
   teams: string[];
   /** Teams with costs typed that can't count yet, and why. */
   left: { team: string; why: string }[];
@@ -192,7 +196,7 @@ export function costLine(input: ValueBoardInput, records: Response[], delivery: 
     team: r.team,
     why: !r.cost ? `missing ${r.missing.join(", ")}` : r.held.roi ? `fewer than ${floor} people answered how much time they save` : "no one answered how much time they save",
   }));
-  if (!counted.length) return { currency: input.costs.currency, total: 0, teams: [], left, breakEven: 0, above: 0, answered: 0, perPr: null, value: [0, 0, 0], roi: null, estimated: [] };
+  if (!counted.length) return { currency: input.costs.currency, total: 0, seatsAndCredits: 0, trainingAndPractice: 0, teams: [], left, breakEven: 0, above: 0, answered: 0, perPr: null, value: [0, 0, 0], roi: null, estimated: [] };
   const total = sum(counted.map((r) => r.cost!.total));
   const hoursCost = sum(counted.map((r) => r.roi!.people * WEEKS_PER_MONTH * r.costs.hourlyCost!));
   const breakEven = total / hoursCost;
@@ -208,6 +212,8 @@ export function costLine(input: ValueBoardInput, records: Response[], delivery: 
   const perPr = prs >= MIN_MERGED_PRS ? total / ((prs * WEEKS_PER_MONTH) / DELIVERY_WEEKS) : null;
   return {
     currency: input.costs.currency, total, teams: counted.map((r) => r.team), left, breakEven,
+    seatsAndCredits: sum(counted.map((r) => r.cost!.licence + r.cost!.credits)),
+    trainingAndPractice: sum(counted.map((r) => r.cost!.training + r.cost!.practice)),
     above: hours.filter((h) => h[1] >= breakEven).length, answered: hours.length, perPr, value, roi,
     estimated: counted.flatMap((r) => { const band = bandOf(r.costs); return band === undefined ? [] : [{ team: r.team, band }]; }),
   };

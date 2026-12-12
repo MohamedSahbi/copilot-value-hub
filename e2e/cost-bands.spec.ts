@@ -5,7 +5,6 @@ import { expectNoA11yIssues } from "./a11y";
 // B3c, on `/value` since B5b: a typical developer cost fills the hourly cost of teams with none typed, marked Estimated (ADR-0004, decision 201).
 test.beforeEach(async ({ page }) => {
   await costsOn(page);
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
 });
 
 test("a cost band fills only empty hourly costs, says Estimated, and a typed number wins", async ({ page }) => {

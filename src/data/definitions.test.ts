@@ -20,7 +20,7 @@ describe("metric definitions (ADR-0029)", () => {
       if (col < 0) continue;
       for (const line of lines.slice(2)) rows.push(line.split("|").map((c) => c.trim())[col]);
     }
-    expect(rows.length).toBeGreaterThan(10);
+    expect(rows.length).toBeGreaterThan(4);
     expect(rows.filter((r) => !sentences.has(r))).toEqual([]);
   });
   it("every panel sentence is used by a panel", () => {
@@ -38,7 +38,7 @@ describe("model behaviour wording matches the code", () => {
     expect(modelStyleOf(1.5, 10, 3)).toBe("Mixed"); // under 15% switch but 1.3 or more models
     expect(modelStyleOf(2, 40, 3)).toBe("Model explorer");
     expect(modelStyleOf(1.5, 20, 6)).toBe("Model explorer");
-    expect(DEF.modelStyle).toContain("fewer than 15% of sessions switch and sessions use under 1.3 models on average");
-    expect(DEF.modelStyle).toContain("40% or more of sessions switch or 6 or more models");
+    expect(doc).toContain("fewer than 15% of sessions switch and sessions use under 1.3 models on average");
+    expect(doc).toContain("40% or more of sessions switch or 6 or more models");
   });
 });

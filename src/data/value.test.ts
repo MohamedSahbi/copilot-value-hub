@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_RESPONSES, type Response } from "@/data/assessment";
 import type { UserMetric } from "@/data/files";
-import { WEEKS_PER_MONTH, creditsPer100Lines, hoursSaved, monthlyCost, roiRange, seats, stageChanges, stageOf } from "@/data/value";
+import { WEEKS_PER_MONTH, hoursSaved, monthlyCost, roiRange, seats, stageOf } from "@/data/value";
 
 const ans = (answers: Response["answers"]) => ({ answers });
 const metric = (over: Partial<UserMetric>): UserMetric => ({ login: "x", days: 1, activeDays: 1, interactions: 0, generations: 0, acceptances: 0, usedAgent: false, usedChat: false, lastDay: "", ...over });
@@ -60,27 +60,12 @@ describe("ROI as a range (ADR-0004, decision 60)", () => {
   });
 });
 
-describe("Fluency stage and its change", () => {
+describe("Fluency stage", () => {
   const base = SAMPLE_RESPONSES[0];
-  const self = (id: string, at: string, stage: string): Response => ({ ...base, id, handle: "Ana", submittedAt: at, fluency: undefined, answers: { f1: stage, f2: stage, f3: stage, f4: stage, f5: stage, f6: stage } });
   it("prefers the Fluency file, else the mean of self-rated stages", () => {
     expect(stageOf({ ...base, fluency: [{ fileName: "f", importedAt: "", overallStage: 3 }] })).toEqual({ stage: 3, source: "fluency" });
     expect(stageOf({ ...base, fluency: undefined, answers: { f1: "skeptic", f2: "strategist" } })).toEqual({ stage: 2.5, source: "self" });
     expect(stageOf({ ...base, fluency: undefined, answers: {} })).toBeNull();
-  });
-  it("is latest minus previous under the same handle, like with like", () => {
-    const list = [self("b", "2026-12-01", "collaborator"), self("a", "2026-10-15", "explorer"), { ...self("c", "2026-11-01", "explorer"), handle: "solo" }];
-    expect(stageChanges(list)).toEqual([{ handle: "ana", team: base.team, change: 1 }]);
-    const mixed = [self("a", "2026-10-15", "explorer"), { ...self("b", "2026-12-01", "explorer"), fluency: [{ fileName: "f", importedAt: "", overallStage: 4 }] }];
-    expect(stageChanges(mixed)).toEqual([]);
-  });
-});
-
-describe("credits per 100 lines", () => {
-  it("uses only people with both numbers, and needs lines", () => {
-    expect(creditsPer100Lines([metric({ credits: 3, locAdded: 200 }), metric({ credits: 5 }), undefined])).toBe(1.5);
-    expect(creditsPer100Lines([metric({ credits: 3, locAdded: 0 })])).toBeNull();
-    expect(creditsPer100Lines([metric({})])).toBeNull();
   });
 });
 

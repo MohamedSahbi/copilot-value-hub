@@ -3,10 +3,6 @@ import { openFilesAndData, openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // A0b part 2 (ADR-0047): the older views count agent edits written to files, not agent mode in chat.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
-
 test("the usage table says Agent edits: agent mode in chat counts as chat", async ({ page }) => {
   await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/agent-edits/usage-agent-mode-and-edits.ndjson");

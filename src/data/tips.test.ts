@@ -3,7 +3,7 @@ import type { ToolActivityDay, Surface } from "@/data/canonical";
 import { DEMO_ME_FLUENCY } from "@/data/demo";
 import { TIPS, answerReason, needsReview, pickTips, shownCount, usageOf, type TipData } from "@/data/tips";
 
-const base: TipData = { check: {}, more: {}, days: [], fluencyOn: true, fluency: DEMO_ME_FLUENCY[0] };
+const base: TipData = { check: {}, more: {}, days: [], fluency: DEMO_ME_FLUENCY[0] };
 const day = (date: string, surfaces: Surface[]): ToolActivityDay => ({ person_key: "me", tool: "github-copilot", date, surfaces, credits_used: null, vendor_phase: null });
 const ids = (d: TipData, marked: string[] = []) => pickTips(d, new Set(marked)).map((p) => p.tip.id);
 
@@ -15,7 +15,7 @@ describe("tips catalogue", () => {
   it("reads only the 14 answers, More questions and files: no tip without data", () => {
     // The demo's Fluency file fires "first-skill" (Customisation stage 1); nothing else without answers or usage.
     expect(ids(base)).toEqual(["first-skill"]);
-    expect(ids({ ...base, fluency: undefined, fluencyOn: false })).toEqual([]);
+    expect(ids({ ...base, fluency: undefined })).toEqual(["fluency-extension"]);
   });
 });
 
@@ -46,20 +46,21 @@ describe("pickTips", () => {
     expect(p.find((x) => x.tip.id === "practice-slot")?.reason).toEqual({ source: "more", text: "Time to learn and practise: under 1 hour a week." });
     expect(p.find((x) => x.tip.id === "review-together")?.reason.source).toBe("more");
   });
-  it("asks for the AI Fluency file only when the Circle has it on and none is loaded", () => {
+  it("asks for the AI Fluency file only when none is loaded", () => {
     expect(ids({ ...base, fluency: undefined })).toContain("fluency-extension");
-    expect(ids({ ...base, fluency: undefined, fluencyOn: false })).not.toContain("fluency-extension");
+    expect(ids(base)).not.toContain("fluency-extension");
   });
   it("puts tips that suit the result first, then those that fit the learning time", () => {
-    const d: TipData = { ...base, fluency: undefined, fluencyOn: false, check: { af2: 0, eb4: 0, af6: 0 }, quadrant: "foundations", more: { exp4: "lt1" } };
+    const d: TipData = { ...base, fluency: undefined, check: { af2: 0, eb4: 0, af6: 0 }, quadrant: "foundations", more: { exp4: "lt1" } };
     // small-prs suits "foundations"; refresh-instructions (60 min) is longer than under an hour, so it goes last.
-    expect(ids(d)).toEqual(["small-prs", "model-per-task", "practice-slot", "refresh-instructions"]);
+    expect(ids(d)).toEqual(["small-prs", "model-per-task", "practice-slot", "fluency-extension", "refresh-instructions"]);
   });
   it("an answer one step higher picks a tip that suits the result", () => {
-    const d: TipData = { ...base, fluency: undefined, fluencyOn: false, check: { eb4: 2 } };
-    expect(ids(d)).toEqual([]);
-    expect(ids({ ...d, quadrant: "foundations" })).toEqual(["small-prs"]);
-    expect(ids({ ...d, quadrant: "lead" })).toEqual([]);
+    // No AI Fluency file: only "fluency-extension" asks for it, whatever the result.
+    const d: TipData = { ...base, fluency: undefined, check: { eb4: 2 } };
+    expect(ids(d)).toEqual(["fluency-extension"]);
+    expect(ids({ ...d, quadrant: "foundations" })).toEqual(["small-prs", "fluency-extension"]);
+    expect(ids({ ...d, quadrant: "lead" })).toEqual(["fluency-extension"]);
   });
   it("leaves out ticked tips", () => {
     expect(ids(base, ["first-skill"])).toEqual([]);
@@ -94,7 +95,7 @@ describe("test-data/me-tips", () => {
     const days = githubCopilotAdapter.read(lines).activity;
     const check = p.checks!.at(-1)!;
     const r = resultOf(check);
-    const d: TipData = { check: check.answers, more: p.answers, days, fluencyOn: true, quadrant: r.quadrant?.id, fluencyScore: r.fluency };
+    const d: TipData = { check: check.answers, more: p.answers, days, quadrant: r.quadrant?.id, fluencyScore: r.fluency };
     expect(r.quadrant?.name).toBe("Grow step by step");
     const picked = pickTips(d, new Set(Object.keys(p.tipMarks ?? {}))).map((x) => x.tip.id);
     expect(picked.slice(0, 3)).toEqual(["context-first", "small-prs", "tests-that-catch"]);

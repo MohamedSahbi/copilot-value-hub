@@ -208,6 +208,11 @@ export function TeamBoardPage() {
               {unit.combined ? `${unit.teams.join(", ")} · ` : ""}{people(unit.n)} with a profile{board.movement ? ` · usage ${day(board.movement.windowStart)} to ${day(board.movement.windowEnd)}` : ""}
             </p>
           </div>
+          {/* First-time note (clueless-user rule; the one-time leader guide went in B5b): how to read every card below. */}
+          <p className="max-w-prose text-sm" data-testid="team-how-to-read">
+            <span className="font-medium">How to read this board:</span> each number is about the whole team, never one person. Use it to choose what to talk about with your team, not to rate anyone.
+            {!state.settings.countLead && <> Your own answers are left out, as set in <SettingsLink />.</>}
+          </p>
           {note && <p className="text-sm" data-testid="combined-note">{note.replace(/ Change in Settings\.$/, "")} Change in <SettingsLink />.</p>}
 
           {board.noUsage ? (

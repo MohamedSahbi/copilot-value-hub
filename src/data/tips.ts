@@ -35,8 +35,6 @@ export interface TipData {
   days: readonly ToolActivityDay[];
   /** The person's AI Fluency files, merged. Undefined when none is loaded. */
   fluency?: FluencySummary;
-  /** AI Fluency is on for the Circle (ADR-0005): off, no tip asks for the file. */
-  fluencyOn: boolean;
   /** The latest result's quadrant, when both axes have a score. */
   quadrant?: QuadrantId;
   /** The latest result's agentic fluency score, 0 to 100. */
@@ -233,7 +231,7 @@ export const TIPS: Tip[] = [
   },
   {
     id: "fluency-extension", title: "Install the AI Engineering Fluency extension", fits: [], status: "Practice", minutes: 30,
-    when: (d) => (d.fluencyOn && !d.fluency ? { source: "fluency", text: "No AI Fluency file loaded yet." } : null),
+    when: (d) => (!d.fluency ? { source: "fluency", text: "No AI Fluency file loaded yet." } : null),
     steps: ["Install AI Engineering Fluency in VS Code.", "Use Copilot normally for a week.", "Add its file in Your files, and follow the coaching tip for your weakest category."],
     check: "You know your weakest AI Fluency category.",
     learn: { label: "AI Engineering Fluency", query: "ai engineering fluency extension" }, reviewed: "2026-12-11", source: "VS Code Marketplace",

@@ -4,9 +4,6 @@ import { expectNoA11yIssues } from "./a11y";
 
 const DIR = "test-data/file-history";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 test("Files & data lists each loaded file with what it added, newest first, and the list can be cleared", async ({ page }) => {
   await page.goto("/#/files");
