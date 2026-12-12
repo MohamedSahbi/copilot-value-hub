@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { costsOn, openCostForm, openExploreTab, openSampleProfiles, inviteToExplore } from "./demo";
+import { costsOn, openCostForm, openSampleProfiles, inviteToFiles, openPageFromBoard } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // B3c, on `/value` since B5b: a typical developer cost fills the hourly cost of teams with none typed, marked Estimated (ADR-0004, decision 201).
@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a cost band fills only empty hourly costs, says Estimated, and a typed number wins", async ({ page }) => {
-  await inviteToExplore(page, "circle=Sample&view=team&cost=1");
+  await inviteToFiles(page, "circle=Sample&view=team&cost=1");
   await openSampleProfiles(page);
   await openCostForm(page);
   const bands = page.getByTestId("cost-bands");
@@ -51,7 +51,7 @@ test("a cost band fills only empty hourly costs, says Estimated, and a typed num
 });
 
 test("loading an older team pack keeps the newer costs typed here and says so", async ({ page }) => {
-  await inviteToExplore(page, "circle=Sample&view=team&cost=1");
+  await inviteToFiles(page, "circle=Sample&view=team&cost=1");
   await openSampleProfiles(page);
   await openCostForm(page);
   const team = page.getByRole("group", { name: /Customer Portal/ });
@@ -64,7 +64,7 @@ test("loading an older team pack keeps the newer costs typed here and says so", 
       department: "Example Dept", team: "Example Team", seniority: "Senior", environment: "VS Code", answers: { f1: "explorer" } }],
     costs: { currency: "EUR", teams: { "Customer Portal": { paidSeats: 99 }, "Example Team": { paidSeats: 3 } } },
   };
-  await openExploreTab(page, "Files & data");
+  await openPageFromBoard(page, "Files & data");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "pack.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
   await expect(page.getByText(/costs for Example Team, newer costs already on this page kept for Customer Portal/).first()).toBeAttached();
   await openCostForm(page);

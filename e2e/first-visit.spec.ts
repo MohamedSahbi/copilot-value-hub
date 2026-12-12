@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openSettings, openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Step B0 (ADR-0036, ADR-0037): the first visit asks one question, each answer opens a board, and Reference lists the 28 KPIs.
@@ -31,13 +32,6 @@ test("Try the demo on the first visit opens the team board with focus on its hea
   await expectNoA11yIssues(page);
 });
 
-test("Try the demo on today's landing page also opens the team board with focus on its heading", async ({ page }) => {
-  await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  await expect(page).toHaveURL(/#\/team$/);
-  await expect(page.getByRole("heading", { level: 1, name: "How is my team doing?" })).toBeFocused();
-});
-
 test("what is loaded stays when you go back to the question and open another board", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/");
@@ -55,9 +49,10 @@ test("what is loaded stays when you go back to the question and open another boa
 });
 
 test("a board doesn't offer the demo over your own files", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/first-visit/profile-runbooks-shared-with-ops.json");
   await page.getByRole("alertdialog").getByRole("button", { name: "Not now" }).click();
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(1)");
   await page.getByRole("link", { name: "Copilot Value Hub" }).click();
   await page.getByRole("link", { name: /Is AI paying off\?/ }).click();
@@ -108,23 +103,24 @@ test("a board's KPI link opens Reference at that KPI, and a KPI anchor opened in
 test("the Circle question fills Your team, names other Circles, and Not now holds for the tab (PR #44 review)", async ({ page }) => {
   const disputes = ["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`);
   const ops = "test-data/first-visit/profile-runbooks-shared-with-ops.json";
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles([...disputes, ops]);
   const dialog = page.getByRole("alertdialog", { name: 'Use the Circle "Payments"?' });
   await expect(dialog).toContainText('Your team: "Disputes". 1 file was shared with "Ops".');
   await dialog.getByRole("button", { name: "Not now" }).click();
   await page.locator('input[type="file"]').first().setInputFiles(ops);
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(3)");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 
   await page.goto("about:blank");
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles(disputes);
   const again = page.getByRole("alertdialog", { name: 'Use the Circle "Payments"?' });
   await expect(again).toContainText('Your team: "Disputes".');
   await again.getByRole("button", { name: "Use Payments" }).click();
-  await page.getByRole("tab", { name: "Settings" }).click();
-  const circle = page.getByRole("region", { name: "Your Circle" });
+  await openSettings(page);
+  const circle = page.getByRole("main");
   await expect(circle.getByLabel("Circle name")).toHaveValue("Payments");
   await expect(circle.getByLabel("Your team")).toHaveValue("Disputes");
 });

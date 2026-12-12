@@ -16,8 +16,6 @@ export const PAGES = {
   value: "/board-value",
   project: "/board-project",
   reference: "/reference",
-  start: "/start",
-  split: "/split-metrics",
   settings: "/settings",
   data: "/files-and-data",
   "whats-new": "/whats-new",

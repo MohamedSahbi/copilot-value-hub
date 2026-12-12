@@ -1,4 +1,5 @@
 import { expect, test, type Download } from "@playwright/test";
+import { openFilesAndData, openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Step B3b: what leaves the Circle (ADR-0040, ADR-0045, decisions 205 and 206). Test data: test-data/sharing-rules/.
@@ -15,11 +16,12 @@ test("a lead saves a copy to send on with codes only, and the department lead lo
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
 
   // Arrive: load the pack the lead keeps, the usage export and the delivery file.
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles([
     `${DIR}/team-pack-harbour-kept.json`, `${DIR}/delivery-osprey-by-repo-8-weeks.csv`,
     "test-data/team-board/usage-osprey-september.ndjson", "test-data/team-board/usage-osprey-october-november.ndjson",
   ]);
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(5)");
 
   // The project's code is in Azure Repos: merged PRs per person come from the delivery file, credits also in money.
@@ -34,8 +36,8 @@ test("a lead saves a copy to send on with codes only, and the department lead lo
   await page.screenshot({ path: test.info().outputPath("sharing-1-project.png"), fullPage: true });
 
   // Save: one dialog, two choices (decision 205).
-  await page.goto("/#/explore");
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.goto("/#/files");
+  await openFilesAndData(page);
   await page.getByRole("button", { name: "Save team pack" }).click();
   const dialog = page.getByRole("dialog", { name: "Save team pack" });
   await expect(dialog.getByRole("heading", { name: "For you to keep" })).toBeVisible();
@@ -73,8 +75,9 @@ test("a lead saves a copy to send on with codes only, and the department lead lo
 
   // Come back as the department lead: a fresh browser loads the copy. It reads as a team pack, team level, no lead.
   const other = await browser.newPage();
-  await other.goto("/#/explore");
+  await other.goto("/#/files");
   await other.locator('input[type="file"]').first().setInputFiles({ name: "team-pack-to-send-on.json", mimeType: "application/json", buffer: Buffer.from(sent) });
+  await openFileSection(other, "Profiles");
   await expect(other.getByRole("heading", { name: /^Profiles/ })).toContainText("(5)");
   for (const h of HANDLES) await expect(other.getByText(h)).toHaveCount(0);
   await other.getByRole("link", { name: "Value", exact: true }).click();

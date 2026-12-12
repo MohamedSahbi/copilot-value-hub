@@ -10,9 +10,8 @@ import { moreAnswers, withMoreAnswers } from "@/data/more-questions";
 import { MoreQuestionsCard } from "@/features/more-questions-card";
 import { checksFromRows, selfCheckRows } from "@/data/adapters/profiles";
 import { QUICK_ITEMS, SHARPEN_ITEMS, SUGGESTED_GAP_DAYS, changeSince, daysBetween, mergeChecks, resultOf, withAnswers } from "@/data/self-check";
-import { BoardHeader, BoardLinks } from "@/features/board-frame";
+import { BoardHeader, BoardLinks, DemoBar } from "@/features/board-frame";
 import { ownChecks, ownFluency, ownGoal, ownProfiles, useHub } from "@/features/hub-context";
-import { DemoBanner } from "@/features/landing";
 import { ChangeCard, CheckQuestions, FluencyCard, GoalCard, LearningCard, MakeProfileForm, PhaseCard, ResultCard, nextResultLine, readableDay, type PhaseState } from "@/features/me-board";
 import { DEMO_ME_ACTIVITY, myDays, myKeys, myPhases } from "@/data/my-phase";
 import { ProfileFileDialog } from "@/features/profile-file";
@@ -156,7 +155,7 @@ export function MePage() {
   // only the IDs in your own profile count (decision 175).
   // `quiet`: "Load my files" says what it loaded in one message instead of one per file. Returns true when loaded.
   const loadUsage = async (file: File, quiet = false): Promise<boolean> => {
-    if (tooBig(file, MAX_USAGE_MB)) { toast.error(`${file.name} is larger than ${MAX_USAGE_MB} MB. Ask your lead for a file with only your rows (Split metrics).`); return false; }
+    if (tooBig(file, MAX_USAGE_MB)) { toast.error(`${file.name} is larger than ${MAX_USAGE_MB} MB. Ask your lead for a file with only your rows (Files & data › Split per team).`); return false; }
     try {
       const res = await readUsageFile(file);
       if (!res.rows) { toast.error(`${file.name} has no user rows. Pick a GitHub Copilot usage export (NDJSON).`); return false; }
@@ -285,7 +284,7 @@ export function MePage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <BoardHeader b={b} />
-      {demo && <DemoBanner onLeave={leaveDemo} />}
+      {demo && <DemoBar what="teams and people" onLeave={leaveDemo} />}
 
       {mode === "quick" && (
         <CheckQuestions items={QUICK_ITEMS} title="Six quick questions" submitLabel="See my result" onDone={answered} onCancel={() => setMode("idle")}

@@ -7,64 +7,23 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CircleSetup } from "@/features/circle-setup";
 import { LiveStatus } from "@/components/live-status";
-import { PILLARS, QUESTIONS, SECTION_TOGGLES, questionsFor, type CircleSnapshot, type HubSettings, type SectionKey } from "@/data/assessment";
+import type { CircleSnapshot, HubSettings } from "@/data/assessment";
 
 export function SettingsView({ settings, profileCount, records, onChange }: { settings: HubSettings; profileCount: number; records?: { team: string; sharedWith?: CircleSnapshot }[]; onChange: (s: HubSettings) => boolean }) {
   const [status, setStatus] = useState("");
-  const onPillars = PILLARS.filter((p) => settings.enabled[p.id]).length;
-  const asked = questionsFor("Developer", PILLARS.filter((p) => settings.enabled[p.id]).map((p) => p.id)).length;
-
-  const toggle = (key: SectionKey, on: boolean) => {
-    const next = { ...settings, enabled: { ...settings.enabled, [key]: on } };
-    if (onChange(next)) setStatus(`${SECTION_TOGGLES.find((t) => t.key === key)?.label} ${on ? "on" : "off"}.`);
-  };
-
+  // "Sections" and "Leader mindset statements" went in B5c: they switched the 42 questions that B5a removed (ADR-0057).
   return (
     <div className="space-y-6">
-    <CircleSetup settings={settings} profileCount={profileCount} records={records} onChange={onChange} onStatus={setStatus} />
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section aria-labelledby="sec-h" className="rounded-lg border bg-card p-4">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="sec-h" className="font-semibold">Sections</h2>
-          <p className="text-sm text-muted-foreground tabular-nums">{onPillars} of {PILLARS.length} perspectives on · {asked} of {QUESTIONS.filter((q) => !q.leadersOnly).length} developer questions</p>
+      <CircleSetup settings={settings} profileCount={profileCount} records={records} onChange={onChange} onStatus={setStatus}>
+        <div className="flex items-start gap-3 border-t pt-4">
+          <Switch id="sw-costs" checked={settings.costs} aria-describedby="sw-costs-hint" onCheckedChange={(c) => { if (onChange({ ...settings, costs: c })) setStatus(`Costs per team ${c ? "on" : "off"}.`); }} />
+          <div className="grid gap-0.5">
+            <Label htmlFor="sw-costs">Costs per team</Label>
+            <p id="sw-costs-hint" className="text-xs text-muted-foreground">Off by default. Licences, credits, training and hourly cost, typed per team on Is AI paying off?, with the cost, break-even and return there. Members who open your Circle's invite after you turn this on are told "Your lead can see cost for this team": send it to them again.</p>
+          </div>
         </div>
-        <ul className="divide-y">
-          {SECTION_TOGGLES.map((t) => {
-            const isLastPillar = t.key !== "metrics" && settings.enabled[t.key] && onPillars === 1;
-            const count = t.key === "metrics" ? null : QUESTIONS.filter((q) => (q.pillar ?? q.gate) === t.key && !q.leadersOnly).length;
-            return (
-              <li key={t.key} className="flex items-center justify-between gap-4 py-3">
-                <Label htmlFor={`sw-${t.key}`} className="flex flex-col items-start gap-0.5 font-normal">
-                  <span className="font-medium">{t.label}</span>
-                  <span className="text-xs text-muted-foreground">{count === null ? "Usage columns, matching and usage axis" : `${count} questions`}</span>
-                </Label>
-                <Switch id={`sw-${t.key}`} checked={settings.enabled[t.key]} disabled={isLastPillar} onCheckedChange={(c) => toggle(t.key, c)} />
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      <div className="space-y-6">
-      <section aria-labelledby="lead-h" className="rounded-lg border bg-card p-4">
-        <h2 id="lead-h" className="mb-1 font-semibold">Leader tools</h2>
-        <ul className="divide-y">
-          {([
-            ["mindsetQuestions", "Leader mindset statements", "2 extra questions for leaders, scored under Time & enablement"],
-            ["costs", "Costs per team", "Off by default. Licences, credits, training and hourly cost, typed per team on Is AI paying off?, with the cost, break-even and return there. Members who open your Circle's invite after you turn this on are told \"Your lead can see cost for this team\": send it to them again."],
-          ] as const).map(([key, label, hint]) => (
-            <li key={key} className="flex items-center justify-between gap-4 py-3">
-              <Label htmlFor={`sw-${key}`} className="flex flex-col items-start gap-0.5 font-normal">
-                <span className="font-medium">{label}</span>
-                <span className="text-xs text-muted-foreground">{hint}</span>
-              </Label>
-              <Switch id={`sw-${key}`} checked={settings[key]} onCheckedChange={(c) => { if (onChange({ ...settings, [key]: c })) setStatus(`${label} ${c ? "on" : "off"}.`); }} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      </CircleSetup>
       <ForgetMe />
-      </div>
-    </div>
       <LiveStatus>{status}</LiveStatus>
     </div>
   );
@@ -74,9 +33,11 @@ export function SettingsView({ settings, profileCount, records, onChange }: { se
 function ForgetMe() {
   const confirm = useConfirm();
   return (
-    <section aria-labelledby="forget-h" className="rounded-lg border bg-card p-4">
-      <h2 id="forget-h" className="mb-1 font-semibold">This device</h2>
-      <p className="mb-3 text-sm text-muted-foreground">This browser keeps only your GitHub handle and your settings. Profiles, answers and usage data are gone when you close the tab.</p>
+    <section aria-labelledby="forget-h" className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
+      <div className="flex-1 space-y-1">
+        <h2 id="forget-h" className="font-semibold">This device</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">This browser keeps only your GitHub handle and your settings. Profiles, answers and usage data are gone when you close the tab.</p>
+      </div>
       <Button variant="outline" onClick={async () => {
         if (!(await confirm({
           title: "Forget me on this device?",

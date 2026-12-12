@@ -402,7 +402,7 @@ export function ProjectBoardPage() {
               <p className="text-sm">{`${people(board!.roster)} on the roster. Numbers show from ${board!.floor} people (the Circle's "Hide teams with fewer than ${board!.floor} people"), so no one can be picked out. Add the people working on it, or change the number in Settings.`}</p>
               <div className="flex flex-wrap gap-3">
                 <Button onClick={() => setEditing(draftOf(scope))}><Pencil aria-hidden="true" />Edit project</Button>
-                <Button variant="outline" asChild><Link to="/explore" state={{ tab: "settings" }}>Settings</Link></Button>
+                <Button variant="outline" asChild><Link to="/settings">Settings</Link></Button>
               </div>
             </section>
           ) : !board!.now && !review ? (

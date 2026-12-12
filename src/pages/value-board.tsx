@@ -14,7 +14,7 @@ import { addDemo, hasDemo, nothingLoaded, removeDemo, shownCosts } from "@/data/
 import { MIN_MERGED_PRS } from "@/data/delivery";
 import { MAX_STORIES, MONEY_MAX, VALUE_TYPES, cleanStory, mergeStories, storiesSummary, type ValueStory, type ValueType } from "@/data/stories";
 import { relChange, valueBoard, type CostLine, type Delivered, type TimeSaved, type ValueShown } from "@/data/value-board";
-import { BoardHeader, BoardLinks, SettingsLink } from "@/features/board-frame";
+import { BoardHeader, BoardLinks, SettingsLink, DemoBar } from "@/features/board-frame";
 import { HowSure, Tile } from "@/features/board-tile";
 import { useHub } from "@/features/hub-context";
 import { KitDownload } from "@/features/kit";
@@ -419,13 +419,7 @@ export function ValueBoardPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6 print:max-w-none print:p-0">
       <BoardHeader b={b} />
 
-      {demo && (
-        <section aria-label="Demo" className="flex flex-wrap items-center gap-3 rounded-md border border-primary/50 bg-accent/60 px-4 py-3 text-sm">
-          <PlayCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p className="flex-1"><span className="font-medium">Demo.</span> These teams, numbers and stories are invented. Anything you add yourself stays when you leave the demo.</p>
-          <Button variant="ghost" size="sm" className="print:hidden" onClick={() => commit(removeDemo)}>Leave the demo</Button>
-        </section>
-      )}
+      {demo && <DemoBar what="teams, numbers and stories" onLeave={() => commit(removeDemo)} />}
 
       {blank ? (
         <section aria-labelledby="value-empty-h" className="space-y-3 rounded-lg border bg-muted/40 p-5">
@@ -433,7 +427,7 @@ export function ValueBoardPage() {
           <p className="text-sm">This board needs {DELIVERY_FILE} for work delivered, time to ship and failed releases; {PROFILES} for the time people say they save; and {USAGE_FILE} for phases. Everything stays in this browser tab.</p>
           <div className="flex flex-wrap items-center gap-3">
             {/* Same order on every board: your own first step, then the demo (decision 142). */}
-            <Button asChild><Link to="/explore" state={{ tab: "data" }}><FolderOpen aria-hidden="true" />Load files</Link></Button>
+            <Button asChild><Link to="/files"><FolderOpen aria-hidden="true" />Load files</Link></Button>
             <Button variant="secondary" onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>
           </div>
           <p className="text-sm text-muted-foreground">The demo shows invented teams, numbers and stories, so you can picture this board.</p>
@@ -479,7 +473,7 @@ export function ValueBoardPage() {
           <Section id="cost-h" title="What it costs">
             {!state.settings.costs ? (
               <p className="rounded-lg border p-4 text-sm" data-testid="cost-off">
-                Cost is off for this Circle, so no cost shows here. A lead who turns on "Costs per team" in <Link to="/explore" state={{ tab: "settings" }} className="underline underline-offset-4 hover:text-foreground">Settings</Link> sees this month's cost, break-even hours and the return, for teams of {v.floor} people or more.
+                Cost is off for this Circle, so no cost shows here. A lead who turns on "Costs per team" in <Link to="/settings" className="underline underline-offset-4 hover:text-foreground">Settings</Link> sees this month's cost, break-even hours and the return, for teams of {v.floor} people or more.
               </p>
             ) : v.cost ? <CostTile c={v.cost} share={costs.share} onShare={setShare} scope={unit?.label} /> : (
               <p className="rounded-lg border p-4 text-sm" data-testid="cost-none">
@@ -496,7 +490,7 @@ export function ValueBoardPage() {
           {!d && (
             <section aria-labelledby="kit-h" className="space-y-2 rounded-lg border p-4 text-sm print:hidden">
               <h2 id="kit-h" className="text-base font-semibold tracking-tight">Make the delivery file</h2>
-              <p>Your AI agent makes it with the delivery kit, from Azure DevOps or GitHub. It has teams and weeks in it, no names. Then load it in <Link to="/explore" state={{ tab: "data" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</p>
+              <p>Your AI agent makes it with the delivery kit, from Azure DevOps or GitHub. It has teams and weeks in it, no names. Then load it in <Link to="/files" state={{ section: "delivery" }} className="underline underline-offset-4 hover:text-foreground">Files & data</Link>.</p>
               <KitDownload />
             </section>
           )}

@@ -13,7 +13,7 @@ export interface FileEntry {
   outcome: FileOutcome;
   /** What it added, or why it was not loaded, in plain words. */
   detail: string;
-  /** Where it was loaded: Files & data (and the landing page), or Split metrics. */
+  /** Where it was loaded: Files & data, or its Split per team entry. */
   from: "files" | "split";
 }
 
@@ -29,7 +29,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** What one file added to the page. */
 /** `notes`: what is worth knowing about what was read, for example where GitHub's phase differs from ours. */
-export interface Added { profiles?: number; users?: number; repos?: number; costs?: boolean; settings?: boolean; notes?: readonly string[]; /** For example "delivery data for 2 teams, 8 weeks". */ delivery?: string }
+export interface Added { profiles?: number; users?: number; repos?: number; costs?: boolean; settings?: boolean; /** An AI Fluency file, which goes to your own page. */ fluency?: boolean; notes?: readonly string[]; /** For example "delivery data for 2 teams, 8 weeks". */ delivery?: string }
 
 /** What one file added, for example "3 profiles, usage for 2 users, costs". */
 export function describeAdded(p: Added): string {
@@ -40,6 +40,7 @@ export function describeAdded(p: Added): string {
     p.costs ? "costs" : "",
     p.delivery ?? "",
     p.settings ? "Circle settings" : "",
+    p.fluency ? "your AI Fluency file, for Where am I with AI?" : "",
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : "nothing new";
 }

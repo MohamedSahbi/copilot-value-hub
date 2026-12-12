@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { openDemo, inviteToExplore } from "./demo";
+import { openDemo, inviteToFiles, openSettings, openFilesAndData, openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 test("usage rows that don't match are listed, and the lead pairs them by hand (ADR-0021)", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await inviteToExplore(page, "circle=Sample&view=person");
+  await inviteToFiles(page, "circle=Sample&view=person");
   await openDemo(page);
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFilesAndData(page);
 
   // Synthetic usage export: one sample handle in capitals, one with an EMU-style ending, one stranger, one broken line.
   const ndjson = [
@@ -18,6 +18,7 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
   await page.locator('input[type="file"]').setInputFiles({ name: "usage.ndjson", mimeType: "application/x-ndjson", buffer: Buffer.from(ndjson) });
 
   await expect(page.getByRole("note")).toContainText("usage.ndjson: 1 line skipped: 1 not JSON");
+  await openFileSection(page, "Usage export");
   const match = page.getByRole("region", { name: "Match usage data to profiles" });
   await expect(match.getByRole("heading", { name: /Unmatched usage rows/ })).toContainText("(2)");
 
@@ -37,10 +38,10 @@ test("usage rows that don't match are listed, and the lead pairs them by hand (A
 });
 
 test("hide teams with fewer than N people: 5 by default, travels in the invite and is told to members (ADR-0044)", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await openDemo(page);
-  await page.getByRole("tab", { name: "Settings" }).click();
-  const circle = page.getByRole("region", { name: "Your Circle" });
+  await openSettings(page);
+  const circle = page.getByRole("main");
   await circle.getByLabel("Circle name").fill("Platform");
   await circle.getByLabel("Circle name").blur();
   await expect(circle.getByLabel("Invite link")).toHaveValue(/min=5&cost=0$/);
@@ -80,8 +81,9 @@ test("small teams are combined into one team on /team, never picked one by one, 
 });
 
 test("a whole Circle under N shows only the empty state on /team, with no team and no combined row (ADR-0044)", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/small-teams/circle-two-teams-of-two.json");
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(4)");
   await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Team", exact: true }).click();
   await expect(page.getByRole("main")).toContainText("No team to show yet");
@@ -94,42 +96,45 @@ test("a whole Circle under N shows only the empty state on /team, with no team a
 test("the lead lists direct reports: who shared, who we wait for, files from outside (ADR-0033)", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await openDemo(page);
-  await page.getByRole("tab", { name: "Settings" }).click();
-  const circle = page.getByRole("region", { name: "Your Circle" });
+  await openSettings(page);
+  const circle = page.getByRole("main");
   await circle.getByLabel("You (the lead)").fill("@Dev-Tomas-Sample");
-  await circle.getByLabel("Your direct reports").fill("dev-lucie-sample, dev-marek-sample\nnobody-yet <b>");
-  await circle.getByLabel("Your direct reports").blur();
+  await circle.getByLabel("Your direct reports", { exact: true }).fill("dev-lucie-sample, dev-marek-sample\nnobody-yet <b>");
+  await circle.getByLabel("Your direct reports", { exact: true }).blur();
   await expect(circle.getByText("Not GitHub handles or work emails, left out: <b>.")).toBeVisible();
   await circle.getByRole("switch", { name: "Count my own answers in the team average" }).click();
   await expectNoA11yIssues(page, "#circle-h");
 
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await openFilesAndData(page);
+  await openFileSection(page, "Profiles");
   await expect(page.getByTestId("waiting-for")).toContainText("2 of 3 direct reports shared.");
+  await openFileSection(page, "Profiles");
   await expect(page.getByTestId("waiting-for")).toContainText("Waiting for: nobody-yet");
   await expect(page.getByRole("rowheader", { name: /Tomáš Brož/ })).toContainText("Lead");
   await expect(page.getByText("Not in your Circle").first()).toBeVisible();
   await page.getByRole("button", { name: "Add to Circle: dev-anna-sample" }).click();
+  await openFileSection(page, "Profiles");
   await expect(page.getByTestId("waiting-for")).toContainText("3 of 4");
   await expectNoA11yIssues(page);
 
   // The lead is remembered, the list of reports is not.
   await page.reload();
   await openDemo(page);
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openSettings(page);
   await expect(circle.getByLabel("You (the lead)")).toHaveValue("dev-tomas-sample");
-  await expect(circle.getByLabel("Your direct reports")).toHaveValue("");
+  await expect(circle.getByLabel("Your direct reports", { exact: true })).toHaveValue("");
   expect(await page.evaluate(() => localStorage.getItem("cvh:settings"))).not.toContain("dev-lucie-sample");
   expect(errors).toEqual([]);
 });
 
 test("the lead's handle and the handle saved on this device prefill each other (PR #20 review)", async ({ page }) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("cvh:handle", "ana-dev"); sessionStorage.setItem("seeded", "1"); } });
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await openDemo(page);
-  await page.getByRole("tab", { name: "Settings" }).click();
-  const circle = page.getByRole("region", { name: "Your Circle" });
+  await openSettings(page);
+  const circle = page.getByRole("main");
   await circle.getByRole("button", { name: "Use ana-dev, the handle saved on this device" }).click();
   await expect(circle.getByLabel("You (the lead)")).toHaveValue("ana-dev");
   await expectNoA11yIssues(page, "#circle-h");
@@ -138,7 +143,7 @@ test("the lead's handle and the handle saved on this device prefill each other (
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await openDemo(page);
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openSettings(page);
   await circle.getByLabel("You (the lead)").fill("lee-lead");
   await circle.getByLabel("You (the lead)").blur();
   expect(await page.evaluate(() => localStorage.getItem("cvh:handle"))).toBe("lee-lead");
@@ -146,7 +151,7 @@ test("the lead's handle and the handle saved on this device prefill each other (
 
 test("a page with no Circle is offered the one the loaded profile files were shared with; a Circle already set is kept", async ({ page }) => {
   const files = ["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`);
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles(files);
   const dialog = page.getByRole("alertdialog", { name: 'Use the Circle "Payments"?' });
   await expect(dialog).toContainText("team level, teams with fewer than 5 people hidden");
@@ -155,30 +160,30 @@ test("a page with no Circle is offered the one the loaded profile files were sha
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   await expectNoA11yIssues(page);
   await dialog.getByRole("button", { name: "Use Payments" }).click();
-  await page.getByRole("tab", { name: "Settings" }).click();
-  const circle = page.getByRole("region", { name: "Your Circle" });
+  await openSettings(page);
+  const circle = page.getByRole("main");
   await expect(circle.getByLabel("Circle name")).toHaveValue("Payments");
   await expect(circle.getByRole("combobox", { name: "Hide teams with fewer than 5 people" })).toBeVisible();
 });
 
 test("Not now leaves Settings as they were", async ({ page }) => {
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles(["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`));
   await page.getByRole("alertdialog", { name: 'Use the Circle "Payments"?' }).getByRole("button", { name: "Not now" }).click();
-  await page.getByRole("tab", { name: "Settings" }).click();
-  await expect(page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name")).toHaveValue("");
+  await openSettings(page);
+  await expect(page.getByRole("main").getByLabel("Circle name")).toHaveValue("");
 });
 
 test("a Circle already set is never changed by a loaded profile file", async ({ page }) => {
   const files = ["1", "2"].map((n) => `test-data/small-teams/profile-disputes-${n}-shared-at-5.json`);
-  await page.goto("/#/explore");
-  await page.getByRole("button", { name: "Set up your Circle" }).click();
-  await page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name").fill("Mine");
-  await page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name").blur();
-  await page.getByRole("tab", { name: "Files & data" }).click();
+  await page.goto("/#/settings");
+  await page.getByRole("main").getByLabel("Circle name").fill("Mine");
+  await page.getByRole("main").getByLabel("Circle name").blur();
+  await openFilesAndData(page);
   await page.locator('input[type="file"]').first().setInputFiles(files);
+  await openFileSection(page, "Profiles");
   await expect(page.getByRole("heading", { name: /^Profiles/ })).toContainText("(2)");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Settings" }).click();
-  await expect(page.getByRole("region", { name: "Your Circle" }).getByLabel("Circle name")).toHaveValue("Mine");
+  await openSettings(page);
+  await expect(page.getByRole("main").getByLabel("Circle name")).toHaveValue("Mine");
 });

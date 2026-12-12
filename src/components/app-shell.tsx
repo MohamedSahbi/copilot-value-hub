@@ -23,6 +23,7 @@ function OutLink({ href, children, onClick }: { href: string; children: string; 
 /** On every page, so each board is one click away, also from today's views (Mohamed, 9 Dec: "once you leave /me you never find your way back"). */
 const MENU = [
   { to: "/me", label: "Me" }, { to: "/team", label: "Team" }, { to: "/value", label: "Value" }, { to: "/project", label: "Project" }, { to: "/reference", label: "Reference" },
+  { to: "/files", label: "Files & data" }, { to: "/settings", label: "Settings" },
 ] as const;
 
 /** Where a page can put a control in the sticky header, beside the theme switch. */

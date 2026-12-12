@@ -164,11 +164,12 @@ Headings are short sentences in sentence case. Small eyebrow labels (label size,
 ## Layout
 
 - Content sits in a centred column with 16 px side padding (24 px from `sm`). Two widths, chosen on purpose (Q2, F19):
-  - **Menu pages** (the boards and Reference): `max-w-5xl`, 976 px of content. Wide enough for two cards side by side, and the same for every page in the menu, so the column doesn't jump when you switch.
+  - **Menu pages** (the boards, Reference, Files & data and Settings): `max-w-5xl`, 976 px of content. Wide enough for two cards side by side, and the same for every page in the menu, so the column doesn't jump when you switch.
   - **Reading pages** (Start and What's new): `max-w-4xl`, 848 px, centred, for one question or a list of releases. Paragraphs inside any page stay at `max-w-prose`.
-  - The header and footer span `max-w-7xl`. The old tabs at `/explore` also use it until B5 joins them to the boards.
+  - The header and footer span `max-w-7xl`.
 - A sticky 56 px header holds the name on the left and page controls ("On this page", theme switch) on the right: the top right is where the eye goes after the name (Z pattern).
-- Tabs under the header switch views; each view is a stack of cards with 16-24 px gaps.
+- A page where you go to do one thing among several (Files & data, decision 227) shows a side list, like a settings page: one kind of thing at a time, so nothing is lost down a long page. Scroll is for reading, not for finding a control. Below `md` the list sits above the content.
+- Long tables show 10 rows a page, with a choice of 20, and a search box above them (`table-pager.tsx`). The line under the table says which rows show, or how many match the search.
 - **One hero per board** (Mohamed, 9 Dec, decision 181): a board opens with one full-width hero card, the only card with a Quiet Wash fill, giving the answer in Headline size with its number, its words and its source. Supporting cards sit two across from `md`. Cards that still wait for a setting come after the answer; a board that takes files names them all in one "Your files" card after the answer, in the same place in every state, and that card is the only place that loads or removes them (`/me`, ADR-0056). One green button per screen: the hero's step. A card with nothing to show yet is not drawn: the hero says in one line what will fill it. Never more than three plain full-width cards in a row.
 - Tables fit the screen without sideways scrolling down to 1024 px: fixed columns, wrapping headers. Only phones scroll a table.
 - Side panels ("Where to invest", the open "On this page" box) sit beside the main column only on very wide screens (1536 px and 1700 px); below that they stack or fold into a button.
@@ -189,7 +190,7 @@ Soft but not round: `--radius` is 0.5rem. Buttons and inputs use `md` (0.4rem), 
 - **Inputs**: 36 px high, Control Edge border, labels above, help text below in pencil grey.
 - **Badges**: label size, pill-shaped (`full`). The component's default is the green fill; on screens they are almost always `outline`, or carry a status tint or score level. The low head count warning and score levels use them; Solid, Measured and Estimated always follow the words "How sure:" (see How sure).
 - **Score cell**: the level's pale fill and dark text; the overall score gets an inset outline instead of a different shape.
-- **Demo bar** (`DemoBar` in `board-frame.tsx`): a strip with a green edge under the board's heading while the demo is on. It says what the demo invents and offers "Leave the demo". `/explore`'s bar also offers "Open the sample profile", since only that page shows one profile.
+- **Demo bar** (`DemoBar` in `board-frame.tsx`): a strip with a green edge under the board's heading while the demo is on. It says what the demo invents and offers "Leave the demo". The same bar on every page.
 - **Change since the start** (`/value`, decision 204): a change says what it means in words, and an arrow shows only which way the number moved ("▼ 11% faster", "▲ 12% more", "1 point fewer"). Never red or green for better or worse. Usage and phases get counts and plain changes ("+3"), never arrows: they are signals, not targets.
 - **Empty states**: say what is missing, which file or step fills it, and offer the next action as a button (often "Try the demo").
 

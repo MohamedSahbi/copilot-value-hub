@@ -1,9 +1,12 @@
-import { hasDemo, mergeOverDemo, ownCosts, removeDemo } from "@/data/demo";
+import { hasDemo, mergeOverDemo, nothingLoaded, ownCosts, removeDemo } from "@/data/demo";
 import { EMPTY_COSTS, currencyChoices, hasCostsOrClears, mergeCosts, type Costs } from "@/data/costs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { FileSection } from "@/data/file-sections";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
-import { Download, FileUp, Link2Off, Trash2 } from "lucide-react";
+import { Download, FileUp, Link2Off, PlayCircle, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,20 +16,24 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { EmptyState } from "@/components/states";
 import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
-import { enabledPillars, overall, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
-import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
+import type { HubSettings, Response } from "@/data/assessment";
+import { MAX_FILE_MB, MAX_USAGE_MB, extractFluency, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
+import { kindOfText } from "@/data/my-files";
+import { sameExport } from "@/data/fluency";
+import { MAX_MACHINES } from "@/data/schemas";
 import { cleanSuffix, emailKey, handleKey, matchUsage, personKey, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
 import { addMember, cleanHandle, hasRoom, roster } from "@/data/roster";
 import { describeSkipped, skippedCount } from "@/data/schemas";
-import { FileButton, HowCalculated, LevelBadge, StorageNote } from "@/features/shared";
+import { FileButton, HowCalculated, StorageNote } from "@/features/shared";
+import { TablePager, TableSearch, usePagedRows } from "@/components/table-pager";
 import { download, slug, today } from "@/features/util";
 import { parseCsv, toCsv } from "@/lib/csv";
 import { track } from "@/lib/stats";
 import { addFileEntries, fileEntry, outcomeFor, type Added, type FileEntry } from "@/data/file-history";
 import { FileHistory } from "@/features/file-history";
 import { circleQuestion, offerCircle, offerDetails, withCircle } from "@/data/circle-from-files";
-import { useHub } from "@/features/hub-context";
+import { ownFluency, useHub } from "@/features/hub-context";
 import { mergeActivity, mergeRepoActivity, type DeliveryRecord, type RepoActivityDay, type ToolActivityDay } from "@/data/canonical";
 import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery } from "@/data/delivery";
 import { MAX_STORIES, mergeStories, type ValueStory } from "@/data/stories";
@@ -67,16 +74,19 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
 }
 
 /** `realProfiles`: profiles people shared (not the sample); a view change from a team pack then needs a confirm (ADR-0010). */
-/** `incoming`: files picked or dropped on the landing page, read here once when the tab opens. */
-export function DataView({ state, commit, realProfiles, incoming, onIncomingRead }: {
-  state: HubState; commit: Commit; realProfiles: number; incoming?: File[] | null; onIncomingRead?: () => void;
+/**
+ * `onDemo`: "Try the demo", offered beside "Load files" while nothing is loaded. `split`: the card that splits the
+ * company usage export per team, shown under its own entry. `initial`: the entry to open first.
+ */
+export function DataView({ state, commit, realProfiles, onDemo, split, initial = "all" }: {
+  state: HubState; commit: Commit; realProfiles: number; onDemo: () => void; split: ReactNode; initial?: FileSection;
 }) {
+  const [section, setSection] = useState<FileSection>(initial);
   const { records, metrics, settings } = state;
-  const pillars = enabledPillars(settings);
   // Team level: files are listed so the lead can manage them, but no single scores or profiles (ADR-0010).
   const teamLevel = settings.visibility === "team";
   const confirm = useConfirm();
-  const { circleOfferDeclined, declineCircleOffer } = useHub();
+  const { circleOfferDeclined, declineCircleOffer, ownIds, myFluency, setMyFluency } = useHub();
   const [msg, setMsg] = useState("");
   const [seq, setSeq] = useState(0);
   const [skipNotes, setSkipNotes] = useState<string[]>([]);
@@ -106,6 +116,32 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
   };
   // Profiles that a usage login can still be paired with: those with a handle and no usage row yet.
   const pairable = match.unmatchedProfiles.filter((r) => handleKey(r.handle));
+  // Every file this page takes, what is loaded from it, and which boards it fills (B5c, "All files").
+  const nothingYet = nothingLoaded(state) && !state.delivery.length && !state.repoActivity.length;
+  const fluencyCount = ownFluency(records, ownIds, myFluency).length;
+  const repoCount = new Set(state.repoActivity.map((d) => d.repo_key)).size;
+  const usageDays = metrics.reduce((n, m) => Math.max(n, m.days), 0);
+  const kinds = [
+    { file: "Profile files, team packs and CSV exports", loaded: records.length ? `${records.length} ${records.length === 1 ? "profile" : "profiles"}` : "", fills: "Every board: who is in each team, and their answers" },
+    { file: "GitHub usage export (NDJSON)", loaded: metrics.length ? `${metrics.length} users, ${usageDays} days` : "", fills: "Phases and credits on every board" },
+    { file: "AI Fluency file", loaded: fluencyCount ? `${fluencyCount} on your own page` : "", fills: "Where am I with AI? only: it is about you" },
+    { file: "Delivery file (CSV)", loaded: state.delivery.length ? describeDelivery(state.delivery).replace(/^delivery data for /, "") : "", fills: "Time to first review on How is my team doing?, and Is AI paying off?" },
+    { file: "GitHub repository report (NDJSON)", loaded: repoCount ? `${repoCount} ${repoCount === 1 ? "repository" : "repositories"}` : "", fills: "How is AI helping my project?" },
+  ];
+  const deliveryTeams = new Set(state.delivery.map((r) => r.team_key)).size;
+  const SECTIONS: { id: FileSection; label: string; count?: string }[] = [
+    { id: "all", label: "All files" },
+    { id: "profiles", label: "Profiles", count: records.length ? String(records.length) : undefined },
+    { id: "usage", label: "Usage export", count: metrics.length ? String(metrics.length) : undefined },
+    { id: "fluency", label: "AI Fluency", count: fluencyCount ? String(fluencyCount) : undefined },
+    { id: "delivery", label: "Delivery data", count: deliveryTeams ? `${deliveryTeams} ${deliveryTeams === 1 ? "team" : "teams"}` : undefined },
+    { id: "repos", label: "Repository report", count: repoCount ? String(repoCount) : undefined },
+    { id: "split", label: "Split per team" },
+  ];
+  // The two long tables page at 10 rows (or 20) with a search box (Mohamed, 10 Dec).
+  const profileRows = usePagedRows(records, (r) => [r.name, r.handle, r.email, r.role, r.team]);
+  const sortedMetrics = useMemo(() => [...metrics].sort((a, b) => a.login.localeCompare(b.login)), [metrics]);
+  const metricRows = usePagedRows(sortedMetrics, (m) => [m.login]);
 
   const onFiles = async (files: File[]) => {
     const profiles: Response[] = [];
@@ -126,6 +162,8 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
     const notes: string[] = [];
     // Per file for "Files loaded in this tab": what it added, and every reason, without the file name.
     const read: { file: File; added: Added; reasons: string[] }[] = [];
+    // AI Fluency files this load adds, so one load of several files keeps the per-machine limit.
+    const fluencyBatch: ReturnType<typeof extractFluency>[] = [];
     for (const [fi, file] of files.entries()) {
       const lower = file.name.toLowerCase();
       const added: Added = {};
@@ -148,7 +186,20 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
           added.repos = new Set(res.repos.map((d) => d.repo_key)).size;
           added.notes = phaseNotes(res.activity, res.warnings);
         } else if (lower.endsWith(".json")) {
-          const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
+          const text = await file.text();
+          // An AI Fluency file is about one person: it goes to your own page, as "Load my files" there does (B5c).
+          if (kindOfText(text) === "fluency") {
+            const f = extractFluency(JSON.parse(text), file.name);
+            const have = [...ownFluency(records, ownIds, myFluency), ...fluencyBatch];
+            if (have.some((x) => sameExport(x, f))) { note("this AI Fluency file is already loaded"); continue; }
+            if (have.length >= MAX_MACHINES) { problem(`up to ${MAX_MACHINES} AI Fluency files, one per machine`); continue; }
+            fluencyBatch.push(f);
+            setMyFluency((cur) => (cur.some((x) => sameExport(x, f)) ? cur : [...cur, f]));
+            added.fluency = true;
+            track("fluency-attached");
+            continue;
+          }
+          const res = parseHubJson(JSON.parse(text), `imp-${Date.now().toString(36)}-${fi}`);
           if (res.error) { problem(res.error); continue; }
           // A pack with only cleared teams still counts: a newer clear empties older costs here.
           const packCosts = res.costs && hasCostsOrClears(res.costs) ? res.costs : undefined;
@@ -206,6 +257,12 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
     if (storyIds.size > MAX_STORIES) notes.push(`only the newest ${MAX_STORIES} of ${storyIds.size} value stories are kept`);
     if (problems.length) toast.error(problems.join(" · "));
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
+    const fluencyAdded = read.filter((x) => x.added.fluency).length;
+    if (fluencyAdded) {
+      const m = `${fluencyAdded === 1 ? "Your AI Fluency file goes" : `${fluencyAdded} AI Fluency files go`} to your own page, Where am I with AI?: it is about you, not the team.`;
+      toast.success(m);
+      announce(m);
+    }
     // A pack with costs only (no profiles or usage) still loads its costs.
     if (!goesAhead) return;
     // A page with no Circle yet is offered the one the loaded profiles were shared with. A Circle already set never changes here.
@@ -303,17 +360,6 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
     }
   };
 
-  // Read the landing page's files once. The ref keeps the latest reader, so the effect runs only when new files arrive.
-  const read = useRef(onFiles);
-  const handled = useRef<File[] | null>(null);
-  useEffect(() => { read.current = onFiles; });
-  useEffect(() => {
-    if (!incoming?.length || handled.current === incoming) return;
-    handled.current = incoming;
-    onIncomingRead?.();
-    void read.current(incoming);
-  }, [incoming, onIncomingRead]);
-
   const name = slug(settings.circleName || "circle");
   // Exports hold only the person's own data, never the demo's invented people, usage or costs.
   const demoOn = hasDemo(state);
@@ -332,9 +378,11 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <FileButton label="Load files" multiple accept=".json,.ndjson,.jsonl,.csv" icon={FileUp} onFiles={(f) => void onFiles(f)} />
+          <FileButton label="Load files" multiple accept=".json,.ndjson,.jsonl,.csv" icon={FileUp} onFiles={(f) => void onFiles(f)} />
+          {/* Your own step first, then the demo, as on every board (decision 142). */}
+          {nothingYet && <Button variant="secondary" onClick={onDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>}
         <SavePackDialog empty={!own.records.length} demoOn={demoOn} costsOn={settings.costs} onKeep={() => {
           const secret = secretForFiles();
           download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, packExtra(secret)), null, 2), "application/json");
@@ -358,9 +406,9 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
           if (leftOut) toast.warning(leftOutText(leftOut));
           track("csv-exported");
         })()}><Download aria-hidden="true" />Export CSV</Button>
-        <div className="ml-auto"><StorageNote /></div>
-      </div>
-      <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, GitHub's repository report (NDJSON, for projects), the delivery file (CSV) and CSV exports. Several files at once.</p>
+          <div className="ml-auto"><StorageNote /></div>
+        </div>
+      <p className="text-sm text-muted-foreground">Load any kind of file in the list, one or several at once: the page tells each file by what is inside it, not by its name.</p>
       {demoOn && <p className="text-sm text-muted-foreground" data-testid="demo-export-note">The demo's invented people, usage and costs are left out of the team pack and the CSV export: they hold only what you loaded or typed in. A demo team whose costs you changed counts as yours, with its other numbers.</p>}
       <LiveStatus>{msg ? `${msg} ${seq}` : ""}</LiveStatus>
       {skipNotes.length > 0 && (
@@ -370,8 +418,42 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
         </div>
       )}
 
-      <FileHistory files={state.files} onClear={() => { if (commit((cur) => ({ ...cur, files: [] }))) announce("List of loaded files cleared."); }} />
 
+      {/* A side list, like a settings page: one kind of file at a time, so nothing is lost down a long page (decision 227). */}
+      <Tabs value={section} onValueChange={(v) => setSection(v as FileSection)} orientation="vertical" className="flex flex-col gap-4 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start">
+        <TabsList aria-label="Kinds of file" variant="line" className="w-full items-stretch rounded-lg border bg-card p-1">
+          {SECTIONS.map((x) => (
+            <TabsTrigger key={x.id} value={x.id} className="justify-between gap-3 px-3 py-2 after:bg-primary data-[state=active]:font-semibold data-[state=active]:text-foreground">
+              <span className="truncate">{x.label}</span>
+              {x.count && <span className="text-xs font-normal text-muted-foreground tabular-nums">{x.count}</span>}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <div className="min-w-0">
+        <TabsContent value="all" className="space-y-6">
+          <section aria-labelledby="files-h" className="space-y-3">
+            <h2 id="files-h" className="font-semibold">All files</h2>
+            <p className="text-sm text-muted-foreground">What this page takes, what is loaded, and which boards read it.</p>
+            <div className="overflow-x-auto rounded-md border bg-card">
+              <Table className="[&_td]:whitespace-normal [&_th]:whitespace-normal">
+                <TableCaption className="sr-only">The files this page takes, what is loaded, and what they fill</TableCaption>
+                <TableHeader><TableRow><TableHead scope="col">File</TableHead><TableHead scope="col">Loaded</TableHead><TableHead scope="col">Fills</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {kinds.map((k) => (
+                    <TableRow key={k.file}>
+                      <TableHead scope="row" className="font-medium">{k.file}</TableHead>
+                      <TableCell className="tabular-nums">{k.loaded || <span className="text-muted-foreground">Not loaded</span>}</TableCell>
+                      <TableCell className="text-muted-foreground">{k.fills}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+          <FileHistory files={state.files} onClear={() => { if (commit((cur) => ({ ...cur, files: [] }))) announce("List of loaded files cleared."); }} />
+
+        </TabsContent>
+        <TabsContent value="profiles">
       <section aria-labelledby="resp-h" className="space-y-2">
         <h2 id="resp-h" className="font-semibold">Profiles <span className="font-normal text-muted-foreground tabular-nums">({records.length})</span></h2>
         {records.some((r) => r.sharedWith?.visibility === "team") && !teamLevel && <p className="max-w-prose rounded-md border border-red-700 p-2 text-sm">Some people shared their profile expecting team level, but this page shows each person. Switch to team level in Settings, or ask them first.</p>}
@@ -386,26 +468,27 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
             {circle.noId.length > 0 && <p className="mt-1 text-muted-foreground">{circle.noId.length} {circle.noId.length === 1 ? "profile has" : "profiles have"} no GitHub handle or work email, so {circle.noId.length === 1 ? "it isn't" : "they aren't"} matched to your list. Someone on "Waiting for" may already have shared.</p>}
           </div>
         )}
-        {records.length === 0 ? <EmptyState title="No profiles" description="Load files or fill in the assessment." /> : (
+        {records.length === 0 ? <EmptyState title="No profiles" description="Load profile files or a team pack above." /> : (<>
+          <TableSearch id="resp-search" label="Search profiles" placeholder="Search name, handle, role or team" value={profileRows.query} onChange={profileRows.setQuery} />
           <div className="overflow-x-auto rounded-lg border bg-card">
-            <Table>
-              <TableCaption className="sr-only">All self-assessment profiles</TableCaption>
+            {/* Headers and cells wrap, so the table fits a laptop screen without sideways scrolling (DESIGN.md, Layout). */}
+            <Table className="[&_td:not(:last-child)]:whitespace-normal [&_th]:whitespace-normal">
+              <TableCaption className="sr-only">All profiles</TableCaption>
               <TableHeader><TableRow>
                 <TableHead scope="col">Name</TableHead><TableHead scope="col">GitHub handle and work email</TableHead><TableHead scope="col">Role</TableHead><TableHead scope="col">Team</TableHead>
-                <TableHead scope="col">Submitted</TableHead>{!teamLevel && <TableHead scope="col">Overall</TableHead>}<TableHead scope="col">Usage metrics</TableHead><TableHead scope="col">Shared expecting</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+                <TableHead scope="col">Submitted</TableHead><TableHead scope="col">Usage metrics</TableHead><TableHead scope="col">Shared expecting</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
               </TableRow></TableHeader>
               <TableBody>
-                {records.map((r, i) => (
+                {profileRows.shown.rows.map((r) => (
                   <TableRow key={r.id}>
                     <TableHead scope="row" className="font-medium">
                       {r.name || "Anonymous"}
                       {circle.leadIds.has(r.id) && <Badge variant="secondary" className="ml-2">Lead</Badge>}
                       {outsideIds.has(r.id) && <Badge variant="outline" className="ml-2 border-amber-700 text-amber-900 dark:text-amber-200">Not in your Circle</Badge>}
                     </TableHead>
-                    <TableCell>{r.handle || "–"}{r.email && <span className="block text-xs text-muted-foreground">{r.email}</span>}</TableCell>
+                    <TableCell className="!whitespace-nowrap">{r.handle || "–"}{r.email && <span className="block text-xs text-muted-foreground">{r.email}</span>}</TableCell>
                     <TableCell>{r.role}</TableCell><TableCell>{r.team}</TableCell>
                     <TableCell className="tabular-nums">{new Date(r.submittedAt).toLocaleDateString()}</TableCell>
-                    {!teamLevel && <TableCell><LevelBadge score={overall(scoreResponse(r, pillars, settings.mindsetQuestions))} /></TableCell>}
                     <TableCell>{metricFor(match.metrics, personKey(r)) ? "Matched" : "–"}</TableCell>
                     <TableCell>{!r.sharedWith ? "–" : r.sharedWith.visibility === "team" && !teamLevel
                       ? <span className="font-medium text-red-800 dark:text-red-300">Team level, not each person</span>
@@ -414,7 +497,7 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
                       {outsideIds.has(r.id) && (cleanHandle(r.handle) || emailKey(r.email)) && hasRoom(settings.members) && (
                         <Button variant="outline" size="sm" aria-label={`Add to Circle: ${cleanHandle(r.handle) || emailKey(r.email)}`} onClick={() => addToCircle({ handle: cleanHandle(r.handle), email: emailKey(r.email) })}>Add to Circle</Button>
                       )}
-                      <Button variant="ghost" size="icon" aria-label={`Delete profile ${i + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
+                      <Button variant="ghost" size="icon" aria-label={`Delete profile ${records.indexOf(r) + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
                         if (!(await confirm({ title: "Delete this profile?", destructive: true, confirmLabel: "Delete" }))) return;
                         if (commit((cur) => ({ ...cur, records: cur.records.filter((c) => c.id !== r.id) }))) announce(`Deleted profile. ${records.length - 1} left.`);
                       }}><Trash2 aria-hidden="true" /></Button>
@@ -424,9 +507,56 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
               </TableBody>
             </Table>
           </div>
-        )}
+          <TablePager id="resp-pages" shown={profileRows.shown} all={profileRows.all} size={profileRows.size} query={profileRows.query} what="profiles" onPage={profileRows.setPage} onSize={profileRows.setSize} />
+        </>)}
       </section>
 
+        </TabsContent>
+        <TabsContent value="usage" className="space-y-6">
+      <section aria-labelledby="met-h" className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="met-h" className="font-semibold">Usage metrics <span className="font-normal text-muted-foreground tabular-nums">({metrics.length} users)</span></h2>
+          {metrics.length > 0 && (
+            <Button variant="outline" size="sm" onClick={async () => {
+              if (!(await confirm({ title: "Remove all usage metrics from this board?", destructive: true, confirmLabel: "Remove" }))) return;
+              if (commit((cur) => ({ ...cur, metrics: [], activity: [], repoActivity: [] }))) announce("Usage metrics removed.");
+            }}><Trash2 aria-hidden="true" />Remove usage metrics</Button>
+          )}
+        </div>
+        {metrics.length === 0 ? <p className="text-sm text-muted-foreground">None loaded.</p> : (<>
+          <TableSearch id="met-search" label="Search usage metrics" placeholder="Search GitHub handle" value={metricRows.query} onChange={metricRows.setQuery} />
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <Table>
+              <TableCaption className="sr-only">Usage metrics per GitHub user</TableCaption>
+              <TableHeader><TableRow>
+                <TableHead scope="col">GitHub handle</TableHead><TableHead scope="col" className="text-right">Active days</TableHead>
+                <TableHead scope="col" className="text-right">Interactions</TableHead><TableHead scope="col" className="text-right">Code generations</TableHead>
+                <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col" className="text-right">AI credits</TableHead><TableHead scope="col" className="text-right">Lines added</TableHead><TableHead scope="col">Agent edits</TableHead><TableHead scope="col">Chat</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {metricRows.shown.rows.map((m) => (
+                  <TableRow key={m.login}>
+                    <TableHead scope="row" className="font-medium">{m.login}</TableHead>
+                    <TableCell className="text-right tabular-nums">{m.activeDays} / {m.days}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.interactions ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.generations ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.acceptances ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.credits ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.locAdded ?? <NotInFile />}</TableCell>
+                    <TableCell>{m.usedAgent ? "Yes" : "No"}</TableCell><TableCell>{m.usedChat ? "Yes" : "No"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <div className="px-4 pb-3">
+              <HowCalculated>
+                <ul className="space-y-1.5"><li>{DEF.activeDays}</li><li>{DEF.credits}</li><li>{DEF.linesAdded}</li><li>{DEF.usageMissing}</li><li>{DEF.usageCoverage}</li></ul>
+              </HowCalculated>
+            </div>
+          </div>
+          <TablePager id="met-pages" shown={metricRows.shown} all={metricRows.all} size={metricRows.size} query={metricRows.query} what="users" onPage={metricRows.setPage} onSize={metricRows.setSize} />
+        </>)}
+      </section>
       {metrics.length > 0 && (
         <section aria-labelledby="match-h" className="space-y-3 rounded-lg border bg-card p-4">
           <h2 id="match-h" className="font-semibold">Match usage data to profiles</h2>
@@ -477,6 +607,15 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
         </section>
       )}
 
+        </TabsContent>
+        <TabsContent value="fluency">
+          <section aria-labelledby="fluency-h" className="space-y-2">
+            <h2 id="fluency-h" className="font-semibold">AI Fluency</h2>
+            <p className="max-w-prose text-sm">{fluencyCount ? `${fluencyCount === 1 ? "One file" : `${fluencyCount} files`} on your own page.` : "None loaded."}</p>
+            <p className="max-w-prose text-sm text-muted-foreground">An AI Fluency file is about one person, so it never joins the team's numbers. Load it here or on <Link to="/me" className="underline underline-offset-4 hover:text-foreground">Where am I with AI?</Link>, where you see it and can remove it.</p>
+          </section>
+        </TabsContent>
+        <TabsContent value="delivery">
       <section aria-labelledby="delivery-h" className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="delivery-h" className="font-semibold">Delivery data</h2>
@@ -493,48 +632,17 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
         </p>
       </section>
 
-      <section aria-labelledby="met-h" className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="met-h" className="font-semibold">Usage metrics <span className="font-normal text-muted-foreground tabular-nums">({metrics.length} users)</span></h2>
-          {metrics.length > 0 && (
-            <Button variant="outline" size="sm" onClick={async () => {
-              if (!(await confirm({ title: "Remove all usage metrics from this board?", destructive: true, confirmLabel: "Remove" }))) return;
-              if (commit((cur) => ({ ...cur, metrics: [], activity: [], repoActivity: [] }))) announce("Usage metrics removed.");
-            }}><Trash2 aria-hidden="true" />Remove usage metrics</Button>
-          )}
+        </TabsContent>
+        <TabsContent value="repos">
+          <section aria-labelledby="repos-h" className="space-y-2">
+            <h2 id="repos-h" className="font-semibold">Repository report</h2>
+            <p className="max-w-prose text-sm">{repoCount ? `Loaded: pull requests for ${repoCount} ${repoCount === 1 ? "repository" : "repositories"}.` : "None loaded."}</p>
+            <p className="max-w-prose text-sm text-muted-foreground">GitHub's repository report (NDJSON) counts merged pull requests per repository. It fills <Link to="/project" className="underline underline-offset-4 hover:text-foreground">How is AI helping my project?</Link>, where you pick the repositories of each project.</p>
+          </section>
+        </TabsContent>
+        <TabsContent value="split">{split}</TabsContent>
         </div>
-        {metrics.length === 0 ? <p className="text-sm text-muted-foreground">None loaded.</p> : (
-          <div className="overflow-x-auto rounded-lg border bg-card">
-            <Table>
-              <TableCaption className="sr-only">Usage metrics per GitHub user</TableCaption>
-              <TableHeader><TableRow>
-                <TableHead scope="col">GitHub handle</TableHead><TableHead scope="col" className="text-right">Active days</TableHead>
-                <TableHead scope="col" className="text-right">Interactions</TableHead><TableHead scope="col" className="text-right">Code generations</TableHead>
-                <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col" className="text-right">AI credits</TableHead><TableHead scope="col" className="text-right">Lines added</TableHead><TableHead scope="col">Agent edits</TableHead><TableHead scope="col">Chat</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>
-                {[...metrics].sort((a, b) => a.login.localeCompare(b.login)).map((m) => (
-                  <TableRow key={m.login}>
-                    <TableHead scope="row" className="font-medium">{m.login}</TableHead>
-                    <TableCell className="text-right tabular-nums">{m.activeDays} / {m.days}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.interactions ?? <NotInFile />}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.generations ?? <NotInFile />}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.acceptances ?? <NotInFile />}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.credits ?? <NotInFile />}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.locAdded ?? <NotInFile />}</TableCell>
-                    <TableCell>{m.usedAgent ? "Yes" : "No"}</TableCell><TableCell>{m.usedChat ? "Yes" : "No"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <div className="px-4 pb-3">
-              <HowCalculated>
-                <ul className="space-y-1.5"><li>{DEF.activeDays}</li><li>{DEF.credits}</li><li>{DEF.linesAdded}</li><li>{DEF.usageMissing}</li><li>{DEF.usageCoverage}</li></ul>
-              </HowCalculated>
-            </div>
-          </div>
-        )}
-      </section>
+      </Tabs>
     </div>
   );
 }

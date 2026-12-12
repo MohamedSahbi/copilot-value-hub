@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { costsOn } from "./demo";
+import { costsOn, openFileSection } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 // Cost on, as before B3a made it off by default (ADR-0040): the credits tile needs it.
@@ -128,6 +128,7 @@ test("a project in Azure Repos gets time to first review and PR size from the de
 
   // Files and data lists it, and the way back keeps the board.
   await page.getByRole("link", { name: "Files & data" }).first().click();
+  await openFileSection(page, "Delivery data");
   await expect(page.getByTestId("delivery-loaded")).toContainText("Loaded:");
   await page.goto("/#/project");
   await expect(page.getByTestId("tile-delivery")).toBeVisible();
@@ -135,7 +136,7 @@ test("a project in Azure Repos gets time to first review and PR size from the de
 
 test("with files loaded elsewhere but no project yet, /project still starts with No project yet and the demo (Q2, F16, F21)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/charts/team-pack-two-assessments.json");
   await expect(page.locator("[data-sonner-toast]").getByText(/^Loaded /)).toBeVisible();
   await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name: "Project", exact: true }).click();

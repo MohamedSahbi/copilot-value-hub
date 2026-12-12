@@ -47,15 +47,20 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
   };
 
   return (
+    <section aria-labelledby="split-h" className="space-y-4 rounded-lg border bg-card p-4">
+      <div className="space-y-1">
+        <h2 id="split-h" className="font-semibold">Split the company usage export per team</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">For admins with GitHub's company report: keep only the rows of the people you name, then load that slice here or download it for their lead. Nothing else in the report is kept.</p>
+      </div>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-      <section aria-labelledby="split-in" className="space-y-5 rounded-lg border bg-card p-4">
-        <h2 id="split-in" className="font-semibold">1. Company report</h2>
+      <div className="space-y-5">
+        <h3 id="split-in" className="font-medium">1. Company report</h3>
         <div className="flex flex-wrap items-center gap-3">
-          <FileButton label="Choose NDJSON report" accept=".ndjson,.jsonl,.json,.txt" icon={FileUp} onFiles={(f) => void onFile(f[0])} />
+          <FileButton label="Choose NDJSON report" variant="outline" accept=".ndjson,.jsonl,.json,.txt" icon={FileUp} onFiles={(f) => void onFile(f[0])} />
           {source && <p className="text-sm"><span className="font-medium">{source.name}</span> · {source.lines.length} rows · {allUsers} users{skippedCount(source.skipped) > 0 && ` · ${describeSkipped(source.skipped, "line")}`}</p>}
         </div>
 
-        <h2 id="split-members-h" className="border-t pt-4 font-semibold">2. Circle members</h2>
+        <h3 id="split-members-h" className="border-t pt-4 font-medium">2. Circle members</h3>
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid gap-1">
             <Label htmlFor="split-team" className="text-xs text-muted-foreground">Team</Label>
@@ -71,10 +76,10 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
           <Textarea id="split-handles" rows={8} value={handlesText} onChange={(e) => setHandlesText(e.target.value)} placeholder="one per line, or comma-separated" />
           <p className="text-xs text-muted-foreground tabular-nums">{handles.length} handles</p>
         </div>
-      </section>
+      </div>
 
-      <section aria-labelledby="split-out" className="space-y-4 rounded-lg border bg-card p-4">
-        <h2 id="split-out" className="font-semibold">3. Slice</h2>
+      <div className="space-y-4">
+        <h3 id="split-out" className="font-medium">3. Slice</h3>
         {!source || handles.length === 0 ? (
           <p className="text-sm text-muted-foreground">Needs a report and at least one handle.</p>
         ) : (
@@ -108,8 +113,9 @@ export function SplitMetrics({ records, circleName, onLoad }: { records: Respons
             </div>
           </>
         )}
-      </section>
-      <LiveStatus>{status}</LiveStatus>
+      </div>
     </div>
+      <LiveStatus>{status}</LiveStatus>
+    </section>
   );
 }

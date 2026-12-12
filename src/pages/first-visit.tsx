@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, BookOpen, LayoutGrid, PlayCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, FolderOpen, PlayCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BOARDS } from "@/data/boards";
 import { readInvite } from "@/data/circle";
@@ -60,7 +60,7 @@ export function FirstVisitPage() {
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Button variant="secondary" onClick={tryDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>
-          <Button variant="outline" asChild><Link to="/explore"><LayoutGrid aria-hidden="true" />Open every view</Link></Button>
+          <Button variant="outline" asChild><Link to="/files"><FolderOpen aria-hidden="true" />Load your files</Link></Button>
           <Button variant="ghost" asChild><Link to="/reference"><BookOpen aria-hidden="true" />How each number is calculated</Link></Button>
         </div>
       </section>

@@ -64,10 +64,11 @@ describe("questionsFor", () => {
 });
 
 describe("settings", () => {
-  it("fills defaults for unknown input and keeps at least one pillar on", () => {
+  it("fills defaults for unknown input, and turns every section on again (B5c)", () => {
     expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
     const off = Object.fromEntries(PILLARS.map((p) => [p.id, false]));
-    expect(enabledPillars(normalizeSettings({ enabled: off }))).toEqual(["usage"]);
+    expect(enabledPillars(normalizeSettings({ enabled: { ...off, fluency: false, metrics: false } }))).toEqual(PILLARS.map((p) => p.id));
+    expect(normalizeSettings({ enabled: { fluency: false, metrics: false } }).enabled).toEqual(DEFAULT_SETTINGS.enabled);
   });
 
   it("defaults to team level and keeps only a known view", () => {

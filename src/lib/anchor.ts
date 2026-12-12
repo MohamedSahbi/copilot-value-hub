@@ -1,12 +1,11 @@
-// In-page anchors opened from the address (PR #20 review). The app uses hash routes, so `#sec-…` or `#work`
+// In-page anchors opened from the address (PR #20 review). The app uses hash routes, so `#kpi-…` or `#work`
 // opened in a new tab would be read as a route and show "Page not found". main.tsx takes the anchor out of the
 // address before the router starts; the page that holds it scrolls there once it is drawn.
 
-const ANCHOR = /^#((?:sec|kpi|ref)-[A-Za-z0-9-]{1,60}|work)$/;
+const ANCHOR = /^#((?:kpi|ref)-[A-Za-z0-9-]{1,60}|work)$/;
 
-/** The route that holds an anchor: self-assessment sections live in today's views, KPIs on Reference. */
+/** The route that holds an anchor: KPIs and references on Reference, `#work` on the first visit. */
 export function routeOf(id: string): string {
-  if (id.startsWith("sec-")) return "#/explore";
   if (id.startsWith("kpi-") || id.startsWith("ref-")) return "#/reference";
   return "#/";
 }

@@ -430,14 +430,9 @@ export const DEFAULT_SETTINGS: HubSettings = {
 export function normalizeSettings(x: unknown): HubSettings {
   // `boardName` is the pre-Circle name, still read from older team packs.
   const o = (x && typeof x === "object" ? x : {}) as Partial<HubSettings> & { boardName?: unknown };
+  // Every section is on (B5c): the switches went with the 42 questions they turned on or off (ADR-0057). A section
+  // switched off in an older browser, team pack or invite is on again, since no screen can switch it back.
   const enabled = { ...DEFAULT_SETTINGS.enabled };
-  if (o.enabled && typeof o.enabled === "object") {
-    for (const k of Object.keys(enabled) as SectionKey[]) {
-      const v = (o.enabled as Record<string, unknown>)[k];
-      if (typeof v === "boolean") enabled[k] = v;
-    }
-  }
-  if (!PILLARS.some((p) => enabled[p.id])) enabled.usage = true;
   return {
     circleName: cleanCircleName(o.circleName ?? o.boardName),
     circleTeam: cleanCircleName(o.circleTeam),

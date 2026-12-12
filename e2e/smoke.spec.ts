@@ -1,22 +1,18 @@
 import { expect, test } from "@playwright/test";
-import { openDemo } from "./demo";
+import { openDemo, openSettings, openFilesAndData } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
-const TABS = ["Split metrics", "Settings", "Files & data"];
-
-for (const name of TABS) {
-  test(`${name} tab opens without errors or moderate, serious or critical accessibility issues`, async ({ page }) => {
+for (const name of ["Files & data", "Settings"]) {
+  test(`${name} opens from the menu without errors or moderate, serious or critical accessibility issues`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
-    // Skip the one-time leader guide so it doesn't cover the page.
-    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-    await page.goto("/#/explore");
+    await page.goto("/#/team");
     await openDemo(page);
-    await page.getByRole("tab", { name }).click();
-    await expect(page.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("tabpanel")).toBeVisible();
+    await page.getByRole("navigation", { name: "Boards" }).getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
 
     await expectNoA11yIssues(page);
     expect(errors, "console or page errors").toEqual([]);
@@ -24,15 +20,11 @@ for (const name of TABS) {
 }
 
 test.describe("Circle and visibility", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  });
-
   test("Settings sets up a Circle at team level by default, with the coaching note and an invite link", async ({ page }) => {
-    await page.goto("/#/explore");
+    await page.goto("/#/files");
     await openDemo(page);
-    await page.getByRole("tab", { name: "Settings" }).click();
-    const circle = page.getByRole("region", { name: "Your Circle" });
+    await openSettings(page);
+    const circle = page.getByRole("main");
     await expect(circle.getByRole("radio", { name: /Team level/ })).toBeChecked();
     await expect(circle).toContainText("This is a coaching tool, not an audit tool.");
     await expect(circle.getByRole("button", { name: "Copy" })).toBeDisabled();
@@ -67,23 +59,24 @@ test.describe("Circle and visibility", () => {
     await expect(page.getByRole("region", { name: "Who sees your answers" })).toHaveCount(0);
   });
 
-  test("team level hides each person's score; each person shows it", async ({ page }) => {
-    await page.goto("/#/explore");
+  test("team level says single profiles are not shown; each person drops the note, and no score column comes back (B5c)", async ({ page }) => {
+    await page.goto("/#/files");
     await openDemo(page);
-    await page.getByRole("tab", { name: "Files & data" }).click();
-    await expect(page.getByRole("button", { name: "Profile", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("columnheader", { name: "Overall" })).toHaveCount(0);
+    await openFilesAndData(page, "Profiles");
+    await expect(page.getByRole("main")).toContainText("This Circle is set to team level");
 
-    await page.getByRole("tab", { name: "Settings" }).click();
+    await openSettings(page);
     await page.getByRole("radio", { name: /Each person/ }).click();
-    await page.getByRole("tab", { name: "Files & data" }).click();
-    await expect(page.getByRole("columnheader", { name: "Overall" })).toBeVisible();
+    await openFilesAndData(page, "Profiles");
+    await expect(page.getByRole("main")).not.toContainText("This Circle is set to team level");
+    // The old Overall score read the 42 questions (ADR-0057): it is gone at both levels.
+    await expect(page.getByRole("columnheader", { name: "Overall" })).toHaveCount(0);
   });
 });
 
 test("the skip link moves to the main area, not to 'Page not found'", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-  await page.goto("/#/explore");
+  await page.goto("/#/files");
   await openDemo(page);
   await page.getByRole("link", { name: "Skip to content" }).focus();
   await page.keyboard.press("Enter");
