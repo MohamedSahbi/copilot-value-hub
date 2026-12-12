@@ -104,17 +104,6 @@ export function modelStyleOf(avgModels?: number, switchPct?: number, distinct?: 
   return "Mixed";
 }
 
-/** Self-assessment answers (f1–f6) implied by the file. */
-export function stageAnswers(f?: FluencySummary): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const c of f?.categories ?? []) out[c.qid] = STAGE_VALUES[c.stage - 1];
-  return out;
-}
-
-export function fileStage(f: FluencySummary | undefined, qid: string): number | undefined {
-  return f?.categories?.find((c) => c.qid === qid)?.stage;
-}
-
 // ---------- Several machines (ADR-0005) ----------
 // The export holds totals for a period, not days, so overlapping days can't be told apart.
 // Rule: counts add up, stages take the highest per category, rates are averaged weighted by sessions,

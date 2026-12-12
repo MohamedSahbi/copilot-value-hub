@@ -482,7 +482,7 @@ export function ValueBoardPage() {
             )}
             {state.settings.costs && (
               <div className="mt-4">
-                <CostForm rows={costRows} title={unit ? `Costs for ${unit.label}, this month` : "Costs per team, this month"} costs={state.costs} onCosts={setCosts} noProfiles={noProfiles} floor={v.floor} metrics={state.settings.enabled.metrics ? state.metrics : []} />
+                <CostForm rows={costRows} title={unit ? `Costs for ${unit.label}, this month` : "Costs per team, this month"} costs={state.costs} onCosts={setCosts} noProfiles={noProfiles} floor={v.floor} metrics={state.metrics} />
               </div>
             )}
           </Section>
