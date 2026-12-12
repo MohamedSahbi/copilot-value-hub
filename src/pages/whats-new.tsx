@@ -6,12 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { groupChanges, parseChangelog } from "@/data/changelog";
 import { ROADMAP, STAGE_LABELS, type RoadmapStage } from "@/data/roadmap";
-import { REPO_URL, VERSION, feedbackUrl, pullUrl, releaseUrl } from "@/lib/about";
+import { REPO_URL, VERSION, feedbackUrl, oldVersionUrl, pullUrl, releaseUrl } from "@/lib/about";
 import { countPage, track } from "@/lib/stats";
 
 // Read once at build time: CHANGELOG.md is part of the release it describes (ADR-0030).
 const RELEASES = parseChangelog(changelog);
 const STAGES: RoadmapStage[] = ["now", "next", "later"];
+const OLD_VERSION = oldVersionUrl();
 
 function OutLink({ href, children, className }: { href: string; children: string; className?: string }) {
   return (
@@ -40,6 +41,11 @@ export function WhatsNewPage() {
           What changed in each version, what is coming next, and how to tell us what you think. You are on version {VERSION}.{" "}
           <Link to="/" className="underline underline-offset-4 hover:text-foreground">Open the app</Link>
         </p>
+        {OLD_VERSION && (
+          <p className="text-sm text-muted-foreground">
+            Want to compare? <OutLink href={OLD_VERSION}>Open the old version</OutLink> (the version before the beta). It stays until the beta feedback is in.
+          </p>
+        )}
       </div>
 
       <section aria-labelledby="feedback" className="space-y-3 rounded-lg border bg-muted/40 p-4">

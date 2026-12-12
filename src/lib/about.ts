@@ -22,3 +22,12 @@ export function feedbackUrl(version: string): string {
   const q = new URLSearchParams({ template: "feedback.yml", labels: "feedback", version });
   return `${REPO_URL}/issues/new?${q.toString()}`;
 }
+
+/**
+ * The old version, kept for comparison during the beta (plan.md B5c): a folder next to this build on the public
+ * site, set by pages.yml. Only a plain relative folder is accepted, never an outside address; unset means no link.
+ */
+export function oldVersionUrl(raw: string | undefined = import.meta.env.VITE_OLD_VERSION): string | undefined {
+  const v = raw?.trim();
+  return v && /^[a-z0-9-]+\/$/.test(v) ? `./${v}` : undefined;
+}
