@@ -37,7 +37,7 @@ export function FileHistory({ files, onClear }: { files: readonly FileEntry[]; o
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-muted-foreground sm:justify-end">
                 <Badge variant="outline" className={cn(o.className)}>{o.label}</Badge>
-                {f.from === "split" && <span>Split metrics</span>}
+                {f.from === "split" && <span>Split per team</span>}
                 <span className="tabular-nums">{formatBytes(f.bytes)}</span>
                 <time dateTime={f.at} className="tabular-nums">{new Date(f.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</time>
               </div>

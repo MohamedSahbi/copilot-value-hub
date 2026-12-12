@@ -2,9 +2,9 @@ import { Suspense, lazy, useEffect } from "react";
 import { BoardLinks, DemoBar, PageHeader } from "@/features/board-frame";
 import { useHub } from "@/features/hub-context";
 import { withUsageFile } from "@/data/with-usage";
-import { hasDemo, isSample, removeDemo } from "@/data/demo";
+import { addDemo, hasDemo, isSample, removeDemo } from "@/data/demo";
 import { LoadingState } from "@/components/states";
-import { countPage } from "@/lib/stats";
+import { countPage, track } from "@/lib/stats";
 
 // The file readers (zod) load when this page first opens, so the boards don't wait for them.
 const DataView = lazy(() => import("@/features/data-view").then((m) => ({ default: m.DataView })));
@@ -26,7 +26,7 @@ export function FilesPage() {
         intro="Every file this tab holds, and what the boards read from it. Nothing leaves this browser." />
       {demo && <DemoBar what="teams, people, usage and costs" onLeave={() => commit(removeDemo)} />}
       <Suspense fallback={<LoadingState />}>
-        <DataView state={state} commit={commit} realProfiles={realProfiles} />
+        <DataView state={state} commit={commit} realProfiles={realProfiles} onDemo={() => { commit(addDemo); track("demo-opened"); }} />
         <SplitMetrics records={state.records} circleName={state.settings.circleName} onLoad={(m, activity, entry) => {
           let based: string[] = [];
           const ok = commit((cur) => {

@@ -1,9 +1,9 @@
-import { hasDemo, mergeOverDemo, ownCosts, removeDemo } from "@/data/demo";
+import { hasDemo, mergeOverDemo, nothingLoaded, ownCosts, removeDemo } from "@/data/demo";
 import { EMPTY_COSTS, currencyChoices, hasCostsOrClears, mergeCosts, type Costs } from "@/data/costs";
 import { useMemo, useState } from "react";
 import { DEF } from "@/data/definitions";
 import { toast } from "sonner";
-import { Download, FileUp, Link2Off, Trash2 } from "lucide-react";
+import { Download, FileUp, Link2Off, PlayCircle, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,10 @@ import { EmptyState } from "@/components/states";
 import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
 import type { HubSettings, Response } from "@/data/assessment";
-import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
+import { MAX_FILE_MB, MAX_USAGE_MB, extractFluency, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
+import { kindOfText } from "@/data/my-files";
+import { sameExport } from "@/data/fluency";
+import { MAX_MACHINES } from "@/data/schemas";
 import { cleanSuffix, emailKey, handleKey, matchUsage, personKey, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
 import { addMember, cleanHandle, hasRoom, roster } from "@/data/roster";
@@ -27,7 +30,7 @@ import { track } from "@/lib/stats";
 import { addFileEntries, fileEntry, outcomeFor, type Added, type FileEntry } from "@/data/file-history";
 import { FileHistory } from "@/features/file-history";
 import { circleQuestion, offerCircle, offerDetails, withCircle } from "@/data/circle-from-files";
-import { useHub } from "@/features/hub-context";
+import { ownFluency, useHub } from "@/features/hub-context";
 import { mergeActivity, mergeRepoActivity, type DeliveryRecord, type RepoActivityDay, type ToolActivityDay } from "@/data/canonical";
 import { deliveryAdapter, describeDelivery, isDeliveryCsv, mergeDelivery } from "@/data/delivery";
 import { MAX_STORIES, mergeStories, type ValueStory } from "@/data/stories";
@@ -68,12 +71,13 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
 }
 
 /** `realProfiles`: profiles people shared (not the sample); a view change from a team pack then needs a confirm (ADR-0010). */
-export function DataView({ state, commit, realProfiles }: { state: HubState; commit: Commit; realProfiles: number }) {
+/** `onDemo`: "Try the demo", offered beside "Load files" while nothing is loaded. */
+export function DataView({ state, commit, realProfiles, onDemo }: { state: HubState; commit: Commit; realProfiles: number; onDemo: () => void }) {
   const { records, metrics, settings } = state;
   // Team level: files are listed so the lead can manage them, but no single scores or profiles (ADR-0010).
   const teamLevel = settings.visibility === "team";
   const confirm = useConfirm();
-  const { circleOfferDeclined, declineCircleOffer } = useHub();
+  const { circleOfferDeclined, declineCircleOffer, ownIds, myFluency, setMyFluency } = useHub();
   const [msg, setMsg] = useState("");
   const [seq, setSeq] = useState(0);
   const [skipNotes, setSkipNotes] = useState<string[]>([]);
@@ -103,6 +107,18 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
   };
   // Profiles that a usage login can still be paired with: those with a handle and no usage row yet.
   const pairable = match.unmatchedProfiles.filter((r) => handleKey(r.handle));
+  // Every file this page takes, what is loaded from it, and which boards it fills (B5c, "Your files").
+  const nothingYet = nothingLoaded(state) && !state.delivery.length && !state.repoActivity.length;
+  const fluencyCount = ownFluency(records, ownIds, myFluency).length;
+  const repoCount = new Set(state.repoActivity.map((d) => d.repo_key)).size;
+  const usageDays = metrics.reduce((n, m) => Math.max(n, m.days), 0);
+  const kinds = [
+    { file: "Profile files, team packs and CSV exports", loaded: records.length ? `${records.length} ${records.length === 1 ? "profile" : "profiles"}` : "", fills: "Every board: who is in each team, and their answers" },
+    { file: "GitHub usage export (NDJSON)", loaded: metrics.length ? `${metrics.length} users, ${usageDays} days` : "", fills: "Phases and credits on every board" },
+    { file: "AI Fluency file", loaded: fluencyCount ? `${fluencyCount} on your own page` : "", fills: "Where am I with AI? only: it is about you" },
+    { file: "Delivery file (CSV)", loaded: state.delivery.length ? describeDelivery(state.delivery).replace(/^delivery data for /, "") : "", fills: "Time to first review on How is my team doing?, and Is AI paying off?" },
+    { file: "GitHub repository report (NDJSON)", loaded: repoCount ? `${repoCount} ${repoCount === 1 ? "repository" : "repositories"}` : "", fills: "How is AI helping my project?" },
+  ];
   // The two long tables page at 10 rows (or 20) with a search box (Mohamed, 10 Dec).
   const profileRows = usePagedRows(records, (r) => [r.name, r.handle, r.email, r.role, r.team]);
   const sortedMetrics = useMemo(() => [...metrics].sort((a, b) => a.login.localeCompare(b.login)), [metrics]);
@@ -149,7 +165,19 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
           added.repos = new Set(res.repos.map((d) => d.repo_key)).size;
           added.notes = phaseNotes(res.activity, res.warnings);
         } else if (lower.endsWith(".json")) {
-          const res = parseHubJson(JSON.parse(await file.text()), `imp-${Date.now().toString(36)}-${fi}`);
+          const text = await file.text();
+          // An AI Fluency file is about one person: it goes to your own page, as "Load my files" there does (B5c).
+          if (kindOfText(text) === "fluency") {
+            const f = extractFluency(JSON.parse(text), file.name);
+            const have = ownFluency(records, ownIds, myFluency);
+            if (have.some((x) => sameExport(x, f))) { note("this AI Fluency file is already loaded"); continue; }
+            if (have.length >= MAX_MACHINES) { problem(`up to ${MAX_MACHINES} AI Fluency files, one per machine`); continue; }
+            setMyFluency((cur) => (cur.some((x) => sameExport(x, f)) ? cur : [...cur, f]));
+            added.fluency = true;
+            track("fluency-attached");
+            continue;
+          }
+          const res = parseHubJson(JSON.parse(text), `imp-${Date.now().toString(36)}-${fi}`);
           if (res.error) { problem(res.error); continue; }
           // A pack with only cleared teams still counts: a newer clear empties older costs here.
           const packCosts = res.costs && hasCostsOrClears(res.costs) ? res.costs : undefined;
@@ -207,6 +235,12 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
     if (storyIds.size > MAX_STORIES) notes.push(`only the newest ${MAX_STORIES} of ${storyIds.size} value stories are kept`);
     if (problems.length) toast.error(problems.join(" · "));
     if (notes.length) { toast.warning(notes.join(" · ")); setSkipNotes(notes); } else setSkipNotes([]);
+    const fluencyAdded = read.filter((x) => x.added.fluency).length;
+    if (fluencyAdded) {
+      const m = `${fluencyAdded === 1 ? "Your AI Fluency file goes" : `${fluencyAdded} AI Fluency files go`} to your own page, Where am I with AI?: it is about you, not the team.`;
+      toast.success(m);
+      announce(m);
+    }
     // A pack with costs only (no profiles or usage) still loads its costs.
     if (!goesAhead) return;
     // A page with no Circle yet is offered the one the loaded profiles were shared with. A Circle already set never changes here.
@@ -323,8 +357,28 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <FileButton label="Load files" multiple accept=".json,.ndjson,.jsonl,.csv" icon={FileUp} onFiles={(f) => void onFiles(f)} />
+      <section aria-labelledby="files-h" className="space-y-3 rounded-lg border bg-muted/40 p-4">
+        <h2 id="files-h" className="font-semibold">Your files</h2>
+        <p className="text-sm text-muted-foreground">Load any of these, one or several at once: the page tells each file by what is inside it, not by its name.</p>
+        <div className="overflow-x-auto rounded-md border bg-card">
+          <Table>
+            <TableCaption className="sr-only">The files this page takes, what is loaded, and what they fill</TableCaption>
+            <TableHeader><TableRow><TableHead scope="col">File</TableHead><TableHead scope="col">Loaded</TableHead><TableHead scope="col">Fills</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {kinds.map((k) => (
+                <TableRow key={k.file}>
+                  <TableHead scope="row" className="font-medium">{k.file}</TableHead>
+                  <TableCell className="tabular-nums">{k.loaded || <span className="text-muted-foreground">Not loaded</span>}</TableCell>
+                  <TableCell className="text-muted-foreground">{k.fills}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <FileButton label="Load files" multiple accept=".json,.ndjson,.jsonl,.csv" icon={FileUp} onFiles={(f) => void onFiles(f)} />
+          {/* Your own step first, then the demo, as on every board (decision 142). */}
+          {nothingYet && <Button variant="secondary" onClick={onDemo}><PlayCircle aria-hidden="true" />Try the demo</Button>}
         <SavePackDialog empty={!own.records.length} demoOn={demoOn} costsOn={settings.costs} onKeep={() => {
           const secret = secretForFiles();
           download(`team-pack-${name}-${today()}.json`, JSON.stringify(teamPack(own.records, own.metrics, settings, state.handleLinks, own.costs, packExtra(secret)), null, 2), "application/json");
@@ -348,9 +402,9 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
           if (leftOut) toast.warning(leftOutText(leftOut));
           track("csv-exported");
         })()}><Download aria-hidden="true" />Export CSV</Button>
-        <div className="ml-auto"><StorageNote /></div>
-      </div>
-      <p className="text-xs text-muted-foreground">Accepts profile files, team packs, usage-metrics NDJSON, GitHub's repository report (NDJSON, for projects), the delivery file (CSV) and CSV exports. Several files at once.</p>
+          <div className="ml-auto"><StorageNote /></div>
+        </div>
+      </section>
       {demoOn && <p className="text-sm text-muted-foreground" data-testid="demo-export-note">The demo's invented people, usage and costs are left out of the team pack and the CSV export: they hold only what you loaded or typed in. A demo team whose costs you changed counts as yours, with its other numbers.</p>}
       <LiveStatus>{msg ? `${msg} ${seq}` : ""}</LiveStatus>
       {skipNotes.length > 0 && (
@@ -379,8 +433,9 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
         {records.length === 0 ? <EmptyState title="No profiles" description="Load profile files or a team pack above." /> : (<>
           <TableSearch id="resp-search" label="Search profiles" placeholder="Search name, handle, role or team" value={profileRows.query} onChange={profileRows.setQuery} />
           <div className="overflow-x-auto rounded-lg border bg-card">
-            <Table>
-              <TableCaption className="sr-only">All self-assessment profiles</TableCaption>
+            {/* Headers and cells wrap, so the table fits a laptop screen without sideways scrolling (DESIGN.md, Layout). */}
+            <Table className="[&_td:not(:last-child)]:whitespace-normal [&_th]:whitespace-normal">
+              <TableCaption className="sr-only">All profiles</TableCaption>
               <TableHeader><TableRow>
                 <TableHead scope="col">Name</TableHead><TableHead scope="col">GitHub handle and work email</TableHead><TableHead scope="col">Role</TableHead><TableHead scope="col">Team</TableHead>
                 <TableHead scope="col">Submitted</TableHead><TableHead scope="col">Usage metrics</TableHead><TableHead scope="col">Shared expecting</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
