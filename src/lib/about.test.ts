@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REPO_URL, feedbackUrl, pullUrl, releaseUrl } from "@/lib/about";
+import { REPO_URL, feedbackUrl, oldVersionUrl, pullUrl, releaseUrl } from "@/lib/about";
 
 describe("releaseUrl", () => {
   it("links a version to its release tag", () => {
@@ -25,5 +25,18 @@ describe("feedbackUrl", () => {
 describe("pullUrl", () => {
   it("links a PR by number", () => {
     expect(pullUrl(28)).toBe(`${REPO_URL}/pull/28`);
+  });
+});
+
+describe("oldVersionUrl", () => {
+  it("links the folder pages.yml sets", () => {
+    expect(oldVersionUrl("classic/")).toBe("./classic/");
+  });
+  it("shows no link when unset, empty or not a plain folder", () => {
+    expect(oldVersionUrl(undefined)).toBeUndefined();
+    expect(oldVersionUrl("  ")).toBeUndefined();
+    expect(oldVersionUrl("https://example.com/")).toBeUndefined();
+    expect(oldVersionUrl("../x/")).toBeUndefined();
+    expect(oldVersionUrl("javascript:alert(1)/")).toBeUndefined();
   });
 });

@@ -75,6 +75,7 @@ Finished steps of the boards stage; the stage itself is in [plan.md](plan.md).
 | U1 | `/me` file loading | Q2 | 0055 | Done (PR #72) |
 | B3c | Cost quick start and sharing the `/me` result with your lead, plus the invite cost-flag row from PR #65 (row in Boards) | U1, B3b | 0004, 0040 | Done (PR #74) |
 | U2 | The rest of one name, one look (row in Quality), without the `/me` items (F4, F20, F23, `/me`'s part of F9: they go with B5a). Also F10 (the `/team` demo opens on a team with a next step) and F21 (the "Loaded …" message) | Q2 | 0037, 0038 | Done (PR #73) |
+| B5b | One place for leads: `/team` takes the team's More questions in one card (decision 223); costs are typed per team on `/value` with a team picker, folded to one line per team when several show (decisions 224, 226); the Team board and Investment tabs left `/explore` (decision 225); Split metrics waits for B5c | B3c, U2 | 0037, 0038, 0040 | Done (PRs #78, #80) |
 
 ## Closed Backlog items
 
