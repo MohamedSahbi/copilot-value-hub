@@ -22,23 +22,20 @@ test("the first visit asks one question with four answers, and no tabs, with no 
   expect(errors).toEqual([]);
 });
 
-test("Try the demo on the first visit opens today's views with the leader guide, and focus is inside the guide (PR #28 review)", async ({ page }) => {
+test("Try the demo on the first visit opens the team board with focus on its heading", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo" }).click();
-  const guide = page.getByRole("dialog");
-  await expect(guide).toBeVisible();
-  await expect.poll(() => guide.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-  await expectNoA11yIssues(page);
-  await guide.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page).toHaveURL(/#\/team$/);
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "How is my team doing?" })).toBeFocused();
+  await expectNoA11yIssues(page);
 });
 
-test("Try the demo on today's landing page also leaves focus inside the leader guide (PR #28 review)", async ({ page }) => {
+test("Try the demo on today's landing page also opens the team board with focus on its heading", async ({ page }) => {
   await page.goto("/#/explore");
   await page.getByRole("button", { name: "Try the demo" }).click();
-  const guide = page.getByRole("dialog");
-  await expect(guide).toBeVisible();
-  await expect.poll(() => guide.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await expect(page).toHaveURL(/#\/team$/);
+  await expect(page.getByRole("heading", { level: 1, name: "How is my team doing?" })).toBeFocused();
 });
 
 test("what is loaded stays when you go back to the question and open another board", async ({ page }) => {

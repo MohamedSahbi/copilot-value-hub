@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { a11yIssues } from "./a11y";
+import { costsOn, demoFromLanding, openCostForm, openFilesAndData } from "./demo";
 
 // Every page, empty and with the demo, in light and dark: no moderate, serious or critical accessibility issues.
 // One place for the check, so a new board only needs a line in PAGES. `demo`: the empty page offers "Try the demo".
@@ -57,24 +58,32 @@ test.describe("at phone size", () => {
   }
 });
 
-// What only shows after a click: the Settings and Files & data tabs with the demo, and two dialogs ("Before you read
-// this board" with the demo; "Save team pack" with a team pack loaded, since the demo can't be saved). A dialog is
+// The cost form on /value shows only with "Costs per team" on, which is off by default (ADR-0040).
+for (const scheme of ["light", "dark"] as const) {
+  test(`/value with costs on and the cost form (${scheme}) has no accessibility issues`, async ({ page }) => {
+    await costsOn(page);
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/#/team");
+    await page.getByRole("button", { name: "Try the demo" }).first().click();
+    await openCostForm(page);
+    expect(await a11yIssues(page), "/value with the cost form").toEqual([]);
+  });
+}
+
+// What only shows after a click: the Settings and Files & data tabs with the demo, and the "Save team pack" dialog
+// with a team pack loaded, since the demo can't be saved. A dialog is
 // checked on its own (`[role="dialog"]`): the page behind it is checked above, and is inert while it is open.
 for (const scheme of ["light", "dark"] as const) {
-  test(`Settings, Files & data and the board guide (${scheme}) have no accessibility issues`, async ({ page }) => {
+  test(`Settings and Files & data with the demo (${scheme}) have no accessibility issues`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/#/explore");
-    await page.getByRole("button", { name: "Try the demo" }).first().click();
+    await demoFromLanding(page);
+    await openFilesAndData(page);
     for (const tab of ["Settings", "Files & data"]) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
       await expect(page.getByRole("tab", { name: tab, exact: true })).toHaveAttribute("aria-selected", "true");
       expect(await a11yIssues(page), tab).toEqual([]);
     }
-    await page.getByRole("tab", { name: "Team board" }).click();
-    await page.getByRole("button", { name: "Before you read this board" }).click();
-    const guide = page.getByRole("dialog", { name: "Before you read this board" });
-    await expect(guide).toBeVisible();
-    expect(await a11yIssues(page, '[role="dialog"]'), "Before you read this board").toEqual([]);
   });
 
   test(`Save team pack dialog (${scheme}) has no accessibility issues`, async ({ page }) => {

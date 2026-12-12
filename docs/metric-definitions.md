@@ -33,23 +33,7 @@ A separate **low confidence** label marks any team or selection under 5 people (
 
 ### Self-assessment scores
 
-| Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
-|---|---|---|---|---|
-| Answer score | One answer | Every answer becomes 0–100. Agree scales and stars: 1 is 0, 2 is 25, 3 is 50, 4 is 75, 5 is 100; a reversed statement counts 100 minus that. Choice questions have fixed points per option. The tool checklist adds up its points out of 12, capped at 100. | Self-reported | Estimated |
-| Perspective score, per person | Their answer scores in that perspective (leader mindset questions only when switched on) | A person's score for a perspective is the average of their answered questions in it. Switched-off perspectives are left out. | Self-reported | Estimated |
-| Team or selection score | People's perspective scores; shown only for teams of N or more, or the combined row | A team or selection score is the average of its people's scores. | Self-reported | Estimated |
-| Level | A score | Levels: under 40 Needs support, 40–59 Developing, 60–79 Good, 80 and over Great. Fixed lines chosen for this tool, not a benchmark. | Self-reported | Estimated |
-| Rounding | Scores | Person scores, team averages and the overall score are rounded to whole numbers; a team average is taken over its people's rounded scores. | Self-reported | Estimated |
-| What the scores mean | All scores | Self-reported. It shows how people experience Copilot today, not how well they perform. | Self-reported | Estimated |
-| Low confidence label | Team size (counted profiles) | Teams under 5 people are marked low confidence: one person's week moves the average a lot. The label never hides anything. | Loaded files | Solid |
-| Top priorities | Selection scores | The three perspectives with the lowest average in the current selection. | Self-reported | Estimated |
-| Below 60 | People's perspective scores | "Below 60" counts people whose own score is under 60, so you see if it is a few people or most of the team. | Self-reported | Estimated |
-| Most requested support | "What would help most?" | Most requested support counts the "What would help most?" answers. | Self-reported | Estimated |
-| Selection against everyone | Selection and all counted profiles | Average per perspective for the current selection, against everyone loaded in this board. Numbers: selection / everyone. | Self-reported | Estimated |
-| Fluency stage counts (board) | Self-rated stages f1–f6 | How many people rate themselves at each stage, per category (pre-filled from their AI Fluency file when attached, then confirmed by them). Counted only, no score. Every stage is a normal place to be. | Self-reported | Estimated |
-| Time saved per week (board) | d1 | Each person's own estimate, counted. On this panel it is not turned into hours or money: estimates vary with the kind of work and the week. | Self-reported | Estimated |
-
-The overall score of a person is the average of their perspective scores. Team average on your own profile appears only when the team has max(2, N) or more responses. Work context (c1, c2): low context means hands-on time a quarter or less, or a month that was admin-heavy, away or new; it is context, never a score.
+Retired in B5b (11 Dec 2026): the scores came from the 42 questions, which question bank 3 removed (ADR-0057), and the old Team board that showed them left `/explore`. The team's "More questions" answers show on `/team` as EXP-01 to EXP-04 (Part 3).
 
 ### Usage export
 
@@ -65,19 +49,7 @@ Also per person: days in report (distinct days with a line), interactions, code 
 
 ### Investment quadrants
 
-| Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
-|---|---|---|---|---|
-| Dot | Team, number of people (each once, latest assessment) | One dot is one team. A bigger dot means more people. | Loaded files | Solid |
-| Usage, with the usage export | Matched people's active days | Usage (across): share of the team's matched people who used Copilot on at least one day in the report period. It counts whether people use it, not how much. | Usage export | Measured |
-| Usage, without it | Credits & usage scores | Usage (across): team average of the self-reported Credits & usage score. Load the usage export to use real activity instead. | Self-reported | Estimated |
-| Value | Delivery value and Experience scores | Value (up): each person's average of Delivery value and Experience, then averaged over the team. Self-reported. | Self-reported | Estimated |
-| Spread | Same, per person | Grey lines: lowest to highest person in the team. A long line means people work very differently, so look at people, not the average. | Self-reported | Estimated |
-| Split | Usage, value | Dashed lines at 60: a fixed split chosen for this tool, not an industry benchmark. | This tool (a fixed setting) | n/a |
-| Usage source per team | Matched people per team | Each team uses the usage export when at least one of its people is matched to it; otherwise its usage is self-reported. | Usage export or self-reported | n/a |
-| No one matched | Matched people per team | No one in these teams is matched to the usage export, so usage is self-reported for every team. Pair usage logins with profiles in Files & data. | Usage export | n/a |
-| Context first | c1, c2 | Context first: when half or more of a team say last month had little hands-on engineering or was not typical (admin, leave, new role), low usage is not treated as a problem. | Self-reported | Estimated |
-
-Quadrants: Scale (usage and value 60 or more), Coach (high usage, low value), Unblock (low usage, high value), Check in (both low). Context first replaces a low-usage quadrant. A quadrant takes the confidence of its weakest input.
+Retired in B5b (11 Dec 2026) with the Investment tab: their value axis came from the 42 questions. Costs are typed on `/value` now.
 
 ### Fluency
 
@@ -106,7 +78,7 @@ Merge details: distinct counts (tools, MCP servers, repos) take the highest file
 
 ## 2. Value chain, Experience lens and ROI (agreed, built in step 4b)
 
-### Inputs the lead types in (Investment page, per team, per month)
+### Inputs the lead types in (on `/value` since B5b, per team, per month)
 
 The period is **one month**: every input is for one month, and the usage export should cover about one month (GitHub's 28-day report fits). A different length is not converted; the value chain says so when the export covers fewer than 21 or more than 42 days, counted from the earliest to the latest day in the file.
 
@@ -210,7 +182,7 @@ Each chain chart has an Experience strip beside it (share agree / neutral / disa
 
 ### In the app (step 4b)
 
-The panels beside the value chain charts use these sentences.
+Retired in B5b (11 Dec 2026): the value chain charts left with the Investment tab. Cost, break-even and the return show on `/value` (Part 3, "Break-even and ROI range"), with the inputs typed there. The panels used these sentences.
 
 | Metric | Definition (as shown in the app) | Source | Confidence |
 |---|---|---|---|

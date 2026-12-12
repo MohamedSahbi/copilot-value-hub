@@ -2,19 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openDemo, inviteToExplore } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
-// Step 4a: metric definitions in the app (ADR-0029) and the radar's text alternative.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
-
-test("the radar chart has its scores as a table for screen readers", async ({ page }) => {
-  await page.goto("/#/explore");
-  await openDemo(page);
-  const table = page.getByRole("table", { name: /scores 0 to 100/ }).first();
-  await expect(table).toBeAttached();
-  await expect(table.getByRole("rowheader").first()).toBeAttached();
-  await expectNoA11yIssues(page);
-});
+// Step 4a: metric definitions in the app (ADR-0029).
 
 test("credits and lines added are read from the usage export, with the definition beside them", async ({ page }) => {
   await inviteToExplore(page, "circle=Sample&view=person");
@@ -49,6 +37,6 @@ test("a lead whose own handle is on the reports list is told it counts as Lead",
   await circle.getByLabel("Your direct reports").fill("dev-tomas-sample, dev-lucie-sample");
   await circle.getByLabel("Your direct reports").blur();
   await expect(circle.getByText("Your own handle is on the list: it counts as Lead, not as a report.")).toBeVisible();
-  await page.getByRole("tab", { name: "Team board" }).click();
-  await expect(page.getByTestId("circle-count")).toContainText("1 of 1 direct report shared.");
+  await page.getByRole("tab", { name: "Files & data" }).click();
+  await expect(page.getByTestId("waiting-for")).toContainText("1 of 1 direct report shared.");
 });

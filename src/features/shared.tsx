@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef } from "react";
+import { useRef } from "react";
 import { ChevronDown, Info, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -7,11 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { RADAR_SERIES, type RadarKey } from "@/features/radar-series";
 import { cn } from "@/lib/utils";
 import { ALL } from "@/features/util";
-import { LEVEL_TONE, PILLARS, levelOf, type PillarId, type PillarScores } from "@/data/assessment";
+import { LEVEL_TONE, levelOf } from "@/data/assessment";
 import { LOW_CONFIDENCE_TEXT, lowConfidence } from "@/data/floors";
 
 export function LevelBadge({ score }: { score: number | null | undefined }) {
@@ -48,39 +46,6 @@ export function FilterSelect({ label, value, onChange, options }: { label: strin
         </SelectContent>
       </Select>
     </div>
-  );
-}
-
-// The chart library (recharts) is the largest part of the app: it loads after the text and table
-// it draws, so the first screen does not wait for it (step 5 bundle split).
-const RadarDrawing = lazy(() => import("@/features/radar-chart"));
-
-export function PillarRadar({ series, title, pillars }: { series: { key: RadarKey; scores: PillarScores }[]; title: string; pillars: PillarId[] }) {
-  const shown = PILLARS.filter((p) => pillars.includes(p.id));
-  if (shown.length < 3) return null;
-  const data = shown.map((p) => {
-    const row: Record<string, string | number> = { pillar: p.short };
-    for (const s of series) row[s.key] = s.scores[p.id] ?? 0;
-    return row;
-  });
-  return (
-    <figure className="space-y-2">
-      <figcaption className="text-sm font-medium">{title}</figcaption>
-      <Suspense fallback={<Skeleton className="mx-auto aspect-square max-h-80 w-full max-w-80" aria-hidden="true" />}>
-        <RadarDrawing data={data} keys={series.map((x) => x.key)} />
-      </Suspense>
-      <div className="sr-only"><table>
-        <caption>{title}, scores 0 to 100</caption>
-        <thead>
-          <tr><th scope="col">Perspective</th>{series.map((s) => <th key={s.key} scope="col">{RADAR_SERIES[s.key].label}</th>)}</tr>
-        </thead>
-        <tbody>
-          {shown.map((p) => (
-            <tr key={p.id}><th scope="row">{p.label}</th>{series.map((s) => <td key={s.key}>{s.scores[p.id] ?? "No score"}</td>)}</tr>
-          ))}
-        </tbody>
-      </table></div>
-    </figure>
   );
 }
 

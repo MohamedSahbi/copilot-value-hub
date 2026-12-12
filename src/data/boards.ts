@@ -4,7 +4,7 @@
 export type BoardId = "me" | "team" | "value" | "project";
 
 /** The tabs of today's views (`/explore`). */
-export const EXPLORE_TABS = ["board", "invest", "split", "settings", "data"] as const;
+export const EXPLORE_TABS = ["split", "settings", "data"] as const;
 export type ExploreTab = (typeof EXPLORE_TABS)[number];
 
 export interface BoardInfo {

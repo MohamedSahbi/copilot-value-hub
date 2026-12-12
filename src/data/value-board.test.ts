@@ -154,6 +154,17 @@ describe("valueBoard", () => {
     expect(v.movement?.baseline).not.toBeNull();
     expect(v.cost?.teams.length).toBeGreaterThan(0);
   });
+  it("shows one team's people, delivery and cost when the picker names it (B5b)", () => {
+    const settings = { ...DEFAULT_SETTINGS, costs: true };
+    const demo = addDemo({ records: [] as Response[], metrics: [], costs: EMPTY_COSTS, delivery: [] as DeliveryRecord[], stories: [], activity: [] as ToolActivityDay[], scopes: [], settings, handleLinks: [] });
+    const all = valueBoard(demo);
+    const one = valueBoard(demo, ["Customer Portal"]);
+    expect(one.people).toBe(5);
+    expect(one.people).toBeLessThan(all.people);
+    expect(one.cost?.teams).toEqual(["Customer Portal"]);
+    expect(one.cost!.total).toBeLessThan(all.cost!.total);
+    expect(one.delivered?.teams).toBe(1);
+  });
   it("relChange is null without a start", () => {
     expect(relChange(3, 2)).toBe(0.5);
     expect(relChange(3, null)).toBeNull();

@@ -46,7 +46,7 @@ export function nothingLoaded(state: { records: readonly unknown[]; metrics: rea
 
 // ---------- Usage and costs for the demo ----------
 // Invented like the people: one month of usage for the sample handles, and one month of costs per sample team,
-// so Investment and the value chain charts have something to show. Nothing here comes from a real export.
+// so the cost card on /value has something to show. Nothing here comes from a real export.
 
 /** The stamp on the demo's costs: older than anything typed or loaded, so a team pack's costs always win, and leaving the demo keeps them. */
 export const DEMO_STAMP = "2000-01-01T00:00:00Z";

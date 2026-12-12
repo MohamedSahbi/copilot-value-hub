@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { expectNoA11yIssues } from "./a11y";
+import { openCostForm } from "./demo";
 import { loadInRow } from "./your-files";
 
 // Step B3c: a developer shares their latest result with their lead (a tick each time), the lead sees counts on /team,
-// picks a typical developer cost on Investment, and /value marks the return Estimated. Test data: test-data/cost-and-sharing/.
+// picks a typical developer cost on /value, and /value marks the return Estimated. Test data: test-data/cost-and-sharing/.
 const DIR = "test-data/cost-and-sharing";
 
 test.beforeEach(async ({ page }) => {
@@ -60,9 +61,8 @@ test("a lead sees counts of shared results, picks a typical developer cost, and 
   await expectNoA11yIssues(page);
   await tile.screenshot({ path: test.info().outputPath("b3c-2-team-shared-results.png") });
 
-  // Investment: nothing picked until the lead picks; one band fills Osprey's empty hourly cost.
-  await page.goto("/#/explore");
-  await page.getByRole("tab", { name: "Investment" }).click();
+  // /value, under the cost card (B5b): nothing picked until the lead picks; one band fills Osprey's empty hourly cost.
+  await openCostForm(page);
   const bands = page.getByTestId("cost-bands");
   await expect(bands.getByRole("button", { pressed: true })).toHaveCount(0);
   await bands.getByRole("button", { name: "90,000 EUR a year · 56 an hour" }).click();
@@ -70,15 +70,12 @@ test("a lead sees counts of shared results, picks a typical developer cost, and 
   await expect(osprey.getByLabel("Hourly cost")).toHaveValue("56");
   await expect(osprey.getByText("from the 90,000 EUR a year band")).toBeVisible();
   await expectNoA11yIssues(page);
-  await page.getByText("Costs per team, this month").screenshot({ path: test.info().outputPath("b3c-3-bands-summary.png") });
   await bands.screenshot({ path: test.info().outputPath("b3c-3-cost-bands.png") });
 
-  // /value: the cost card names the band and is labelled Estimated; a way back to Investment.
-  await page.getByRole("link", { name: "Value", exact: true }).click();
+  // The cost card above names the band and is labelled Estimated.
   const cost = page.getByTestId("tile-cost");
   await expect(cost).toContainText("Estimated");
   await expect(page.getByTestId("cost-band")).toContainText("Osprey (90,000 EUR a year band)");
-  await expect(cost.getByRole("link", { name: "Type or change costs on Investment" })).toBeVisible();
   // Cost and return side by side (decision 216): the return shows once the share is set.
   await expect(page.getByTestId("roi-none")).toContainText("Set the share below to see the return");
   await cost.getByRole("button", { name: "50%" }).click();

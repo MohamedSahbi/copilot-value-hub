@@ -294,7 +294,7 @@ export function DataView({ state, commit, realProfiles, incoming, onIncomingRead
       if (choices.length > 2) {
         // Point to where the label can change, in both states of the "Costs per team" switch.
         const where = (newSettings ?? settings).costs
-          ? "Change the currency label under \"Costs per team, this month\" on Investment if needed."
+          ? "Change the currency label under the costs on Is AI paying off? if needed."
           : "Costs per team are switched off for this Circle: switch them on in Settings to see or change the currency label.";
         toast.warning(`Costs in ${choices.slice(0, -1).join(", ")} and ${choices[choices.length - 1]}. This page keeps ${choices[0]}. ${where} ${notConverted}`);
       }

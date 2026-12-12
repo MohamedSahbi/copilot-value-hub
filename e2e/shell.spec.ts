@@ -52,7 +52,7 @@ test("choosing Light or Dark overrides the OS, is kept after a reload, and Forge
   await page.getByRole("option", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(page.getByRole("listbox")).toBeHidden();
-  await page.getByRole("tab", { name: "Investment" }).click();
+  await page.getByRole("tab", { name: "Split metrics" }).click();
   await expect(page.getByRole("tabpanel")).toBeVisible();
   expect(await a11yIssues(page)).toEqual([]);
 

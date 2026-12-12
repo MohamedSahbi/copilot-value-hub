@@ -23,7 +23,7 @@ export function FirstVisitPage() {
   const tryDemo = () => {
     commit(addDemo);
     track("demo-opened");
-    navigate("/explore", { state: { tab: "board" } });
+    navigate("/team");
   };
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-10 sm:px-6">

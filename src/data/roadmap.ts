@@ -19,7 +19,6 @@ export const STAGE_LABELS: Record<RoadmapStage, { title: string; hint: string }>
 };
 
 export const ROADMAP: RoadmapItem[] = [
-  { stage: "now", title: "One place for leads", detail: "How is my team doing? now shows how people find working with AI and their words; next, the old Team board, Investment and Split metrics tabs go." },
   { stage: "next", title: "Files and settings on their own pages", detail: "Files & data and Settings get their own pages in the board menu, and the old tab page goes." },
   { stage: "later", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
   { stage: "later", title: "More AI tools than Copilot", detail: "One phase scale for every tool, starting with a simple file any tool can fill." },

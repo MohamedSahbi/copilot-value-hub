@@ -67,6 +67,8 @@ The six INV KPIs stay hidden until a Circle turns the cost view on (ADR-0040): t
 | Every cost chart shows its formula and confidence label | The point of showing cost at all | ADR-0029 |
 | A developer can always see their own credits by model, privately | Seeing one's own cost improves model choices (S3) | ADR-0019 |
 
+Costs are typed per team on `/value`, in a form under the cost card whose title follows the team picker ("Costs for <team>, this month", or "Costs per team, this month" for all teams). The form shows each team's inputs and whether it counts yet, in words, never a cost total per team. `/team` links to it with its team picked when the cost view is on, and the lead's team pack carries the costs (B5b, decision 224).
+
 INV-04 idle seats is worded on the boards as the first step of the ADO-01 funnel ("people with access who haven't started yet"), so the adoption fact shows without the cost view.
 
 ## 1. Rules for implementing agents
@@ -366,7 +368,7 @@ V items are facts an agent can check against a real export or official docs; D i
 | D-01 | Decided 10 Dec | Privacy stance: ship project numbers with the current rules (codes outside the Circle, N people minimum, opt-in sharing) without a data protection officer; the board names what a works council may still ask (decision 185, ADR-0054) | B4 | — |
 | D-02 | Decided 8 Dec | Copilot CLI counts as Delegate, GitHub's rule (ADR-0043, decision 133) | A0 | — |
 | D-03 | Decided 10 Dec | Azure DevOps first, then GitHub; Jira later. A script counts on the user's machine and one agent skill runs it (decision 182) | O1 | — |
-| D-04 | Decided 10 Dec | Who supplies the loaded hourly cost and the realisation share r: the board's reader types both, the hourly cost per team on Investment and the share once on `/value`, and asks finance or controlling for a figure if they have one (decision 201) | B3 | — |
+| D-04 | Decided 10 Dec | Who supplies the loaded hourly cost and the realisation share r: the board's reader types both, the hourly cost per team on Investment (on `/value` since B5b, decision 224) and the share once on `/value`, and asks finance or controlling for a figure if they have one (decision 201) | B3 | — |
 | D-05 | Decided 9 Dec | Quick-pass and full self-assessment wording and thresholds, tested with 5–10 developers including juniors | B1 | Pilot developers |
 | D-06 | Decision | Who writes and maintains the playbook cards | B2 | Champions, engineering managers |
 | D-08 | Decided 8 Dec | The five phase names as drafted; chat-only users are Assist (ADR-0043, decision 134) | A0 | — |
