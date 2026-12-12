@@ -4,7 +4,7 @@
 - **Date:** 2026-12-12
 - **Tags:** configuration, privacy
 - **Amends:** ADR-0015
-- **Decision log:** item 227
+- **Decision log:** item 227 (the owner confirmed removing both switches, 12 Dec)
 
 ## Context
 ADR-0015 let a Circle's lead switch sections on or off (Credits & usage, Model choice, AI fluency and five more, plus Usage metrics), and the invite carried the switched-off ones (`off=`). Each section was a group of the 42 self-assessment questions. ADR-0057 removed those questions: `/me` asks what the 28 KPIs need. The switches then turned nothing on or off that a person could see, and "Leader mindset statements" added two questions that no longer exist.
