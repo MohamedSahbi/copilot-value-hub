@@ -28,7 +28,7 @@ Run `npm run dev` and open the app in a private window (or choose "Forget me on 
 1. Go to `#/explore`, tab **Investment**. Under **Costs per team, this month** you see **No hourly cost yet? Pick a typical full cost of a developer** with four buttons (60,000 to 160,000 EUR a year), none picked.
 2. Choose **90,000 EUR a year · 56 an hour**. Osprey's **Hourly cost** shows 56 with an amber edge, the **Estimated** badge and "from the 90,000 EUR a year band". The line under the buttons says "Estimated from a band: Osprey."
 3. Type 70 in Osprey's **Hourly cost** and leave the box: the badge goes; the line now says "Kept as typed" when another team uses the band.
-4. Pick the band again (or **Clear the band**), then open **Value**. **Cost, break-even and return** is labelled **Estimated** and says "Estimated hourly cost for Osprey (90,000 EUR a year band)".
+4. Pick the band again (or **Clear the band**), then open **Value**. **Cost, break-even and return** says "Estimated hourly cost for Osprey (90,000 EUR a year band)". Each number says how sure it is: **This month costs** "Partly estimated", then seats and AI credits "Solid" and training and practice "Estimated"; **Break-even** "Estimated"; **It brings back** "Estimated". With a typed hourly cost instead, the cost and break-even say "Solid" and the two lines go.
 
 ## 4. An older invite keeps cost on
 
