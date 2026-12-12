@@ -13,13 +13,14 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { EmptyState } from "@/components/states";
 import { LiveStatus } from "@/components/live-status";
 import { useConfirm } from "@/hooks/use-confirm";
-import { enabledPillars, overall, scoreResponse, type HubSettings, type Response } from "@/data/assessment";
+import type { HubSettings, Response } from "@/data/assessment";
 import { MAX_FILE_MB, MAX_USAGE_MB, metricFor, packSettings, tooBig, parseHubJson, teamPack, type UserMetric } from "@/data/files";
 import { cleanSuffix, emailKey, handleKey, matchUsage, personKey, setLink, type HandleLink } from "@/data/matching";
 import { readUsageFile } from "@/data/read-usage";
 import { addMember, cleanHandle, hasRoom, roster } from "@/data/roster";
 import { describeSkipped, skippedCount } from "@/data/schemas";
-import { FileButton, HowCalculated, LevelBadge, StorageNote } from "@/features/shared";
+import { FileButton, HowCalculated, StorageNote } from "@/features/shared";
+import { TablePager, TableSearch, usePagedRows } from "@/components/table-pager";
 import { download, slug, today } from "@/features/util";
 import { parseCsv, toCsv } from "@/lib/csv";
 import { track } from "@/lib/stats";
@@ -69,7 +70,6 @@ function mergeMetrics(cur: UserMetric[], add: UserMetric[]) {
 /** `realProfiles`: profiles people shared (not the sample); a view change from a team pack then needs a confirm (ADR-0010). */
 export function DataView({ state, commit, realProfiles }: { state: HubState; commit: Commit; realProfiles: number }) {
   const { records, metrics, settings } = state;
-  const pillars = enabledPillars(settings);
   // Team level: files are listed so the lead can manage them, but no single scores or profiles (ADR-0010).
   const teamLevel = settings.visibility === "team";
   const confirm = useConfirm();
@@ -103,6 +103,10 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
   };
   // Profiles that a usage login can still be paired with: those with a handle and no usage row yet.
   const pairable = match.unmatchedProfiles.filter((r) => handleKey(r.handle));
+  // The two long tables page at 10 rows (or 20) with a search box (Mohamed, 10 Dec).
+  const profileRows = usePagedRows(records, (r) => [r.name, r.handle, r.email, r.role, r.team]);
+  const sortedMetrics = useMemo(() => [...metrics].sort((a, b) => a.login.localeCompare(b.login)), [metrics]);
+  const metricRows = usePagedRows(sortedMetrics, (m) => [m.login]);
 
   const onFiles = async (files: File[]) => {
     const profiles: Response[] = [];
@@ -372,16 +376,17 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
             {circle.noId.length > 0 && <p className="mt-1 text-muted-foreground">{circle.noId.length} {circle.noId.length === 1 ? "profile has" : "profiles have"} no GitHub handle or work email, so {circle.noId.length === 1 ? "it isn't" : "they aren't"} matched to your list. Someone on "Waiting for" may already have shared.</p>}
           </div>
         )}
-        {records.length === 0 ? <EmptyState title="No profiles" description="Load files or fill in the assessment." /> : (
+        {records.length === 0 ? <EmptyState title="No profiles" description="Load profile files or a team pack above." /> : (<>
+          <TableSearch id="resp-search" label="Search profiles" placeholder="Search name, handle, role or team" value={profileRows.query} onChange={profileRows.setQuery} />
           <div className="overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableCaption className="sr-only">All self-assessment profiles</TableCaption>
               <TableHeader><TableRow>
                 <TableHead scope="col">Name</TableHead><TableHead scope="col">GitHub handle and work email</TableHead><TableHead scope="col">Role</TableHead><TableHead scope="col">Team</TableHead>
-                <TableHead scope="col">Submitted</TableHead>{!teamLevel && <TableHead scope="col">Overall</TableHead>}<TableHead scope="col">Usage metrics</TableHead><TableHead scope="col">Shared expecting</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+                <TableHead scope="col">Submitted</TableHead><TableHead scope="col">Usage metrics</TableHead><TableHead scope="col">Shared expecting</TableHead><TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
               </TableRow></TableHeader>
               <TableBody>
-                {records.map((r, i) => (
+                {profileRows.shown.rows.map((r) => (
                   <TableRow key={r.id}>
                     <TableHead scope="row" className="font-medium">
                       {r.name || "Anonymous"}
@@ -391,7 +396,6 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
                     <TableCell>{r.handle || "–"}{r.email && <span className="block text-xs text-muted-foreground">{r.email}</span>}</TableCell>
                     <TableCell>{r.role}</TableCell><TableCell>{r.team}</TableCell>
                     <TableCell className="tabular-nums">{new Date(r.submittedAt).toLocaleDateString()}</TableCell>
-                    {!teamLevel && <TableCell><LevelBadge score={overall(scoreResponse(r, pillars, settings.mindsetQuestions))} /></TableCell>}
                     <TableCell>{metricFor(match.metrics, personKey(r)) ? "Matched" : "–"}</TableCell>
                     <TableCell>{!r.sharedWith ? "–" : r.sharedWith.visibility === "team" && !teamLevel
                       ? <span className="font-medium text-red-800 dark:text-red-300">Team level, not each person</span>
@@ -400,7 +404,7 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
                       {outsideIds.has(r.id) && (cleanHandle(r.handle) || emailKey(r.email)) && hasRoom(settings.members) && (
                         <Button variant="outline" size="sm" aria-label={`Add to Circle: ${cleanHandle(r.handle) || emailKey(r.email)}`} onClick={() => addToCircle({ handle: cleanHandle(r.handle), email: emailKey(r.email) })}>Add to Circle</Button>
                       )}
-                      <Button variant="ghost" size="icon" aria-label={`Delete profile ${i + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
+                      <Button variant="ghost" size="icon" aria-label={`Delete profile ${records.indexOf(r) + 1}, ${r.name || "Anonymous"}`} onClick={async () => {
                         if (!(await confirm({ title: "Delete this profile?", destructive: true, confirmLabel: "Delete" }))) return;
                         if (commit((cur) => ({ ...cur, records: cur.records.filter((c) => c.id !== r.id) }))) announce(`Deleted profile. ${records.length - 1} left.`);
                       }}><Trash2 aria-hidden="true" /></Button>
@@ -410,7 +414,8 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
               </TableBody>
             </Table>
           </div>
-        )}
+          <TablePager id="resp-pages" shown={profileRows.shown} size={profileRows.size} query={profileRows.query} what="profiles" onPage={profileRows.setPage} onSize={profileRows.setSize} />
+        </>)}
       </section>
 
       {metrics.length > 0 && (
@@ -489,7 +494,8 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
             }}><Trash2 aria-hidden="true" />Remove usage metrics</Button>
           )}
         </div>
-        {metrics.length === 0 ? <p className="text-sm text-muted-foreground">None loaded.</p> : (
+        {metrics.length === 0 ? <p className="text-sm text-muted-foreground">None loaded.</p> : (<>
+          <TableSearch id="met-search" label="Search usage metrics" placeholder="Search GitHub handle" value={metricRows.query} onChange={metricRows.setQuery} />
           <div className="overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableCaption className="sr-only">Usage metrics per GitHub user</TableCaption>
@@ -499,7 +505,7 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
                 <TableHead scope="col" className="text-right">Acceptances</TableHead><TableHead scope="col" className="text-right">AI credits</TableHead><TableHead scope="col" className="text-right">Lines added</TableHead><TableHead scope="col">Agent edits</TableHead><TableHead scope="col">Chat</TableHead>
               </TableRow></TableHeader>
               <TableBody>
-                {[...metrics].sort((a, b) => a.login.localeCompare(b.login)).map((m) => (
+                {metricRows.shown.rows.map((m) => (
                   <TableRow key={m.login}>
                     <TableHead scope="row" className="font-medium">{m.login}</TableHead>
                     <TableCell className="text-right tabular-nums">{m.activeDays} / {m.days}</TableCell>
@@ -519,7 +525,8 @@ export function DataView({ state, commit, realProfiles }: { state: HubState; com
               </HowCalculated>
             </div>
           </div>
-        )}
+          <TablePager id="met-pages" shown={metricRows.shown} size={metricRows.size} query={metricRows.query} what="users" onPage={metricRows.setPage} onSize={metricRows.setSize} />
+        </>)}
       </section>
     </div>
   );
