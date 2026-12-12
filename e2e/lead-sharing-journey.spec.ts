@@ -13,7 +13,6 @@ const HANDLES = ["pine-dev-sample", "moss-dev-sample", "fern-dev-sample", "reed-
 test("a lead saves a copy to send on with codes only, and the department lead loads it", async ({ page, browser }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
 
   // Arrive: load the pack the lead keeps, the usage export and the delivery file.
   await page.goto("/#/files");
@@ -87,7 +86,6 @@ test("a lead saves a copy to send on with codes only, and the department lead lo
 });
 
 test("a member opening the invite of a lead who sees cost is told so before answering", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/?circle=Harbour&view=team&min=5&cost=1");
   // The invite opens Where am I with AI? (B5a PR 2), which says who sees the answers.
   await expect(page.getByRole("heading", { level: 1, name: "Where am I with AI?" })).toBeVisible();

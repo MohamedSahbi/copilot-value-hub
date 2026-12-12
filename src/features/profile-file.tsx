@@ -59,7 +59,7 @@ export function ProfileFileDialog({ r, settings, canEdit, onUpdate }: { r: Respo
   // Your phase goal goes in your own file only, like your results (D-10).
   const goal = !canEdit ? undefined : isSample(r) ? r.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   // AI Fluency files loaded on "Where am I with AI?" join your own file, like one attached in the self-assessment.
-  const fluency = canEdit && !isSample(r) && state.settings.enabled.fluency && myFluency.length ? ownFluency([r], new Set([r.id]), myFluency) : r.fluency;
+  const fluency = canEdit && !isSample(r) && myFluency.length ? ownFluency([r], new Set([r.id]), myFluency) : r.fluency;
   // Your latest result as your lead would see it: the result's name and Fluency stage only (B3c).
   const shareable = canEdit ? sharedResultOf(checks) : undefined;
   const next: Response = {

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
 import { FolderOpen, PlayCircle, Plus, Printer, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -309,23 +308,32 @@ function ShareInput({ share, onChange }: { share?: number; onChange: (v: number 
 
 function CostTile({ c, share, onShare, scope }: { c: CostLine; share?: number; onShare: (v: number | undefined) => void; scope?: string }) {
   const cur = c.currency;
+  // A team with a typical developer cost instead of a typed hourly cost: what uses the hourly cost is Estimated.
+  const band = c.estimated.length > 0;
   return (
-    <Tile id="cost" wide title={`Cost, break-even and return${scope ? ` · ${scope}` : ""}`} kpis={["INV-01", "INV-03"]} label={c.estimated.length ? "Estimated" : "Solid"}
+    <Tile id="cost" wide title={`Cost, break-even and return${scope ? ` · ${scope}` : ""}`} kpis={["INV-01", "INV-03"]}
       intro={'Shown because "Costs per team" is on for this Circle. Seats, AI credits, training and practice this month, typed per team below, for teams at or above the Circle\'s smallest team size.'}>
       {c.teams.length ? (
         <>
           {/* Cost and return side by side: the two numbers a VP asks for first (decision 216). */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-md border p-3">
-              <p className="text-xs text-muted-foreground">This month costs</p>
+              {/* How sure sits on each number, not on the card (decision 228): seats and credits are typed, so Solid. */}
+              <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">This month costs<HowSure label={band ? "Partly estimated" : "Solid"} /></p>
               <p className="text-2xl font-semibold tracking-tight" data-testid="cost-total">{money(c.total, cur)}</p>
+              {band && (
+                <ul className="space-y-1 text-xs" data-testid="cost-parts">
+                  <li className="flex flex-wrap items-center gap-x-2">{money(c.seatsAndCredits, cur)} seats and AI credits, typed<HowSure label="Solid" /></li>
+                  <li className="flex flex-wrap items-center gap-x-2">{money(c.trainingAndPractice, cur)} training and practice, hours × hourly cost<HowSure label="Estimated" /></li>
+                </ul>
+              )}
               <p className="text-xs text-muted-foreground">
                 {c.teams.length} {c.teams.length === 1 ? "team" : "teams"}
                 {c.perPr !== null && <span data-testid="cost-per-pr">{` · about ${money(c.perPr, cur)} per merged PR (all PRs, not only those written with AI)`}</span>}
               </p>
             </div>
             <div className="rounded-md border p-3" data-testid="roi-box">
-              <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">It brings back<Badge variant="outline" className="border-amber-700 text-amber-900 dark:text-amber-200">Estimated</Badge></p>
+              <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">It brings back<HowSure label="Estimated" /></p>
               {c.roi ? (
                 <>
                   <p className="text-2xl font-semibold tracking-tight" data-testid="roi">about {signedPct(c.roi[1])}</p>
@@ -336,10 +344,10 @@ function CostTile({ c, share, onShare, scope }: { c: CostLine; share?: number; o
               ) : <p className="text-sm" data-testid="roi-none">Set the share below to see the return: saved time isn't delivered work on its own.</p>}
             </div>
           </div>
-          <p className="text-sm" data-testid="break-even"><span className="font-medium">{`Break-even: ${num(c.breakEven)} ${num(c.breakEven) === "1" ? "hour" : "hours"}`}</span>{` saved per person a week covers this cost. ${c.above} of ${people(c.answered)} who answered say they save at least that.`}</p>
+          <p className="text-sm" data-testid="break-even"><span className="font-medium">{`Break-even: ${num(c.breakEven)} ${num(c.breakEven) === "1" ? "hour" : "hours"}`}</span>{` saved per person a week covers this cost. ${c.above} of ${people(c.answered)} who answered say they save at least that. `}<HowSure label={band ? "Estimated" : "Solid"} /></p>
           {c.estimated.length > 0 && (
             <p className="text-sm" data-testid="cost-band">
-              <span className="font-medium">Estimated hourly cost</span>{` for ${c.estimated.map((e) => `${e.team} (${bandText(e.band, cur)} band)`).join(", ")}: a typical developer cost picked below, not typed. It counts in training, practice, break-even and the return.`}
+              <span className="font-medium">Estimated hourly cost</span>{` for ${c.estimated.map((e) => `${e.team} (${bandText(e.band, cur)} band)`).join(", ")}: a typical developer cost picked below, not typed. It counts in training, practice, break-even and the return, so those are Estimated.`}
             </p>
           )}
           <div className="space-y-2 border-t pt-3">
@@ -351,7 +359,7 @@ function CostTile({ c, share, onShare, scope }: { c: CostLine; share?: number; o
       <HowCalculated>
         <li>Break-even = this month's cost ÷ (people who answered × 4.33 weeks × each team's hourly cost).</li>
         <li>Return = (hours saved × 4.33 × hourly cost × the share − cost) ÷ cost, for the low, typical and high answers. Only people who answered count; nobody is extrapolated.</li>
-        <li>A typical developer cost picked below becomes an hourly cost: the yearly amount ÷ {HOURS_PER_YEAR.toLocaleString("en-GB")} working hours. Teams that use one are marked Estimated.</li>
+        <li>A typical developer cost picked below becomes an hourly cost: the yearly amount ÷ {HOURS_PER_YEAR.toLocaleString("en-GB")} working hours. Then training, practice and break-even say Estimated; seats and AI credits stay Solid, since they are typed.</li>
         <li>Value stories are not added in: they would count some hours twice.</li>
       </HowCalculated>
     </Tile>
@@ -482,7 +490,7 @@ export function ValueBoardPage() {
             )}
             {state.settings.costs && (
               <div className="mt-4">
-                <CostForm rows={costRows} title={unit ? `Costs for ${unit.label}, this month` : "Costs per team, this month"} costs={state.costs} onCosts={setCosts} noProfiles={noProfiles} floor={v.floor} metrics={state.settings.enabled.metrics ? state.metrics : []} />
+                <CostForm rows={costRows} title={unit ? `Costs for ${unit.label}, this month` : "Costs per team, this month"} costs={state.costs} onCosts={setCosts} noProfiles={noProfiles} floor={v.floor} metrics={state.metrics} />
               </div>
             )}
           </Section>

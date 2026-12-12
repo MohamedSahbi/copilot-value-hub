@@ -94,28 +94,3 @@ export function stageOf(r: Response): { stage: number; source: "fluency" | "self
   return self.length ? { stage: self.reduce((a, b) => a + b, 0) / self.length, source: "self" } : null;
 }
 
-/** Change in stage per person with two assessments under the same handle: latest minus previous. */
-export function stageChanges(records: Response[]): { handle: string; team: string; change: number }[] {
-  const byHandle = new Map<string, Response[]>();
-  for (const r of records) {
-    const h = r.handle?.trim().toLowerCase();
-    if (h) byHandle.set(h, [...(byHandle.get(h) ?? []), r]);
-  }
-  const out: { handle: string; team: string; change: number }[] = [];
-  for (const [handle, list] of byHandle) {
-    if (list.length < 2) continue;
-    const [prev, last] = [...list].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)).slice(-2);
-    const a = stageOf(prev), b = stageOf(last);
-    // Compare like with like: a Fluency stage against a self-rated one is not a change.
-    if (a && b && a.source === b.source) out.push({ handle, team: last.team, change: Math.round((b.stage - a.stage) * 100) / 100 });
-  }
-  return out;
-}
-
-/** Credits per 100 lines added, or null when either is missing or no lines were added. */
-export function creditsPer100Lines(metrics: (UserMetric | undefined)[]): number | null {
-  const withBoth = metrics.filter((m): m is UserMetric => m?.credits !== undefined && m.locAdded !== undefined);
-  const lines = withBoth.reduce((s, m) => s + m.locAdded!, 0);
-  if (!withBoth.length || lines === 0) return null;
-  return Math.round((withBoth.reduce((s, m) => s + m.credits!, 0) / lines) * 100 * 100) / 100;
-}

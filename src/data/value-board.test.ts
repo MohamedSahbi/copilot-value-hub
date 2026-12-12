@@ -134,6 +134,13 @@ describe("costLine: break-even and ROI with the share (ADR-0040, decisions 119 a
     expect(c.estimated).toEqual([{ team: "Alpha", band: 120_000 }]);
     expect(c.breakEven).toBeCloseTo(10000 / (100 * 4.33 * 75), 6);
   });
+  it("splits the cost into seats and credits (typed) and training and practice (hours × hourly cost), decision 228", () => {
+    const withHours = { ...costs, teams: { Alpha: { ...costs.teams.Alpha, creditTotal: 500, trainingHours: 2, practiceHours: 3, hourlyBand: 120_000 } } };
+    const c = costLine({ ...base, costs: withHours }, hundred, [])!;
+    expect(c.seatsAndCredits).toBe(10500);
+    expect(c.trainingAndPractice).toBe(c.total - 10500);
+    expect(c.trainingAndPractice).toBeGreaterThan(0);
+  });
   it("shows nothing while Costs per team is off", () => {
     expect(costLine({ ...base, settings: { ...base.settings, costs: false } }, hundred, [])).toBeNull();
   });

@@ -33,7 +33,6 @@ test("Try the demo on the first visit opens the team board with focus on its hea
 });
 
 test("what is loaded stays when you go back to the question and open another board", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page.getByRole("region", { name: "Demo" })).toBeVisible();

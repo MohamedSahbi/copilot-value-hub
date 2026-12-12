@@ -6,7 +6,6 @@ import { fileRow, yourFiles } from "./your-files";
 // load it in one pick, see every card filled, go to Value and come back with nothing lost.
 
 test("a developer loads their whole folder on /me in one pick, and keeps it when they come back", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/");
   await page.getByRole("link", { name: /Where am I with AI\?/ }).click();
 

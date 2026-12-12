@@ -88,7 +88,6 @@ export function MePage() {
   const phaseState: PhaseState = phases ? "phases" : !activity.length ? "no-usage" : !keys.size ? (teamFile ? "need-profile" : "no-id") : "no-rows";
   const goal = sample ? sample.phaseGoal : ownGoal(state.records, ownIds, myGoal);
   // AI Fluency (ADR-0005), when the Circle has it on: your own profiles' files and those loaded here. The demo shows only its own.
-  const fluencyOn = state.settings.enabled.fluency;
   // The demo shows an invented AI Fluency file, so its card is full rather than one line (Q2, F9).
   const fluencyFromProfile = sample ? (sample.fluency?.length ? sample.fluency : [...DEMO_ME_FLUENCY]) : ownFluency(state.records, ownIds, []);
   // "More questions" (B5a): your profile's answers, with any given in this tab before you made a profile. The demo's are invented.
@@ -145,7 +144,7 @@ export function MePage() {
     const r: Response = {
       id: newProfileId(), submittedAt: new Date().toISOString(), name: p.name, ...(p.handle ? { handle: p.handle } : {}),
       role: ROLES[0], department: "Unassigned", team: p.team, seniority: "", environment: "", answers: moreAnswers(myMore), bank: QUESTION_BANK_VERSION,
-      checks: mergeChecks(checks), ...(goal ? { phaseGoal: goal } : {}), ...(fluencyOn && myFluency.length ? { fluency: [...myFluency] } : {}),
+      checks: mergeChecks(checks), ...(goal ? { phaseGoal: goal } : {}), ...(myFluency.length ? { fluency: [...myFluency] } : {}),
     };
     if (p.handle) { saveHandle(p.handle); setSavedHandle(readSavedHandle()); }
     openOwn(r);
@@ -232,16 +231,13 @@ export function MePage() {
       }
     }
     if (sorted.fluency.length) {
-      if (!fluencyOn) notHere.push(`${countOf(sorted.fluency.length, "AI Fluency file", "AI Fluency files")} (AI Fluency is off for your Circle)`);
-      else {
-        let have = [...ownFluency(state.records, ownIds, myFluency), ...(opened?.fluency ?? [])];
-        let n = 0;
-        for (const file of sorted.fluency) {
-          const f = await loadFluency(file, true, have);
-          if (f) { have = [...have, f]; n++; }
-        }
-        if (n) done.push(countOf(n, "AI Fluency file", "AI Fluency files"));
+      let have = [...ownFluency(state.records, ownIds, myFluency), ...(opened?.fluency ?? [])];
+      let n = 0;
+      for (const file of sorted.fluency) {
+        const f = await loadFluency(file, true, have);
+        if (f) { have = [...have, f]; n++; }
       }
+      if (n) done.push(countOf(n, "AI Fluency file", "AI Fluency files"));
     }
     let usage = 0;
     for (const file of sorted.usage) if (await loadUsage(file, true)) usage++;
@@ -273,7 +269,7 @@ export function MePage() {
   // Your tips read only the 14 answers, More questions and your own files (B5a PR 2, ADR-0057).
   const tipData: TipData | undefined = latest && {
     check: checks[checks.length - 1].answers, more, days: mine,
-    fluency: fluencyOn ? mergeFluency([...fluencyFromProfile, ...fluencyFiles]) : undefined, fluencyOn,
+    fluency: mergeFluency([...fluencyFromProfile, ...fluencyFiles]),
     quadrant: latest.quadrant?.id, fluencyScore: latest.fluency,
   };
   const setMarks = (tipMarks: Record<string, "done" | "skip">) => {
@@ -316,7 +312,7 @@ export function MePage() {
       {latest && idle && (
         <>
           <ResultCard r={latest} demo={demo} onSharpen={canSharpen ? () => setMode("sharpen") : undefined} onAgain={canAgain ? () => setMode("quick") : undefined}
-            fillNote={fluencyOn && !fluencyLoaded && !demo ? "Add your AI Fluency file in Your files to see your stage in each AI Fluency category here." : undefined}
+            fillNote={!fluencyLoaded && !demo ? "Add your AI Fluency file in Your files to see your stage in each AI Fluency category here." : undefined}
             firstNote={change || demo ? undefined : `This is your first result. Keep it in your profile file below; next time, open the file here to see what changed. ${nextResultLine(latest.date, today())}`} />
           {/* The tips right under the result, so they are seen first (Mohamed, 9 Dec), with the learning habit beside them. */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3 items-start">
@@ -338,7 +334,7 @@ export function MePage() {
           {!latest && <LearningCard />}
         </div>
       )}
-      {idle && fluencyOn && fluencyLoaded && <FluencyCard fromProfile={fluencyFromProfile} files={fluencyFiles} demo={demo} />}
+      {idle && fluencyLoaded && <FluencyCard fromProfile={fluencyFromProfile} files={fluencyFiles} demo={demo} />}
       {mode === "idle" && (latest || demo) && <MoreQuestionsCard answers={more} demo={demo} onSave={demo ? undefined : saveMore} onEditing={setMoreOpen} />}
       {/* Usage is loaded but your rows need a handle or your profile: the card asks, next to "Your files". */}
       {idle && !phases && phaseState !== "no-usage" && <PhaseCard {...phaseProps} />}
@@ -346,7 +342,7 @@ export function MePage() {
       {idle && !demo && (
         <YourFilesCard own={own} results={checks.length} onFolder={(files) => void loadMyFiles(files)}
           openProfile={<OpenOwnProfile onOpen={openOwn} sharedId={sharedId} suffix={state.settings.handleSuffix} size="sm" />}
-          fluency={fluencyOn ? { fromProfile: fluencyFromProfile.length, files: myFluency, onLoad: (f) => void loadFluency(f), onRemove: (i) => setMyFluency((cur) => cur.filter((_, k) => k !== i)) } : undefined}
+          fluency={{ fromProfile: fluencyFromProfile.length, files: myFluency, onLoad: (f) => void loadFluency(f), onRemove: (i) => setMyFluency((cur) => cur.filter((_, k) => k !== i)) }}
           usage={{ files: shownUsage.map((f) => f.name), elsewhere: state.activity.length > 0 && !shownUsage.length, onLoad: (f) => void loadUsage(f), onRemove: removeUsage }} />
       )}
 

@@ -4,24 +4,8 @@ import type { ReactNode } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { ALL } from "@/features/util";
-import { LEVEL_TONE, levelOf } from "@/data/assessment";
 import { LOW_CONFIDENCE_TEXT, lowConfidence } from "@/data/floors";
-
-export function LevelBadge({ score }: { score: number | null | undefined }) {
-  if (score === null || score === undefined) return <span className="text-sm text-muted-foreground">–</span>;
-  const level = levelOf(score);
-  return (
-    <Badge variant="outline" className={cn("gap-1.5 border-transparent", LEVEL_TONE[level].cell)}>
-      <span className={cn("size-2 rounded-full", LEVEL_TONE[level].dot)} aria-hidden="true" />
-      {level} · {score}
-    </Badge>
-  );
-}
 
 /** A label, never a block: under 5 people one person's week moves the average a lot (ADR-0032). */
 export function ConfidenceBadge({ n, compact = false }: { n: number; compact?: boolean }) {
@@ -34,25 +18,6 @@ export function ConfidenceBadge({ n, compact = false }: { n: number; compact?: b
   );
 }
 
-export function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
-  return (
-    <div className="grid gap-1">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger size="sm" className="min-w-40" aria-label={label}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>All</SelectItem>
-          {options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-/**
- * `folder`: pick a whole folder; every file in it (and its subfolders) comes in, with its path in `webkitRelativePath`.
- * `srLabel`: words added after the visible label for screen readers, when the label alone ("Add one") needs its row.
- */
 export function FileButton({ label, srLabel, accept, multiple, folder, icon: Icon, variant = "default", size = "default", onFiles }: {
   label: string; srLabel?: string; accept: string; multiple?: boolean; folder?: boolean; icon: LucideIcon;
   variant?: "default" | "outline"; size?: "default" | "sm"; onFiles: (files: File[]) => void;

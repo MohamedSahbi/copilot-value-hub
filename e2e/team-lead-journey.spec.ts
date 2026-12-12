@@ -20,6 +20,9 @@ test("a team lead reads how the team finds AI, in counts from 5 people and words
   // Arrive: nothing is loaded, so the board offers the demo.
   await page.goto("/#/team");
   await page.getByRole("button", { name: "Try the demo" }).click();
+  // A first-time note says how to read every card (B5c); the lead's own answers count by default, so no "left out".
+  await expect(page.getByTestId("team-how-to-read")).toContainText("each number is about the whole team, never one person");
+  await expect(page.getByTestId("team-how-to-read")).not.toContainText("left out");
   const find = page.getByRole("region", { name: "How people find it" });
   await expect(find).toContainText("Time saved");
   await expect(find.getByTestId("their-situation")).toContainText("What would help most");

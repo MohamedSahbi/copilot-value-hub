@@ -86,7 +86,6 @@ test("opening your profile file shows the change since the result before", async
 });
 
 test("your result goes in your own profile file, never in a team pack", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
   await page.getByRole("button", { name: "Answer six questions" }).click();
   await answerAll(page, 2);
@@ -148,7 +147,6 @@ test("within a month of your latest result you can't start a new one, and your o
 });
 
 test("B1b: your phase beside GitHub's label, the change, your credits, and a private goal", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
   await openOwnFile(page, "test-data/me-quick-pass/profile-dev-kite-two-results.json");
   await page.getByRole("alertdialog", { name: "Is this you?" }).getByRole("button", { name: "Yes, it's mine" }).click();
@@ -217,7 +215,6 @@ test("B1b: your phase beside GitHub's label, the change, your credits, and a pri
 });
 
 test("with a team's usage file, /me uses only your own profile's IDs, never a typed handle (PR #54 review)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/files");
   await page.locator('input[type="file"]').first().setInputFiles("test-data/me-phase/usage-kite-october-november.ndjson");
   await openFileSection(page, "All files");
@@ -243,7 +240,6 @@ test("with a team's usage file, /me uses only your own profile's IDs, never a ty
 });
 
 test("a usage export loaded in Your files can be removed on its own, and another added, like the AI Fluency file (Mohamed, 9-10 Dec)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
   const phase = page.getByRole("region", { name: "Your phase: how much work you hand to AI" });
   const usage = fileRow(page, "GitHub Copilot usage export");
@@ -269,7 +265,6 @@ test("a usage export loaded in Your files can be removed on its own, and another
 });
 
 test("the tips come right after the result, and your AI Fluency file loads on /me and goes in your profile file", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
   // Your files can load before the questions too; the row says how to make the AI Fluency file.
   const row = fileRow(page, "AI Fluency file");

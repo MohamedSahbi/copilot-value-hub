@@ -6,9 +6,6 @@ import { expectNoA11yIssues } from "./a11y";
 // profiles match on either. The browser keeps the handle, never the email.
 const DIR = "test-data/work-email";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 test("direct reports match on a handle or a work email, and Add to Circle keeps the email", async ({ page }) => {
   await page.goto("/#/files");

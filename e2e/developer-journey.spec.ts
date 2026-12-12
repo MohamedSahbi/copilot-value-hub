@@ -8,7 +8,6 @@ import { loadInRow } from "./your-files";
 // picked from the answers and files, with each tip's steps in a dialog.
 
 test("a developer answers, adds files and the more questions on /me, leaves and comes back with nothing lost", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/");
   await page.getByRole("link", { name: /Where am I with AI\?/ }).click();
 
@@ -101,7 +100,6 @@ test("a developer answers, adds files and the more questions on /me, leaves and 
 });
 
 test("the /me demo shows the invented developer's AI Fluency file and more answers", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
   await page.goto("/#/me");
   await page.getByRole("button", { name: "Try the demo" }).click();
   await expect(page.getByRole("region", { name: "Your AI Fluency file" })).toContainText("Customisation");

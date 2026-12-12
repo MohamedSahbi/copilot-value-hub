@@ -6,7 +6,7 @@ async function settled(page: Page) {
 }
 
 /** Goes to a page by the address hash only, so what is loaded stays, and waits until it has drawn. */
-async function goHash(page: Page, hash: string) {
+export async function goHash(page: Page, hash: string) {
   await page.evaluate((h) => { location.hash = h; }, hash);
   await settled(page);
 }

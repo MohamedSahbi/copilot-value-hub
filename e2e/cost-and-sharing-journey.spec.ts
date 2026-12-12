@@ -8,10 +8,6 @@ import { loadInRow } from "./your-files";
 // picks a typical developer cost on /value, and /value marks the return Estimated. Test data: test-data/cost-and-sharing/.
 const DIR = "test-data/cost-and-sharing";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
-
 test("a developer shares their result with their lead only when they tick it, each time", async ({ page }) => {
   // Arrive: the lead's invite, then the developer's own profile file with two results.
   // The invite opens Where am I with AI? (B5a PR 2); the file opens in Your files.
@@ -73,9 +69,13 @@ test("a lead sees counts of shared results, picks a typical developer cost, and 
   await expectNoA11yIssues(page);
   await bands.screenshot({ path: test.info().outputPath("b3c-3-cost-bands.png") });
 
-  // The cost card above names the band and is labelled Estimated.
+  // The cost card above names the band; each number says how sure it is (decision 228).
   const cost = page.getByTestId("tile-cost");
-  await expect(cost).toContainText("Estimated");
+  await expect(cost).toContainText("This month costsHow sure:Partly estimated");
+  const parts = page.getByTestId("cost-parts");
+  await expect(parts.getByRole("listitem").first()).toContainText(/seats and AI credits, typed\s*How sure:Solid/);
+  await expect(parts.getByRole("listitem").last()).toContainText(/training and practice, hours × hourly cost\s*How sure:Estimated/);
+  await expect(page.getByTestId("break-even")).toContainText("How sure:Estimated");
   await expect(page.getByTestId("cost-band")).toContainText("Osprey (90,000 EUR a year band)");
   // Cost and return side by side (decision 216): the return shows once the share is set.
   await expect(page.getByTestId("roi-none")).toContainText("Set the share below to see the return");

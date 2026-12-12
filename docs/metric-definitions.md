@@ -53,7 +53,9 @@ Retired in B5b (11 Dec 2026) with the Investment tab: their value axis came from
 
 ### Fluency
 
-| Metric | Inputs | Definition (as shown in the app) | Source | Confidence |
+The old Fluency panel that showed these sentences went in B5c with the old tabs; `/me` shows the stages from the file. The rules still hold in the code.
+
+| Metric | Inputs | Definition | Source | Confidence |
 |---|---|---|---|---|
 | Stages and tips | The extension's scoring | Stages and tips are the extension's own scoring from local Copilot session logs, last 30 days, one file per machine. Work outside Copilot, or on a machine with no file, is not included. | Fluency | Measured |
 | Several machines | One file per machine | Several files are added together: counts add up, rates are weighted by sessions, and each category shows the highest stage. The files cover the same days, so they can't be split by day. | Fluency | Measured |

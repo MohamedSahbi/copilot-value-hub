@@ -19,28 +19,8 @@ export type PillarId =
   | "experience"
   | "enablement";
 
-export const PILLARS: { id: PillarId; label: string; short: string }[] = [
-  { id: "usage", label: "Credits & usage", short: "Usage" },
-  { id: "models", label: "Model choice", short: "Models" },
-  { id: "adoption", label: "Feature adoption", short: "Adoption" },
-  { id: "fluency", label: "AI fluency", short: "Fluency" },
-  { id: "delivery", label: "Delivery value", short: "Delivery" },
-  { id: "readiness", label: "Repo readiness", short: "Repo" },
-  { id: "experience", label: "Experience", short: "Experience" },
-  { id: "enablement", label: "Time & enablement", short: "Enablement" },
-];
-
 export const ROLES = ["Developer", "Tech lead", "Engineering manager", "Engineering VP / Director"] as const;
 export type Role = (typeof ROLES)[number];
-export const SENIORITY = ["Junior", "Medior", "Senior", "Principal"] as const;
-export const ENVIRONMENTS = ["VS Code", "Visual Studio", "JetBrains", "Copilot CLI / Copilot app", "Other"] as const;
-
-export type Audience = "dev" | "lead" | "exec";
-export function audienceOf(role: string): Audience {
-  if (role === "Engineering VP / Director") return "exec";
-  if (role === "Tech lead" || role === "Engineering manager") return "lead";
-  return "dev";
-}
 
 export type QuestionKind = "single" | "multi" | "scale" | "stars" | "text" | "number";
 export interface Option {
@@ -95,20 +75,6 @@ const STAGES = (hints: [string, string, string, string]): Option[] => [
   { value: "explorer", label: "Explorer", score: 40, hint: hints[1] },
   { value: "collaborator", label: "Collaborator", score: 70, hint: hints[2] },
   { value: "strategist", label: "Strategist", score: 100, hint: hints[3] },
-];
-
-export const SECTIONS = [
-  "Work context",
-  "Credits & usage",
-  "Model choice",
-  "Feature adoption",
-  "AI fluency",
-  "Delivery value",
-  "Repo readiness",
-  "Experience",
-  "Time & enablement",
-  "Your growth",
-  "Your words",
 ];
 
 export const QUESTIONS: Question[] = [
@@ -379,8 +345,7 @@ export interface Response {
   answers: Answers;
 }
 
-// ---------- Sections on/off and team size ----------
-export type SectionKey = PillarId | "metrics";
+// ---------- Circle settings and team size ----------
 export interface HubSettings {
   /** The Circle's name (ADR-0008). Empty when no Circle is set up. */
   circleName: string;
@@ -388,11 +353,6 @@ export interface HubSettings {
   circleTeam: string;
   /** What the lead sees, chosen openly when the Circle is set up (ADR-0010). */
   visibility: Visibility;
-  enabled: Record<SectionKey, boolean>;
-  /** One-time "Before you read this board" scenarios for leaders. */
-  leaderCheck: boolean;
-  /** Two leader mindset statements in the self-assessment. */
-  mindsetQuestions: boolean;
   /** Smallest group shown for the lead's own team (ADR-0032). 1 = every team, even a team of one. */
   minTeam: Floor;
   /** Smallest group shown in views across several teams (ADR-0032). */
@@ -408,17 +368,10 @@ export interface HubSettings {
   /** Costs per team, typed on `/value`: the inputs and every number that uses them. Off = no money on the page. */
   costs: boolean;
 }
-export const SECTION_TOGGLES: { key: SectionKey; label: string }[] = [
-  ...PILLARS.map((p) => ({ key: p.id as SectionKey, label: p.label })),
-  { key: "metrics", label: "Usage metrics (NDJSON)" },
-];
 export const DEFAULT_SETTINGS: HubSettings = {
   circleName: "",
   circleTeam: "",
   visibility: "team",
-  enabled: { usage: true, models: true, adoption: true, fluency: true, delivery: true, readiness: true, experience: true, enablement: true, metrics: true },
-  leaderCheck: true,
-  mindsetQuestions: true,
   minTeam: DEFAULT_TEAM_FLOOR,
   minDepartment: DEFAULT_DEPARTMENT_FLOOR,
   handleSuffix: "",
@@ -430,16 +383,12 @@ export const DEFAULT_SETTINGS: HubSettings = {
 export function normalizeSettings(x: unknown): HubSettings {
   // `boardName` is the pre-Circle name, still read from older team packs.
   const o = (x && typeof x === "object" ? x : {}) as Partial<HubSettings> & { boardName?: unknown };
-  // Every section is on (B5c): the switches went with the 42 questions they turned on or off (ADR-0057). A section
-  // switched off in an older browser, team pack or invite is on again, since no screen can switch it back.
-  const enabled = { ...DEFAULT_SETTINGS.enabled };
+  // `enabled`, `leaderCheck` and `mindsetQuestions` from older browsers and team packs are dropped: the section
+  // switches went with the 42 questions they turned on or off, so every section shows (ADR-0059).
   return {
     circleName: cleanCircleName(o.circleName ?? o.boardName),
     circleTeam: cleanCircleName(o.circleTeam),
     visibility: isVisibility(o.visibility) ? o.visibility : DEFAULT_SETTINGS.visibility,
-    enabled,
-    leaderCheck: typeof o.leaderCheck === "boolean" ? o.leaderCheck : true,
-    mindsetQuestions: typeof o.mindsetQuestions === "boolean" ? o.mindsetQuestions : true,
     minTeam: isFloor(o.minTeam) ? o.minTeam : DEFAULT_SETTINGS.minTeam,
     minDepartment: isFloor(o.minDepartment) ? o.minDepartment : DEFAULT_SETTINGS.minDepartment,
     handleSuffix: cleanSuffix(o.handleSuffix),
@@ -448,29 +397,6 @@ export function normalizeSettings(x: unknown): HubSettings {
     countLead: typeof o.countLead === "boolean" ? o.countLead : true,
     costs: typeof o.costs === "boolean" ? o.costs : false,
   };
-}
-export function enabledPillars(s: HubSettings): PillarId[] {
-  return PILLARS.filter((p) => s.enabled[p.id]).map((p) => p.id);
-}
-
-/** True when the person reports little hands-on engineering or an atypical month. Context, never a score. */
-export function lowContext(r: Response): boolean {
-  const c1 = r.answers.c1, c2 = r.answers.c2;
-  return c1 === "quarter" || c1 === "little" || c2 === "admin" || c2 === "away" || c2 === "new";
-}
-export function contextKnown(r: Response): boolean {
-  return !!r.answers.c1 || !!r.answers.c2;
-}
-
-
-export function questionsFor(role: string, pillars: PillarId[] = PILLARS.map((p) => p.id), mindset = true): Question[] {
-  const leader = audienceOf(role) !== "dev";
-  return QUESTIONS.filter((q) => {
-    if (q.leadersOnly && !leader) return false;
-    if (q.mindset && !mindset) return false;
-    const owner = q.pillar ?? q.gate;
-    return !owner || pillars.includes(owner);
-  });
 }
 
 /** True when a question with a `when` condition should be shown for these answers. */
@@ -493,171 +419,6 @@ export function cleanAnswers(answers: Answers): Answers {
   return out;
 }
 
-export function questionScore(q: Question, a: string | string[] | undefined): number | null {
-  if (a === undefined || a === "" || (Array.isArray(a) && a.length === 0 && q.kind !== "multi")) return null;
-  if (q.kind === "single") {
-    const o = q.options?.find((x) => x.value === a);
-    return o?.score ?? null;
-  }
-  if (q.kind === "scale" || q.kind === "stars") {
-    const n = Number(a);
-    if (!Number.isFinite(n) || n < 1 || n > 5) return null;
-    const s = (n - 1) * 25;
-    return q.reverse ? 100 - s : s;
-  }
-  if (q.kind === "multi" && q.maxPoints) {
-    const list = Array.isArray(a) ? a : [];
-    const pts = list.reduce((sum, v) => sum + (q.options?.find((o) => o.value === v)?.score ?? 0), 0);
-    return Math.min(100, Math.round((pts / q.maxPoints) * 100));
-  }
-  return null;
-}
-
-export type PillarScores = Partial<Record<PillarId, number>>;
-export function scoreResponse(r: Response, pillars: PillarId[] = PILLARS.map((p) => p.id), mindset = true): PillarScores {
-  const acc: Partial<Record<PillarId, number[]>> = {};
-  for (const q of questionsFor(r.role, pillars, mindset)) {
-    if (!q.pillar) continue;
-    const s = questionScore(q, r.answers[q.id]);
-    if (s === null) continue;
-    (acc[q.pillar] ??= []).push(s);
-  }
-  const out: PillarScores = {};
-  for (const p of PILLARS) {
-    const list = acc[p.id];
-    if (list && list.length) out[p.id] = Math.round(list.reduce((a, b) => a + b, 0) / list.length);
-  }
-  return out;
-}
-
-export function overall(scores: PillarScores): number | null {
-  const vals = Object.values(scores).filter((v): v is number => typeof v === "number");
-  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-}
-
-export function averageScores(list: PillarScores[]): PillarScores {
-  // Pillars missing from every score set stay undefined, so switched-off pillars drop out.
-  const out: PillarScores = {};
-  for (const p of PILLARS) {
-    const vals = list.map((s) => s[p.id]).filter((v): v is number => typeof v === "number");
-    if (vals.length) out[p.id] = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-  }
-  return out;
-}
-
-export type Level = "Needs support" | "Developing" | "Good" | "Great";
-export function levelOf(score: number): Level {
-  if (score < 40) return "Needs support";
-  if (score < 60) return "Developing";
-  if (score < 80) return "Good";
-  return "Great";
-}
-export const LEVEL_TONE: Record<Level, { cell: string; dot: string }> = {
-  "Needs support": { cell: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100", dot: "bg-red-700" },
-  Developing: { cell: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100", dot: "bg-amber-700" },
-  Good: { cell: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100", dot: "bg-sky-700" },
-  Great: { cell: "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-100", dot: "bg-green-700" },
-};
-
-// Maturity path used in the profile view.
-export const PATH: { id: string; label: string; features: string[] }[] = [
-  { id: "complete", label: "Completion", features: ["completion"] },
-  { id: "chat", label: "Chat", features: ["chat"] },
-  { id: "agent", label: "Agent mode", features: ["agent", "review"] },
-  { id: "cli", label: "CLI / Copilot app", features: ["cli", "app"] },
-  { id: "cloud", label: "Coding agent", features: ["cloud"] },
-];
-
-type TipSet = { low: Record<Audience, string>; high: string };
-export const PILLAR_TIPS: Record<PillarId, TipSet> = {
-  usage: {
-    low: {
-      dev: "Use Copilot daily for small tasks first (tests, docs, refactors) and check your credit use in the User Level Metrics Viewer once a week.",
-      lead: "Review your team's credit spread in the Metrics Viewer monthly. Talk to people who stop mid-month or never start; it is usually budget fear or missing setup.",
-      exec: "Make budget rules explicit per unit. Users who stop mid-month to save credits lose value; set budgets that match the ambition of the work.",
-    },
-    high: "Healthy usage. Share your workflow with a colleague who is still a light user.",
-  },
-  models: {
-    low: {
-      dev: "Learn which model fits which task: Auto for everyday work, a reasoning model for design and debugging, a fast model for simple edits. Compare cost per session in the AI Engineering Fluency extension.",
-      lead: "Run a 30-minute model-choice session and share a model-per-task cheat sheet with the team.",
-      exec: "Fund a short org-wide model-choice guide. It reduces spend without reducing output.",
-    },
-    high: "Deliberate model choice. Write down your model-per-task rules so others can reuse them.",
-  },
-  adoption: {
-    low: {
-      dev: "Move one step up the path: completion → chat → agent mode → CLI / Copilot app → coding agent. Pick one real backlog item this sprint and try the next step.",
-      lead: "Plan a hands-on agent mode and coding agent workshop on a real repo. Check the Metrics Viewer for users who only use completion.",
-      exec: "Invest in hands-on workshops, not slides. Most of the value sits beyond code completion.",
-    },
-    high: "Broad adoption. Try delegating a well-scoped issue to the coding agent if you have not yet.",
-  },
-  fluency: {
-    low: {
-      dev: "Install the AI Engineering Fluency extension and follow its coaching tips. Start with your weakest category.",
-      lead: "Ask the team to share their fluency stages (opt-in) and pair Strategists with Explorers.",
-      exec: "Set up an AI champions network. Fluency grows fastest through peers.",
-    },
-    high: "Strong fluency. Consider becoming an AI champion for your team.",
-  },
-  delivery: {
-    low: {
-      dev: "Break work into smaller, agent-friendly tasks and show 1–2 Copilot sessions in sprint review: what it cost and what it shipped.",
-      lead: "Track PR cycle time and wait for review in DevEx Metrics. If reviews are the bottleneck, spread review load and use Copilot code review as a first pass.",
-      exec: "Measure value as reliable fast shipping: cycle time going down without more production bugs. Ask for trends, not single numbers.",
-    },
-    high: "Clear delivery value. Bring a session example to the next sprint review.",
-  },
-  readiness: {
-    low: {
-      dev: "Update the repo's Copilot instructions: ask the agent to compare the file with all changes since its last update and propose what to codify.",
-      lead: "Add 'instructions and skills up to date' to the definition of done. Review files with no update in 90+ days monthly.",
-      exec: "Fund a repo-readiness sprint for key repos: instructions, AGENTS.md and shared skills.",
-    },
-    high: "Repo is AI-ready. Check that shared skills are actually used and still in sync.",
-  },
-  experience: {
-    low: {
-      dev: "Write down what frustrates you and raise it with your lead or the SDL team. Most issues are setup or context problems that can be fixed.",
-      lead: "Collect frustrations in retros. Outdated instructions and missing context are the usual causes of 'Copilot doesn't get me'.",
-      exec: "Low satisfaction is an early warning for low value. Fix setup and context before expanding licences.",
-    },
-    high: "Positive experience. Share what works in the community channel.",
-  },
-  enablement: {
-    low: {
-      dev: "Ask your lead for protected practice time (for example 2 hours per sprint) and join the next enablement session.",
-      lead: "Protect practice time each sprint and add an AI session demo slot to sprint reviews.",
-      exec: "Budget time, not just licences. Protected practice time per sprint is the cheapest investment with the biggest effect.",
-    },
-    high: "Good enablement. Keep the practice time protected when deadlines get tight.",
-  },
-};
-
-export function answerTips(r: Response, pillars: PillarId[] = PILLARS.map((p) => p.id)): string[] {
-  const a = { ...r.answers };
-  for (const q of QUESTIONS) {
-    const owner = q.pillar ?? q.gate;
-    if (owner && !pillars.includes(owner)) delete a[q.id];
-  }
-  const tips: string[] = [];
-  if (a.m1 === "same") tips.push("Model loyalist: you use one model for everything. Try Auto or a cheaper model for routine tasks.");
-  if (a.m1 === "many") tips.push("Model explorer: note which model works best per task so experiments stop costing credits.");
-  if (a.u3 === "stop") tips.push("You stop when close to budget. If the work is valuable, talk to your lead; stopping mid-month loses value.");
-  if (a.u3 === "unknown" || Number(a.u2) <= 2) tips.push("Check your credit use and budget in the GitHub Copilot User Level Metrics Viewer.");
-  if (a.a2 === "no" || a.a2 === "unsure") tips.push("Update your editor and the Copilot extension. Old versions miss features and models.");
-  if (a.f7 === "no") tips.push("Run the AI Engineering Fluency command (shown next to the file upload) or install its VS Code extension to see your fluency stages, usage and coaching tips.");
-  if (a.r1 === "no" || a.r1 === "outdated") tips.push("Your repo instructions are missing or outdated, the most common reason for poor suggestions.");
-  if (a.r2 === "unused") tips.push("Shared skills exist but are rarely used. Demo them in a team session or remove the ones nobody needs.");
-  if (Number(a.d4) >= 4) tips.push("PR reviews slow you down. Raise it with your lead and check wait for review in DevEx Metrics.");
-  return tips;
-}
-
-// ---------- CSV / JSON exchange ----------
-export const PROFILE_COLUMNS = ["id", "submittedAt", "name", "handle", "role", "department", "team", "seniority", "environment", "bank"] as const;
-
 export function toRow(r: Response): Record<string, string> {
   const row: Record<string, string> = {
     id: r.id, submittedAt: r.submittedAt, name: r.name, handle: r.handle ?? "", role: r.role,
@@ -667,8 +428,6 @@ export function toRow(r: Response): Record<string, string> {
     const v = r.answers[q.id];
     row[q.id] = Array.isArray(v) ? v.join("; ") : v ?? "";
   }
-  const s = scoreResponse(r);
-  for (const p of PILLARS) row[`score_${p.id}`] = s[p.id] === undefined ? "" : String(s[p.id]);
   return row;
 }
 
@@ -794,21 +553,3 @@ export const SAMPLE_RESPONSES: Response[] = seeds.map((s, i) => ({
   ...(SAMPLE_SHARED[`seed-${i + 1}`] ? { sharedResult: SAMPLE_SHARED[`seed-${i + 1}`] } : {}),
   answers: { c1: CONTEXT[i][0], c2: CONTEXT[i][1], exp2: EXP[i][0], exp3: EXP[i][1], exp4: EXP[i][2], ...(LENS[i] ? { x1: LENS[i][0], x2: LENS[i][1], x3: LENS[i][2] } : {}), ...(MINDSET[i] ? { l4: MINDSET[i][0], l5: MINDSET[i][1] } : {}), ...(GROWTH[i] ? { goals: GROWTH[i][0], ptime: GROWTH[i][1] } : {}), ...s[7] },
 }));
-
-/**
- * A kind note on the developer's own profile (ADR-0003): "frustration" when Copilot often frustrates them
- * (x3: agree or more), else "time" when they lack time to practise (n1: disagree or less). A section switched off
- * for the Circle is not read (ADR-0015). Not a score, never counted, never shown to anyone else.
- */
-export function wellbeingNote(answers: Record<string, unknown>, enabled: Partial<Record<SectionKey, boolean>> = {}): keyof typeof WELLBEING_NOTE | undefined {
-  const n = (k: string) => (answers[k] === undefined || answers[k] === "" ? NaN : Number(answers[k]));
-  if (enabled.experience !== false && n("x3") >= 4) return "frustration";
-  if (enabled.enablement !== false && n("n1") >= 1 && n("n1") <= 2) return "time";
-  return undefined;
-}
-
-/** The wellbeing notes (decision 97). Frustration: the first of three drafts put to Mohamed. Time: a second, for "no time to practise". */
-export const WELLBEING_NOTE = {
-  frustration: "It sounds like Copilot isn't making work easier right now. That's not on you. Talk it through with your lead: practice time or a better setup often helps.",
-  time: "Little time to practise is common, and it's not on you. Ask your lead for protected practice time: even an hour a sprint makes a difference.",
-} as const;

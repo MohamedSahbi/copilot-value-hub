@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openDemo, inviteToFiles, openSettings, openFilesAndData, openFileSection } from "./demo";
+import { openDemo, inviteToFiles, openSettings, openFilesAndData, openFileSection, goHash } from "./demo";
 import { expectNoA11yIssues } from "./a11y";
 
 test("usage rows that don't match are listed, and the lead pairs them by hand (ADR-0021)", async ({ page }) => {
@@ -118,6 +118,10 @@ test("the lead lists direct reports: who shared, who we wait for, files from out
   await openFileSection(page, "Profiles");
   await expect(page.getByTestId("waiting-for")).toContainText("3 of 4");
   await expectNoA11yIssues(page);
+
+  // /team says the lead's own answers are left out, as the Team board did (B5c).
+  await goHash(page, "#/team");
+  await expect(page.getByTestId("team-how-to-read")).toContainText("Your own answers are left out, as set in Settings.");
 
   // The lead is remembered, the list of reports is not.
   await page.reload();

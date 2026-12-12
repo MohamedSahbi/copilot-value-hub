@@ -2,9 +2,6 @@ import { expect, test } from "@playwright/test";
 import { openDemo, openSettings, openFilesAndData } from "./demo";
 import { a11yIssues } from "./a11y";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cvh:leader-check-seen", "1"));
-});
 
 test("the footer links to the source, the maintainer's site and this version's release, in new tabs", async ({ page }) => {
   await page.goto("/#/files");
