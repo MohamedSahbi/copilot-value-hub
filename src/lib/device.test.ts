@@ -27,7 +27,8 @@ describe("settings remembered in this browser (ADR-0022, decision 54)", () => {
   it("saves and reads back the Circle settings, cleaned", () => {
     const s = memoryStorage({});
     saveSettings({ ...DEFAULT_SETTINGS, circleName: "Platform", minTeam: 3, enabled: { ...DEFAULT_SETTINGS.enabled, models: false } }, s);
-    expect(readSavedSettings(s)).toMatchObject({ circleName: "Platform", minTeam: 3, enabled: { models: false } });
+    // A section switched off before B5c is on again: the switches are gone.
+    expect(readSavedSettings(s)).toMatchObject({ circleName: "Platform", minTeam: 3, enabled: { models: true } });
   });
   it("ignores broken or missing saved settings", () => {
     expect(readSavedSettings(memoryStorage({}))).toBeNull();

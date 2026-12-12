@@ -27,7 +27,6 @@ export function withInvite(base: HubSettings, invite: CircleInvite): HubSettings
   const same = !!base.circleName && sameCircle(base.circleName, invite.name);
   return normalizeSettings({
     ...base, circleName: invite.name, circleTeam: invite.team, visibility: invite.visibility, minTeam: invite.minTeam,
-    enabled: Object.fromEntries(Object.keys(DEFAULT_SETTINGS.enabled).map((k) => [k, !invite.off.includes(k)])),
     costs: invite.costs ?? (same && base.costs),
   });
 }
