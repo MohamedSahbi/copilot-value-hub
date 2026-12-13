@@ -3,11 +3,6 @@
 export const REPO_URL = "https://github.com/MohamedSahbi/copilot-value-hub";
 export const SITE_URL = "https://mohamedsahbi.com";
 export const VERSION = __APP_VERSION__;
-/**
- * The repo is private during the beta: testers can't open its pages, so links into it (source, releases, pull
- * requests, issues) are left out rather than lead to a 404. Set to true when the repo goes public.
- */
-export const REPO_PUBLIC = false;
 
 /** The GitHub release page of a version (tags are `v` + the version, made by release-please). */
 export function releaseUrl(version: string): string {
@@ -26,18 +21,6 @@ export function pullUrl(n: number): string {
 export function feedbackUrl(version: string): string {
   const q = new URLSearchParams({ template: "feedback.yml", labels: "feedback", version });
   return `${REPO_URL}/issues/new?${q.toString()}`;
-}
-
-/**
- * The beta's feedback form (recommended option: a form Mohamed owns, private to him, no account needed). Only an https
- * address is used; empty means no feedback link shows. The app only links to it and never sends anything itself.
- */
-export const FEEDBACK_FORM_URL = "";
-
-/** Where "Send feedback" goes: the issue form once the repo is public, the beta form before. Undefined: no link. */
-export function feedbackLink(version: string, publicRepo = REPO_PUBLIC, form = FEEDBACK_FORM_URL): string | undefined {
-  if (publicRepo) return feedbackUrl(version);
-  return /^https:\/\/[^\s"'<>]+$/.test(form) ? form : undefined;
 }
 
 /**

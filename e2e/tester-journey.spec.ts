@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoA11yIssues } from "./a11y";
 
 // A beta tester's whole path (AGENTS.md, consistency): arrive, open the tester guide from the Beta label, try the
-// demo on a board the guide links, leave the demo, and come back to the guide. No link leads into the private repo.
+// demo on a board the guide links, leave the demo, and come back to the guide. Feedback goes to the repo's issue form.
 
 test("a tester opens the guide from the Beta label, tries a board's demo, and finds the guide again", async ({ page }, testInfo) => {
   await page.goto("/");
@@ -19,7 +19,8 @@ test("a tester opens the guide from the Beta label, tries a board's demo, and fi
     await expect(files.getByRole("link", { name: board })).toBeVisible();
   }
   await expect(page.getByText(/they share what it keeps: your handle and your preferences/)).toBeVisible();
-  await expect(page.locator('a[href*="github.com/MohamedSahbi"]')).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "4. Send feedback" }).getByRole("link", { name: /Send feedback on GitHub/ }))
+    .toHaveAttribute("href", /\/issues\/new\?template=feedback\.yml&labels=feedback&version=\d+\.\d+\.\d+$/);
   await expectNoA11yIssues(page);
   await testInfo.attach("1-guide.png", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 

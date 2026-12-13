@@ -8,10 +8,8 @@ import { showPendingAnchor } from "@/lib/anchor";
 import { STATS_NOTE, statsOn } from "@/lib/stats";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { applyTheme, readTheme, saveTheme, type Theme } from "@/lib/theme";
-import { REPO_PUBLIC, REPO_URL, SITE_URL, VERSION, feedbackLink, releaseUrl } from "@/lib/about";
+import { REPO_URL, SITE_URL, VERSION, feedbackUrl, releaseUrl } from "@/lib/about";
 import { track } from "@/lib/stats";
-
-const FEEDBACK = feedbackLink(VERSION);
 
 /** Opens in a new tab: leaving this one would lose what is loaded (it lives in memory only, ADR-0022). */
 function OutLink({ href, children, onClick }: { href: string; children: string; onClick?: () => void }) {
@@ -115,10 +113,10 @@ export function AppShell() {
           <nav aria-label="About this site" className="flex flex-wrap gap-x-4 gap-y-1">
             {/* "What's new" opens in a new tab too: this tab keeps what is loaded. */}
             {onWhatsNew ? <span aria-current="page">What's new</span> : <OutLink href="#/whats-new">What's new</OutLink>}
-            {FEEDBACK && <OutLink href={FEEDBACK} onClick={() => track("feedback-opened")}>Send feedback</OutLink>}
-            {REPO_PUBLIC && <OutLink href={REPO_URL}>Source on GitHub</OutLink>}
+            <OutLink href={feedbackUrl(VERSION)} onClick={() => track("feedback-opened")}>Send feedback</OutLink>
+            <OutLink href={REPO_URL}>Source on GitHub</OutLink>
             <OutLink href={SITE_URL}>mohamedsahbi.com</OutLink>
-            {REPO_PUBLIC ? <OutLink href={releaseUrl(VERSION)}>{`Version ${VERSION}`}</OutLink> : <span>{`Version ${VERSION}`}</span>}
+            <OutLink href={releaseUrl(VERSION)}>{`Version ${VERSION}`}</OutLink>
           </nav>
           {statsOn() && <p>{STATS_NOTE}</p>}
         </div>

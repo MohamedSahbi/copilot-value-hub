@@ -27,14 +27,12 @@ for (const scheme of ["light", "dark"] as const) {
     const history = page.getByRole("region", { name: "Release history" });
     await expect(history.getByRole("heading", { name: "Version 0.1.0" })).toBeVisible();
     await expect(history.getByRole("article").first().getByRole("heading", { name: "Added" })).toBeVisible();
-    // The repo is private during the beta: no links into it.
-    await expect(history.getByRole("link")).toHaveCount(0);
+    await expect(history.getByRole("link", { name: /^#\d+/ }).first()).toHaveAttribute("href", /\/pull\/\d+$/);
     const next = page.getByRole("region", { name: "Coming next" });
     // "Being built" shows only while something is in progress.
     for (const stage of ["Next", "Later"]) await expect(next.getByRole("heading", { name: new RegExp(`^${stage}`) })).toBeVisible();
-    // The beta's feedback form (the repo is private, so not GitHub's issue form).
-    const feedback = page.getByRole("region", { name: "Send feedback" }).getByRole("link", { name: /^Send feedback/ });
-    await expect(feedback).toHaveAttribute("href", /^https:\/\/(?!github\.com)/);
+    const feedback = page.getByRole("region", { name: "Send feedback" }).getByRole("link", { name: /Send feedback on GitHub/ });
+    await expect(feedback).toHaveAttribute("href", /\/issues\/new\?template=feedback\.yml&labels=feedback&version=\d+\.\d+\.\d+$/);
     await expect(feedback).toHaveAttribute("target", "_blank");
     expect(await a11yIssues(page)).toEqual([]);
   });

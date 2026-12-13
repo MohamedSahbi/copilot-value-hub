@@ -323,3 +323,4 @@ Taken by Mohamed on 8 Dec in the "Boards and KPI handover" review (a KPI review 
 
 ## Round 45 (2026-12-13): the beta kit
 230. **The Beta label is a badge next to the app's name, and it opens the tester guide** (BETA, Mohamed, 13 Dec, on a decision card after pictures of three places: "Badge next to the name"). It is seen on every page and adds no height to the header. A strip under the header cost a row on every page (three lines on a phone); the footer alone is rarely seen.
+231. **Beta feedback goes to the main repo's issue form, and the beta ships as 0.2.0** (BETA, Mohamed, 13 Dec: "Issues should go to the main repo, no need for new repo… Main repo is public"; on a decision card: "0.2.0 for the beta"). The handover said the repo was private; it is public, so the footer keeps its source, release and feedback links. The beta's merge commit carries `Release-As: 0.2.0`.

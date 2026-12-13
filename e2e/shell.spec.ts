@@ -3,14 +3,14 @@ import { openDemo, openSettings, openFilesAndData } from "./demo";
 import { a11yIssues } from "./a11y";
 
 
-test("the footer links to the maintainer's site in new tabs, and no link leads into the private repo (beta)", async ({ page }) => {
+test("the footer links to the source, the maintainer's site and this version's release, in new tabs", async ({ page }) => {
   await page.goto("/#/files");
   await openDemo(page);
   const nav = page.getByRole("navigation", { name: "About this site" });
-  await expect(nav.getByRole("link", { name: /Source on GitHub/ })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /Source on GitHub/ })).toHaveAttribute("href", "https://github.com/MohamedSahbi/copilot-value-hub");
   await expect(nav.getByRole("link", { name: /mohamedsahbi\.com/ })).toHaveAttribute("href", "https://mohamedsahbi.com");
-  await expect(nav.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible();
-  await expect(nav.locator('a[href*="github.com/MohamedSahbi"]')).toHaveCount(0);
+  const version = nav.getByRole("link", { name: /Version \d+\.\d+\.\d+/ });
+  await expect(version).toHaveAttribute("href", /\/releases\/tag\/v\d+\.\d+\.\d+/);
   for (const link of await nav.getByRole("link").all()) {
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
