@@ -39,9 +39,17 @@ describe("delivery kit script", () => {
     expect(rows.map((r) => [r.team_key, r.week_start, r.prs_merged])).toEqual([
       ["Heron", "2026-11-02", 3], ["Heron", "2026-11-09", 0], ["Wren", "2026-11-02", 0], ["Wren", "2026-11-09", 0],
     ]);
-    expect(rows[0]).toMatchObject({ pr_size_median: 100, pr_size_p90: 300, review_hours_median: 3, review_hours_p90: 4, reviews_per_reviewer: 1.5, rework_rate: null });
-    expect(rows[1]).toMatchObject({ pr_size_median: null, review_hours_median: null, reviews_per_reviewer: null });
+    expect(rows[0]).toMatchObject({ pr_size_median: 100, pr_size_p90: 300, review_hours_median: 3, review_hours_p90: 4, reviews_per_reviewer: 1.5, prs_unreviewed: 1, rework_rate: null });
+    expect(rows[1]).toMatchObject({ pr_size_median: null, review_hours_median: null, reviews_per_reviewer: null, prs_unreviewed: 0 });
     expect(toCsv(rows)).not.toMatch(/ana|bo\b/);
+  });
+
+  it("counts a PR first reviewed after it merged as merged without review, and leaves it out of review times", () => {
+    const [row] = teamWeekRows([
+      pr("Heron", "2026-11-03T10:00:00Z", { readyAt: "2026-11-02T10:00:00Z", firstReviewAt: "2026-11-02T12:00:00Z", reviewers: ["ana"] }),
+      pr("Heron", "2026-11-04T10:00:00Z", { readyAt: "2026-11-03T10:00:00Z", firstReviewAt: "2026-11-05T10:00:00Z", reviewers: ["bo"] }),
+    ], ["Heron"], "2026-11-02", "2026-11-08");
+    expect(row).toMatchObject({ prs_merged: 2, prs_unreviewed: 1, review_hours_median: 2, review_hours_p90: 2 });
   });
 
   it("counts a review left while the PR was still a draft as 0 hours, never below", () => {

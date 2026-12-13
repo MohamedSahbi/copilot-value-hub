@@ -10,11 +10,11 @@ export const DELIVERY = "delivery";
 export const DELIVERY_COLUMNS = [
   "team_key", "repo_key", "week_start", "prs_merged", "pr_size_median", "pr_size_p90", "review_hours_median", "review_hours_p90",
   "lead_time_hours_median", "deploys", "change_failure_rate", "rework_rate", "incidents", "vuln_fix_days_median",
-  "share_new_work", "reviews_per_reviewer",
+  "share_new_work", "reviews_per_reviewer", "prs_unreviewed",
 ] as const;
 
 type NumberColumn = Exclude<(typeof DELIVERY_COLUMNS)[number], "team_key" | "repo_key" | "week_start">;
-const COUNTS: ReadonlySet<NumberColumn> = new Set(["prs_merged", "deploys", "incidents"]);
+const COUNTS: ReadonlySet<NumberColumn> = new Set(["prs_merged", "deploys", "incidents", "prs_unreviewed"]);
 const RATES: ReadonlySet<NumberColumn> = new Set(["change_failure_rate", "rework_rate", "share_new_work"]);
 const NUMBER_COLUMNS = DELIVERY_COLUMNS.filter((c): c is NumberColumn => c !== "team_key" && c !== "repo_key" && c !== "week_start");
 const KNOWN: ReadonlySet<string> = new Set(DELIVERY_COLUMNS);
@@ -104,6 +104,11 @@ export interface ReviewAndSize {
   review: MedianP90 | null;
   /** True when review times are hidden because fewer than 20 PRs were merged (or the count is missing). */
   fewPrs: boolean;
+  /**
+   * Merged PRs in the 4 weeks with no review by someone other than their author before the merge (`prs_unreviewed`).
+   * They are not in the review time. Null when no row gives it, or under 20 merged PRs, like review times.
+   */
+  unreviewed: number | null;
   /** OUT-04 in lines changed, the same way. Null with no value. */
   size: MedianP90 | null;
   /**
@@ -157,10 +162,12 @@ function latestWeeks(mine: readonly DeliveryRecord[], teams: readonly string[]):
   // A team counts as present only with rows in the 4 weeks: older rows add nothing to the numbers.
   const have = new Set(win.map((r) => teamScopeId(r.team_key)));
   const missing = teams.filter((t) => !have.has(teamScopeId(t)));
-  if (missing.length) return { from, to, prs: null, fewPrs: false, review: null, size: null, missing };
+  if (missing.length) return { from, to, prs: null, fewPrs: false, review: null, unreviewed: null, size: null, missing };
+  const skipped = win.flatMap((r) => (r.prs_unreviewed === null ? [] : [r.prs_unreviewed]));
   return {
     from, to, prs, fewPrs,
     review: fewPrs ? null : pair(win, "review_hours_median", "review_hours_p90"),
+    unreviewed: fewPrs || !skipped.length ? null : skipped.reduce((a, b) => a + b, 0),
     size: pair(win, "pr_size_median", "pr_size_p90"),
     missing,
   };

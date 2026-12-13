@@ -8,7 +8,7 @@ const csv = (text: string) => parseCsv(text);
 const row = (team: string, week: string, v: Partial<DeliveryRecord> = {}): DeliveryRecord => ({
   team_key: team, repo_key: null, week_start: week, prs_merged: null, pr_size_median: null, pr_size_p90: null, review_hours_median: null, review_hours_p90: null,
   lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null, vuln_fix_days_median: null,
-  share_new_work: null, reviews_per_reviewer: null, ...v,
+  share_new_work: null, reviews_per_reviewer: null, prs_unreviewed: null, ...v,
 });
 
 describe("delivery file", () => {
@@ -85,6 +85,13 @@ describe("time to first review, with PR size (OUT-03, OUT-04)", () => {
     const r = reviewAndSize(heron.map((x) => ({ ...x, prs_merged: 4 })), ["Heron"])!;
     expect(r).toMatchObject({ prs: 16, fewPrs: true, review: null });
     expect(r.size?.median).toBe(110);
+  });
+
+  it("adds up merged PRs without review in the 4 weeks, with the same 20-PR rule, and none when the file has no count", () => {
+    const counted = heron.map((x, i) => ({ ...x, prs_unreviewed: [6, 1, 0, 2, 3][i] }));
+    expect(reviewAndSize(counted, ["Heron"])!.unreviewed).toBe(6);
+    expect(reviewAndSize(counted.map((x) => ({ ...x, prs_merged: 4 })), ["Heron"])!.unreviewed).toBeNull();
+    expect(reviewAndSize(heron, ["Heron"])!.unreviewed).toBeNull();
   });
 
   it("treats a missing PR count as not enough, never as 0", () => {

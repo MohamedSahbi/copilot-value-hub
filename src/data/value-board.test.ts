@@ -14,7 +14,7 @@ const days = (login: string, surfaces: Surface[], from: string, n: number): Tool
   }));
 const week = (team: string, week_start: string, over: Partial<DeliveryRecord> = {}): DeliveryRecord => ({
   team_key: team, repo_key: null, week_start, prs_merged: 10, pr_size_median: 100, pr_size_p90: 400, review_hours_median: 4, review_hours_p90: 20,
-  lead_time_hours_median: 72, deploys: 4, change_failure_rate: 0.25, rework_rate: null, incidents: null, vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: null, ...over,
+  lead_time_hours_median: 72, deploys: 4, change_failure_rate: 0.25, rework_rate: null, incidents: null, vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: null, prs_unreviewed: null, ...over,
 });
 /** Mondays from 31 Aug 2026. */
 const monday = (i: number) => new Date(Date.parse("2026-08-31T00:00:00Z") + i * 7 * 86_400_000).toISOString().slice(0, 10);
