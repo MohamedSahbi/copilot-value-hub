@@ -169,7 +169,7 @@ function ShipTile({ d, floor }: { d: Delivered; floor: number }) {
         <li>Time to ship: the median of each team's weekly median, in days.</li>
         <li>Failed releases: failed deployments divided by deployments, over the 4 weeks.</li>
         <li>Time to ship runs from a PR's first commit to the first successful production deployment after it merges.</li>
-        <li>The delivery kit counts both from deployments to an environment named production or prod (GitHub, or Azure Pipelines). Without one, the card says which column is empty; you can fill it by hand.</li>
+        <li>The delivery kit counts both from deployments to an environment named production or prod, or ending in -prod (GitHub, or Azure Pipelines). Without one, the card says which column is empty; you can fill it by hand.</li>
       </HowCalculated>
     </Tile>
   );

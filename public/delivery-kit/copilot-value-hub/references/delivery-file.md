@@ -23,7 +23,7 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
    - Which team owns each repo. Use the team's name exactly as people wrote it in their hub profiles, for example `Customer Portal`; that is how the board matches the rows.
    - Nothing to clone: Azure DevOps doesn't report lines changed, so the script keeps a small history-only copy of each repo in `~/copilot-value-hub-data/.git-history/` and counts with git (the first run per repo takes a little longer). If the user already has a clone, `"clone"` (one repo) or `"clones"` (a folder of clones) can point at it instead.
 
-   - Their production environment's name, only if it isn't `production` or `prod`: GitHub environments or Azure Pipelines environments with that name count as production. Put it in `"production": ["<name>"]` at the top of the settings.
+   - Their production environment's name, only if it isn't `production` or `prod`: GitHub environments or Azure Pipelines environments with that name, or ending in `-<name>` (such as `billing-api-prod`), count as production. Put it in `"production": ["<name>"]` at the top of the settings.
    - Whether they want each repo's numbers too. One row per team and week is the default; with `"byRepo": true` the file has one row per repo and week, and the hub still shows team totals. For a single run, `--by-repo` does the same.
 
    ```json

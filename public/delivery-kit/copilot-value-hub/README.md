@@ -43,7 +43,7 @@ The first time, it asks where your code is (Azure DevOps, GitHub or both, one or
 - **Whole projects at once.** `"repo": "*"` takes all repos of an Azure DevOps project; `"repo": "owner/*"` all repos of a GitHub organisation. `"exclude"` skips some.
 - **Per repo, if you want it.** Team totals are the default. Ask for "one row per repo" (or set `"byRepo": true`) to see each repo; the hub still adds them up per team.
 - **Pick the period.** The default is the last 8 full weeks. Ask for "since 1 October" or "last month" for another one.
-- **Deployments to production.** If your repos deploy through GitHub environments or Azure Pipelines environments named `production` or `prod`, the file also gets deployments, the share that failed and lead time (first commit to production). Other names: tell the agent, it sets `"production": ["live"]`. No production environment: those columns stay empty.
+- **Deployments to production.** If your repos deploy through GitHub environments or Azure Pipelines environments named `production` or `prod`, or ending in `-prod` (such as `billing-api-prod`), the file also gets deployments, the share that failed and lead time (first commit to production). Other names: tell the agent, it sets `"production": ["live"]`. No production environment: those columns stay empty.
 - **Several GitHub accounts.** Say which account can open the repos; the script reads with it and leaves your active account as it is.
 
 ## Good to know

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  azureOutcome, checkSettings, COLUMNS, githubOutcome, productionNames, draftSettings, fieldNames, findClones, parseRemote, projectDraft, lastFullWeeks, median, mergeRows, mondayOf, p90, readCsv, teamWeekRows, toCsv, weeksBetween,
+  azureOutcome, checkSettings, COLUMNS, githubOutcome, isProduction, productionNames, draftSettings, fieldNames, findClones, parseRemote, projectDraft, lastFullWeeks, median, mergeRows, mondayOf, p90, readCsv, teamWeekRows, toCsv, weeksBetween,
 } from "../../public/delivery-kit/copilot-value-hub/scripts/make-delivery-file.mjs";
 import { DELIVERY_COLUMNS, deliveryAdapter } from "@/data/delivery";
 import { parseCsv } from "@/lib/csv";
@@ -207,6 +207,9 @@ describe("production deployments (decision 229, plan row K2)", () => {
   it("takes production and prod by default, or the settings' own names, and checks them", () => {
     expect([...productionNames({})]).toEqual(["production", "prod"]);
     expect([...productionNames({ production: [" Live "] })]).toEqual(["live"]);
+    const names = productionNames({});
+    for (const env of ["production", "Prod", "billing-api-prod", "shared-infrastructure-prod", "app_production"]) expect(isProduction(env, names)).toBe(true);
+    for (const env of ["billing-api-dev", "preprod", "prod-like", "test"]) expect(isProduction(env, names)).toBe(false);
     expect(checkSettings({ schema: "cvh.delivery-settings/1", production: [], repos: [{ source: "github", repo: "o/r", team: "Wren" }] }))
       .toEqual(['"production" should be a list of environment names, for example ["production"]']);
   });

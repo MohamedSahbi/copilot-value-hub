@@ -160,6 +160,15 @@ export function azureOutcome(record) {
   return null;
 }
 
+/**
+ * True for an environment named like production: one of `names`, or ending in "-<name>" or "_<name>" (per-service
+ * environments such as "billing-api-prod", seen on a real Azure DevOps project on 13 Dec). Case doesn't matter.
+ */
+export function isProduction(env, names) {
+  const n = String(env).trim().toLowerCase();
+  return [...names].some((p) => n === p || n.endsWith(`-${p}`) || n.endsWith(`_${p}`));
+}
+
 /** The environment names that count as production: the settings' "production" list, or production and prod. Case doesn't matter. */
 export const productionNames = (settings) => new Set((settings?.production ?? ["production", "prod"]).map((n) => String(n).trim().toLowerCase()));
 
@@ -503,7 +512,7 @@ async function githubDeployments(r, from, token, names) {
   const what = `GitHub ${r.repo} deployments`;
   let envs;
   try { envs = (await getJson(`${api}/environments?per_page=100`, token, what)).environments ?? []; } catch (e) { return cantRead(e); }
-  const prod = envs.map((e) => e.name).filter((n) => names.has(String(n).toLowerCase()));
+  const prod = envs.map((e) => e.name).filter((n) => isProduction(n, names));
   if (!prod.length) return noProduction(envs.map((e) => e.name), "GitHub environments");
   const out = [];
   for (const env of prod) {
@@ -529,7 +538,7 @@ async function azureProjectDeployments(r, from, token, names) {
   const what = `Azure DevOps ${r.organization}/${r.project} environments`;
   let envs;
   try { envs = (await getJson(`${root}/distributedtask/environments?api-version=7.1&$top=1000`, token, what)).value ?? []; } catch (e) { return cantRead(e); }
-  const prod = envs.filter((e) => names.has(String(e.name).toLowerCase()));
+  const prod = envs.filter((e) => isProduction(e.name, names));
   if (!prod.length) return noProduction(envs.map((e) => e.name), `pipeline environments in ${r.project}`);
   const builds = new Map();
   const out = [];
@@ -674,7 +683,7 @@ async function main() {
       deploys.repos.push({ team: r.team, repo: repoKey(r) });
       deploys.list.push(...done);
       process.stderr.write(`  ${done.length} production deployments, ${done.filter((d) => !d.ok).length} failed.\n`);
-    } else if (done === null) process.stderr.write(`  No production environment (${[...names].join(", ")}): deployments and lead time stay empty.\n`);
+    } else if (done === null) process.stderr.write(`  No production environment (${[...names].join(", ")}, or a name ending in -${[...names][0]}): deployments and lead time stay empty.\n`);
     if (r.source === "azure-devops") {
       prs.push(...(await azurePrs(r, period.from, period.to, tokenFor(r), a.check, home, !!done)));
     } else {
