@@ -161,7 +161,7 @@ export function azureOutcome(record) {
 }
 
 /** The environment names that count as production: the settings' "production" list, or production and prod. Case doesn't matter. */
-export const productionNames = (settings) => new Set((settings?.production ?? ["production", "prod"]).map((n) => String(n).toLowerCase()));
+export const productionNames = (settings) => new Set((settings?.production ?? ["production", "prod"]).map((n) => String(n).trim().toLowerCase()));
 
 /** True when someone other than the author reviewed the PR before it merged: a review after the merge didn't gate it. */
 export const reviewedBeforeMerge = (p) => !!p.firstReviewAt && Date.parse(p.firstReviewAt) <= Date.parse(p.mergedAt);
@@ -482,12 +482,19 @@ async function githubPrs(r, from, to, token, check, withCommits = false) {
 
 // Production deployments (decision 229). Null when the repo has no production environment: its three columns stay empty.
 
+/** A source that has no environments at all (404) has no production; any other failure is said, and is not taken for "none". */
+function cantRead(e) {
+  if (/\(404\)/.test(e.message)) return null;
+  process.stderr.write(`  Could not read production deployments: ${e.message} Deployments and lead time stay empty.\n`);
+  return false;
+}
+
 /** A GitHub repo's production deployments finished since `from`: { team, repo, at, ok }. Null with no production environment. */
 async function githubDeployments(r, from, token, names) {
   const api = r.host ? `https://api.${r.host}/repos/${r.repo}` : `https://api.github.com/repos/${r.repo}`;
   const what = `GitHub ${r.repo} deployments`;
   let envs;
-  try { envs = (await getJson(`${api}/environments?per_page=100`, token, what)).environments ?? []; } catch { return null; }
+  try { envs = (await getJson(`${api}/environments?per_page=100`, token, what)).environments ?? []; } catch (e) { return cantRead(e); }
   const prod = envs.map((e) => e.name).filter((n) => names.has(String(n).toLowerCase()));
   if (!prod.length) return null;
   const out = [];
@@ -513,7 +520,7 @@ async function azureProjectDeployments(r, from, token, names) {
   const root = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_apis`;
   const what = `Azure DevOps ${r.organization}/${r.project} environments`;
   let envs;
-  try { envs = (await getJson(`${root}/distributedtask/environments?api-version=7.1&$top=1000`, token, what)).value ?? []; } catch { return null; }
+  try { envs = (await getJson(`${root}/distributedtask/environments?api-version=7.1&$top=1000`, token, what)).value ?? []; } catch (e) { return cantRead(e); }
   const prod = envs.filter((e) => names.has(String(e.name).toLowerCase()));
   if (!prod.length) return null;
   const builds = new Map();
@@ -650,6 +657,8 @@ async function main() {
       if (!projects.has(key)) projects.set(key, await azureProjectDeployments(r, period.from, tokenFor(r), names));
       const all = projects.get(key);
       done = all && all.filter((d) => d.repo.toLowerCase() === r.repo.toLowerCase()).map((d) => ({ ...d, team: r.team, repo: repoKey(r) }));
+      // The project deploys to production, but no run of this repo did since the start: not counted as production.
+      if (done && !done.length) { process.stderr.write(`  No production deployments of this repo since ${period.from}: deployments and lead time stay empty.\n`); done = false; }
     } else {
       done = await githubDeployments(r, period.from, tokenFor(r), names);
     }
@@ -657,7 +666,7 @@ async function main() {
       deploys.repos.push({ team: r.team, repo: repoKey(r) });
       deploys.list.push(...done);
       process.stderr.write(`  ${done.length} production deployments, ${done.filter((d) => !d.ok).length} failed.\n`);
-    } else process.stderr.write(`  No production environment (${[...names].join(", ")}): deployments and lead time stay empty.\n`);
+    } else if (done === null) process.stderr.write(`  No production environment (${[...names].join(", ")}): deployments and lead time stay empty.\n`);
     if (r.source === "azure-devops") {
       prs.push(...(await azurePrs(r, period.from, period.to, tokenFor(r), a.check, home, !!done)));
     } else {

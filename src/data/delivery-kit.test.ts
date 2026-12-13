@@ -206,7 +206,7 @@ describe("production deployments (decision 229, plan row K2)", () => {
 
   it("takes production and prod by default, or the settings' own names, and checks them", () => {
     expect([...productionNames({})]).toEqual(["production", "prod"]);
-    expect([...productionNames({ production: ["Live"] })]).toEqual(["live"]);
+    expect([...productionNames({ production: [" Live "] })]).toEqual(["live"]);
     expect(checkSettings({ schema: "cvh.delivery-settings/1", production: [], repos: [{ source: "github", repo: "o/r", team: "Wren" }] }))
       .toEqual(['"production" should be a list of environment names, for example ["production"]']);
   });

@@ -48,6 +48,8 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| Delivery kit: run the Azure DevOps deployment path on a real organisation (`--check` or a normal run) and note the result; add unit tests of `githubDeployments` and `azureProjectDeployments` with a stubbed `fetch` (paging, run-to-repo step) | PR #85 review round 1 | After beta |
+| Delivery kit: GitHub deployments made through the API with an environment name that isn't in the repo's Environments settings aren't found. If testers report empty columns, read `/deployments` without the environment list | PR #85 review round 1 | After beta |
 | Remove the old version after the beta feedback: `CLASSIC_TAG` and its two steps in `pages.yml`, `oldVersionUrl` and its test, the What's new line and the `VITE_OLD_VERSION` type. The tester guide says the old and new versions share the saved handle and preferences | PR #81 review round 1 | After beta |
 | Cost form on `/value`: show per team how many people answered the time-saved question, so a lead sees how close the return is to the team size the Circle needs | PR #80 review round 1 | After beta |
 | ADR-0037 and ADR-0055 still say "Files and data"; the app says "Files & data" since Q2 (F13). A wording-only edit, with the owner's OK and a decision-log line (ADR-0034) | PR #70 review round 1 | with the next ADR change |

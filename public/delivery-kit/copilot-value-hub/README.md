@@ -67,7 +67,9 @@ The first time, it asks where your code is (Azure DevOps, GitHub or both, one or
 
 **"No production environment".** The script found no GitHub environment or Azure Pipelines environment named `production` or `prod` for that repo. Tell the agent what yours is called. Teams that deploy another way (a release tool, by hand) can fill `deploys`, `change_failure_rate` and `lead_time_hours_median` by hand.
 
-**Lead time looks long.** It runs from a PR's first commit to the first successful production deployment after the merge, so a repo that deploys once a sprint shows that wait. It assumes each deployment ships what was merged before it.
+**"Could not read production deployments".** The source answered with an error (often a missing permission to read environments or deployments). The reason is in the line; the rest of the file is still made.
+
+**Lead time looks long.** It runs from a PR's first commit to the first successful production deployment after the merge, so a repo that deploys once a sprint shows that wait. It assumes each deployment ships what was merged before it. PRs not deployed yet are left out, so the latest week can look faster until the next run fills it in.
 
 **A bot shows up as a reviewer.** GitHub bots are left out. Azure DevOps service accounts that comment like people aren't yet; tell us if that happens.
 
