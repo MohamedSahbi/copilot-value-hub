@@ -20,6 +20,8 @@ export const STAGE_LABELS: Record<RoadmapStage, { title: string; hint: string }>
 
 export const ROADMAP: RoadmapItem[] = [
   { stage: "next", title: "A beta for testers", detail: "A Beta label, a way to send feedback, and a one-page guide: try the demo first, then your own files." },
+  { stage: "now", title: "Lead time and failed deployments from the kit", detail: "The delivery kit also counts deployments to production, so \"Is AI paying off?\" shows lead time and change failure rate without filling them by hand." },
+  { stage: "later", title: "GitHub phase split", detail: "On \"Is AI paying off?\", merged PRs split by GitHub's phases (Code-first, Agent-first, Multi-agent) from GitHub's organisation report, beside the delivery file's number." },
   { stage: "later", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
   { stage: "later", title: "More AI tools than Copilot", detail: "One phase scale for every tool, starting with a simple file any tool can fill." },
   { stage: "later", title: "Self-hosted Circles with shared storage", detail: "A company can keep its Circles in its own Azure storage with share links, and later with Entra ID sign-in." },
