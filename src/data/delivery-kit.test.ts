@@ -4,15 +4,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  checkSettings, COLUMNS, draftSettings, fieldNames, findClones, parseRemote, projectDraft, lastFullWeeks, median, mergeRows, mondayOf, p90, readCsv, teamWeekRows, toCsv, weeksBetween,
+  azureOutcome, checkSettings, COLUMNS, githubOutcome, productionNames, draftSettings, fieldNames, findClones, parseRemote, projectDraft, lastFullWeeks, median, mergeRows, mondayOf, p90, readCsv, teamWeekRows, toCsv, weeksBetween,
 } from "../../public/delivery-kit/copilot-value-hub/scripts/make-delivery-file.mjs";
 import { DELIVERY_COLUMNS, deliveryAdapter } from "@/data/delivery";
 import { parseCsv } from "@/lib/csv";
 
 // The delivery kit's script (decision 182, ADR-0050): only its counting is tested here; reading the sources needs a sign-in.
 
-const pr = (team: string, mergedAt: string, v: Partial<{ readyAt: string; firstReviewAt: string | null; size: number | null; reviewers: string[] }> = {}) =>
-  ({ team, mergedAt, readyAt: v.readyAt ?? mergedAt, firstReviewAt: v.firstReviewAt ?? null, size: v.size ?? null, reviewers: v.reviewers ?? [] });
+const pr = (team: string, mergedAt: string, v: Partial<{ repo: string; readyAt: string; firstReviewAt: string | null; firstCommitAt: string; size: number | null; reviewers: string[] }> = {}) =>
+  ({ team, repo: v.repo, mergedAt, readyAt: v.readyAt ?? mergedAt, firstReviewAt: v.firstReviewAt ?? null, firstCommitAt: v.firstCommitAt, size: v.size ?? null, reviewers: v.reviewers ?? [] });
 
 describe("delivery kit script", () => {
   it("writes the hub's columns, in the hub's order, and the template matches", () => {
@@ -162,4 +162,53 @@ describe("the kit's zip", () => {
     const packed = z.subarray(30 + nameLen, 30 + nameLen + z.readUInt32LE(18));
     expect(inflateRawSync(packed).equals(data)).toBe(true);
   });
+
 });
+
+describe("production deployments (decision 229, plan row K2)", () => {
+  const deploys = {
+    repos: [{ team: "Heron", repo: "o/api" }],
+    list: [
+      { team: "Heron", repo: "o/api", at: "2026-11-03T12:00:00Z", ok: true },
+      { team: "Heron", repo: "o/api", at: "2026-11-04T12:00:00Z", ok: false },
+      { team: "Heron", repo: "o/api", at: "2026-11-05T12:00:00Z", ok: true },
+      { team: "Heron", repo: "o/api", at: "2026-11-06T12:00:00Z", ok: true },
+    ],
+  };
+
+  it("counts deployments, the share that failed, and lead time from first commit to the next good deployment", () => {
+    const [row] = teamWeekRows([
+      pr("Heron", "2026-11-03T10:00:00Z", { repo: "o/api", firstCommitAt: "2026-11-02T12:00:00Z" }),
+      pr("Heron", "2026-11-04T10:00:00Z", { repo: "o/api", firstCommitAt: "2026-11-03T10:00:00Z" }),
+      pr("Heron", "2026-11-07T10:00:00Z", { repo: "o/api", firstCommitAt: "2026-11-06T10:00:00Z" }),
+    ], ["Heron"], "2026-11-02", "2026-11-08", deploys);
+    // 24 hours, then 50 (the failed deploy on the 4th doesn't count, the good one on the 5th does); the last PR isn't out yet.
+    expect(row).toMatchObject({ deploys: 4, change_failure_rate: 0.25, lead_time_hours_median: 37 });
+  });
+
+  it("leaves the three empty for a team with no production, and gives 0 deployments in a quiet week", () => {
+    const rows = teamWeekRows([], ["Heron", "Wren"], "2026-11-09", "2026-11-15", deploys);
+    expect(rows[0]).toMatchObject({ team_key: "Heron", deploys: 0, change_failure_rate: null, lead_time_hours_median: null });
+    expect(rows[1]).toMatchObject({ team_key: "Wren", deploys: null, change_failure_rate: null, lead_time_hours_median: null });
+    expect(teamWeekRows([], ["Heron"], "2026-11-02", "2026-11-08")[0]).toMatchObject({ deploys: null });
+  });
+
+  it("reads how a deployment ended on GitHub and on Azure Pipelines", () => {
+    expect(githubOutcome([{ state: "inactive", created_at: "2026-11-05T00:00:00Z" }, { state: "success", created_at: "2026-11-03T00:00:00Z" }, { state: "in_progress", created_at: "2026-11-02T00:00:00Z" }]))
+      .toEqual({ at: "2026-11-03T00:00:00Z", ok: true });
+    expect(githubOutcome([{ state: "failure", created_at: "2026-11-03T00:00:00Z" }])).toEqual({ at: "2026-11-03T00:00:00Z", ok: false });
+    expect(githubOutcome([{ state: "queued", created_at: "2026-11-03T00:00:00Z" }])).toBeNull();
+    expect(azureOutcome({ result: "succeeded", finishTime: "2026-11-03T00:00:00Z" })).toEqual({ at: "2026-11-03T00:00:00Z", ok: true });
+    expect(azureOutcome({ result: "failed", finishTime: "2026-11-03T00:00:00Z" })).toEqual({ at: "2026-11-03T00:00:00Z", ok: false });
+    expect(azureOutcome({ result: "canceled", finishTime: "2026-11-03T00:00:00Z" })).toBeNull();
+    expect(azureOutcome({ result: "succeeded" })).toBeNull();
+  });
+
+  it("takes production and prod by default, or the settings' own names, and checks them", () => {
+    expect([...productionNames({})]).toEqual(["production", "prod"]);
+    expect([...productionNames({ production: ["Live"] })]).toEqual(["live"]);
+    expect(checkSettings({ schema: "cvh.delivery-settings/1", production: [], repos: [{ source: "github", repo: "o/r", team: "Wren" }] }))
+      .toEqual(['"production" should be a list of environment names, for example ["production"]']);
+  });
+});
+

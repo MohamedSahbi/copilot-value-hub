@@ -86,8 +86,13 @@ export const repoKey = (r) => (r.source === "azure-devops" ? `${r.organization}/
  * in one row). A PR is { team, repo, mergedAt, readyAt, firstReviewAt, size, reviewers }: `size` is lines
  * added plus deleted (null when unknown), `reviewers` the ids of people other than the author who reviewed it (kept in
  * memory only, counted, never written). Every week in the range gets a row per team, with 0 merged PRs when none.
+ *
+ * `deploys` (optional) is { repos, list }: `repos` the { team, repo } that deploy to production, `list` their
+ * production deployments { team, repo, at, ok } (finished at `at`; ok false when it failed). It fills `deploys`,
+ * `change_failure_rate` and `lead_time_hours_median` (a PR's first commit, `firstCommitAt`, to the first good
+ * production deployment of its repo at or after the merge). Units with no repo in `repos` keep the three empty.
  */
-export function teamWeekRows(prs, units, from, to) {
+export function teamWeekRows(prs, units, from, to, deploys = null) {
   const rows = [];
   const all = units.map((u) => (typeof u === "string" ? { team: u, repo: null } : u));
   const seen = new Set();
@@ -108,11 +113,52 @@ export function teamWeekRows(prs, units, from, to) {
         reviews_per_reviewer: reviewers ? round1(reviews / reviewers) : null,
         prs_unreviewed: mine.filter((p) => !reviewedBeforeMerge(p)).length,
       });
+      if (deploys) Object.assign(row, deployNumbers(deploys, team, repo, week, mine));
       rows.push(row);
     }
   }
   return rows;
 }
+
+/** `deploys`, `change_failure_rate` and `lead_time_hours_median` for one team (or repo) and week; all null with no production. */
+function deployNumbers({ repos, list }, team, repo, week, mine) {
+  const prod = new Set(repos.filter((x) => x.team === team && (repo === null || x.repo === repo)).map((x) => x.repo));
+  if (!prod.size) return {};
+  const done = list.filter((d) => d.team === team && prod.has(d.repo) && mondayOf(d.at) === week);
+  const failed = done.filter((d) => !d.ok).length;
+  const good = list.filter((d) => d.ok).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const leads = mine.flatMap((p) => {
+    if (!prod.has(p.repo) || !p.firstCommitAt) return [];
+    const out = good.find((d) => d.repo === p.repo && Date.parse(d.at) >= Date.parse(p.mergedAt));
+    return out ? [Math.max(0, (Date.parse(out.at) - Date.parse(p.firstCommitAt)) / 3_600_000)] : [];
+  });
+  return {
+    deploys: done.length,
+    change_failure_rate: done.length ? Math.round((failed / done.length) * 100) / 100 : null,
+    lead_time_hours_median: round1(median(leads)),
+  };
+}
+
+/** How a GitHub deployment ended, from its statuses: ok at its first success, failed at its first failure or error, else null (still running). */
+export function githubOutcome(statuses) {
+  const by = (state) => statuses.filter((s) => s.state === state).map((s) => s.created_at).sort()[0];
+  const ok = by("success");
+  if (ok) return { at: ok, ok: true };
+  const bad = [by("failure"), by("error")].filter(Boolean).sort()[0];
+  return bad ? { at: bad, ok: false } : null;
+}
+
+/** How an Azure Pipelines environment deployment ended: succeeded (with or without issues) or failed; null for canceled, skipped or running. */
+export function azureOutcome(record) {
+  const result = String(record.result ?? "").toLowerCase();
+  if (!record.finishTime) return null;
+  if (result === "succeeded" || result === "succeededwithissues" || result === "0" || result === "1") return { at: record.finishTime, ok: true };
+  if (result === "failed" || result === "2") return { at: record.finishTime, ok: false };
+  return null;
+}
+
+/** The environment names that count as production: the settings' "production" list, or production and prod. Case doesn't matter. */
+export const productionNames = (settings) => new Set((settings?.production ?? ["production", "prod"]).map((n) => String(n).toLowerCase()));
 
 /** True when someone other than the author reviewed the PR before it merged: a review after the merge didn't gate it. */
 export const reviewedBeforeMerge = (p) => !!p.firstReviewAt && Date.parse(p.firstReviewAt) <= Date.parse(p.mergedAt);
@@ -227,6 +273,7 @@ export function checkSettings(s) {
   if (s.schema !== SETTINGS_SCHEMA) problems.push(`"schema" should be "${SETTINGS_SCHEMA}"`);
   if (!Array.isArray(s.repos) || !s.repos.length) problems.push('"repos" needs at least one repo');
   if (s.byRepo !== undefined && typeof s.byRepo !== "boolean") problems.push('"byRepo" should be true or false');
+  if (s.production !== undefined && !(Array.isArray(s.production) && s.production.length && s.production.every((n) => typeof n === "string" && n.trim()))) problems.push('"production" should be a list of environment names, for example ["production"]');
   for (const [i, r] of (Array.isArray(s.repos) ? s.repos : []).entries()) {
     const at = `repo ${i + 1}`;
     if (!r || typeof r !== "object") { problems.push(`${at} is not an object`); continue; }
