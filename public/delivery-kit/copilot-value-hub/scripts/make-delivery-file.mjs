@@ -482,6 +482,14 @@ async function githubPrs(r, from, to, token, check, withCommits = false) {
 
 // Production deployments (decision 229). Null when the repo has no production environment: its three columns stay empty.
 
+/** No environment matched: say which ones exist (names only), so the user can put theirs in "production". */
+function noProduction(found, where) {
+  process.stderr.write(found.length
+    ? `  ${where}: ${found.join(", ")}. If one of them is production, add it to "production" in the settings.\n`
+    : `  No ${where}: deployments that don't go through them (for example Terraform Enterprise or a release tool) can't be counted.\n`);
+  return null;
+}
+
 /** A source that has no environments at all (404) has no production; any other failure is said, and is not taken for "none". */
 function cantRead(e) {
   if (/\(404\)/.test(e.message)) return null;
@@ -496,7 +504,7 @@ async function githubDeployments(r, from, token, names) {
   let envs;
   try { envs = (await getJson(`${api}/environments?per_page=100`, token, what)).environments ?? []; } catch (e) { return cantRead(e); }
   const prod = envs.map((e) => e.name).filter((n) => names.has(String(n).toLowerCase()));
-  if (!prod.length) return null;
+  if (!prod.length) return noProduction(envs.map((e) => e.name), "GitHub environments");
   const out = [];
   for (const env of prod) {
     for (let page = 1; ; page++) {
@@ -522,7 +530,7 @@ async function azureProjectDeployments(r, from, token, names) {
   let envs;
   try { envs = (await getJson(`${root}/distributedtask/environments?api-version=7.1&$top=1000`, token, what)).value ?? []; } catch (e) { return cantRead(e); }
   const prod = envs.filter((e) => names.has(String(e.name).toLowerCase()));
-  if (!prod.length) return null;
+  if (!prod.length) return noProduction(envs.map((e) => e.name), `pipeline environments in ${r.project}`);
   const builds = new Map();
   const out = [];
   for (const env of prod) {
