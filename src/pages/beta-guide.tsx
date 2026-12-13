@@ -14,7 +14,7 @@ const OLD_VERSION = oldVersionUrl();
 const BOARDS = [
   { to: "/me", title: "Where am I with AI?", who: "Developers", files: "Your answers on the page, your AI Fluency file, and the GitHub usage export (an org admin or your lead can give you a file with only your rows)." },
   { to: "/team", title: "How is my team doing?", who: "Team leads", files: "Your team's profile files or a team pack, the GitHub usage export, and the delivery file (CSV) for review times." },
-  { to: "/value", title: "Is AI paying off?", who: "Managers and VPs", files: "Profiles, the GitHub usage export and the delivery file (CSV). Costs are typed on the page." },
+  { to: "/value", title: "Is AI paying off?", who: "VPs and directors", files: "Profiles, the GitHub usage export and the delivery file (CSV). Costs are typed on the page." },
   { to: "/project", title: "How is AI helping my project?", who: "Project leads", files: "The GitHub repository report (NDJSON), or the delivery file with one row per repository, and the GitHub usage export." },
 ] as const;
 

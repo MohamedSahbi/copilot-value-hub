@@ -39,7 +39,11 @@ describe("pickTips", () => {
     expect(ids(used)).not.toContain("review-first-pass");
     // Agent mode without the cloud agent: delegate, named from the file.
     const p = pickTips(used, new Set()).find((x) => x.tip.id === "delegate-issue")!;
-    expect(p.reason).toEqual({ source: "usage", text: "Agent mode on 1 day, the cloud agent on none, last 28 days." });
+    expect(p.reason).toEqual({ source: "usage", text: "Agent mode on 1 day, the cloud agent on none, last 28 days, to 28 Nov 2026." });
+  });
+  it("names the usage export's last day, so an old export doesn't read as today (PR #79 review)", () => {
+    const old = { ...base, check: { af1: 0, af5: 0 }, days: [day("2025-03-02", ["completion"])] };
+    expect(pickTips(old, new Set()).find((x) => x.reason?.source === "usage")?.reason?.text).toMatch(/, to 2 Mar 2025\.$/);
   });
   it("reads More questions for learning time and AI output time", () => {
     const p = pickTips({ ...base, more: { exp4: "lt1", exp3: "4-8" } }, new Set());
