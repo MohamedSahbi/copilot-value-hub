@@ -162,4 +162,6 @@ export interface DeliveryRecord {
   vuln_fix_days_median: number | null;
   share_new_work: number | null;
   reviews_per_reviewer: number | null;
+  /** Merged PRs with no review by someone other than their author before the merge. */
+  prs_unreviewed: number | null;
 }

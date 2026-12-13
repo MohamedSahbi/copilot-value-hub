@@ -40,7 +40,7 @@ const DEFAULT_SETTINGS = resolve(DATA_FOLDER, "delivery-settings.json");
 export const COLUMNS = [
   "team_key", "repo_key", "week_start", "prs_merged", "pr_size_median", "pr_size_p90", "review_hours_median", "review_hours_p90",
   "lead_time_hours_median", "deploys", "change_failure_rate", "rework_rate", "incidents", "vuln_fix_days_median",
-  "share_new_work", "reviews_per_reviewer",
+  "share_new_work", "reviews_per_reviewer", "prs_unreviewed",
 ];
 const DAY = 86_400_000;
 // The Azure DevOps resource for `az account get-access-token` (Microsoft Entra ID).
@@ -97,7 +97,7 @@ export function teamWeekRows(prs, units, from, to) {
     for (const week of weeksBetween(from, to)) {
       const mine = prs.filter((p) => p.team === team && (repo === null || p.repo === repo) && mondayOf(p.mergedAt) === week);
       const sizes = mine.flatMap((p) => (typeof p.size === "number" ? [p.size] : []));
-      const waits = mine.flatMap((p) => (p.firstReviewAt ? [Math.max(0, (Date.parse(p.firstReviewAt) - Date.parse(p.readyAt)) / 3_600_000)] : []));
+      const waits = mine.flatMap((p) => (reviewedBeforeMerge(p) ? [Math.max(0, (Date.parse(p.firstReviewAt) - Date.parse(p.readyAt)) / 3_600_000)] : []));
       const reviews = mine.reduce((n, p) => n + new Set(p.reviewers).size, 0);
       const reviewers = new Set(mine.flatMap((p) => p.reviewers)).size;
       const row = Object.fromEntries(COLUMNS.map((c) => [c, null]));
@@ -106,12 +106,16 @@ export function teamWeekRows(prs, units, from, to) {
         pr_size_median: median(sizes), pr_size_p90: p90(sizes),
         review_hours_median: round1(median(waits)), review_hours_p90: round1(p90(waits)),
         reviews_per_reviewer: reviewers ? round1(reviews / reviewers) : null,
+        prs_unreviewed: mine.filter((p) => !reviewedBeforeMerge(p)).length,
       });
       rows.push(row);
     }
   }
   return rows;
 }
+
+/** True when someone other than the author reviewed the PR before it merged: a review after the merge didn't gate it. */
+export const reviewedBeforeMerge = (p) => !!p.firstReviewAt && Date.parse(p.firstReviewAt) <= Date.parse(p.mergedAt);
 
 /** One CSV cell. A cell a spreadsheet would run as a formula gets a leading quote, as the hub writes them. */
 export function csvCell(v) {
@@ -539,12 +543,12 @@ async function main() {
   const old = existsSync(out) ? readCsv(readFileSync(out, "utf8")) : [];
   writeFileSync(out, toCsv(mergeRows(old, rows)));
   const noSize = prs.filter((p) => p.size === null).length;
-  const noReview = prs.filter((p) => !p.firstReviewAt).length;
+  const noReview = prs.filter((p) => !reviewedBeforeMerge(p)).length;
   process.stdout.write([
     `Wrote ${out}`,
     `${rows.length} rows: ${new Set(rows.map((r) => r.team_key)).size} teams, ${byRepo ? `${new Set(rows.map((r) => r.repo_key)).size} repos, ` : ""}${new Set(rows.map((r) => r.week_start)).size} weeks, ${prs.length} merged PRs.`,
     noSize ? `${noSize} PRs have no size (no local clone, or git could not find their commits).` : "",
-    noReview ? `${noReview} PRs had no review by someone other than their author: they count as merged, not in review times.` : "",
+    noReview ? `${noReview} PRs merged without a review by someone other than their author: they are in prs_unreviewed, not in review times.` : "",
     "Load it on the hub's team board, in Files and data. It holds counts only, no names.",
   ].filter(Boolean).join("\n") + "\n");
 }

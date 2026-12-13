@@ -96,7 +96,7 @@ describe("CSV export with codes", () => {
 
 describe("delivery rows in team packs (B3b)", () => {
   const row = { team_key: "Platform", repo_key: "acme-sample/app", week_start: "2026-11-23", prs_merged: 12, pr_size_median: 80, pr_size_p90: 300, review_hours_median: 5, review_hours_p90: 20,
-    lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null, vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: null };
+    lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null, vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: null, prs_unreviewed: null };
   it("travel in the pack kept and the copy sent on, and load back with the delivery file's checks", async () => {
     const kept = JSON.parse(JSON.stringify((await import("@/data/files")).teamPack([], [], DEFAULT_SETTINGS, [], undefined, { delivery: [row] })));
     expect(parseHubJson(kept, "t").delivery).toEqual([row]);
