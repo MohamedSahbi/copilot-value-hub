@@ -528,23 +528,23 @@ export function DataView({ state, commit, realProfiles, onDemo, split, initial =
           <div className="overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableCaption className="sr-only">Usage metrics per GitHub user</TableCaption>
-              {/* Headers wrap to two lines so all nine columns fit beside the side list without scrolling sideways. */}
+              {/* Headings wrap to two lines so all nine columns fit beside the side list without scrolling sideways; centred, so a two-line heading sits over its number (Mohamed, 13 Dec). */}
               <TableHeader><TableRow>
-                <TableHead scope="col" className="align-bottom">GitHub handle</TableHead><TableHead scope="col" className="whitespace-normal text-right align-bottom">Active days</TableHead>
-                <TableHead scope="col" className="whitespace-normal text-right align-bottom">Interactions</TableHead><TableHead scope="col" className="whitespace-normal text-right align-bottom">Code generations</TableHead>
-                <TableHead scope="col" className="whitespace-normal text-right align-bottom">Acceptances</TableHead><TableHead scope="col" className="whitespace-normal text-right align-bottom">AI credits</TableHead><TableHead scope="col" className="whitespace-normal text-right align-bottom">Lines added</TableHead><TableHead scope="col" className="whitespace-normal align-bottom">Agent edits</TableHead><TableHead scope="col" className="align-bottom">Chat</TableHead>
+                <TableHead scope="col" className="align-bottom">GitHub handle</TableHead><TableHead scope="col" className="whitespace-normal text-center align-bottom">Active days</TableHead>
+                <TableHead scope="col" className="whitespace-normal text-center align-bottom">Interactions</TableHead><TableHead scope="col" className="whitespace-normal text-center align-bottom">Code generations</TableHead>
+                <TableHead scope="col" className="whitespace-normal text-center align-bottom">Acceptances</TableHead><TableHead scope="col" className="whitespace-normal text-center align-bottom">AI credits</TableHead><TableHead scope="col" className="whitespace-normal text-center align-bottom">Lines added</TableHead><TableHead scope="col" className="whitespace-normal text-center align-bottom">Agent edits</TableHead><TableHead scope="col" className="text-center align-bottom">Chat</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {metricRows.shown.rows.map((m) => (
                   <TableRow key={m.login}>
-                    <TableHead scope="row" className="font-medium whitespace-normal">{m.login}</TableHead>
-                    <TableCell className="text-right tabular-nums">{m.activeDays} / {m.days}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.interactions ?? <NotInFile />}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.generations ?? <NotInFile />}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.acceptances ?? <NotInFile />}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.credits ?? <NotInFile />}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.locAdded ?? <NotInFile />}</TableCell>
-                    <TableCell>{m.usedAgent ? "Yes" : "No"}</TableCell><TableCell>{m.usedChat ? "Yes" : "No"}</TableCell>
+                    <TableHead scope="row" className="font-medium">{m.login}</TableHead>
+                    <TableCell className="text-center tabular-nums">{m.activeDays} / {m.days}</TableCell>
+                    <TableCell className="text-center tabular-nums">{m.interactions ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-center tabular-nums">{m.generations ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-center tabular-nums">{m.acceptances ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-center tabular-nums">{m.credits ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-center tabular-nums">{m.locAdded ?? <NotInFile />}</TableCell>
+                    <TableCell className="text-center">{m.usedAgent ? "Yes" : "No"}</TableCell><TableCell className="text-center">{m.usedChat ? "Yes" : "No"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
