@@ -19,6 +19,7 @@ export const STAGE_LABELS: Record<RoadmapStage, { title: string; hint: string }>
 };
 
 export const ROADMAP: RoadmapItem[] = [
+  { stage: "next", title: "Changes from your beta feedback", detail: "What testers find unclear or missing comes first, before new boards. The old version goes once the feedback is in." },
   { stage: "later", title: "A privacy pack", detail: "A short document for works councils and privacy officers: what is collected, where it goes and what never is." },
   { stage: "later", title: "More AI tools than Copilot", detail: "One phase scale for every tool, starting with a simple file any tool can fill." },
   { stage: "later", title: "Self-hosted Circles with shared storage", detail: "A company can keep its Circles in its own Azure storage with share links, and later with Entra ID sign-in." },

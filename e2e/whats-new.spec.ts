@@ -31,7 +31,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(history.getByRole("link")).toHaveCount(0);
     const next = page.getByRole("region", { name: "Coming next" });
     // "Being built" shows only while something is in progress.
-    for (const stage of ["Later"]) await expect(next.getByRole("heading", { name: new RegExp(`^${stage}`) })).toBeVisible();
+    for (const stage of ["Next", "Later"]) await expect(next.getByRole("heading", { name: new RegExp(`^${stage}`) })).toBeVisible();
     // The beta's feedback form (the repo is private, so not GitHub's issue form).
     const feedback = page.getByRole("region", { name: "Send feedback" }).getByRole("link", { name: /^Send feedback/ });
     await expect(feedback).toHaveAttribute("href", /^https:\/\/(?!github\.com)/);
