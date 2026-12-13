@@ -88,6 +88,9 @@ export function AppShell() {
             <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Gauge className="size-4" aria-hidden="true" /></span>
             <span className="font-semibold">Copilot Value Hub</span>
           </Link>
+          {/* The beta label opens the tester guide (Mohamed's pick A after pictures, decision 230: a badge, the header keeps its height). */}
+          <Link to="/beta" className="rounded-full border px-2 py-0.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            aria-label="Beta: how to test this version">Beta</Link>
           <nav aria-label="Boards" className="order-last -mx-1 flex w-full gap-1 overflow-x-auto pb-2 md:order-none md:mx-0 md:w-auto md:pb-0">
             {MENU.map((m) => (
               <NavLink key={m.to} to={m.to}

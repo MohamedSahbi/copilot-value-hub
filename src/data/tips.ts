@@ -64,7 +64,7 @@ export interface Tip {
 }
 
 /** The person's usage in the latest window: days with any use, and days with each surface. */
-export interface Usage { days: number; on: (s: Surface) => number }
+export interface Usage { days: number; on: (s: Surface) => number; /** The export's last day: reasons name it, so an old export doesn't read as today (PR #79 review). */ end: string }
 
 export function usageOf(days: readonly ToolActivityDay[]): Usage | undefined {
   if (!days.length) return undefined;
@@ -72,8 +72,12 @@ export function usageOf(days: readonly ToolActivityDay[]): Usage | undefined {
   const from = new Date(Date.parse(`${end}T00:00:00Z`) - (USAGE_WINDOW_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
   const recent = days.filter((d) => d.date >= from && d.date <= end);
   const dates = (pick: (d: ToolActivityDay) => boolean) => new Set(recent.filter(pick).map((d) => d.date)).size;
-  return { days: dates(() => true), on: (s) => dates((d) => d.surfaces.includes(s)) };
+  return { days: dates(() => true), on: (s) => dates((d) => d.surfaces.includes(s)), end };
 }
+
+/** ", to 27 Nov 2026": the usage export's last day. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const upTo = (u: Usage) => { const [y, m, d] = u.end.split("-").map(Number); return `, to ${d} ${MONTHS[m - 1]} ${y}`; };
 
 const ans = (d: TipData, id: string): number | undefined => (Number.isInteger(d.check[id]) ? d.check[id] : undefined);
 /** "Never" or "Monthly" (fluency), "Rarely" or "Sometimes true" (fundamentals); one step higher for a tip that suits the result. */
@@ -96,7 +100,7 @@ const HOURS: Record<string, string> = { "0": "none", lt1: "under 1 hour", "1-2":
 export const TIPS: Tip[] = [
   {
     id: "agent-first-task", title: "Do one real backlog task with agent mode", fits: ["agentic", "steps"], status: "GA", minutes: 60,
-    when: (d, u) => u ? (agentDays(u) === 0 ? { source: "usage", text: `No agent mode or cloud agent in your last ${days(u.days)} of use.` } : null)
+    when: (d, u) => u ? (agentDays(u) === 0 ? { source: "usage", text: `No agent mode or cloud agent in your last ${days(u.days)} of use${upTo(u)}.` } : null)
       : low(d, "af1") ? answerReason(d, "af1") : null,
     steps: ["Pick a small, well-understood item: a bug fix, a test gap or a refactor.", "Describe the goal, the files involved and how to verify it.", "Let the agent work, review every change, and run the tests."],
     check: "The change is merged with no more rework than a normal PR.",
@@ -105,7 +109,7 @@ export const TIPS: Tip[] = [
   {
     id: "delegate-issue", title: "Delegate a small issue to the cloud agent", fits: ["agentic", "lead"], status: "GA", minutes: 30,
     when: (_d, u) => u && u.on("ide_agent") > 0 && u.on("cloud_agent") === 0
-      ? { source: "usage", text: `Agent mode on ${days(u.on("ide_agent"))}, the cloud agent on none, last ${USAGE_WINDOW_DAYS} days.` } : null,
+      ? { source: "usage", text: `Agent mode on ${days(u.on("ide_agent"))}, the cloud agent on none, last ${USAGE_WINDOW_DAYS} days${upTo(u)}.` } : null,
     steps: ["Choose an issue with clear acceptance criteria.", "Assign it to Copilot and add any context in the issue.", "Review the pull request like a colleague's."],
     check: "You review the agent's PR instead of writing the change yourself.",
     learn: { label: "Copilot coding agent", query: "copilot coding agent assign issue" }, reviewed: "2026-12-11", source: "GitHub Docs",
@@ -120,14 +124,14 @@ export const TIPS: Tip[] = [
   {
     id: "cli-terminal", title: "Use Copilot CLI or the Copilot app for one terminal task", fits: ["lead", "agentic"], status: "GA", minutes: 30,
     when: (_d, u) => u && agentDays(u) > 0 && u.on("cli") === 0 && u.on("app") === 0
-      ? { source: "usage", text: `No Copilot CLI or app in your last ${days(u.days)} of use.` } : null,
+      ? { source: "usage", text: `No Copilot CLI or app in your last ${days(u.days)} of use${upTo(u)}.` } : null,
     steps: ["Pick a chore you normally script: a dependency bump, a log search, a release note.", "Run it through Copilot CLI or the Copilot app and approve each step.", "Save the prompt if you'll repeat it."],
     check: "One recurring chore takes less of your time.",
     learn: { label: "Copilot CLI", query: "github copilot cli" }, reviewed: "2026-12-11", source: "GitHub Docs",
   },
   {
     id: "review-first-pass", title: "Use Copilot code review as the first pass", fits: ["foundations", "lead"], status: "GA", minutes: 30,
-    when: (d, u) => u ? (u.on("code_review_active") === 0 ? { source: "usage", text: `No Copilot code review in your last ${days(u.days)} of use.` } : null)
+    when: (d, u) => u ? (u.on("code_review_active") === 0 ? { source: "usage", text: `No Copilot code review in your last ${days(u.days)} of use${upTo(u)}.` } : null)
       : low(d, "af5") ? answerReason(d, "af5") : null,
     steps: ["Request a Copilot review on your next PR before asking a colleague.", "Fix or answer its comments.", "Then request the human review."],
     check: "Human reviews need fewer rounds.",
@@ -216,7 +220,7 @@ export const TIPS: Tip[] = [
   {
     id: "automations", title: "Try Copilot Automations for one recurring chore", fits: ["lead"], status: "New", minutes: 60,
     when: (d, u) => u && u.on("cloud_agent") > 0 && (d.fluencyScore ?? 0) >= 50
-      ? { source: "usage", text: `The cloud agent on ${days(u.on("cloud_agent"))} in the last ${USAGE_WINDOW_DAYS}.` } : null,
+      ? { source: "usage", text: `The cloud agent on ${days(u.on("cloud_agent"))} in the last ${USAGE_WINDOW_DAYS} days${upTo(u)}.` } : null,
     steps: ["Pick a weekly chore: dependency updates, triage, report.", "Set it up as an automation with clear limits and cost controls.", "Review its output for two weeks before relying on it."],
     check: "The chore runs without you starting it.",
     learn: { label: "Copilot Automations", query: "copilot automations" }, reviewed: "2026-12-11", source: "GitHub changelog, 28 Oct 2026",
@@ -224,7 +228,7 @@ export const TIPS: Tip[] = [
   {
     id: "agentic-workflows", title: "Run a GitHub Agentic Workflow in Actions", fits: ["lead"], status: "GA", minutes: 120,
     when: (d, u) => u && u.on("cloud_agent") > 0 && (d.fluencyScore ?? 0) >= 75
-      ? { source: "usage", text: `The cloud agent on ${days(u.on("cloud_agent"))} in the last ${USAGE_WINDOW_DAYS}.` } : null,
+      ? { source: "usage", text: `The cloud agent on ${days(u.on("cloud_agent"))} in the last ${USAGE_WINDOW_DAYS} days${upTo(u)}.` } : null,
     steps: ["Choose a repo task triggered by an event: issue labelled, PR opened.", "Write the workflow and run it on a test repo.", "Agree review rules with the team before turning it on widely."],
     check: "A routine repo task is handled by the workflow with human review.",
     learn: { label: "GitHub Agentic Workflows", query: "github agentic workflows" }, reviewed: "2026-12-11", source: "GitHub changelog, 28 Oct 2026",
