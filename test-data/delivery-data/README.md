@@ -27,7 +27,7 @@
 
 1. **Remove delivery data**, then load `delivery-osprey-by-repo.csv`.
 2. **Delivery data** says "Loaded: delivery data for 1 team, 2 repos, 4 weeks."
-3. On the team board the tile adds the two repos up: "4 weeks, 2 Nov 2026 to 29 Nov 2026: 30 merged PRs.", **9 hours** to first review (p90 40), PR size **125 lines** (p90 550).
+3. On the team board the tile adds the two repos up: "4 weeks, 2 Nov 2026 to 29 Nov 2026: 30 merged PRs.", **9 hours** to first review (p90 40), PR size **125 lines** (p90 550), and **Merged without review: 6 of 30** (20%).
 
 ## 4. No delivery file
 
@@ -39,4 +39,4 @@ Without a delivery file the tile says "No delivery data for this team yet." and 
 
 ## 6. The kit's script (optional, needs your own sign-in)
 
-Copy `delivery-settings.example.json` to `~/copilot-value-hub-data/delivery-settings.json`, put your own organisation, repos and teams in it, then run `node public/delivery-kit/copilot-value-hub/scripts/make-delivery-file.mjs`. It writes `~/copilot-value-hub-data/delivery.csv`, with counts only; everything the kit keeps is in that one folder. To start from your clones instead, `--find-repos ~/Repositories` prints a draft settings file (remote URLs only) with "team" left to fill; `--find-projects <org>` does the same from one Azure DevOps organisation. Add `"byRepo": true` to the settings (or `--by-repo`) for one row per repo and week. `--check` prints the field names one PR has (no values), to check a source.
+Copy `delivery-settings.example.json` to `~/copilot-value-hub-data/delivery-settings.json`, put your own organisation, repos and teams in it, then run `node public/delivery-kit/copilot-value-hub/scripts/make-delivery-file.mjs`. It writes `~/copilot-value-hub-data/delivery.csv`, with counts only; everything the kit keeps is in that one folder. To start from your clones instead, `--find-repos ~/Repositories` prints a draft settings file (remote URLs only) with "team" left to fill; `--find-projects <org>` does the same from one Azure DevOps organisation. Add `"byRepo": true` to the settings (or `--by-repo`) for one row per repo and week. `--check` prints the field names one PR has (no values), to check a source. For each repo the script also says how many production deployments it found ("12 production deployments, 1 failed") or "No production environment": a GitHub environment or Azure Pipelines environment named `production` or `prod` (or the names in `"production"` in the settings). With one, the file's `deploys`, `change_failure_rate` and `lead_time_hours_median` are filled, and `/value`'s "Time to ship, with failed releases" shows them (the same columns as `test-data/value-board/delivery-osprey-13-weeks.csv`).
