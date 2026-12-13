@@ -47,6 +47,8 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
   await expect(tile).toContainText("4 weeks, 2 Nov 2026 to 29 Nov 2026: 26 merged PRs.");
   await expect(page.getByTestId("first-review")).toContainText("8 hours median");
   await expect(page.getByTestId("first-review")).toContainText("1 PR in 10 waits 35 hours or more (p90).");
+  await expect(page.getByTestId("unreviewed")).toContainText("Merged without review10 of 26 merged PRs (38%)");
+  await expect(page.getByTestId("unreviewed")).toContainText("These PRs are not in the time to first review.");
   await expect(page.getByTestId("pr-size")).toContainText("160 lines changed, median");
   await expect(page.getByTestId("pr-size")).toContainText("650 lines or more");
   await expectNoA11yIssues(page);
@@ -71,5 +73,6 @@ test("a team lead gets the delivery kit on the tile, loads the file, sees review
   await openTeam(page);
   await expect(page.getByTestId("first-review")).toContainText("Not enough data. Fewer than 20 merged PRs in the 4 weeks");
   await expect(page.getByTestId("pr-size")).toContainText("105 lines");
+  await expect(page.getByTestId("unreviewed")).toHaveCount(0);
   await testInfo.attach("3-tile-few-prs.png", { body: await tile.screenshot(), contentType: "image/png" });
 });

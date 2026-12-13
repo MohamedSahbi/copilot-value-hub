@@ -181,12 +181,13 @@ export const DEMO_COSTS: Costs = {
 const DEMO_WEEKS = 13;
 const DEMO_FIRST_WEEK = "2026-08-31";
 // Lead time (hours) shrinks a little each week; one deployment in a few fails, about as often at the end as at the start (B3a).
-const DEMO_PACE: Record<string, { prs: number; size: number; review: number; grow: number; lead: number }> = {
-  "Customer Portal": { prs: 7, size: 120, review: 4, grow: 0.08, lead: 90 },
-  "Fleet Insights": { prs: 5, size: 90, review: 6, grow: 0, lead: 70 },
-  "Tools Connectivity": { prs: 6, size: 150, review: 5, grow: 0.03, lead: 100 },
-  "Cloud Automation": { prs: 8, size: 70, review: 3, grow: -0.02, lead: 50 },
-  "Data Platform": { prs: 2, size: 200, review: 12, grow: 0, lead: 160 },
+// `unreviewed`: the share of merged PRs with no review by someone other than their author.
+const DEMO_PACE: Record<string, { prs: number; size: number; review: number; grow: number; lead: number; unreviewed: number }> = {
+  "Customer Portal": { prs: 7, size: 120, review: 4, grow: 0.08, lead: 90, unreviewed: 0.15 },
+  "Fleet Insights": { prs: 5, size: 90, review: 6, grow: 0, lead: 70, unreviewed: 0.1 },
+  "Tools Connectivity": { prs: 6, size: 150, review: 5, grow: 0.03, lead: 100, unreviewed: 0.2 },
+  "Cloud Automation": { prs: 8, size: 70, review: 3, grow: -0.02, lead: 50, unreviewed: 0.3 },
+  "Data Platform": { prs: 2, size: 200, review: 12, grow: 0, lead: 160, unreviewed: 0.4 },
 };
 export const DEMO_DELIVERY: readonly DeliveryRecord[] = Object.entries(DEMO_PACE).flatMap(([team, p]) =>
   Array.from({ length: DEMO_WEEKS }, (_, i) => {
@@ -194,13 +195,15 @@ export const DEMO_DELIVERY: readonly DeliveryRecord[] = Object.entries(DEMO_PACE
     const f = 1 + p.grow * i;
     const wobble = [0, 1, -1, 2, 0, -1][i % 6];
     const round1 = (x: number) => Math.round(x * 10) / 10;
+    const prs_merged = Math.max(0, Math.round(p.prs * f) + wobble);
     return {
-      team_key: team, repo_key: null, week_start, prs_merged: Math.max(0, Math.round(p.prs * f) + wobble),
+      team_key: team, repo_key: null, week_start, prs_merged,
       pr_size_median: Math.round(p.size * f), pr_size_p90: Math.round(p.size * f * 4),
       review_hours_median: round1(p.review * f * f), review_hours_p90: round1(p.review * f * f * 5),
       lead_time_hours_median: round1(p.lead * (1 - 0.012 * i)), deploys: 3 + (i % 3), change_failure_rate: i % 4 === 1 ? round1(10 / (3 + (i % 3))) / 10 : 0,
       rework_rate: null, incidents: null,
       vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: round1(1.5 + (p.prs * f) / 4),
+      prs_unreviewed: Math.round(prs_merged * p.unreviewed),
     };
   }));
 const DEMO_DELIVERY_SET: ReadonlySet<DeliveryRecord> = new Set(DEMO_DELIVERY);

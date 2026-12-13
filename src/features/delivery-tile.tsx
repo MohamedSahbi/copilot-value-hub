@@ -19,6 +19,22 @@ const lines = (n: number) => `${Math.round(n)} ${Math.round(n) === 1 ? "line" : 
 const sunday = (monday: string) => new Date(Date.parse(`${monday}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
 
 /**
+ * Merged PRs without review: a third number under the other two (decision 229, Mohamed's pick B after pictures). Its
+ * caption says these PRs are not in the time to first review, so the number reads with it, not as a score.
+ */
+function Unreviewed({ n, of }: { n: number; of: number }) {
+  return (
+    <div className="space-y-1 border-t pt-3 sm:col-span-2" data-testid="unreviewed">
+      <dt className="text-sm font-medium">Merged without review</dt>
+      <dd><span className="text-2xl font-semibold tracking-tight">{`${n} of ${of}`}</span> <span className="text-sm">{`merged PRs (${Math.round((n / of) * 100)}%)`}</span>
+        <span className="block text-sm text-muted-foreground">{n === 0
+          ? "Every merged PR had a review by someone other than its author."
+          : "No review by someone other than the author before the merge. These PRs are not in the time to first review."}</span></dd>
+    </div>
+  );
+}
+
+/**
  * Where the delivery file comes from: the kit's files, offered on the tile it fills (consistency rule, 9 Dec).
  * `load` says where to load it; `byRepo` asks for one row per repository, which a project needs.
  */
@@ -82,6 +98,7 @@ export function DeliveryReview({ r, who, load, byRepo = false }: { r: ReviewAndS
                   <HowSure label="Solid" className="mt-1 flex" /></dd>
               ) : <dd className="text-sm">No PR sizes in the file.</dd>}
             </div>
+            {r.unreviewed !== null && r.prs !== null && <Unreviewed n={r.unreviewed} of={r.prs} />}
           </dl>
         </>
       )}
@@ -90,8 +107,9 @@ export function DeliveryReview({ r, who, load, byRepo = false }: { r: ReviewAndS
           ? "The latest 4 weeks of the team's rows in the delivery file. Each number is the median of the weekly values: the typical week."
           : "The latest 4 weeks of the delivery file's rows for the project's repositories (rows with a repo_key). Each number is the median of the weekly values: the typical week."}</li>
         <li>Time to first review counts from when a PR is opened for review until someone other than its author first reviews it: on GitHub, a submitted review; on Azure DevOps, a comment or a vote. Bots don't count on GitHub.</li>
+        <li>Merged without review: a PR merged with no review by someone other than its author before the merge. A review left after the merge doesn't count. These PRs are not in the time to first review.</li>
         <li>PR size is lines added plus lines deleted.</li>
-        <li>{`Review times show from ${MIN_MERGED_PRS} merged PRs in the 4 weeks.`}</li>
+        <li>{`Review times and merged without review show from ${MIN_MERGED_PRS} merged PRs in the 4 weeks.`}</li>
         {r && <li>{kit}</li>}
       </HowCalculated>
     </>

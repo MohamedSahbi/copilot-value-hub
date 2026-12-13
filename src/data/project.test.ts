@@ -201,7 +201,7 @@ describe("the credit price for a project's money line (B3b)", () => {
 describe("OUT-01 from the delivery file when no repository report covers the project (B3b, decision 203)", () => {
   const week = (repo: string | null, week_start: string, prs: number) => ({
     team_key: "Platform", repo_key: repo, week_start, prs_merged: prs, pr_size_median: null, pr_size_p90: null, review_hours_median: null, review_hours_p90: null,
-    lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null, vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: null,
+    lead_time_hours_median: null, deploys: null, change_failure_rate: null, rework_rate: null, incidents: null, vuln_fix_days_median: null, share_new_work: null, reviews_per_reviewer: null, prs_unreviewed: null,
   });
   // Eight Mondays: 2026-10-05 to 2026-11-23. The last 4 weeks end on Sunday 2026-11-29.
   const mondays = Array.from({ length: 8 }, (_, i) => new Date(Date.parse("2026-10-05T00:00:00Z") + i * 7 * 86_400_000).toISOString().slice(0, 10));
