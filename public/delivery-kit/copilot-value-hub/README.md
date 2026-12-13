@@ -65,7 +65,9 @@ The first time, it asks where your code is (Azure DevOps, GitHub or both, one or
 
 **"PRs merged without a review by someone other than their author".** Those PRs were merged without anyone else reviewing them first. The file counts them in `prs_unreviewed`, and the board shows them as "Merged without review", not in review times. That's how the team worked, not an error.
 
-**"No production environment".** The script found no GitHub environment or Azure Pipelines environment named `production` or `prod` for that repo. Tell the agent what yours is called. Teams that deploy another way (a release tool, by hand) can fill `deploys`, `change_failure_rate` and `lead_time_hours_median` by hand.
+**"No production environment".** The script found no GitHub environment or Azure Pipelines environment named `production` or `prod`, or ending in `-production` or `-prod`, for that repo. The line lists the environments it did find: tell the agent which one is production. Teams that deploy another way (a release tool, by hand) can fill `deploys`, `change_failure_rate` and `lead_time_hours_median` by hand.
+
+**"Could not reach <host>".** The script couldn't connect to GitHub or Azure DevOps (no network, VPN or proxy, or the connection dropped). It tries 3 times first. The reason in brackets comes from your computer, for example `ENOTFOUND` (name not found) or `ECONNRESET` (connection dropped). Check your network, then run it again.
 
 **"Could not read production deployments".** The source answered with an error (often a missing permission to read environments or deployments). The reason is in the line; the rest of the file is still made.
 
