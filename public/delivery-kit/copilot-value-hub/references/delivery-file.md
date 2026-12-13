@@ -1,6 +1,6 @@
 # Make the delivery file
 
-The delivery file is a CSV with one row per team and week (or per repo and week, if the user asks): merged PRs, lines changed per PR, hours to first review and reviews per reviewer. It fills "Time to first review, with PR size" on the Copilot Value Hub team board. The script `scripts/make-delivery-file.mjs` in this skill's folder does all the counting on this computer, with the user's own sign-in. Only counts go into the file: no names, titles or code.
+The delivery file is a CSV with one row per team and week (or per repo and week, if the user asks): merged PRs, lines changed per PR, hours to first review, reviews per reviewer and merged PRs without a review. It fills "Time to first review, with PR size" on the Copilot Value Hub team board. The script `scripts/make-delivery-file.mjs` in this skill's folder does all the counting on this computer, with the user's own sign-in. Only counts go into the file: no names, titles or code.
 
 ## Rules
 
@@ -43,7 +43,7 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
    - Default, the last 8 full weeks: `node <this-skill-folder>/scripts/make-delivery-file.mjs` (it reads `~/copilot-value-hub-data/delivery-settings.json` and writes `~/copilot-value-hub-data/delivery.csv`)
    - A period the user names ("last month", "since 1 October"): add `--from YYYY-MM-DD --to YYYY-MM-DD`. Weeks always run Monday to Sunday.
    - The script keeps the weeks already in the file and replaces the ones it counts again.
-5. **Check the CSV** before you hand it over: the header starts with `team_key,repo_key,week_start,prs_merged`; there is one row per team and week (or per repo and week with `byRepo`); no cell holds a person's name or email; `prs_merged` is 0 or more. Report in two or three lines: teams, weeks, merged PRs, and anything the script said was missing (PRs with no size, PRs with no review).
+5. **Check the CSV** before you hand it over: the header starts with `team_key,repo_key,week_start,prs_merged`; there is one row per team and week (or per repo and week with `byRepo`); no cell holds a person's name or email; `prs_merged` is 0 or more. Report in two or three lines: teams, weeks, merged PRs, and anything the script said was missing (PRs with no size, PRs merged without review).
 6. **Say where to load it:** open Copilot Value Hub (https://mohamedsahbi.com/copilot-value-hub/), go to Files and data, choose "Load files" and pick the CSV. The team board's "Time to first review, with PR size" fills from it. The file stays in that browser tab.
 
 ## When something fails
