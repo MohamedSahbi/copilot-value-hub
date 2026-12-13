@@ -1,6 +1,6 @@
 # Make the delivery file
 
-The delivery file is a CSV with one row per team and week (or per repo and week, if the user asks): merged PRs, lines changed per PR, hours to first review, reviews per reviewer and merged PRs without a review. It fills "Time to first review, with PR size" on the Copilot Value Hub team board. The script `scripts/make-delivery-file.mjs` in this skill's folder does all the counting on this computer, with the user's own sign-in. Only counts go into the file: no names, titles or code.
+The delivery file is a CSV with one row per team and week (or per repo and week, if the user asks): merged PRs, lines changed per PR, hours to first review, reviews per reviewer and merged PRs without a review, and, for repos that deploy to a production environment, deployments, the share that failed and lead time. It fills "Time to first review, with PR size" on the Copilot Value Hub team board and "Time to ship, with failed releases" on its value board. The script `scripts/make-delivery-file.mjs` in this skill's folder does all the counting on this computer, with the user's own sign-in. Only counts go into the file: no names, titles or code.
 
 ## Rules
 
@@ -23,6 +23,7 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
    - Which team owns each repo. Use the team's name exactly as people wrote it in their hub profiles, for example `Customer Portal`; that is how the board matches the rows.
    - Nothing to clone: Azure DevOps doesn't report lines changed, so the script keeps a small history-only copy of each repo in `~/copilot-value-hub-data/.git-history/` and counts with git (the first run per repo takes a little longer). If the user already has a clone, `"clone"` (one repo) or `"clones"` (a folder of clones) can point at it instead.
 
+   - Their production environment's name, only if it isn't `production` or `prod`: GitHub environments or Azure Pipelines environments with that name, or ending in `-<name>` (such as `billing-api-prod`), count as production. Put it in `"production": ["<name>"]` at the top of the settings.
    - Whether they want each repo's numbers too. One row per team and week is the default; with `"byRepo": true` the file has one row per repo and week, and the hub still shows team totals. For a single run, `--by-repo` does the same.
 
    ```json
@@ -43,8 +44,8 @@ The delivery file is a CSV with one row per team and week (or per repo and week,
    - Default, the last 8 full weeks: `node <this-skill-folder>/scripts/make-delivery-file.mjs` (it reads `~/copilot-value-hub-data/delivery-settings.json` and writes `~/copilot-value-hub-data/delivery.csv`)
    - A period the user names ("last month", "since 1 October"): add `--from YYYY-MM-DD --to YYYY-MM-DD`. Weeks always run Monday to Sunday.
    - The script keeps the weeks already in the file and replaces the ones it counts again.
-5. **Check the CSV** before you hand it over: the header starts with `team_key,repo_key,week_start,prs_merged`; there is one row per team and week (or per repo and week with `byRepo`); no cell holds a person's name or email; `prs_merged` is 0 or more. Report in two or three lines: teams, weeks, merged PRs, and anything the script said was missing (PRs with no size, PRs merged without review).
-6. **Say where to load it:** open Copilot Value Hub (https://mohamedsahbi.com/copilot-value-hub/), go to Files and data, choose "Load files" and pick the CSV. The team board's "Time to first review, with PR size" fills from it. The file stays in that browser tab.
+5. **Check the CSV** before you hand it over: the header starts with `team_key,repo_key,week_start,prs_merged`; there is one row per team and week (or per repo and week with `byRepo`); no cell holds a person's name or email; `prs_merged` is 0 or more. Report in two or three lines: teams, weeks, merged PRs, production deployments, and anything the script said was missing (PRs with no size, PRs merged without review, repos with no production environment).
+6. **Say where to load it:** open Copilot Value Hub (https://mohamedsahbi.com/copilot-value-hub/), go to Files and data, choose "Load files" and pick the CSV. The team board's "Time to first review, with PR size" and the value board's "Time to ship, with failed releases" fill from it. The file stays in that browser tab.
 
 ## When something fails
 
