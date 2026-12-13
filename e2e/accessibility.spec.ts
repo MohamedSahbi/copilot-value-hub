@@ -12,6 +12,7 @@ const PAGES = [
   { name: "/project", demo: true, path: "/#/project" },
   { name: "Reference", demo: false, path: "/#/reference" },
   { name: "What's new", demo: false, path: "/#/whats-new" },
+  { name: "Testing the beta", demo: false, path: "/#/beta" },
   { name: "Files & data", demo: true, path: "/#/files" },
   { name: "Settings", demo: false, path: "/#/settings" },
 ];
