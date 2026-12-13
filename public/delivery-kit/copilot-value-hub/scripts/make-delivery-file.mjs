@@ -309,7 +309,15 @@ const expand = (p) => (p && p.startsWith("~") ? resolve(homedir(), p.slice(2)) :
 
 async function getJson(url, token, what, page = null) {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "User-Agent": "copilot-value-hub-delivery-kit" } });
+    let res;
+    try {
+      res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "User-Agent": "copilot-value-hub-delivery-kit" } });
+    } catch (e) {
+      // Node says only "fetch failed"; the cause names the network error (DNS, TLS, reset, timeout).
+      if (attempt < 3) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
+      const cause = e.cause?.code ?? e.cause?.message ?? e.message;
+      throw new Error(`${what}: could not reach ${new URL(url).host} (${cause}). Check your network or VPN, then run this again.`);
+    }
     if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
     if (res.status === 401 || res.status === 403) throw new Error(`${what}: no access (${res.status}). Sign in again, or ask for read access to this repo.`);
     if (res.status === 404) throw new Error(what.startsWith("GitHub")
