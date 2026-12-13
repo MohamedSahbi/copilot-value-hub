@@ -29,7 +29,7 @@ export function feedbackUrl(version: string): string {
 }
 
 /**
- * The beta's feedback form (Mohamed's pick: a form he owns, private to him, no account needed). Only an https
+ * The beta's feedback form (recommended option: a form Mohamed owns, private to him, no account needed). Only an https
  * address is used; empty means no feedback link shows. The app only links to it and never sends anything itself.
  */
 export const FEEDBACK_FORM_URL = "";

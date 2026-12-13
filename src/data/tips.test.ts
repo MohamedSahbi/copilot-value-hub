@@ -44,6 +44,8 @@ describe("pickTips", () => {
   it("names the usage export's last day, so an old export doesn't read as today (PR #79 review)", () => {
     const old = { ...base, check: { af1: 0, af5: 0 }, days: [day("2025-03-02", ["completion"])] };
     expect(pickTips(old, new Set()).find((x) => x.reason?.source === "usage")?.reason?.text).toMatch(/, to 2 Mar 2025\.$/);
+    const sept = { ...old, days: [day("2026-09-05", ["completion"])] };
+    expect(pickTips(sept, new Set()).find((x) => x.reason?.source === "usage")?.reason?.text).toMatch(/, to 5 Sep 2026\.$/);
   });
   it("reads More questions for learning time and AI output time", () => {
     const p = pickTips({ ...base, more: { exp4: "lt1", exp3: "4-8" } }, new Set());

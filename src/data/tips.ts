@@ -76,7 +76,8 @@ export function usageOf(days: readonly ToolActivityDay[]): Usage | undefined {
 }
 
 /** ", to 27 Nov 2026": the usage export's last day. */
-const upTo = (u: Usage) => `, to ${new Date(`${u.end}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const upTo = (u: Usage) => { const [y, m, d] = u.end.split("-").map(Number); return `, to ${d} ${MONTHS[m - 1]} ${y}`; };
 
 const ans = (d: TipData, id: string): number | undefined => (Number.isInteger(d.check[id]) ? d.check[id] : undefined);
 /** "Never" or "Monthly" (fluency), "Rarely" or "Sometimes true" (fundamentals); one step higher for a tip that suits the result. */
