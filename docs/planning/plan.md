@@ -48,6 +48,7 @@ Follow-ups from PR reviews and elsewhere, not yet in a step. Move an item into a
 
 | Item | From | Suggested step |
 |---|---|---|
+| Add `prs_unreviewed` to the by-repo test data (`test-data/delivery-data/delivery-osprey-by-repo.csv`) | PR #84 review round 1 | K2 |
 | Remove the old version after the beta feedback: `CLASSIC_TAG` and its two steps in `pages.yml`, `oldVersionUrl` and its test, the What's new line and the `VITE_OLD_VERSION` type. The tester guide says the old and new versions share the saved handle and preferences | PR #81 review round 1 | After beta |
 | Cost form on `/value`: show per team how many people answered the time-saved question, so a lead sees how close the return is to the team size the Circle needs | PR #80 review round 1 | After beta |
 | ADR-0037 and ADR-0055 still say "Files and data"; the app says "Files & data" since Q2 (F13). A wording-only edit, with the owner's OK and a decision-log line (ADR-0034) | PR #70 review round 1 | with the next ADR change |

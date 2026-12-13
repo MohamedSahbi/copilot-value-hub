@@ -94,6 +94,13 @@ describe("time to first review, with PR size (OUT-03, OUT-04)", () => {
     expect(reviewAndSize(heron, ["Heron"])!.unreviewed).toBeNull();
   });
 
+  it("shows no merged-without-review count when a week in the 4 lacks it, or when it is more than were merged", () => {
+    const part = heron.map((x, i) => ({ ...x, prs_unreviewed: i === 3 ? null : 1 }));
+    expect(reviewAndSize(part, ["Heron"])!.unreviewed).toBeNull();
+    const tooMany = heron.map((x) => ({ ...x, prs_unreviewed: 7 }));
+    expect(reviewAndSize(tooMany, ["Heron"])!.unreviewed).toBeNull();
+  });
+
   it("treats a missing PR count as not enough, never as 0", () => {
     const r = reviewAndSize(heron.map((x) => ({ ...x, prs_merged: null })), ["Heron"])!;
     expect(r).toMatchObject({ prs: null, fewPrs: true, review: null });

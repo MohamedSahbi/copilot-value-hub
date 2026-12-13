@@ -106,7 +106,7 @@ export interface ReviewAndSize {
   fewPrs: boolean;
   /**
    * Merged PRs in the 4 weeks with no review by someone other than their author before the merge (`prs_unreviewed`).
-   * They are not in the review time. Null when no row gives it, or under 20 merged PRs, like review times.
+   * They are not in the review time. Null unless every row in the 4 weeks gives it, when it is more than were merged, or under 20 merged PRs, like review times.
    */
   unreviewed: number | null;
   /** OUT-04 in lines changed, the same way. Null with no value. */
@@ -163,11 +163,12 @@ function latestWeeks(mine: readonly DeliveryRecord[], teams: readonly string[]):
   const have = new Set(win.map((r) => teamScopeId(r.team_key)));
   const missing = teams.filter((t) => !have.has(teamScopeId(t)));
   if (missing.length) return { from, to, prs: null, fewPrs: false, review: null, unreviewed: null, size: null, missing };
-  const skipped = win.flatMap((r) => (r.prs_unreviewed === null ? [] : [r.prs_unreviewed]));
+  // Only when every row in the 4 weeks gives it, and never more than were merged: a part-filled count would look complete.
+  const skipped = win.every((r) => r.prs_unreviewed !== null) ? win.reduce((a, r) => a + r.prs_unreviewed!, 0) : null;
   return {
     from, to, prs, fewPrs,
     review: fewPrs ? null : pair(win, "review_hours_median", "review_hours_p90"),
-    unreviewed: fewPrs || !skipped.length ? null : skipped.reduce((a, b) => a + b, 0),
+    unreviewed: fewPrs || skipped === null || skipped > prs! ? null : skipped,
     size: pair(win, "pr_size_median", "pr_size_p90"),
     missing,
   };
