@@ -165,3 +165,14 @@ test("an AI Fluency file loaded on Files & data goes to your own page, as Load m
   await expect(page.getByText(/Your AI Fluency file goes to your own page/).first()).toBeVisible();
   await expect(page.getByRole("region", { name: "All files" }).getByRole("cell", { name: "1 on your own page" })).toBeVisible();
 });
+
+test("the usage table shows all its columns on a laptop screen without scrolling sideways", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a phone scrolls the table");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await demoOnFiles(page);
+  await openFileSection(page, "Usage export");
+  const box = page.getByRole("table", { name: "Usage metrics per GitHub user" }).locator("xpath=..");
+  const [scroll, client] = await box.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+  expect(scroll).toBeLessThanOrEqual(client);
+  await expect(page.getByRole("columnheader", { name: "Chat" })).toBeInViewport();
+});
