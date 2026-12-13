@@ -43,6 +43,7 @@ The first time, it asks where your code is (Azure DevOps, GitHub or both, one or
 - **Whole projects at once.** `"repo": "*"` takes all repos of an Azure DevOps project; `"repo": "owner/*"` all repos of a GitHub organisation. `"exclude"` skips some.
 - **Per repo, if you want it.** Team totals are the default. Ask for "one row per repo" (or set `"byRepo": true`) to see each repo; the hub still adds them up per team.
 - **Pick the period.** The default is the last 8 full weeks. Ask for "since 1 October" or "last month" for another one.
+- **Deployments to production.** If your repos deploy through GitHub environments or Azure Pipelines environments named `production` or `prod`, the file also gets deployments, the share that failed and lead time (first commit to production). Other names: tell the agent, it sets `"production": ["live"]`. No production environment: those columns stay empty.
 - **Several GitHub accounts.** Say which account can open the repos; the script reads with it and leaves your active account as it is.
 
 ## Good to know
@@ -62,7 +63,11 @@ The first time, it asks where your code is (Azure DevOps, GitHub or both, one or
 
 **"PRs have no size".** Git couldn't find those PRs' commits. Run again; if it stays, tell the agent where a local clone of the repo is.
 
-**"PRs had no review by someone other than their author".** Those PRs were merged without anyone else reviewing them. They count as merged, not in review times. That's how the team worked, not an error.
+**"PRs merged without a review by someone other than their author".** Those PRs were merged without anyone else reviewing them first. The file counts them in `prs_unreviewed`, and the board shows them as "Merged without review", not in review times. That's how the team worked, not an error.
+
+**"No production environment".** The script found no GitHub environment or Azure Pipelines environment named `production` or `prod` for that repo. Tell the agent what yours is called. Teams that deploy another way (a release tool, by hand) can fill `deploys`, `change_failure_rate` and `lead_time_hours_median` by hand.
+
+**Lead time looks long.** It runs from a PR's first commit to the first successful production deployment after the merge, so a repo that deploys once a sprint shows that wait. It assumes each deployment ships what was merged before it.
 
 **A bot shows up as a reviewer.** GitHub bots are left out. Azure DevOps service accounts that comment like people aren't yet; tell us if that happens.
 

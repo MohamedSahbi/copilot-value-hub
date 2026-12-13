@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Copilot Value Hub: makes the delivery file (team-week rows, no names) from Azure DevOps (Azure Repos) or GitHub.
 // Runs on your computer with your own sign-in (`az login`, `gh auth login`). It reads merged pull requests, counts
-// them per team and week, and writes only those counts. Names, titles and code never leave this script.
+// them per team and week, with production deployments, and writes only those counts. Names, titles and code never leave this script.
 // Needs Node 18 or later, and git for Azure DevOps PR sizes (it fetches what it needs itself). No packages to install.
 //
 // Everything lives in one folder, ~/copilot-value-hub-data/: the settings, the delivery file and the git history copies.
@@ -24,6 +24,8 @@
 // "account" is optional: the GitHub login to read with, when `gh` is signed in to several accounts. The active one is left as it is.
 // All repos at once: "repo": "*" (an Azure DevOps project) or "repo": "contoso/*" (a GitHub organisation), with one team.
 // Then "exclude" lists repo names to skip, and "clones" a folder holding local clones named like the repos.
+// "production" is optional: environment names that count as production (GitHub environments, Azure Pipelines
+// environments); default ["production", "prod"]. Their deployments fill deploys, change_failure_rate and lead time.
 // One row per team and week by default. "byRepo": true (or --by-repo) writes one row per repo and week instead;
 // the hub still shows team totals from them.
 
@@ -91,6 +93,7 @@ export const repoKey = (r) => (r.source === "azure-devops" ? `${r.organization}/
  * production deployments { team, repo, at, ok } (finished at `at`; ok false when it failed). It fills `deploys`,
  * `change_failure_rate` and `lead_time_hours_median` (a PR's first commit, `firstCommitAt`, to the first good
  * production deployment of its repo at or after the merge). Units with no repo in `repos` keep the three empty.
+ * @param {{ repos: { team: string, repo: string }[], list: { team: string, repo: string, at: string, ok: boolean }[] } | null} [deploys]
  */
 export function teamWeekRows(prs, units, from, to, deploys = null) {
   const rows = [];
@@ -295,7 +298,7 @@ function run(cmd, args, opts = {}) {
 
 const expand = (p) => (p && p.startsWith("~") ? resolve(homedir(), p.slice(2)) : p);
 
-async function getJson(url, token, what) {
+async function getJson(url, token, what, page = null) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "User-Agent": "copilot-value-hub-delivery-kit" } });
     if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
@@ -304,6 +307,7 @@ async function getJson(url, token, what) {
       ? `${what}: not found (404). GitHub answers 404 when the signed-in account can't see a private repo. Run \`gh auth status\` and put the account that opens this repo in the browser in "account" for this repo in the settings (no need to switch). For GitHub Enterprise with its own domain (…ghe.com), add "host" to the repo in the settings.`
       : `${what}: not found (404). Check the organisation, project and repo names.`);
     if (!res.ok) throw new Error(`${what}: the server answered ${res.status}.`);
+    if (page) page.next = res.headers.get("x-ms-continuationtoken");
     return res.json();
   }
   throw new Error(`${what}: the server is busy; try again later.`);
@@ -368,7 +372,7 @@ function adoReview(thread, comment, authorId) {
   return comment.commentType === "system" && (type?.$value ?? type) === "VoteUpdate";
 }
 
-async function azurePrs(r, from, to, token, check, home) {
+async function azurePrs(r, from, to, token, check, home, withCommits = false) {
   const base = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_apis/git/repositories/${encodeURIComponent(r.repo)}`;
   const what = `Azure DevOps ${r.organization}/${r.project}/${r.repo}`;
   const list = [];
@@ -411,8 +415,11 @@ async function azurePrs(r, from, to, token, check, home) {
       reviewers.add(c.author.id);
       if (c.publishedDate && (!first || c.publishedDate < first)) first = c.publishedDate;
     }
+    const firstCommitAt = withCommits
+      ? ((await getJson(`${base}/pullRequests/${pr.pullRequestId}/commits?api-version=7.1&$top=250`, token, what)).value ?? []).map((c) => c.author?.date).filter(Boolean).sort()[0] ?? null
+      : null;
     out.push({ team: r.team, repo: repoKey(r), mergedAt: pr.closedDate, readyAt: pr.creationDate, firstReviewAt: first, reviewers: [...reviewers],
-      size: sizeOf(pr) });
+      size: sizeOf(pr), firstCommitAt });
   }
   if (check && seen.fields) return [{ fields: [...seen.fields,
     `(${r.repo}, ${seen.checked} PRs) thread types: ${[...seen.threadTypes].sort().join(", ") || "none"}`,
@@ -443,7 +450,7 @@ function githubToken(host, account) {
   }
 }
 
-async function githubPrs(r, from, to, token, check) {
+async function githubPrs(r, from, to, token, check, withCommits = false) {
   // GitHub Enterprise Cloud with data residency (for example "acme.ghe.com") has its own API host.
   const api = r.host ? `https://api.${r.host}/repos/${r.repo}` : `https://api.github.com/repos/${r.repo}`;
   const what = `GitHub ${r.repo}`;
@@ -461,11 +468,76 @@ async function githubPrs(r, from, to, token, check) {
       const author = pr.user?.login;
       const human = reviews.filter((v) => v.submitted_at && v.user && v.user.type !== "Bot" && v.user.login !== author);
       const ready = events.filter((e) => e.event === "ready_for_review" && e.created_at).map((e) => e.created_at).sort().at(-1);
+      const firstCommitAt = withCommits
+        ? (await getJson(`${api}/pulls/${pr.number}/commits?per_page=100`, token, what)).map((c) => c.commit?.author?.date).filter(Boolean).sort()[0] ?? null
+        : null;
       out.push({ team: r.team, repo: repoKey(r), mergedAt: pr.merged_at, readyAt: ready ?? pr.created_at,
         firstReviewAt: human.map((v) => v.submitted_at).sort()[0] ?? null, reviewers: [...new Set(human.map((v) => v.user.login))],
-        size: typeof full.additions === "number" && typeof full.deletions === "number" ? full.additions + full.deletions : null });
+        size: typeof full.additions === "number" && typeof full.deletions === "number" ? full.additions + full.deletions : null, firstCommitAt });
     }
     if (list.length < 100 || (list.at(-1)?.updated_at ?? "").slice(0, 10) < from) break;
+  }
+  return out;
+}
+
+// Production deployments (decision 229). Null when the repo has no production environment: its three columns stay empty.
+
+/** A GitHub repo's production deployments finished since `from`: { team, repo, at, ok }. Null with no production environment. */
+async function githubDeployments(r, from, token, names) {
+  const api = r.host ? `https://api.${r.host}/repos/${r.repo}` : `https://api.github.com/repos/${r.repo}`;
+  const what = `GitHub ${r.repo} deployments`;
+  let envs;
+  try { envs = (await getJson(`${api}/environments?per_page=100`, token, what)).environments ?? []; } catch { return null; }
+  const prod = envs.map((e) => e.name).filter((n) => names.has(String(n).toLowerCase()));
+  if (!prod.length) return null;
+  const out = [];
+  for (const env of prod) {
+    for (let page = 1; ; page++) {
+      const list = await getJson(`${api}/deployments?environment=${encodeURIComponent(env)}&per_page=100&page=${page}`, token, what);
+      for (const d of list) {
+        if ((d.created_at ?? "").slice(0, 10) < from) continue;
+        const end = githubOutcome(await getJson(`${api}/deployments/${d.id}/statuses?per_page=100`, token, what));
+        if (end) out.push({ team: r.team, repo: repoKey(r), ...end });
+      }
+      if (list.length < 100 || (list.at(-1)?.created_at ?? "").slice(0, 10) < from) break;
+    }
+  }
+  return out;
+}
+
+/**
+ * An Azure DevOps project's production deployments finished since `from`, from its pipeline environments, each with the
+ * repo its run built: { repo name, at, ok }. Read once per project and shared by its repos. Null with no production environment.
+ */
+async function azureProjectDeployments(r, from, token, names) {
+  const root = `https://dev.azure.com/${encodeURIComponent(r.organization)}/${encodeURIComponent(r.project)}/_apis`;
+  const what = `Azure DevOps ${r.organization}/${r.project} environments`;
+  let envs;
+  try { envs = (await getJson(`${root}/distributedtask/environments?api-version=7.1&$top=1000`, token, what)).value ?? []; } catch { return null; }
+  const prod = envs.filter((e) => names.has(String(e.name).toLowerCase()));
+  if (!prod.length) return null;
+  const builds = new Map();
+  const out = [];
+  for (const env of prod) {
+    let next = "";
+    for (;;) {
+      const page = {};
+      const url = `${root}/distributedtask/environments/${env.id}/environmentdeploymentrecords?api-version=7.1&top=100${next ? `&continuationToken=${encodeURIComponent(next)}` : ""}`;
+      const records = (await getJson(url, token, what, page)).value ?? [];
+      for (const rec of records) {
+        const end = azureOutcome(rec);
+        if (!end || end.at.slice(0, 10) < from || !rec.owner?.id) continue;
+        if (!builds.has(rec.owner.id)) {
+          const run = await getJson(`${root}/build/builds/${rec.owner.id}?api-version=7.1`, token, what).catch(() => null);
+          builds.set(rec.owner.id, run?.repository?.type === "TfsGit" ? run.repository.name : null);
+        }
+        const repo = builds.get(rec.owner.id);
+        if (repo) out.push({ repo, ...end });
+      }
+      const oldest = records.map((x) => x.finishTime ?? x.startTime ?? "").filter(Boolean).sort()[0] ?? "";
+      if (!page.next || !records.length || oldest.slice(0, 10) < from) break;
+      next = page.next;
+    }
   }
   return out;
 }
@@ -565,14 +637,31 @@ async function main() {
     }
   }
   const prs = [];
+  const names = productionNames(settings);
+  const deploys = { repos: [], list: [] };
+  const projects = new Map();
   for (const r of repos) {
     const name = r.source === "github" ? r.repo : `${r.project}/${r.repo}`;
     process.stderr.write(`Reading ${name} (${r.team}), ${period.from} to ${period.to}...\n`);
     const before = prs.length;
+    let done = null;
     if (r.source === "azure-devops") {
-      prs.push(...(await azurePrs(r, period.from, period.to, tokenFor(r), a.check, home)));
+      const key = `${r.organization}/${r.project}`.toLowerCase();
+      if (!projects.has(key)) projects.set(key, await azureProjectDeployments(r, period.from, tokenFor(r), names));
+      const all = projects.get(key);
+      done = all && all.filter((d) => d.repo.toLowerCase() === r.repo.toLowerCase()).map((d) => ({ ...d, team: r.team, repo: repoKey(r) }));
     } else {
-      prs.push(...(await githubPrs(r, period.from, period.to, tokenFor(r), a.check)));
+      done = await githubDeployments(r, period.from, tokenFor(r), names);
+    }
+    if (done) {
+      deploys.repos.push({ team: r.team, repo: repoKey(r) });
+      deploys.list.push(...done);
+      process.stderr.write(`  ${done.length} production deployments, ${done.filter((d) => !d.ok).length} failed.\n`);
+    } else process.stderr.write(`  No production environment (${[...names].join(", ")}): deployments and lead time stay empty.\n`);
+    if (r.source === "azure-devops") {
+      prs.push(...(await azurePrs(r, period.from, period.to, tokenFor(r), a.check, home, !!done)));
+    } else {
+      prs.push(...(await githubPrs(r, period.from, period.to, tokenFor(r), a.check, !!done)));
     }
     if (!a.check && prs.length > before) process.stderr.write(`  ${prs.length - before} merged PRs.\n`);
     if (prs.length === before) process.stderr.write(`  No merged PRs in ${name} from ${period.from} to ${period.to}.${a.check ? " Try a longer period, for example --weeks 26." : ""}\n`);
@@ -585,7 +674,7 @@ async function main() {
     return;
   }
   const byRepo = Boolean(a["by-repo"] || settings.byRepo);
-  const rows = teamWeekRows(prs, repos.map((r) => (byRepo ? { team: r.team, repo: repoKey(r) } : r.team)), period.from, period.to);
+  const rows = teamWeekRows(prs, repos.map((r) => (byRepo ? { team: r.team, repo: repoKey(r) } : r.team)), period.from, period.to, deploys);
   const out = resolve(dirname(settingsPath), expand(settings.output ?? "delivery.csv"));
   const old = existsSync(out) ? readCsv(readFileSync(out, "utf8")) : [];
   writeFileSync(out, toCsv(mergeRows(old, rows)));
