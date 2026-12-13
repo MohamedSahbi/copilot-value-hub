@@ -13,6 +13,8 @@ import { LoadingState } from "@/components/states";
 // Loads on first visit, so the app's first screen does not carry the release history.
 const WhatsNewPage = lazy(() => import("@/pages/whats-new").then((m) => ({ default: m.WhatsNewPage })));
 // Carries the metric definitions document: loaded only when someone opens it.
+// The tester guide, opened from the Beta label.
+const BetaGuidePage = lazy(() => import("@/pages/beta-guide").then((m) => ({ default: m.BetaGuidePage })));
 const ReferencePage = lazy(() => import("@/pages/reference").then((m) => ({ default: m.ReferencePage })));
 
 export interface AppRoute {
@@ -43,4 +45,5 @@ export const routes: AppRoute[] = [
   { path: "explore", element: <Navigate to="/files" replace /> },
   { path: "reference", element: <Suspense fallback={<LoadingState />}><ReferencePage /></Suspense> },
   { path: "whats-new", element: <Suspense fallback={<LoadingState />}><WhatsNewPage /></Suspense> },
+  { path: "beta", element: <Suspense fallback={<LoadingState />}><BetaGuidePage /></Suspense> },
 ];

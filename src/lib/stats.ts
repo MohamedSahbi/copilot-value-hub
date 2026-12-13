@@ -19,6 +19,7 @@ export const PAGES = {
   settings: "/settings",
   data: "/files-and-data",
   "whats-new": "/whats-new",
+  "beta-guide": "/beta-guide",
   "not-found": "/not-found",
 } as const;
 export type PageId = keyof typeof PAGES;
