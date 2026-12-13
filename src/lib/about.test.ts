@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REPO_URL, feedbackUrl, oldVersionUrl, pullUrl, releaseUrl } from "@/lib/about";
+import { REPO_URL, feedbackLink, feedbackUrl, oldVersionUrl, pullUrl, releaseUrl } from "@/lib/about";
 
 describe("releaseUrl", () => {
   it("links a version to its release tag", () => {
@@ -38,5 +38,15 @@ describe("oldVersionUrl", () => {
     expect(oldVersionUrl("https://example.com/")).toBeUndefined();
     expect(oldVersionUrl("../x/")).toBeUndefined();
     expect(oldVersionUrl("javascript:alert(1)/")).toBeUndefined();
+  });
+});
+
+describe("feedbackLink", () => {
+  it("uses the issue form once the repo is public, the beta form before, and nothing without a safe form address", () => {
+    expect(feedbackLink("0.1.5", true, "")).toBe(feedbackUrl("0.1.5"));
+    expect(feedbackLink("0.1.5", false, "https://forms.example.com/r/abc")).toBe("https://forms.example.com/r/abc");
+    expect(feedbackLink("0.1.5", false, "")).toBeUndefined();
+    expect(feedbackLink("0.1.5", false, "javascript:alert(1)")).toBeUndefined();
+    expect(feedbackLink("0.1.5", false, "http://forms.example.com")).toBeUndefined();
   });
 });

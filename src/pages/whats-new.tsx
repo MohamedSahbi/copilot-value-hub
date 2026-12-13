@@ -6,13 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { groupChanges, parseChangelog } from "@/data/changelog";
 import { ROADMAP, STAGE_LABELS, type RoadmapStage } from "@/data/roadmap";
-import { REPO_URL, VERSION, feedbackUrl, oldVersionUrl, pullUrl, releaseUrl } from "@/lib/about";
+import { REPO_PUBLIC, REPO_URL, VERSION, feedbackLink, oldVersionUrl, pullUrl, releaseUrl } from "@/lib/about";
 import { countPage, track } from "@/lib/stats";
 
 // Read once at build time: CHANGELOG.md is part of the release it describes (ADR-0030).
 const RELEASES = parseChangelog(changelog);
 const STAGES: RoadmapStage[] = ["now", "next", "later"];
 const OLD_VERSION = oldVersionUrl();
+const FEEDBACK = feedbackLink(VERSION);
 
 function OutLink({ href, children, className }: { href: string; children: string; className?: string }) {
   return (
@@ -48,20 +49,24 @@ export function WhatsNewPage() {
         )}
       </div>
 
-      <section aria-labelledby="feedback" className="space-y-3 rounded-lg border bg-muted/40 p-4">
-        <h2 id="feedback" className="text-lg font-semibold tracking-tight">Send feedback</h2>
-        <p className="text-sm">
-          An idea, something that doesn't work, or a question? It opens a short form on GitHub (you need a free GitHub account). Your version is filled in for you.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Issues on GitHub are public: don't paste names, handles, team or company names, or numbers from your files.
-        </p>
-        <Button asChild>
-          <a href={feedbackUrl(VERSION)} target="_blank" rel="noopener noreferrer" onClick={() => track("feedback-opened")}>
-            <MessageSquarePlus aria-hidden="true" />Send feedback on GitHub<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </Button>
-      </section>
+      {FEEDBACK && (
+        <section aria-labelledby="feedback" className="space-y-3 rounded-lg border bg-muted/40 p-4">
+          <h2 id="feedback" className="text-lg font-semibold tracking-tight">Send feedback</h2>
+          <p className="text-sm">
+            {REPO_PUBLIC
+              ? "An idea, something that doesn't work, or a question? It opens a short form on GitHub (you need a free GitHub account). Your version is filled in for you."
+              : `An idea, something that doesn't work, or a question? It opens a short form; only the maintainer reads the answers. Your version is ${VERSION}.`}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {REPO_PUBLIC ? "Issues on GitHub are public: d" : "D"}on't paste names, handles, team or company names, or numbers from your files.
+          </p>
+          <Button asChild>
+            <a href={FEEDBACK} target="_blank" rel="noopener noreferrer" onClick={() => track("feedback-opened")}>
+              <MessageSquarePlus aria-hidden="true" />{REPO_PUBLIC ? "Send feedback on GitHub" : "Send feedback"}<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </Button>
+        </section>
+      )}
 
       <section aria-labelledby="coming-next" className="space-y-4">
         <div className="space-y-1">
@@ -91,7 +96,7 @@ export function WhatsNewPage() {
         <div className="space-y-1">
           <h2 id="release-history" className="text-lg font-semibold tracking-tight">Release history</h2>
           <p className="text-sm text-muted-foreground">
-            What was added, changed, removed and fixed in each version, newest first. <OutLink href={`${REPO_URL}/releases`}>All releases on GitHub</OutLink>
+            What was added, changed, removed and fixed in each version, newest first.{REPO_PUBLIC && <>{" "}<OutLink href={`${REPO_URL}/releases`}>All releases on GitHub</OutLink></>}
           </p>
         </div>
         {RELEASES.length === 0 && <p className="text-sm">No releases yet.</p>}
@@ -101,9 +106,11 @@ export function WhatsNewPage() {
               <h3 id={`v-${r.version}`} className="font-semibold">Version {r.version}</h3>
               {r.version === VERSION && <Badge variant="outline">You are here</Badge>}
               {r.date && <span className="text-xs text-muted-foreground"><time dateTime={r.date}>{formatDate(r.date)}</time></span>}
-              <OutLink href={releaseUrl(r.version)} className="ml-auto text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
-                Release notes
-              </OutLink>
+              {REPO_PUBLIC && (
+                <OutLink href={releaseUrl(r.version)} className="ml-auto text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                  Release notes
+                </OutLink>
+              )}
             </div>
             {r.changes.length === 0 && <p className="text-sm text-muted-foreground">Small fixes and upkeep, nothing you will notice.</p>}
             {groupChanges(r.changes).map((g) => (
@@ -113,7 +120,7 @@ export function WhatsNewPage() {
                   {g.items.map((c, n) => (
                     <li key={n}>
                       {c.text}
-                      {c.pr !== undefined && <>{" "}<span className="text-xs text-muted-foreground">(<OutLink href={pullUrl(c.pr)}>{`#${c.pr}`}</OutLink>)</span></>}
+                      {REPO_PUBLIC && c.pr !== undefined && <>{" "}<span className="text-xs text-muted-foreground">(<OutLink href={pullUrl(c.pr)}>{`#${c.pr}`}</OutLink>)</span></>}
                     </li>
                   ))}
                 </ul>

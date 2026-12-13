@@ -2,13 +2,14 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MessageSquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { VERSION, feedbackUrl, oldVersionUrl } from "@/lib/about";
+import { VERSION, feedbackLink, oldVersionUrl } from "@/lib/about";
 import { countPage, track } from "@/lib/stats";
 
 // The one-page tester guide for the beta (plan row BETA): demo first, then your own files, which file each board
 // takes, the old version to compare, and how to send feedback. The Beta label in the header opens it.
 
 const OLD_VERSION = oldVersionUrl();
+const FEEDBACK = feedbackLink(VERSION);
 
 /** Each board, who it is for, and the files it takes, in the words the boards and Files & data use. */
 const BOARDS = [
@@ -71,16 +72,16 @@ export function BetaGuidePage() {
       </section>
 
       <section aria-labelledby="step-feedback" className="space-y-3 rounded-lg border bg-muted/40 p-4">
-        <h2 id="step-feedback" className="text-lg font-semibold tracking-tight">4. Give feedback</h2>
+        <h2 id="step-feedback" className="text-lg font-semibold tracking-tight">4. Send feedback</h2>
         <p className="text-sm">
           Most useful: a number or word you didn't understand, a step where you got stuck, and what you expected to see. Say which board and which version ({VERSION}).
         </p>
         <p className="text-sm text-muted-foreground">Don't include names, handles, team or company names, or numbers from your files.</p>
-        <Button asChild>
-          <a href={feedbackUrl(VERSION)} target="_blank" rel="noopener noreferrer" onClick={() => track("feedback-opened")}>
-            <MessageSquarePlus aria-hidden="true" />Give feedback<span className="sr-only"> (opens in a new tab)</span>
+        {FEEDBACK && <Button asChild>
+          <a href={FEEDBACK} target="_blank" rel="noopener noreferrer" onClick={() => track("feedback-opened")}>
+            <MessageSquarePlus aria-hidden="true" />Send feedback<span className="sr-only"> (opens in a new tab)</span>
           </a>
-        </Button>
+        </Button>}
       </section>
     </div>
   );

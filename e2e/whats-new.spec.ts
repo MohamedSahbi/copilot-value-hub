@@ -27,7 +27,8 @@ for (const scheme of ["light", "dark"] as const) {
     const history = page.getByRole("region", { name: "Release history" });
     await expect(history.getByRole("heading", { name: "Version 0.1.0" })).toBeVisible();
     await expect(history.getByRole("article").first().getByRole("heading", { name: "Added" })).toBeVisible();
-    await expect(history.getByRole("link", { name: /^#\d+/ }).first()).toHaveAttribute("href", /\/pull\/\d+$/);
+    // The repo is private during the beta: no links into it.
+    await expect(history.getByRole("link")).toHaveCount(0);
     const next = page.getByRole("region", { name: "Coming next" });
     // "Being built" shows only while something is in progress.
     for (const stage of ["Next", "Later"]) await expect(next.getByRole("heading", { name: new RegExp(`^${stage}`) })).toBeVisible();

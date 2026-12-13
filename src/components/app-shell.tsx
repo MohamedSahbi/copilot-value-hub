@@ -8,8 +8,10 @@ import { showPendingAnchor } from "@/lib/anchor";
 import { STATS_NOTE, statsOn } from "@/lib/stats";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { applyTheme, readTheme, saveTheme, type Theme } from "@/lib/theme";
-import { REPO_URL, SITE_URL, VERSION, feedbackUrl, releaseUrl } from "@/lib/about";
+import { REPO_PUBLIC, REPO_URL, SITE_URL, VERSION, feedbackLink, releaseUrl } from "@/lib/about";
 import { track } from "@/lib/stats";
+
+const FEEDBACK = feedbackLink(VERSION);
 
 /** Opens in a new tab: leaving this one would lose what is loaded (it lives in memory only, ADR-0022). */
 function OutLink({ href, children, onClick }: { href: string; children: string; onClick?: () => void }) {
@@ -88,6 +90,9 @@ export function AppShell() {
             <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Gauge className="size-4" aria-hidden="true" /></span>
             <span className="font-semibold">Copilot Value Hub</span>
           </Link>
+          {/* The beta label opens the tester guide (Mohamed's pick A: a badge, the header keeps its height). */}
+          <Link to="/beta" className="rounded-full border px-2 py-0.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            aria-label="Beta: how to test this version">Beta</Link>
           <nav aria-label="Boards" className="order-last -mx-1 flex w-full gap-1 overflow-x-auto pb-2 md:order-none md:mx-0 md:w-auto md:pb-0">
             {MENU.map((m) => (
               <NavLink key={m.to} to={m.to}
@@ -110,10 +115,10 @@ export function AppShell() {
           <nav aria-label="About this site" className="flex flex-wrap gap-x-4 gap-y-1">
             {/* "What's new" opens in a new tab too: this tab keeps what is loaded. */}
             {onWhatsNew ? <span aria-current="page">What's new</span> : <OutLink href="#/whats-new">What's new</OutLink>}
-            <OutLink href={feedbackUrl(VERSION)} onClick={() => track("feedback-opened")}>Send feedback</OutLink>
-            <OutLink href={REPO_URL}>Source on GitHub</OutLink>
+            {FEEDBACK && <OutLink href={FEEDBACK} onClick={() => track("feedback-opened")}>Send feedback</OutLink>}
+            {REPO_PUBLIC && <OutLink href={REPO_URL}>Source on GitHub</OutLink>}
             <OutLink href={SITE_URL}>mohamedsahbi.com</OutLink>
-            <OutLink href={releaseUrl(VERSION)}>{`Version ${VERSION}`}</OutLink>
+            {REPO_PUBLIC ? <OutLink href={releaseUrl(VERSION)}>{`Version ${VERSION}`}</OutLink> : <span>{`Version ${VERSION}`}</span>}
           </nav>
           {statsOn() && <p>{STATS_NOTE}</p>}
         </div>
