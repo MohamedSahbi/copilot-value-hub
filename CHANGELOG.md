@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.2.0](https://github.com/MohamedSahbi/copilot-value-hub/compare/v0.1.4...v0.2.0) (2026-12-13)
+
+
+### Features
+
+* a Beta label and a one-page tester guide ([#86](https://github.com/MohamedSahbi/copilot-value-hub/issues/86)) ([1141799](https://github.com/MohamedSahbi/copilot-value-hub/commit/1141799a76ff87a69d35097c810e284e5b749017))
+* cost card says how sure each number is; team board says how to read it ([#83](https://github.com/MohamedSahbi/copilot-value-hub/issues/83)) ([9dbc821](https://github.com/MohamedSahbi/copilot-value-hub/commit/9dbc821a7a0b6076137dea17819c7e90642efc27))
+* Files & data and Settings get their own pages, and the old tab page goes ([#82](https://github.com/MohamedSahbi/copilot-value-hub/issues/82)) ([8ffb08e](https://github.com/MohamedSahbi/copilot-value-hub/commit/8ffb08eb6c86403d23ceef3b965ba66383999769))
+* one page for developers on /me, with the questions the KPIs need ([#75](https://github.com/MohamedSahbi/copilot-value-hub/issues/75)) ([ac4aaa8](https://github.com/MohamedSahbi/copilot-value-hub/commit/ac4aaa8f21062d24ef6cbe973f04f8d81579c03a))
+* show how many merged PRs had no review, from the delivery kit ([#84](https://github.com/MohamedSahbi/copilot-value-hub/issues/84)) ([7e1467a](https://github.com/MohamedSahbi/copilot-value-hub/commit/7e1467a67f8d8a9ed42eae9a102f57eb2aa6faf1))
+* show on /team how people find working with AI, from 5 answers, words without a name ([#78](https://github.com/MohamedSahbi/copilot-value-hub/issues/78)) ([8fca1ee](https://github.com/MohamedSahbi/copilot-value-hub/commit/8fca1ee2b124b6f8e733355db96acaeb391684b9))
+* the delivery kit counts production deployments, failed ones and lead time ([#85](https://github.com/MohamedSahbi/copilot-value-hub/issues/85)) ([a23bba4](https://github.com/MohamedSahbi/copilot-value-hub/commit/a23bba4b22bb0d90dc8c1a88934d2c828f24bbe0))
+* type each team's costs on /value, with a team picker ([#80](https://github.com/MohamedSahbi/copilot-value-hub/issues/80)) ([bf50096](https://github.com/MohamedSahbi/copilot-value-hub/commit/bf50096547833f9a335cbcd1160b514c30ae83e0))
+* Your tips card on /me from your answers and files; old Self-assessment goes ([#79](https://github.com/MohamedSahbi/copilot-value-hub/issues/79)) ([efd361f](https://github.com/MohamedSahbi/copilot-value-hub/commit/efd361f24f790aee75d09d4f1665a8ff7f7d03cf))
+
+
+### Bug Fixes
+
+* fit every usage table column beside the side list on Files & data ([#87](https://github.com/MohamedSahbi/copilot-value-hub/issues/87)) ([78d6e29](https://github.com/MohamedSahbi/copilot-value-hub/commit/78d6e29b693296b5f0249566214c4c76b3279aeb))
+* show "On this page" on every board, so long boards are easy to move around ([#76](https://github.com/MohamedSahbi/copilot-value-hub/issues/76)) ([17b2856](https://github.com/MohamedSahbi/copilot-value-hub/commit/17b2856b4bc18d655d9599a07db34c9e5a65865e))
+
+
+### Miscellaneous Chores
+
+* release 0.2.0 ([f0e3606](https://github.com/MohamedSahbi/copilot-value-hub/commit/f0e3606ffd7f1abf639f3ebd4b9c7f976af1d86d))
+
 ## [0.1.4](https://github.com/MohamedSahbi/copilot-value-hub/compare/v0.1.3...v0.1.4) (2026-12-11)
 
 
